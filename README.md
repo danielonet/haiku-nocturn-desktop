@@ -13,7 +13,11 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
 
-Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS.
+Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots).
+
+## Plan
+
+[`docs/work-plan.md`](docs/work-plan.md) breaks the work into six components, stacked in build order, with tasks, done-when checks, milestones and risks.
 
 ## App bundle
 
