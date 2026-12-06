@@ -32,10 +32,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:500;font-size:12px}
 .wrap{overflow-x:auto}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
 .ok{color:#59b48a;border-color:#2f5a46}.warn{color:#f5c542;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
 ul{color:var(--muted);padding-left:20px;margin:0}
 li{margin:4px 0}
+.tiles{display:flex;gap:20px;flex-wrap:wrap;margin:4px 0 18px}
+.tiles figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--dim);width:88px;text-align:center}
+.tiles figure>span{width:44px;height:44px;background:#262a33;display:flex;align-items:center;justify-content:center;color:#cfd5de;font-size:20px;font-weight:600}
 </style>
 </head>
 <body>
@@ -46,6 +49,7 @@ li{margin:4px 0}
 <h2>Screens</h2>
 <div class="screens">
 <a class="card" href="screens/desktop.html"><div class="thumb"><iframe src="screens/desktop.html" title="Desktop preview" tabindex="-1" loading="lazy"></iframe></div><h3>Desktop</h3><p>Flat Deskbar, Tracker, focused Terminal, Workspaces replicant.</p></a>
+<a class="card" href="screens/apps.html"><div class="thumb"><iframe src="screens/apps.html" title="Stock apps preview" tabindex="-1" loading="lazy"></iframe></div><h3>Stock apps</h3><p>DeskCalc, StyledEdit, MediaPlayer and ActivityMonitor in the Nocturne look.</p></a>
 <a class="card" href="screens/launcher.html"><div class="thumb"><iframe src="screens/launcher.html" title="Launcher preview" tabindex="-1" loading="lazy"></iframe></div><h3>Launcher</h3><p>Search overlay grouped by mail, people, files and actions, driven by BFS live queries.</p></a>
 <a class="card" href="screens/dock.html"><div class="thumb"><iframe src="screens/dock.html" title="Dock preview" tabindex="-1" loading="lazy"></iframe></div><h3>Dock layout</h3><p>Slim top bar plus a bottom-center dock replacing the Deskbar.</p></a>
 <a class="card" href="screens/depot-home.html"><div class="thumb"><iframe src="screens/depot-home.html" title="HaikuDepot home preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot home</h3><p>Discover view with a featured app, category sidebar and rows of app cards with their real icons.</p></a>
@@ -57,20 +61,37 @@ li{margin:4px 0}
 </div>
 <p style="margin-top:12px">Ratings, download sizes, update versions, image counts and dates in the mockups are examples. The screen saver scenes are drawings in <code>design/assets/saver</code> that stand in for photos. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
 
+<h2>Stock apps</h2>
+<p>Most of Haiku's own apps take on Nocturne with no code changes, because they draw with the system colors and the control look. A few draw parts of themselves in fixed colors. This table comes from reading each app's source in Haiku's tree. Testing on Haiku still has to confirm it.</p>
+<div class="wrap"><table>
+<tr><th>App</th><th>Work</th><th>What happens under Nocturne</th></tr>
+<tr><td>DeskCalc</td><td><span class="tag ok">None</span></td><td>Its keys are drawn by the control look in the panel color, and it redraws when the colors change. All keys look the same, as in the stock look. If someone once dropped a color on the keypad, DeskCalc saved it, and that color stays.</td></tr>
+<tr><td>StyledEdit, CharacterMap, Expander, TextSearch, Installer</td><td><span class="tag ok">None</span></td><td>No fixed colors in their drawing code. They use the system document and panel colors.</td></tr>
+<tr><td>Sudoku, PowerStatus, DiskUsage, Magnify</td><td><span class="tag ok">None</span></td><td>They have a few fixed colors but already handle dark backgrounds: Sudoku lightens its numbers and PowerStatus its battery outline. DiskUsage and Magnify use fixed colors only for pie segments and grid lines.</td></tr>
+<tr><td>Terminal</td><td><span class="tag warn">Theme file</span></td><td>Terminal has its own color themes, which it reads from <code>data/Terminal/Themes</code>. <code>nocturne_theme</code> installs a Nocturne theme file with the colors from the desktop mockup. No code change.</td></tr>
+<tr><td>ShowImage, MediaPlayer</td><td><span class="tag">Own colors</span></td><td>ShowImage keeps its black backdrop behind images. MediaPlayer keeps its black video area, red seek marker and green play and volume colors, as the mockup shows. Using the yellow there would be an optional upstream patch.</td></tr>
+<tr><td>Clock, Pulse</td><td><span class="tag">Own colors</span></td><td>Clock draws bitmap clock faces with black hands. Pulse draws its own dark gray panel with light gray CPU buttons. Both stay readable. A Nocturne clock face would need new artwork.</td></tr>
+<tr><td>ActivityMonitor</td><td><span class="tag warn">Small patch</span></td><td>The graph background is fixed cream (255, 255, 240), so each graph is a bright box in a dark window. Its line colors are dark, some 1.1:1 against Nocturne's dark fields. The patch defaults the graph to the document background and lightens the lines on dark. The mockup shows the result.</td></tr>
+<tr><td>People</td><td><span class="tag warn">Small patch</span></td><td>The photo well is fixed white. The patch uses the document background.</td></tr>
+<tr><td>SoundRecorder</td><td><span class="tag warn">Small patch</span></td><td>Its volume and track sliders draw bevels in fixed light grays. The patch draws them with the control look.</td></tr>
+</table></div>
+<p style="margin-top:12px">The three patches fix these apps for any dark color set, not only Nocturne, so they can go upstream as dark-mode fixes, apart from the HaikuDepot conversation.</p>
+
 <h2>App bundle</h2>
 <p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through two packages with no programs of their own, whose <code>requires</code> lists name the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way. <code>nocturne_desktop</code> is installed with Nocturne; <code>nocturne_desktop_extras</code> is optional and also pulls in <code>nocturne_desktop</code>.</p>
 <div class="wrap"><table>
 <tr><th>App</th><th>Package</th><th>In</th><th>Notes</th></tr>
 <tr><td>Firefox</td><td><code>firefox</code></td><td><span class="tag ok">nocturne_desktop</span></td><td>Official Mozilla-branded build in HaikuPorts, x86_64 only, so the bundle is built for x86_64.</td></tr>
 <tr><td>LibreOffice</td><td><code>libreoffice</code></td><td><span class="tag warn">extras, optional</span></td><td>Full office suite, x86_64. Optional because it is a large download. It is a Qt app, so it picks up Nocturne's colors but draws its own controls.</td></tr>
+<tr><td>Wallpapers</td><td><code>nocturne_wallpapers</code></td><td><span class="tag ok">nocturne_desktop</span></td><td>12 dark wallpapers, 4.9 MB: space images from ESA/Hubble, ESA/Webb and Haiku's Unsplash set, and Pepper&amp;Carrot art by David Revoy. CC BY 4.0 or the Unsplash License, with credits next to the images. Built by Nocturne, not pulled from HaikuDepot. Backgrounds finds them under Image &gt; Other… &gt; wallpaper &gt; nocturne.</td></tr>
 </table></div>
-<p style="margin-top:12px">The lists live in <code>packages/nocturne_desktop/apps.txt</code> and <code>extras.txt</code>. Run <code>build.sh</code> on Haiku to build both packages, then install them with <code>pkgman install</code>. Later, the packages can be published to HaikuPorts or a Nocturne repository so HaikuDepot lists them.</p>
+<p style="margin-top:12px">The lists live in <code>packages/nocturne_desktop/apps.txt</code>, <code>extras.txt</code> and <code>wallpapers.tsv</code>. Run <code>build.sh</code> on Haiku to build all three packages, then install them with <code>pkgman install</code>. Later, the packages can be published to HaikuPorts or a Nocturne repository so HaikuDepot lists them.</p>
 
 <h2>HaikuDepot and SoftwareUpdater</h2>
 <p>Both redesigns use data Haiku already has. Most of the work is layout, plus a few small additions to each app.</p>
 <div class="wrap"><table>
 <tr><th>Feature</th><th>Status</th><th>Where the data comes from</th></tr>
-<tr><td>App icons in Depot cards and pages</td><td><span class="tag ok">Data exists</span></td><td>HaikuDepot already downloads and caches each package's icon from the depot server. The redesign shows them larger, at 48px in cards and 104px on the app page.</td></tr>
+<tr><td>App icons in Depot cards and pages</td><td><span class="tag ok">Data exists</span></td><td>HaikuDepot already downloads and caches each package's icon from the depot server. The redesign shows them on neutral tiles, as the dock does: 32px icons on 48px tiles in cards, an 80px icon on a 104px tile on the app page.</td></tr>
 <tr><td>Screenshots, ratings, changelog</td><td><span class="tag ok">Data exists</span></td><td>All served by the depot server and shown today in HaikuDepot's tabs. The app page lays them out as a strip, a histogram and a what's new box.</td></tr>
 <tr><td>Featured hero and category rows</td><td><span class="tag ok">Data exists</span></td><td>From the existing featured list and categories. The Discover view is a new layout over the same queries.</td></tr>
 <tr><td>Nocturne bundle in the sidebar</td><td><span class="tag warn">Small addition</span></td><td>HaikuDepot reads the <code>requires</code> list of the <code>nocturne_desktop</code> package and shows those apps with their install state.</td></tr>
@@ -86,7 +107,7 @@ li{margin:4px 0}
 <div class="wrap"><table>
 <tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
 <tr><td>Screen saver add-on</td><td><span class="tag ok">Add-on</span></td><td>Haiku loads screen savers as add-ons. The ScreenSaver preferences already set the start delay and password, and Haiku's own Slide Show saver shows images from a folder.</td></tr>
-<tr><td>Three image groups</td><td><span class="tag warn">Images needed</span></td><td>Night sky, lighthouses and winter forest, one folder each, loaded through the Translation Kit. The shipped photos must be public domain or CC0, with a credits file. People can add a folder of their own as a fourth group.</td></tr>
+<tr><td>Three image groups</td><td><span class="tag warn">Images needed</span></td><td>Night sky, lighthouses and winter forest, one folder each, loaded through the Translation Kit. The shipped photos must have a license that allows sharing and changes, credited the same way as the wallpapers, and the night sky group can reuse the Milky Way and space wallpapers. People can add a folder of their own as a fourth group.</td></tr>
 <tr><td>Crossfade between images</td><td><span class="tag ok">Native</span></td><td>Drawn inside the saver's own view, which can blend bitmaps. The missing alpha between windows does not apply here. Drawing is done in software, so the fade runs at a modest frame rate.</td></tr>
 <tr><td>Clock, group name and photo credit</td><td><span class="tag ok">Native</span></td><td>Drawn over the image, each one optional.</td></tr>
 <tr><td>Nocturne Settings app</td><td><span class="tag ok">Native app</span></td><td>Pages for Appearance, Desktop, Layout, Launcher, Screen saver, Apps and Reset. Settings live in <code>~/config/settings/Nocturne</code>, one file per component, watched with the node monitor so changes apply live.</td></tr>
@@ -133,11 +154,30 @@ li{margin:4px 0}
 <tr><td>Controls</td><td>Flat fills, no gradients, 1px hairlines. Focus and checked state use the yellow. Scrollbar thumb <code>#3a3f4b</code> on <code>#1b1e24</code>.</td><td>ControlLook</td></tr>
 <tr><td>Deskbar</td><td>212px wide, header 40px with the leaf in yellow. Active app row gets a 3px yellow left edge and <code>#2f3440</code> fill. Counts and badges in tertiary text or yellow.</td><td>Colors only (stock Deskbar)</td></tr>
 <tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px yellow bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
-<tr><td>Dock</td><td>Centered, 14px off the bottom. 44px tiles, 10px gap, 3px running marker under each tile (yellow for the active app). Divider before folders and Trash.</td><td>New app</td></tr>
+<tr><td>Dock</td><td>Centered, 14px off the bottom. 44px neutral tiles (<code>#262a33</code>) with the app's own icon at 32px, 10px gap, 3px running marker under each tile (yellow for the active app). Apps without an icon get a letter tile. Divider before folders and Trash.</td><td>New app</td></tr>
 <tr><td>Top bar</td><td>30px, full width. Leaf, active app name, workspaces, status icons and clock.</td><td>New app or horizontal Deskbar</td></tr>
 <tr><td>Screen saver</td><td>Full-screen image, a new one every 30 s with a crossfade. Clock in Inter Light at 104px, bottom left. Group name, image count and a progress line per group, bottom right.</td><td>Screen saver add-on</td></tr>
 <tr><td>Nocturne Settings</td><td>1040px window. 232px page list with a name and one-line description per page; the open page gets a 3px yellow edge. Revert and Defaults at the bottom.</td><td>New preference app</td></tr>
 </table></div>
+
+<h2>Icons</h2>
+<p>Nocturne keeps Haiku's icons. Every app, folder and file shows the icon it already has, so an app looks the same in the dock, Deskbar, Tracker and HaikuDepot. Where Nocturne draws apps itself, each icon sits on the same neutral tile, so icons drawn by different people still line up as one set.</p>
+<div class="tiles">
+<figure><span><img src="icons/32/tracker.svg" width="32" height="32" alt=""></span>Tracker</figure>
+<figure><span><img src="icons/32/webpositive.svg" width="32" height="32" alt=""></span>WebPositive</figure>
+<figure><span><img src="icons/32/firefox.svg" width="32" height="32" alt=""></span>Firefox</figure>
+<figure><span><img src="icons/32/downloads-folder.svg" width="32" height="32" alt=""></span>Downloads</figure>
+<figure><span>L</span>App with no icon</figure>
+<figure><img src="icons/32/generic-app.svg" width="32" height="32" alt="" style="margin:6px">Same app in Tracker</figure>
+</div>
+<div class="wrap"><table>
+<tr><th>Where</th><th>What it shows</th></tr>
+<tr><td>Dock, top bar, launcher, HaikuDepot, SoftwareUpdater</td><td>The app's own icon on a <code>#262a33</code> tile: 32px on 44px in the dock and SoftwareUpdater, 32px on 48px in HaikuDepot cards, 80px on 104px on the app page. Running markers sit under the tile and badges on its corner. Files and actions in the launcher show their Tracker icon with no tile.</td></tr>
+<tr><td>An app with no icon, in those places</td><td>A letter tile: the first letter of the app's name in Inter 600, <code>#cfd5de</code>, on the same tile. Haiku would show its generic app icon, which looks the same for every such app.</td></tr>
+<tr><td>Tracker, Deskbar, the app switcher</td><td>The app's own icon with no tile, as in stock Haiku. An app with no icon shows Haiku's generic app icon.</td></tr>
+</table></div>
+<p style="margin-top:12px">A theme can't replace an app's icon. Tracker, Deskbar and the app switcher read it from the app's own file, and apps installed from packages are read-only. A link shows the icon of the app it points to. Folder, file-type and generic icons come from the MIME database, which reads <code>~/config/settings/mime_db</code> first, so a theme could change those. Nocturne leaves them as they are, so they match the app icons. A theme that does change them has to delete its copies when it is turned off, or the stock icons stay hidden.</p>
+<p>The mockups use real icons, converted to SVG by <code>design/tools/make_icons.py</code> from the list in <code>design/icons/icons.tsv</code>. Haiku's icons come from Haiku's source tree under the MIT license; Tracker's folder, Trash, query and boot volume icons are under the Open Tracker License. Icons of other apps are the ones HaikuDepot shows for their packages, from <code>depot.haiku-os.org</code>. They belong to their projects, and the logos in them are trademarks of their owners.</p>
 
 <h2>What Haiku can do today</h2>
 <div class="wrap"><table>

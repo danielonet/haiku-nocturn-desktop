@@ -1,0 +1,31 @@
+name	title	source	sizes	license
+tracker	Tracker	haiku:src/apps/tracker/Tracker.rdef	16,32	MIT (Haiku)
+webpositive	WebPositive	haiku:src/apps/webpositive/WebPositive.rdef	16,32	MIT (Haiku)
+mail	Mail	haiku:src/apps/mail/Mail.rdef	16,40	MIT (Haiku)
+terminal	Terminal	haiku:src/apps/terminal/Terminal.rdef	16,32	MIT (Haiku)
+mediaplayer	MediaPlayer	haiku:src/apps/mediaplayer/MediaPlayer.rdef	16,32	MIT (Haiku)
+stylededit	StyledEdit	haiku:src/apps/stylededit/StyledEdit.rdef	16,32	MIT (Haiku)
+deskcalc	DeskCalc	haiku:src/apps/deskcalc/DeskCalc.rdef	16	MIT (Haiku)
+activitymonitor	ActivityMonitor	haiku:src/apps/activitymonitor/ActivityMonitor.rdef	16	MIT (Haiku)
+boot-volume	Boot volume	haiku:src/kits/tracker/TrackerIcons.rdef#R_BootVolumeIcon	32	Open Tracker License (Haiku)
+home-folder	Home folder	haiku:src/kits/tracker/TrackerIcons.rdef#R_HomeDirIcon	32	Open Tracker License (Haiku)
+downloads-folder	Downloads folder	haiku:src/kits/tracker/TrackerIcons.rdef#R_DownloadDirIcon	32	Open Tracker License (Haiku)
+preferences-folder	Preferences folder	haiku:src/kits/tracker/TrackerIcons.rdef#R_PrefsDirIcon	32	Open Tracker License (Haiku)
+trash	Trash	haiku:src/kits/tracker/TrackerIcons.rdef#R_TrashIcon	32	Open Tracker License (Haiku)
+query	Query	haiku:src/kits/tracker/TrackerIcons.rdef#x-vnd.Be-query"	32	Open Tracker License (Haiku)
+folder	Folder	haiku:src/data/mime_db/application/x-vnd.be-directory	16	MIT (Haiku)
+generic-file	File	haiku:src/data/mime_db/application.super	16	MIT (Haiku)
+text-file	Text file	haiku:src/data/mime_db/text.super	16	MIT (Haiku)
+jamfile	Jamfile	haiku:src/data/mime_db/text/x-jamfile	16	MIT (Haiku)
+image-file	Image file	haiku:src/data/mime_db/image.super	32	MIT (Haiku)
+generic-app	Application without an icon	haiku:src/data/mime_db/application/x-vnd.be-elfexecutable	32	MIT (Haiku)
+package	Package	haiku:src/data/mime_db/application/x-vnd.haiku-package	32	MIT (Haiku)
+firefox	Firefox	depot:firefox	32,64	Package icon from HaikuDepot; Firefox logo is a trademark of the Mozilla Foundation
+libreoffice	LibreOffice	depot:libreoffice	32	Package icon from HaikuDepot; LibreOffice logo is a trademark of The Document Foundation
+genio	Genio	depot:genio	32	Package icon from HaikuDepot
+koder	Koder	depot:koder	32	Package icon from HaikuDepot
+vlc	VLC	depot:vlc	32	Package icon from HaikuDepot; VLC logo is a trademark of VideoLAN
+gimp	GIMP	depot:gimp	32	Package icon from HaikuDepot
+inkscape	Inkscape	depot:inkscape	32	Package icon from HaikuDepot; Inkscape logo is a trademark of the Inkscape project
+wonderbrush	WonderBrush	depot:wonderbrush	32	Package icon from HaikuDepot
+artpaint	ArtPaint	depot:artpaint	32	Package icon from HaikuDepot

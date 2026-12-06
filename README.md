@@ -5,8 +5,9 @@ reconceptualizing Haiku desktop design and usability
 
 Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
 
-- [`design/index.html`](design/index.html): the spec, with color, type, components and what Haiku supports today
+- [`design/index.html`](design/index.html): the spec, with color, type, components, icons and what Haiku supports today
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
+- [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
 - [`design/screens/dock.html`](design/screens/dock.html): top bar and bottom-center dock
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
@@ -18,17 +19,20 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots).
 
+Nocturne keeps Haiku's own icons, so the mockups show the real ones. [`design/tools/make_icons.py`](design/tools/make_icons.py) converts them from Haiku's vector icon format to SVG in [`design/icons`](design/icons). The icons are listed in [`icons.tsv`](design/icons/icons.tsv). Haiku's icons come from a Haiku source checkout, and other apps' icons come from HaikuDepot's server. To add an icon, add a row and run `python3 design/tools/make_icons.py --haiku /path/to/haiku`. It needs only Python 3.
+
 ## Plan
 
 [`docs/work-plan.md`](docs/work-plan.md) breaks the work into eight components, stacked in build order, with tasks, done-when checks, milestones and risks.
 
 ## App bundle
 
-Installing Nocturne also installs a set of apps from HaikuDepot. This is done with two packages that hold no programs and list the apps as requirements:
+Installing Nocturne also installs a set of apps from HaikuDepot and a set of wallpapers. The apps come through packages that hold no programs and list the apps as requirements:
 
-| Package | Installs | App list |
+| Package | Installs | List |
 |---|---|---|
-| `nocturne_desktop` | Firefox | [`apps.txt`](packages/nocturne_desktop/apps.txt) |
+| `nocturne_desktop` | Firefox, plus `nocturne_wallpapers` | [`apps.txt`](packages/nocturne_desktop/apps.txt) |
+| `nocturne_wallpapers` | 12 dark wallpapers: space images and Pepper&Carrot art | [`wallpapers.tsv`](packages/nocturne_desktop/wallpapers.tsv) |
 | `nocturne_desktop_extras` (optional) | LibreOffice, plus everything in `nocturne_desktop` | [`extras.txt`](packages/nocturne_desktop/extras.txt) |
 
 To build and install them on Haiku (x86_64):
@@ -36,8 +40,23 @@ To build and install them on Haiku (x86_64):
 ```sh
 cd packages/nocturne_desktop
 ./build.sh
-pkgman install build/nocturne_desktop-0.2-1-x86_64.hpkg
-pkgman install build/nocturne_desktop_extras-0.2-1-x86_64.hpkg   # optional
+pkgman install build/nocturne_wallpapers-0.3-1-any.hpkg build/nocturne_desktop-0.3-1-x86_64.hpkg
+pkgman install build/nocturne_desktop_extras-0.3-1-x86_64.hpkg   # optional
 ```
 
-To add an app, put its HaikuDepot package name on a new line in `apps.txt` (installed for everyone) or `extras.txt` (optional), then build again with a higher version, for example `./build.sh 0.3-1`.
+To add an app, put its HaikuDepot package name on a new line in `apps.txt` (installed for everyone) or `extras.txt` (optional), then build again with a higher version, for example `./build.sh 0.4-1`.
+
+### Wallpapers
+
+The wallpapers install to `/boot/system/data/artwork/wallpaper/nocturne`. To pick one, open Backgrounds, choose Image > Other…, then open `wallpaper` and `nocturne`.
+
+| Wallpapers | Source | License |
+|---|---|---|
+| Hubble Ultra Deep Field, Grazing Galaxies | [ESA/Hubble](https://esahubble.org/copyright/) | CC BY 4.0 |
+| Saturn, Protoplanetary Disc, Exoplanet WD 1856 b | [ESA/Webb](https://esawebb.org/copyright/) | CC BY 4.0 |
+| Milky Way (Brett Ritchie), Earth at Night (NASA) | Haiku's own [Unsplash set](https://github.com/haiku/wallpaper), also in HaikuDepot as `wallpaper_unsplash` | Unsplash License |
+| Temple of Ah, Squirrel's End at Night, Spooky Cute House, Merci, Komona Sunset | [Pepper&Carrot](https://www.peppercarrot.com/en/wallpapers/index.html) by David Revoy | CC BY 4.0 |
+
+Each image keeps its credit in three places: its file name, its EXIF data, and `CREDITS.txt` in the same folder. The package installs the CC BY 4.0 and Unsplash license texts to `/boot/system/data/licenses`.
+
+To change the set, edit [`wallpapers.tsv`](packages/nocturne_desktop/wallpapers.tsv) and run `python3 make_wallpapers.py` (needs Pillow). It downloads each source, crops where the list says so, scales to fit 2560×1600, writes the credits and refreshes `wallpapers/`. Commit the result, then build with a higher version. Only add images whose license allows sharing and changes, such as CC0, CC BY, CC BY-SA or the Unsplash License, and never art of characters from existing anime or manga.

@@ -1,0 +1,93 @@
+Nocturne wallpapers
+
+These images are free to use and share under the licenses named below.
+Each one keeps its credit; the full license texts are in
+/boot/system/data/licenses (CC-BY 4.0, Unsplash License).
+
+Changes made by the Nocturne project are listed with each image:
+cropping, scaling to fit 2560x1600, and saving as JPEG. Colors are
+unchanged.
+
+Milky Way (Brett Ritchie).jpg
+  Title:   Milky Way
+  Credit:  Brett Ritchie on Unsplash
+  License: Unsplash License
+  Source:  https://github.com/haiku/wallpaper/tree/0c05df6a61cc09e156e5539f564b749ec52c38d6/unsplash/space
+  Changes: saved as JPEG
+
+Earth at Night (NASA).jpg
+  Title:   Earth at night
+  Credit:  NASA on Unsplash
+  License: Unsplash License
+  Source:  https://github.com/haiku/wallpaper/tree/0c05df6a61cc09e156e5539f564b749ec52c38d6/unsplash/space
+  Changes: saved as JPEG
+
+Hubble Ultra Deep Field (ESA Hubble).jpg
+  Title:   Hubble sees galaxies galore (Hubble Ultra Deep Field)
+  Credit:  NASA, ESA, and S. Beckwith (STScI) and the HUDF Team
+  License: CC-BY 4.0
+  Source:  https://esahubble.org/images/heic0406a/
+  Changes: cropped to 16:9, scaled to 2560x1440, saved as JPEG
+
+Grazing Galaxies (ESA Hubble).jpg
+  Title:   A grazing encounter between two spiral galaxies
+  Credit:  NASA/ESA and The Hubble Heritage Team (STScI)
+  License: CC-BY 4.0
+  Source:  https://esahubble.org/images/opo9941a/
+  Changes: scaled to 2560x1309, saved as JPEG
+
+Saturn (ESA Webb).jpg
+  Title:   Saturn's rings shine in Webb's observations of ringed planet
+  Credit:  NASA, ESA, CSA, STScI, M. Tiscareno (SETI Institute), M. Hedman (University of Idaho), M. El Moutamid (Cornell University), M. Showalter (SETI Institute), L. Fletcher (University of Leicester), H. Hammel (AURA), J. DePasquale (STScI)
+  License: CC-BY 4.0
+  Source:  https://esawebb.org/images/saturn1/
+  Changes: scaled to 2560x1439, saved as JPEG
+
+Protoplanetary Disc (ESA Webb).jpg
+  Title:   Artist's impression of protoplanetary disc
+  Credit:  NASA/JPL-Caltech
+  License: CC-BY 4.0
+  Source:  https://esawebb.org/images/weic2416a/
+  Changes: cropped to 16:9, scaled to 2560x1440, saved as JPEG
+
+Exoplanet WD 1856 b (ESA Webb).jpg
+  Title:   Exoplanet WD 1856 b (artist's concept)
+  Credit:  NASA, ESA, CSA, R. Crawford (STScI)
+  License: CC-BY 4.0
+  Source:  https://esawebb.org/images/weic2614a/
+  Changes: scaled to 2560x1440, saved as JPEG
+
+Temple of Ah (David Revoy).jpg
+  Title:   Pepper&Carrot: The Temple of Ah
+  Credit:  David Revoy, www.peppercarrot.com
+  License: CC-BY 4.0
+  Source:  https://www.peppercarrot.com/en/wallpapers/index.html
+  Changes: scaled to 2560x1600, saved as JPEG
+
+Squirrels End at Night (David Revoy).jpg
+  Title:   Pepper&Carrot: Squirrel's End by night
+  Credit:  David Revoy, www.peppercarrot.com
+  License: CC-BY 4.0
+  Source:  https://www.peppercarrot.com/en/wallpapers/index.html
+  Changes: saved as JPEG
+
+Spooky Cute House (David Revoy).jpg
+  Title:   Pepper&Carrot: Spooky Cute House
+  Credit:  David Revoy, www.peppercarrot.com
+  License: CC-BY 4.0
+  Source:  https://www.peppercarrot.com/en/wallpapers/index.html
+  Changes: scaled to 2560x1269, saved as JPEG
+
+Merci Dark (David Revoy).jpg
+  Title:   Pepper&Carrot: Merci (dark)
+  Credit:  David Revoy, www.peppercarrot.com
+  License: CC-BY 4.0
+  Source:  https://www.peppercarrot.com/en/wallpapers/index.html
+  Changes: saved as JPEG
+
+Komona Sunset Dark (David Revoy).jpg
+  Title:   Pepper&Carrot: Komona sunset (dark)
+  Credit:  David Revoy, www.peppercarrot.com
+  License: CC-BY 4.0
+  Source:  https://www.peppercarrot.com/en/wallpapers/index.html
+  Changes: saved as JPEG
