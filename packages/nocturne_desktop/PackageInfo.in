@@ -1,0 +1,23 @@
+name			nocturne_desktop
+version			@VERSION@
+architecture		@ARCH@
+summary			"Nocturne desktop for Haiku: the look and its starter apps"
+description		"Installs the apps that come with the Nocturne desktop. The list of apps is kept in apps.txt in the project repository."
+packager		"Daniel Dreichlinger"
+vendor			"Nocturne project"
+licenses {
+	"MIT"
+}
+copyrights {
+	"2026 Daniel Dreichlinger"
+}
+urls {
+	"https://github.com/danielonet/haiku-nocturn-desktop"
+}
+provides {
+	nocturne_desktop = @PROVIDES_VERSION@
+}
+requires {
+	haiku
+@REQUIRES@
+}

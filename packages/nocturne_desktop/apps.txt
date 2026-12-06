@@ -1,0 +1,11 @@
+# Apps installed together with the Nocturne desktop.
+#
+# One HaikuDepot package name per line. Anything after '#' is ignored.
+# The name must match the package name in the HaikuPorts repository
+# (check with: pkgman search -a <name>). An optional version constraint
+# can follow the name, for example:  firefox >= 155
+#
+# build.sh turns this list into the "requires" section of the package,
+# so pkgman installs these apps when nocturne_desktop is installed.
+
+firefox

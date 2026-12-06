@@ -48,7 +48,34 @@ li{margin:4px 0}
 <a class="card" href="screens/desktop.html"><div class="thumb"><iframe src="screens/desktop.html" title="Desktop preview" tabindex="-1" loading="lazy"></iframe></div><h3>Desktop</h3><p>Flat Deskbar, Tracker, focused Terminal, Workspaces replicant.</p></a>
 <a class="card" href="screens/launcher.html"><div class="thumb"><iframe src="screens/launcher.html" title="Launcher preview" tabindex="-1" loading="lazy"></iframe></div><h3>Launcher</h3><p>Search overlay grouped by mail, people, files and actions, driven by BFS live queries.</p></a>
 <a class="card" href="screens/dock.html"><div class="thumb"><iframe src="screens/dock.html" title="Dock preview" tabindex="-1" loading="lazy"></iframe></div><h3>Dock layout</h3><p>Slim top bar plus a bottom-center dock replacing the Deskbar.</p></a>
+<a class="card" href="screens/depot-home.html"><div class="thumb"><iframe src="screens/depot-home.html" title="HaikuDepot home preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot home</h3><p>Discover view with a featured app, category sidebar and rows of app cards with their real icons.</p></a>
+<a class="card" href="screens/depot-app.html"><div class="thumb"><iframe src="screens/depot-app.html" title="HaikuDepot app page preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot app page</h3><p>Large icon, screenshots, what's new, details and a ratings breakdown.</p></a>
+<a class="card" href="screens/updater.html"><div class="thumb"><iframe src="screens/updater.html" title="SoftwareUpdater preview" tabindex="-1" loading="lazy"></iframe></div><h3>SoftwareUpdater</h3><p>Updates grouped by system and apps, with app icons, version changes, sizes and changelogs.</p></a>
 </div>
+<p style="margin-top:12px">Ratings, download sizes, update versions and dates in the mockups are examples. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
+
+<h2>App bundle</h2>
+<p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through a package with no programs of its own, <code>nocturne_desktop</code>, whose <code>requires</code> list names the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way.</p>
+<div class="wrap"><table>
+<tr><th>App</th><th>Package</th><th>Notes</th></tr>
+<tr><td>Firefox</td><td><code>firefox</code></td><td>Official Mozilla-branded build in HaikuPorts, x86_64 only, so the bundle is built for x86_64.</td></tr>
+</table></div>
+<p style="margin-top:12px">The list lives in <code>packages/nocturne_desktop/apps.txt</code>. Run <code>build.sh</code> on Haiku to build the package, then install it with <code>pkgman install</code>. Later, the package can be published to HaikuPorts or a Nocturne repository so HaikuDepot lists it.</p>
+
+<h2>HaikuDepot and SoftwareUpdater</h2>
+<p>Both redesigns use data Haiku already has. Most of the work is layout, plus a few small additions to each app.</p>
+<div class="wrap"><table>
+<tr><th>Feature</th><th>Status</th><th>Where the data comes from</th></tr>
+<tr><td>App icons in Depot cards and pages</td><td><span class="tag ok">Data exists</span></td><td>HaikuDepot already downloads and caches each package's icon from the depot server. The redesign shows them larger, at 48px in cards and 104px on the app page.</td></tr>
+<tr><td>Screenshots, ratings, changelog</td><td><span class="tag ok">Data exists</span></td><td>All served by the depot server and shown today in HaikuDepot's tabs. The app page lays them out as a strip, a histogram and a what's new box.</td></tr>
+<tr><td>Featured hero and category rows</td><td><span class="tag ok">Data exists</span></td><td>From the existing featured list and categories. The Discover view is a new layout over the same queries.</td></tr>
+<tr><td>Nocturne bundle in the sidebar</td><td><span class="tag warn">Small addition</span></td><td>HaikuDepot reads the <code>requires</code> list of the <code>nocturne_desktop</code> package and shows those apps with their install state.</td></tr>
+<tr><td>Updates tab inside HaikuDepot</td><td><span class="tag warn">Small addition</span></td><td>Uses the same Package Kit update solver as SoftwareUpdater, or simply opens SoftwareUpdater.</td></tr>
+<tr><td>Real app icons in SoftwareUpdater</td><td><span class="tag warn">Small addition</span></td><td>Today every row shows the generic package icon. Use the icon from HaikuDepot's cache, or read it from the installed app's own file, and fall back to the generic icon.</td></tr>
+<tr><td>Changelog in SoftwareUpdater</td><td><span class="tag warn">Small addition</span></td><td>Fetch the package's changelog from the depot server, the same call HaikuDepot makes. Show the package summary when offline.</td></tr>
+<tr><td>Choose which updates to install</td><td><span class="tag warn">Small addition</span></td><td>pkgman can already update named packages only. The checkboxes pass the selected names to the same update job.</td></tr>
+<tr><td>System versus apps groups</td><td><span class="tag ok">Logic exists</span></td><td>SoftwareUpdater already knows when an update needs a restart. Apps that are running are found through <code>BRoster</code>.</td></tr>
+</table></div>
 
 <h2>Color</h2>
 <div class="swatches">
