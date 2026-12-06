@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nocturne design spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#e6e8ec;--muted:#aab2bf;--dim:#8b93a1;--tab:#f5c542}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:48px 16px 80px}
+h1{font-size:34px;margin:0 0 6px;font-weight:600}
+h2{font-size:20px;margin:48px 0 14px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{font-size:15px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 12px;color:var(--muted)}
+a{color:var(--tab)}a:hover{color:#ffd970}
+code,.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+.lede{font-size:17px;max-width:720px}
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;display:block;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--tab)}
+.thumb{height:180px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;position:relative;background:#0b0c0f}
+.thumb iframe{width:1440px;height:900px;border:0;transform:scale(.2);transform-origin:0 0;pointer-events:none;position:absolute;left:0;top:0}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.sw{border:1px solid var(--line);background:var(--panel)}
+.sw div{height:56px}
+.sw span{display:block;padding:6px 10px;font-size:13px}
+.sw code{display:block;padding:0 10px 8px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:12px}
+.wrap{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line)}
+.ok{color:#59b48a;border-color:#2f5a46}.warn{color:#f5c542;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
+ul{color:var(--muted);padding-left:20px;margin:0}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Nocturne</h1>
+<p class="lede">A dark, flat desktop for Haiku that keeps the BeOS yellow tab and adds a query-powered launcher and an optional bottom-center dock. These screens are design targets, not screenshots of working code.</p>
+
+<h2>Screens</h2>
+<div class="screens">
+<a class="card" href="screens/desktop.html"><div class="thumb"><iframe src="screens/desktop.html" title="Desktop preview" tabindex="-1" loading="lazy"></iframe></div><h3>Desktop</h3><p>Flat Deskbar, Tracker, focused Terminal, Workspaces replicant.</p></a>
+<a class="card" href="screens/launcher.html"><div class="thumb"><iframe src="screens/launcher.html" title="Launcher preview" tabindex="-1" loading="lazy"></iframe></div><h3>Launcher</h3><p>Search overlay grouped by mail, people, files and actions, driven by BFS live queries.</p></a>
+<a class="card" href="screens/dock.html"><div class="thumb"><iframe src="screens/dock.html" title="Dock preview" tabindex="-1" loading="lazy"></iframe></div><h3>Dock layout</h3><p>Slim top bar plus a bottom-center dock replacing the Deskbar.</p></a>
+</div>
+
+<h2>Color</h2>
+<div class="swatches">
+<div class="sw"><div style="background:#14161b"></div><span>Desktop</span><code>#14161b</code></div>
+<div class="sw"><div style="background:#101216"></div><span>Terminal, inputs</span><code>#101216</code></div>
+<div class="sw"><div style="background:#1b1e24"></div><span>Window body</span><code>#1b1e24</code></div>
+<div class="sw"><div style="background:#1d2027"></div><span>Deskbar, dock, panels</span><code>#1d2027</code></div>
+<div class="sw"><div style="background:#20232a"></div><span>Column headers, status</span><code>#20232a</code></div>
+<div class="sw"><div style="background:#262a33"></div><span>Raised, Deskbar header</span><code>#262a33</code></div>
+<div class="sw"><div style="background:#2a2e37"></div><span>Inactive tab</span><code>#2a2e37</code></div>
+<div class="sw"><div style="background:#2f3440"></div><span>Hover, active row</span><code>#2f3440</code></div>
+<div class="sw"><div style="background:#2c313b"></div><span>Hairlines</span><code>#2c313b</code></div>
+<div class="sw"><div style="background:#f5c542"></div><span>Active tab, focus</span><code>#f5c542</code></div>
+<div class="sw"><div style="background:#1a1606"></div><span>Text on yellow</span><code>#1a1606</code></div>
+<div class="sw"><div style="background:#3a3420"></div><span>Selection</span><code>#3a3420</code></div>
+<div class="sw"><div style="background:#e6e8ec"></div><span>Primary text</span><code>#e6e8ec</code></div>
+<div class="sw"><div style="background:#aab2bf"></div><span>Secondary text</span><code>#aab2bf</code></div>
+<div class="sw"><div style="background:#8b93a1"></div><span>Tertiary text</span><code>#8b93a1</code></div>
+<div class="sw"><div style="background:#59b48a"></div><span>Success, live</span><code>#59b48a</code></div>
+</div>
+
+<h2>Type</h2>
+<div class="wrap"><table>
+<tr><th>Role</th><th>Font</th><th>Size and weight</th></tr>
+<tr><td>Window tab title</td><td>Inter</td><td>12px, 600 on active tab, 400 inactive</td></tr>
+<tr><td>Menus, lists, Deskbar</td><td>Inter</td><td>13px, 400</td></tr>
+<tr><td>Column headers, metadata</td><td>Inter</td><td>11px, 400, tertiary text</td></tr>
+<tr><td>Launcher query</td><td>Inter</td><td>22px, 400</td></tr>
+<tr><td>Terminal, query strings, key hints</td><td>JetBrains Mono</td><td>12–13px</td></tr>
+</table></div>
+<p style="margin-top:12px">On Haiku these map to the system plain, bold and fixed fonts set in Appearance. Inter and JetBrains Mono are suggestions; Noto Sans and Noto Sans Mono ship with Haiku and work too.</p>
+
+<h2>Components</h2>
+<div class="wrap"><table>
+<tr><th>Piece</th><th>Spec</th><th>Lives in</th></tr>
+<tr><td>Window tab</td><td>Square corners, 26px tall. Active: yellow fill, dark text, close and zoom boxes drawn as 10px outlined squares. Inactive: <code>#2a2e37</code>, secondary text. Frame is a 1px line in the tab color.</td><td>Decorator</td></tr>
+<tr><td>Controls</td><td>Flat fills, no gradients, 1px hairlines. Focus and checked state use the yellow. Scrollbar thumb <code>#3a3f4b</code> on <code>#1b1e24</code>.</td><td>ControlLook</td></tr>
+<tr><td>Deskbar</td><td>212px wide, header 40px with the leaf in yellow. Active app row gets a 3px yellow left edge and <code>#2f3440</code> fill. Counts and badges in tertiary text or yellow.</td><td>Colors only (stock Deskbar)</td></tr>
+<tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px yellow bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
+<tr><td>Dock</td><td>Centered, 14px off the bottom. 44px tiles, 10px gap, 3px running marker under each tile (yellow for the active app). Divider before folders and Trash.</td><td>New app</td></tr>
+<tr><td>Top bar</td><td>30px, full width. Leaf, active app name, workspaces, status icons and clock.</td><td>New app or horizontal Deskbar</td></tr>
+</table></div>
+
+<h2>What Haiku can do today</h2>
+<div class="wrap"><table>
+<tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
+<tr><td>Dark colors, flat tabs and controls</td><td><span class="tag ok">Add-on</span></td><td>Decorator and ControlLook add-ons, plus a color set in Appearance. The existing flatstyle package is a reference.</td></tr>
+<tr><td>Launcher with live queries</td><td><span class="tag ok">Native app</span></td><td><code>BQuery</code> with live updates, <code>BRoster</code> for apps.</td></tr>
+<tr><td>Bottom-center dock</td><td><span class="tag ok">Native app</span></td><td>Borderless floating window, <code>BRoster</code> for running apps, links for pinned favorites.</td></tr>
+<tr><td>Dimmed backdrop behind the launcher</td><td><span class="tag warn">Workaround</span></td><td>No alpha between windows. Use a captured, darkened screenshot as the backdrop, or skip the dim.</td></tr>
+<tr><td>Global menu bar in the top bar</td><td><span class="tag hard">Needs core work</span></td><td>Menus live inside each window. Shown on the dock screen as an idea only.</td></tr>
+<tr><td>Rounded corners, translucency, blur</td><td><span class="tag hard">Needs core work</span></td><td>app_server has no compositing yet, which is why every surface here is square and opaque.</td></tr>
+</table></div>
+</main>
+</body>
+</html>
