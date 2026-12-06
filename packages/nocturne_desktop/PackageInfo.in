@@ -6,10 +6,10 @@ description		"@DESCRIPTION@"
 packager		"Daniel Dreichlinger"
 vendor			"Nocturne project"
 licenses {
-	"MIT"
+@LICENSES@
 }
 copyrights {
-	"2026 Daniel Dreichlinger"
+@COPYRIGHTS@
 }
 urls {
 	"https://github.com/danielonet/haiku-nocturn-desktop"

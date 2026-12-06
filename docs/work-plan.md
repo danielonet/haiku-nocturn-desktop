@@ -116,11 +116,12 @@ The components are stacked in build order, from the base layer up.
 
 ### 6. App bundle packages: build, test and publish
 
-**Goal.** One install gets the whole Nocturne desktop: the look, the launcher, the dock and the starter apps. Optional apps come in a second package.
+**Goal.** One install gets the whole Nocturne desktop: the look, the launcher, the dock, the starter apps and the wallpapers. Optional apps come in a separate package.
 
-**Today.** Version 0.2-1 of `nocturne_desktop` (Firefox) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
+**Today.** Version 0.3-1 of `nocturne_desktop` (Firefox), `nocturne_wallpapers` (12 dark wallpapers: space images and Pepper&Carrot art) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). `nocturne_desktop` requires `nocturne_wallpapers`. The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
 
-- [ ] Run `build.sh` on Haiku x86_64 and install both packages with pkgman
+- [ ] Run `build.sh` on Haiku x86_64 and install the packages with pkgman
+- [ ] Check that the wallpapers show up in Backgrounds under Image > Other… > wallpaper > nocturne, and that each one fills a 16:9 and a 16:10 screen when set to "Scale to fit"
 - [ ] Check that pkgman pulls in Firefox and LibreOffice, and that removing a Nocturne package leaves them installed
 - [ ] Install on a fresh Haiku to make sure nothing depends on a developer setup
 - [ ] Add `nocturne_theme`, the launcher and the dock to `nocturne_desktop`'s requires as each one ships

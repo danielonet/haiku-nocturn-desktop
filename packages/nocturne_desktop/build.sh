@@ -1,22 +1,24 @@
 #!/bin/bash
-# Builds the Nocturne app packages (.hpkg) on Haiku.
+# Builds the Nocturne packages (.hpkg) on Haiku.
 #
-# Two packages, neither holding programs of its own:
-#   nocturne_desktop         requires the apps in apps.txt (installed with Nocturne)
+#   nocturne_wallpapers      the wallpapers in wallpapers/ (architecture "any")
+#   nocturne_desktop         requires nocturne_wallpapers and the apps in apps.txt
+#                            (installed with Nocturne)
 #   nocturne_desktop_extras  requires nocturne_desktop plus the apps in extras.txt
 #                            (optional, installed only on request)
 #
-#   ./build.sh                 build both for this machine's architecture
-#   ./build.sh 0.2-1           build a different version-revision
+#   ./build.sh                 build all three
+#   ./build.sh 0.3-1           build a different version-revision
 #
 # Then install with:
-#   pkgman install build/nocturne_desktop-<version>-<arch>.hpkg
+#   pkgman install build/nocturne_wallpapers-<version>-any.hpkg \
+#                  build/nocturne_desktop-<version>-<arch>.hpkg
 #   pkgman install build/nocturne_desktop_extras-<version>-<arch>.hpkg   (optional)
 
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-version="${1:-0.2-1}"
+version="${1:-0.3-1}"
 provides_version="${version%-*}"
 
 if ! command -v package >/dev/null 2>&1; then
@@ -39,8 +41,50 @@ list_requires() {
 		| awk 'NF { print "\t" $0 }'
 }
 
-# build_package NAME SUMMARY DESCRIPTION REQUIRES LISTFILE
-build_package() {
+# Print each argument as an indented, quoted line for a licenses or copyrights block.
+quoted_lines() {
+	local line
+	for line in "$@"; do
+		printf '\t"%s"\n' "$line"
+	done
+}
+
+# write_package_info STAGE NAME ARCH SUMMARY DESCRIPTION REQUIRES LICENSES COPYRIGHTS
+# Fills in PackageInfo.in. The values are inserted as plain text, so characters
+# such as '&' in a summary come through unchanged.
+write_package_info() {
+	local stage="$1"
+	NAME="$2" ARCH="$3" SUMMARY="$4" DESCRIPTION="$5" REQUIRES="$6" \
+	LICENSES="$7" COPYRIGHTS="$8" VERSION="$version" PROVIDES_VERSION="$provides_version" \
+	awk '
+		function subst(s, token, value,    i) {
+			while ((i = index(s, token)) > 0)
+				s = substr(s, 1, i - 1) value substr(s, i + length(token))
+			return s
+		}
+		{
+			if ($0 == "@REQUIRES@") { if (ENVIRON["REQUIRES"] != "") print ENVIRON["REQUIRES"]; next }
+			if ($0 == "@LICENSES@") { print ENVIRON["LICENSES"]; next }
+			if ($0 == "@COPYRIGHTS@") { print ENVIRON["COPYRIGHTS"]; next }
+			n = split("NAME VERSION ARCH PROVIDES_VERSION SUMMARY DESCRIPTION", keys, " ")
+			for (k = 1; k <= n; k++)
+				$0 = subst($0, "@" keys[k] "@", ENVIRON[keys[k]])
+			print
+		}' "$here/PackageInfo.in" > "$stage/.PackageInfo"
+}
+
+# create_package STAGE NAME ARCH
+create_package() {
+	local stage="$1" name="$2" pkg_arch="$3"
+	local out="$here/build/$name-$version-$pkg_arch.hpkg"
+	rm -f "$out"
+	package create -C "$stage" "$out"
+	echo "Built $out"
+}
+
+# build_app_package NAME SUMMARY DESCRIPTION REQUIRES LISTFILE
+# A package with no files of its own: it lists apps as requirements.
+build_app_package() {
 	local name="$1" summary="$2" description="$3" requires="$4" list="$5"
 	local stage="$here/build/stage-$name"
 	local docs="$stage/documentation/packages/$name"
@@ -55,34 +99,51 @@ build_package() {
 	cp "$here/README.txt" "$docs/README.txt"
 	cp "$list" "$docs/$(basename "$list")"
 
-	# Fill in the template. awk handles the multi-line requires block.
-	REQUIRES="$requires" awk -v name="$name" -v version="$version" \
-		-v arch="$arch" -v pv="$provides_version" \
-		-v summary="$summary" -v description="$description" '
-		{
-			gsub(/@NAME@/, name)
-			gsub(/@VERSION@/, version)
-			gsub(/@ARCH@/, arch)
-			gsub(/@PROVIDES_VERSION@/, pv)
-			gsub(/@SUMMARY@/, summary)
-			gsub(/@DESCRIPTION@/, description)
-			if ($0 == "@REQUIRES@") { print ENVIRON["REQUIRES"]; next }
-			print
-		}' "$here/PackageInfo.in" > "$stage/.PackageInfo"
-
-	local out="$here/build/$name-$version-$arch.hpkg"
-	rm -f "$out"
-	package create -C "$stage" "$out"
-	echo "Built $out"
+	write_package_info "$stage" "$name" "$arch" "$summary" "$description" "$requires" \
+		"$(quoted_lines "MIT")" "$(quoted_lines "2026 Daniel Dreichlinger")"
+	create_package "$stage" "$name" "$arch"
 }
 
-build_package nocturne_desktop \
+# build_wallpapers_package
+# Installs wallpapers/ to data/artwork/wallpaper/nocturne, the folder the
+# Backgrounds preferences open first when choosing an image ("Other…").
+build_wallpapers_package() {
+	local name=nocturne_wallpapers
+	local stage="$here/build/stage-$name"
+	local walls="$stage/data/artwork/wallpaper/nocturne"
+	local docs="$stage/documentation/packages/$name"
+
+	if ! ls "$here"/wallpapers/*.jpg >/dev/null 2>&1; then
+		echo "build.sh: wallpapers/ holds no images. Run make_wallpapers.py first." >&2
+		exit 1
+	fi
+
+	rm -rf "$stage"
+	mkdir -p "$walls" "$docs" "$stage/data/licenses"
+	cp "$here"/wallpapers/*.jpg "$here/wallpapers/CREDITS.txt" "$walls/"
+	cp "$here"/licenses/* "$stage/data/licenses/"
+	cp "$here/wallpapers/CREDITS.txt" "$here/README.txt" "$here/wallpapers.tsv" "$docs/"
+
+	write_package_info "$stage" "$name" any \
+		"Dark space and Pepper&Carrot wallpapers for the Nocturne desktop" \
+		"Twelve dark wallpapers: space images from ESA/Hubble, ESA/Webb and Unsplash, and Pepper&Carrot art by David Revoy. In Backgrounds, choose Image, then Other..., then open wallpaper and nocturne. Credits are in CREDITS.txt next to the images." \
+		"" \
+		"$(quoted_lines "CC-BY 4.0" "Unsplash License")" \
+		"$(quoted_lines "David Revoy (Pepper&Carrot artwork)" \
+			"NASA, ESA, CSA, STScI and the teams credited in CREDITS.txt" \
+			"Brett Ritchie (photo, via Unsplash)")"
+	create_package "$stage" "$name" any
+}
+
+build_wallpapers_package
+
+build_app_package nocturne_desktop \
 	"Nocturne desktop for Haiku: the look and its starter apps" \
-	"Installs the apps that come with the Nocturne desktop. The list of apps is kept in apps.txt in the project repository." \
-	"$(list_requires "$here/apps.txt")" \
+	"Installs the apps and wallpapers that come with the Nocturne desktop. The list of apps is kept in apps.txt in the project repository." \
+	"$(printf '\tnocturne_wallpapers >= %s\n' "$provides_version"; list_requires "$here/apps.txt")" \
 	"$here/apps.txt"
 
-build_package nocturne_desktop_extras \
+build_app_package nocturne_desktop_extras \
 	"Optional apps for the Nocturne desktop" \
 	"Installs optional apps for the Nocturne desktop, such as LibreOffice. The list of apps is kept in extras.txt in the project repository." \
 	"$(printf '\tnocturne_desktop >= %s\n' "$provides_version"; list_requires "$here/extras.txt")" \
@@ -90,6 +151,6 @@ build_package nocturne_desktop_extras \
 
 echo
 echo "Install with:"
-echo "  pkgman install $here/build/nocturne_desktop-$version-$arch.hpkg"
+echo "  pkgman install $here/build/nocturne_wallpapers-$version-any.hpkg $here/build/nocturne_desktop-$version-$arch.hpkg"
 echo "Optional apps:"
 echo "  pkgman install $here/build/nocturne_desktop_extras-$version-$arch.hpkg"
