@@ -4,9 +4,9 @@ Last updated December 6, 2026.
 
 ## Overview
 
-Nocturne is built as six components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups and the two app bundle packages exist. No desktop code has been written yet.
+Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups and the two app bundle packages exist. No desktop code has been written yet.
 
-The work splits into two kinds. The look, the launcher and the dock are Nocturne's own add-ons and apps, so they can ship on their own schedule. The HaikuDepot and SoftwareUpdater redesigns change apps that live in Haiku's source tree, so they need agreement from Haiku developers.
+The work splits into two kinds. The look, the screen saver, the launcher, the dock and the Nocturne Settings app are Nocturne's own add-ons and apps, so they can ship on their own schedule. The HaikuDepot and SoftwareUpdater redesigns change apps that live in Haiku's source tree, so they need agreement from Haiku developers.
 
 Each component below has its goal, where it stands, tasks to tick off, when it counts as done, and what it needs first.
 
@@ -37,7 +37,26 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** nothing. This is the base layer.
 
-### 2. Launcher: query-powered search overlay
+### 2. Screen saver: night sky, lighthouses and winter forest
+
+**Goal.** A Nocturne screen saver shows full-screen images from three groups: night sky, lighthouses and winter forest. It changes image on a timer, moves through the groups that are turned on, and fades from one image to the next.
+
+**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The scenes in the mockups are drawings standing in for photos. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
+
+- [ ] Collect 12 to 20 images per group that are public domain or CC0, and record each image's source and license in a credits file
+- [ ] Scale and compress them for 1920×1080 and larger screens, keeping the image package to a reasonable download
+- [ ] Write the screen saver add-on: one folder per group, images loaded through the Translation Kit
+- [ ] Change image every 30 seconds by default, with a crossfade drawn inside the saver's own view
+- [ ] Settings in the ScreenSaver preferences panel: which groups are on, time per image, shuffle, clock in the corner
+- [ ] Let people add a folder of their own photos as a fourth group
+- [ ] Keep CPU use low: decode the next image ahead of time and redraw only during the fade
+- [ ] Package the add-on as `nocturne_screensaver` and the images as `nocturne_screensaver_images`
+
+**Done when** the saver runs in the preferences preview and full screen, rotates through the groups that are on, and every image has a recorded source and license.
+
+**Needs first:** nothing. The look sets the colors of the clock and the settings panel.
+
+### 3. Launcher: query-powered search overlay
 
 **Goal.** A keyboard shortcut opens a 720px search box near the top of the screen. Results update as you type, grouped into apps, mail, people, files and actions, and Enter opens the selected one.
 
@@ -57,7 +76,7 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** nothing to start. The look decides its final colors.
 
-### 3. Dock and top bar: optional layout that replaces the Deskbar
+### 4. Dock and top bar: optional layout that replaces the Deskbar
 
 **Goal.** An optional layout with a 30px top bar and a dock centered 14px above the bottom edge. People who like the Deskbar keep it, and anyone can switch back.
 
@@ -76,7 +95,37 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** the look for colors. Shares app-finding code with the launcher.
 
-### 4. HaikuDepot redesign: Discover view and app page
+### 5. Nocturne Settings: one app for every part of the desktop
+
+**Goal.** One preference app controls every part of Nocturne, and changes apply right away. A single button returns Haiku to its stock look.
+
+**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
+
+| Page | What people can change |
+| --- | --- |
+| Appearance | Nocturne or stock look, accent color (yellow by default), fonts and sizes |
+| Desktop | Wallpaper from the three image groups or any picture, desktop icons on or off |
+| Layout | Deskbar or dock and top bar, dock size, auto-hide, pinned apps, clock format |
+| Launcher | Shortcut key, which result groups show, the query footer |
+| Screen saver | Groups on or off, time per image, shuffle, start delay, password, preview |
+| Apps | Starter and optional apps, installed or removed |
+| Reset | Back to Nocturne defaults, or back to stock Haiku |
+
+- [ ] Define one settings file per component under `~/config/settings/Nocturne`, with defaults that match the design spec
+- [ ] Make the look, screen saver, launcher and dock watch their files and apply changes live
+- [ ] Build the window: page list on the left, the selected page on the right, Revert and Defaults at the bottom
+- [ ] Appearance page: switch decorator and control look, set the accent color, set fonts
+- [ ] Check which Appearance settings need private Haiku calls. Where one does, open the Appearance preferences instead
+- [ ] Desktop page: set the wallpaper the same way the Backgrounds preferences does
+- [ ] Screen saver page: edit the Nocturne saver's options, keeping the start delay and password in step with the ScreenSaver preferences
+- [ ] Apps page: install and remove the optional apps through the Package Kit
+- [ ] Start with the Appearance page, and add each component's page as that component ships
+
+**Done when** every setting in the mockup can be changed from the app and applies without logging out, and Reset brings back stock Haiku.
+
+**Needs first:** the components it controls. It can start with the look and grow one page at a time.
+
+### 6. HaikuDepot redesign: Discover view and app page
 
 **Goal.** HaikuDepot opens on a Discover view with a featured app, a category sidebar and rows of app cards. The app page shows a large icon, a screenshot strip, what's new and a ratings breakdown.
 
@@ -95,7 +144,7 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** the maintainers' answer. The code can start once scope is agreed.
 
-### 5. SoftwareUpdater redesign: icons, changelogs, choosing updates
+### 7. SoftwareUpdater redesign: icons, changelogs, choosing updates
 
 **Goal.** Updates are grouped into system and apps, each row shows the app's real icon, the version change, size and changelog, and people pick which updates to install.
 
@@ -112,16 +161,16 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** the same maintainer answer as HaikuDepot. Shares the icon and changelog code with it.
 
-### 6. App bundle packages: build, test and publish
+### 8. App bundle packages: build, test and publish
 
-**Goal.** One install gets the whole Nocturne desktop: the look, the launcher, the dock and the starter apps. Optional apps come in a second package.
+**Goal.** One install gets the whole Nocturne desktop: the look, the screen saver, the launcher, the dock, Nocturne Settings and the starter apps. Optional apps come in a second package.
 
 **Today.** Version 0.2-1 of `nocturne_desktop` (Firefox) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
 
 - [ ] Run `build.sh` on Haiku x86_64 and install both packages with pkgman
 - [ ] Check that pkgman pulls in Firefox and LibreOffice, and that removing a Nocturne package leaves them installed
 - [ ] Install on a fresh Haiku to make sure nothing depends on a developer setup
-- [ ] Add `nocturne_theme`, the launcher and the dock to `nocturne_desktop`'s requires as each one ships
+- [ ] Add `nocturne_theme`, the screen saver, the launcher, the dock and Nocturne Settings to `nocturne_desktop`'s requires as each one ships
 - [ ] Choose where to publish: a recipe in HaikuPorts, or a Nocturne repository that people add with `pkgman add-repo`
 - [ ] Publish 1.0 and write install steps in the README
 
@@ -143,10 +192,13 @@ The largest risk is the HaikuDepot and SoftwareUpdater work, because it depends 
 
 | Risk or open question | Affects | Fallback |
 | --- | --- | --- |
-| HaikuDepot and SoftwareUpdater maintainers may not want the redesign upstream | 4, 5 | Upstream only the small additions (icons, changelogs, choosing updates), and ship the layouts as Nocturne builds |
-| app_server has no compositing, so no alpha between windows | 2, 3 | Every surface stays square and opaque. The launcher uses a darkened screenshot as backdrop, or no dim |
-| Deskbar tray icons live inside the Deskbar | 3 | Keep the Deskbar running in a corner next to the top bar |
-| Global menu bar needs app_server and Interface Kit work | 3 | Left out of this plan. It stays an idea in the mockup |
+| HaikuDepot and SoftwareUpdater maintainers may not want the redesign upstream | 6, 7 | Upstream only the small additions (icons, changelogs, choosing updates), and ship the layouts as Nocturne builds |
+| app_server has no compositing, so no alpha between windows | 3, 4 | Every surface stays square and opaque. The launcher uses a darkened screenshot as backdrop, or no dim |
+| Deskbar tray icons live inside the Deskbar | 4 | Keep the Deskbar running in a corner next to the top bar |
+| Global menu bar needs app_server and Interface Kit work | 4 | Left out of this plan. It stays an idea in the mockup |
 | Some apps set their own colors and ignore the system colors | 1 | List them during testing, then report or patch them one at a time |
-| Firefox and LibreOffice are only built for x86_64 | 6 | The look, launcher and dock can still be built for 32-bit, without the app bundle |
+| Screen saver photos must be free to share in a package | 2 | Use only public domain or CC0 images, with a credits file. If too few qualify, use drawn scenes like the mockup's |
+| Screen saver images make a large download | 2, 8 | Images get their own package: a small set by default, more in `nocturne_desktop_extras` |
+| Some Appearance settings may only be reachable through private Haiku calls | 5 | Nocturne Settings opens the Appearance preferences for those |
+| Firefox and LibreOffice are only built for x86_64 | 8 | The look, screen saver, launcher and dock can still be built for 32-bit, without the app bundle |
 | The community may prefer Nocturne as an add-on, not a new default | All | Nocturne stays optional and never replaces the stock look |

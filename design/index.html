@@ -41,7 +41,7 @@ li{margin:4px 0}
 <body>
 <main>
 <h1>Nocturne</h1>
-<p class="lede">A dark, flat desktop for Haiku that keeps the BeOS yellow tab and adds a query-powered launcher and an optional bottom-center dock. These screens are design targets, not screenshots of working code.</p>
+<p class="lede">A dark, flat desktop for Haiku that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
 
 <h2>Screens</h2>
 <div class="screens">
@@ -51,8 +51,11 @@ li{margin:4px 0}
 <a class="card" href="screens/depot-home.html"><div class="thumb"><iframe src="screens/depot-home.html" title="HaikuDepot home preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot home</h3><p>Discover view with a featured app, category sidebar and rows of app cards with their real icons.</p></a>
 <a class="card" href="screens/depot-app.html"><div class="thumb"><iframe src="screens/depot-app.html" title="HaikuDepot app page preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot app page</h3><p>Large icon, screenshots, what's new, details and a ratings breakdown.</p></a>
 <a class="card" href="screens/updater.html"><div class="thumb"><iframe src="screens/updater.html" title="SoftwareUpdater preview" tabindex="-1" loading="lazy"></iframe></div><h3>SoftwareUpdater</h3><p>Updates grouped by system and apps, with app icons, version changes, sizes and changelogs.</p></a>
+<a class="card" href="screens/screensaver.html"><div class="thumb"><iframe src="screens/screensaver.html" title="Screen saver preview" tabindex="-1" loading="lazy"></iframe></div><h3>Screen saver</h3><p>Full-screen images from three groups (night sky, lighthouses, winter forest) with a clock and the group in view.</p></a>
+<a class="card" href="screens/settings.html"><div class="thumb"><iframe src="screens/settings.html" title="Nocturne Settings preview" tabindex="-1" loading="lazy"></iframe></div><h3>Nocturne Settings: Appearance</h3><p>One app for every setting. This page picks the look, the accent color and fonts.</p></a>
+<a class="card" href="screens/settings-saver.html"><div class="thumb"><iframe src="screens/settings-saver.html" title="Nocturne Settings screen saver page preview" tabindex="-1" loading="lazy"></iframe></div><h3>Nocturne Settings: Screen saver</h3><p>Image groups, timing, transition and what shows on screen, with a live preview.</p></a>
 </div>
-<p style="margin-top:12px">Ratings, download sizes, update versions and dates in the mockups are examples. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
+<p style="margin-top:12px">Ratings, download sizes, update versions, image counts and dates in the mockups are examples. The screen saver scenes are drawings in <code>design/assets/saver</code> that stand in for photos. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
 
 <h2>App bundle</h2>
 <p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through two packages with no programs of their own, whose <code>requires</code> lists name the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way. <code>nocturne_desktop</code> is installed with Nocturne; <code>nocturne_desktop_extras</code> is optional and also pulls in <code>nocturne_desktop</code>.</p>
@@ -76,6 +79,20 @@ li{margin:4px 0}
 <tr><td>Changelog in SoftwareUpdater</td><td><span class="tag warn">Small addition</span></td><td>Fetch the package's changelog from the depot server, the same call HaikuDepot makes. Show the package summary when offline.</td></tr>
 <tr><td>Choose which updates to install</td><td><span class="tag warn">Small addition</span></td><td>pkgman can already update named packages only. The checkboxes pass the selected names to the same update job.</td></tr>
 <tr><td>System versus apps groups</td><td><span class="tag ok">Logic exists</span></td><td>SoftwareUpdater already knows when an update needs a restart. Apps that are running are found through <code>BRoster</code>.</td></tr>
+</table></div>
+
+<h2>Screen saver and Nocturne Settings</h2>
+<p>The screen saver is an add-on picked in the ScreenSaver preferences. It shows images from three groups and changes image every 30 seconds by default. Nocturne Settings is one preference app for the whole desktop: each Nocturne component keeps its own settings file and applies changes as soon as the file changes.</p>
+<div class="wrap"><table>
+<tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
+<tr><td>Screen saver add-on</td><td><span class="tag ok">Add-on</span></td><td>Haiku loads screen savers as add-ons. The ScreenSaver preferences already set the start delay and password, and Haiku's own Slide Show saver shows images from a folder.</td></tr>
+<tr><td>Three image groups</td><td><span class="tag warn">Images needed</span></td><td>Night sky, lighthouses and winter forest, one folder each, loaded through the Translation Kit. The shipped photos must be public domain or CC0, with a credits file. People can add a folder of their own as a fourth group.</td></tr>
+<tr><td>Crossfade between images</td><td><span class="tag ok">Native</span></td><td>Drawn inside the saver's own view, which can blend bitmaps. The missing alpha between windows does not apply here. Drawing is done in software, so the fade runs at a modest frame rate.</td></tr>
+<tr><td>Clock, group name and photo credit</td><td><span class="tag ok">Native</span></td><td>Drawn over the image, each one optional.</td></tr>
+<tr><td>Nocturne Settings app</td><td><span class="tag ok">Native app</span></td><td>Pages for Appearance, Desktop, Layout, Launcher, Screen saver, Apps and Reset. Settings live in <code>~/config/settings/Nocturne</code>, one file per component, watched with the node monitor so changes apply live.</td></tr>
+<tr><td>Look, accent color and fonts from the app</td><td><span class="tag hard">Check first</span></td><td>The Appearance preferences use some private calls to change the decorator, control look and fonts. Where a public call is missing, Nocturne Settings opens Appearance instead.</td></tr>
+<tr><td>Wallpaper from the image groups</td><td><span class="tag ok">Native</span></td><td>Set the same way the Backgrounds preferences does.</td></tr>
+<tr><td>Install and remove optional apps</td><td><span class="tag ok">Native</span></td><td>Through the Package Kit, the same as pkgman.</td></tr>
 </table></div>
 
 <h2>Color</h2>
@@ -118,6 +135,8 @@ li{margin:4px 0}
 <tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px yellow bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
 <tr><td>Dock</td><td>Centered, 14px off the bottom. 44px tiles, 10px gap, 3px running marker under each tile (yellow for the active app). Divider before folders and Trash.</td><td>New app</td></tr>
 <tr><td>Top bar</td><td>30px, full width. Leaf, active app name, workspaces, status icons and clock.</td><td>New app or horizontal Deskbar</td></tr>
+<tr><td>Screen saver</td><td>Full-screen image, a new one every 30 s with a crossfade. Clock in Inter Light at 104px, bottom left. Group name, image count and a progress line per group, bottom right.</td><td>Screen saver add-on</td></tr>
+<tr><td>Nocturne Settings</td><td>1040px window. 232px page list with a name and one-line description per page; the open page gets a 3px yellow edge. Revert and Defaults at the bottom.</td><td>New preference app</td></tr>
 </table></div>
 
 <h2>What Haiku can do today</h2>

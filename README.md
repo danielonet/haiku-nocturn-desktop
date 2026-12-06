@@ -3,7 +3,7 @@ reconceptualizing Haiku desktop design and usability
 
 ## Design
 
-Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab and adds a query-powered launcher and an optional bottom-center dock.
+Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
 
 - [`design/index.html`](design/index.html): the spec, with color, type, components and what Haiku supports today
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
@@ -12,12 +12,15 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
+- [`design/screens/screensaver.html`](design/screens/screensaver.html): screen saver with night sky, lighthouse and winter forest images
+- [`design/screens/settings.html`](design/screens/settings.html): Nocturne Settings, the app for every setting, on its Appearance page
+- [`design/screens/settings-saver.html`](design/screens/settings-saver.html): Nocturne Settings on its Screen saver page
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots).
 
 ## Plan
 
-[`docs/work-plan.md`](docs/work-plan.md) breaks the work into six components, stacked in build order, with tasks, done-when checks, milestones and risks.
+[`docs/work-plan.md`](docs/work-plan.md) breaks the work into eight components, stacked in build order, with tasks, done-when checks, milestones and risks.
 
 ## App bundle
 
