@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:500;font-size:12px}
 .wrap{overflow-x:auto}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
 .ok{color:#59b48a;border-color:#2f5a46}.warn{color:#f5c542;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
 ul{color:var(--muted);padding-left:20px;margin:0}
 li{margin:4px 0}
@@ -46,6 +46,7 @@ li{margin:4px 0}
 <h2>Screens</h2>
 <div class="screens">
 <a class="card" href="screens/desktop.html"><div class="thumb"><iframe src="screens/desktop.html" title="Desktop preview" tabindex="-1" loading="lazy"></iframe></div><h3>Desktop</h3><p>Flat Deskbar, Tracker, focused Terminal, Workspaces replicant.</p></a>
+<a class="card" href="screens/apps.html"><div class="thumb"><iframe src="screens/apps.html" title="Stock apps preview" tabindex="-1" loading="lazy"></iframe></div><h3>Stock apps</h3><p>DeskCalc, StyledEdit, MediaPlayer and ActivityMonitor in the Nocturne look.</p></a>
 <a class="card" href="screens/launcher.html"><div class="thumb"><iframe src="screens/launcher.html" title="Launcher preview" tabindex="-1" loading="lazy"></iframe></div><h3>Launcher</h3><p>Search overlay grouped by mail, people, files and actions, driven by BFS live queries.</p></a>
 <a class="card" href="screens/dock.html"><div class="thumb"><iframe src="screens/dock.html" title="Dock preview" tabindex="-1" loading="lazy"></iframe></div><h3>Dock layout</h3><p>Slim top bar plus a bottom-center dock replacing the Deskbar.</p></a>
 <a class="card" href="screens/depot-home.html"><div class="thumb"><iframe src="screens/depot-home.html" title="HaikuDepot home preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot home</h3><p>Discover view with a featured app, category sidebar and rows of app cards with their real icons.</p></a>
@@ -53,6 +54,22 @@ li{margin:4px 0}
 <a class="card" href="screens/updater.html"><div class="thumb"><iframe src="screens/updater.html" title="SoftwareUpdater preview" tabindex="-1" loading="lazy"></iframe></div><h3>SoftwareUpdater</h3><p>Updates grouped by system and apps, with app icons, version changes, sizes and changelogs.</p></a>
 </div>
 <p style="margin-top:12px">Ratings, download sizes, update versions and dates in the mockups are examples. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
+
+<h2>Stock apps</h2>
+<p>Most of Haiku's own apps take on Nocturne with no code changes, because they draw with the system colors and the control look. A few draw parts of themselves in fixed colors. This table comes from reading each app's source in Haiku's tree. Testing on Haiku still has to confirm it.</p>
+<div class="wrap"><table>
+<tr><th>App</th><th>Work</th><th>What happens under Nocturne</th></tr>
+<tr><td>DeskCalc</td><td><span class="tag ok">None</span></td><td>Its keys are drawn by the control look in the panel color, and it redraws when the colors change. All keys look the same, as in the stock look. If someone once dropped a color on the keypad, DeskCalc saved it, and that color stays.</td></tr>
+<tr><td>StyledEdit, CharacterMap, Expander, TextSearch, Installer</td><td><span class="tag ok">None</span></td><td>No fixed colors in their drawing code. They use the system document and panel colors.</td></tr>
+<tr><td>Sudoku, PowerStatus, DiskUsage, Magnify</td><td><span class="tag ok">None</span></td><td>They have a few fixed colors but already handle dark backgrounds: Sudoku lightens its numbers and PowerStatus its battery outline. DiskUsage and Magnify use fixed colors only for pie segments and grid lines.</td></tr>
+<tr><td>Terminal</td><td><span class="tag warn">Theme file</span></td><td>Terminal has its own color themes, which it reads from <code>data/Terminal/Themes</code>. <code>nocturne_theme</code> installs a Nocturne theme file with the colors from the desktop mockup. No code change.</td></tr>
+<tr><td>ShowImage, MediaPlayer</td><td><span class="tag">Own colors</span></td><td>ShowImage keeps its black backdrop behind images. MediaPlayer keeps its black video area, red seek marker and green play and volume colors, as the mockup shows. Using the yellow there would be an optional upstream patch.</td></tr>
+<tr><td>Clock, Pulse</td><td><span class="tag">Own colors</span></td><td>Clock draws bitmap clock faces with black hands. Pulse draws its own dark gray panel with light gray CPU buttons. Both stay readable. A Nocturne clock face would need new artwork.</td></tr>
+<tr><td>ActivityMonitor</td><td><span class="tag warn">Small patch</span></td><td>The graph background is fixed cream (255, 255, 240), so each graph is a bright box in a dark window. Its line colors are dark, some 1.1:1 against Nocturne's dark fields. The patch defaults the graph to the document background and lightens the lines on dark. The mockup shows the result.</td></tr>
+<tr><td>People</td><td><span class="tag warn">Small patch</span></td><td>The photo well is fixed white. The patch uses the document background.</td></tr>
+<tr><td>SoundRecorder</td><td><span class="tag warn">Small patch</span></td><td>Its volume and track sliders draw bevels in fixed light grays. The patch draws them with the control look.</td></tr>
+</table></div>
+<p style="margin-top:12px">The three patches fix these apps for any dark color set, not only Nocturne, so they can go upstream as dark-mode fixes, apart from the HaikuDepot conversation.</p>
 
 <h2>App bundle</h2>
 <p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through two packages with no programs of their own, whose <code>requires</code> lists name the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way. <code>nocturne_desktop</code> is installed with Nocturne; <code>nocturne_desktop_extras</code> is optional and also pulls in <code>nocturne_desktop</code>.</p>

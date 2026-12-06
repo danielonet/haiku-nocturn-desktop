@@ -30,10 +30,12 @@ The components are stacked in build order, from the base layer up.
 - [ ] Write the Nocturne control look: flat fills, 1px hairlines, yellow focus and checked state, scrollbar thumb #3a3f4b on #1b1e24
 - [ ] Map the palette to Haiku's system colors and apply it as one color set
 - [ ] Set fonts in Appearance: Noto Sans and Noto Sans Mono by default, Inter and JetBrains Mono if installed
-- [ ] Check Tracker, Deskbar, Terminal, StyledEdit, Mail and every preference app for unreadable text or missing borders
+- [ ] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders. The [stock apps table](../design/index.html) lists what the source suggests
+- [ ] Write a Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
+- [ ] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders)
 - [ ] Package the add-ons and the color set as `nocturne_theme` and add it to `nocturne_desktop`'s requires
 
-**Done when** Nocturne can be picked in Appearance, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) with no app showing dark text on a dark background.
+**Done when** Nocturne can be picked in Appearance, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) and [`apps.html`](../design/screens/apps.html) with no app showing dark text on a dark background.
 
 **Needs first:** nothing. This is the base layer.
 
@@ -147,6 +149,6 @@ The largest risk is the HaikuDepot and SoftwareUpdater work, because it depends 
 | app_server has no compositing, so no alpha between windows | 2, 3 | Every surface stays square and opaque. The launcher uses a darkened screenshot as backdrop, or no dim |
 | Deskbar tray icons live inside the Deskbar | 3 | Keep the Deskbar running in a corner next to the top bar |
 | Global menu bar needs app_server and Interface Kit work | 3 | Left out of this plan. It stays an idea in the mockup |
-| Some apps set their own colors and ignore the system colors | 1 | List them during testing, then report or patch them one at a time |
+| Some apps set their own colors and ignore the system colors. A source check found three stock apps that need small patches: ActivityMonitor, People and SoundRecorder | 1 | Send the patches upstream as dark-mode fixes. Until they merge, those apps show light patches in a dark window but stay usable |
 | Firefox and LibreOffice are only built for x86_64 | 6 | The look, launcher and dock can still be built for 32-bit, without the app bundle |
 | The community may prefer Nocturne as an add-on, not a new default | All | Nocturne stays optional and never replaces the stock look |

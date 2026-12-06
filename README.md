@@ -7,6 +7,7 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 
 - [`design/index.html`](design/index.html): the spec, with color, type, components and what Haiku supports today
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
+- [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
 - [`design/screens/dock.html`](design/screens/dock.html): top bar and bottom-center dock
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
