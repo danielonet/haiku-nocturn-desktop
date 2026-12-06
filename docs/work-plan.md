@@ -48,6 +48,7 @@ The components are stacked in build order, from the base layer up.
 - [ ] Choose how the shortcut opens it: a key binding in the Shortcuts preferences, or an input_server filter
 - [ ] Build the window: 720px wide, 120px from the top, 4px yellow bar, filter chips, grouped result list
 - [ ] Find apps by name with BRoster and the app MIME types
+- [ ] Show each app with its own icon on a neutral tile, and a letter tile for apps without an icon, using the same tile code as the dock. Files and actions keep their Tracker icon
 - [ ] Run live BQuery searches for mail (MAIL attributes), people (META attributes) and files by name
 - [ ] Add a short list of built-in actions, such as opening a preference app, restarting and shutting down
 - [ ] Show the BFS query expression in the footer, so people can copy it into a Tracker query
@@ -66,7 +67,8 @@ The components are stacked in build order, from the base layer up.
 **Today.** The layout is drawn in [`dock.html`](../design/screens/dock.html). It is a new app. Borderless floating windows and BRoster's launch and quit notices make it possible without core changes.
 
 - [ ] Dock window: borderless, floating above all windows, on every workspace, centered at the bottom
-- [ ] Tiles: 44px icons with a 10px gap. Pinned favorites come from links in a settings folder, running apps from BRoster
+- [ ] Tiles: 44px neutral tiles (#262a33) with the app's own icon at 32px and a 10px gap. Read the icon from the app's file with BAppFileInfo, as Deskbar does. Pinned favorites come from links in a settings folder, running apps from BRoster
+- [ ] Letter tile for apps without an icon: the first letter of the app's name on the same tile, in place of Haiku's generic app icon
 - [ ] Running marker: 3px line under each running app, yellow under the active one
 - [ ] Divider, then folders and Trash. Drag files onto tiles to open them with that app
 - [ ] Top bar: leaf menu, active app name, workspaces, clock
@@ -87,7 +89,7 @@ The components are stacked in build order, from the base layer up.
 - [ ] Ask HaikuDepot's maintainers on the forum or mailing list whether they want this upstream, and agree on scope before writing code
 - [ ] Build HaikuDepot from the Haiku source tree and find where its views are laid out
 - [ ] Discover view: featured hero and category rows over the existing featured list and categories
-- [ ] Larger icons: 48px in cards, 104px on the app page, from the icons HaikuDepot already caches
+- [ ] Icons on tiles: 32px icons on 48px tiles in cards, an 80px icon on a 104px tile on the app page, from the icons HaikuDepot already caches
 - [ ] App page: screenshot strip, ratings histogram, what's new box
 - [ ] Updates tab: use the same Package Kit solver as SoftwareUpdater, or open SoftwareUpdater
 - [ ] Nocturne bundle in the sidebar: read `nocturne_desktop`'s requires and show those apps with their install state. Generalize it as "bundles" if it goes upstream
@@ -104,7 +106,7 @@ The components are stacked in build order, from the base layer up.
 **Today.** The screen is drawn in [`updater.html`](../design/screens/updater.html). Every piece builds on something Haiku already has: the depot server's changelogs, pkgman's updates of named packages, and the restart flag the updater already reads.
 
 - [ ] Raise it in the same conversation as HaikuDepot, since both touch package UI
-- [ ] Real app icons: take the icon from HaikuDepot's cache or the installed app's file, and fall back to the generic package icon
+- [ ] Real app icons on 44px tiles: take the icon from HaikuDepot's cache or the installed app's file. Fall back to the generic package icon for packages that are not apps, such as Haiku itself
 - [ ] Changelog: fetch it from the depot server with the same call HaikuDepot makes, and show the package summary when offline
 - [ ] Checkboxes: pass the selected package names to the existing update job
 - [ ] Groups: system updates that need a restart, then apps. Mark apps that are running, found through BRoster

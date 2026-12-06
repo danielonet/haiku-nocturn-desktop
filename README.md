@@ -5,7 +5,7 @@ reconceptualizing Haiku desktop design and usability
 
 Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab and adds a query-powered launcher and an optional bottom-center dock.
 
-- [`design/index.html`](design/index.html): the spec, with color, type, components and what Haiku supports today
+- [`design/index.html`](design/index.html): the spec, with color, type, components, icons and what Haiku supports today
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
 - [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
@@ -15,6 +15,8 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots).
+
+Nocturne keeps Haiku's own icons, so the mockups show the real ones. [`design/tools/make_icons.py`](design/tools/make_icons.py) converts them from Haiku's vector icon format to SVG in [`design/icons`](design/icons). The icons are listed in [`icons.tsv`](design/icons/icons.tsv). Haiku's icons come from a Haiku source checkout, and other apps' icons come from HaikuDepot's server. To add an icon, add a row and run `python3 design/tools/make_icons.py --haiku /path/to/haiku`. It needs only Python 3.
 
 ## Plan
 

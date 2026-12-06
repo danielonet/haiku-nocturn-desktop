@@ -36,6 +36,9 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 .ok{color:#59b48a;border-color:#2f5a46}.warn{color:#f5c542;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
 ul{color:var(--muted);padding-left:20px;margin:0}
 li{margin:4px 0}
+.tiles{display:flex;gap:20px;flex-wrap:wrap;margin:4px 0 18px}
+.tiles figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--dim);width:88px;text-align:center}
+.tiles figure>span{width:44px;height:44px;background:#262a33;display:flex;align-items:center;justify-content:center;color:#cfd5de;font-size:20px;font-weight:600}
 </style>
 </head>
 <body>
@@ -85,7 +88,7 @@ li{margin:4px 0}
 <p>Both redesigns use data Haiku already has. Most of the work is layout, plus a few small additions to each app.</p>
 <div class="wrap"><table>
 <tr><th>Feature</th><th>Status</th><th>Where the data comes from</th></tr>
-<tr><td>App icons in Depot cards and pages</td><td><span class="tag ok">Data exists</span></td><td>HaikuDepot already downloads and caches each package's icon from the depot server. The redesign shows them larger, at 48px in cards and 104px on the app page.</td></tr>
+<tr><td>App icons in Depot cards and pages</td><td><span class="tag ok">Data exists</span></td><td>HaikuDepot already downloads and caches each package's icon from the depot server. The redesign shows them on neutral tiles, as the dock does: 32px icons on 48px tiles in cards, an 80px icon on a 104px tile on the app page.</td></tr>
 <tr><td>Screenshots, ratings, changelog</td><td><span class="tag ok">Data exists</span></td><td>All served by the depot server and shown today in HaikuDepot's tabs. The app page lays them out as a strip, a histogram and a what's new box.</td></tr>
 <tr><td>Featured hero and category rows</td><td><span class="tag ok">Data exists</span></td><td>From the existing featured list and categories. The Discover view is a new layout over the same queries.</td></tr>
 <tr><td>Nocturne bundle in the sidebar</td><td><span class="tag warn">Small addition</span></td><td>HaikuDepot reads the <code>requires</code> list of the <code>nocturne_desktop</code> package and shows those apps with their install state.</td></tr>
@@ -134,9 +137,28 @@ li{margin:4px 0}
 <tr><td>Controls</td><td>Flat fills, no gradients, 1px hairlines. Focus and checked state use the yellow. Scrollbar thumb <code>#3a3f4b</code> on <code>#1b1e24</code>.</td><td>ControlLook</td></tr>
 <tr><td>Deskbar</td><td>212px wide, header 40px with the leaf in yellow. Active app row gets a 3px yellow left edge and <code>#2f3440</code> fill. Counts and badges in tertiary text or yellow.</td><td>Colors only (stock Deskbar)</td></tr>
 <tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px yellow bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
-<tr><td>Dock</td><td>Centered, 14px off the bottom. 44px tiles, 10px gap, 3px running marker under each tile (yellow for the active app). Divider before folders and Trash.</td><td>New app</td></tr>
+<tr><td>Dock</td><td>Centered, 14px off the bottom. 44px neutral tiles (<code>#262a33</code>) with the app's own icon at 32px, 10px gap, 3px running marker under each tile (yellow for the active app). Apps without an icon get a letter tile. Divider before folders and Trash.</td><td>New app</td></tr>
 <tr><td>Top bar</td><td>30px, full width. Leaf, active app name, workspaces, status icons and clock.</td><td>New app or horizontal Deskbar</td></tr>
 </table></div>
+
+<h2>Icons</h2>
+<p>Nocturne keeps Haiku's icons. Every app, folder and file shows the icon it already has, so an app looks the same in the dock, Deskbar, Tracker and HaikuDepot. Where Nocturne draws apps itself, each icon sits on the same neutral tile, so icons drawn by different people still line up as one set.</p>
+<div class="tiles">
+<figure><span><img src="icons/32/tracker.svg" width="32" height="32" alt=""></span>Tracker</figure>
+<figure><span><img src="icons/32/webpositive.svg" width="32" height="32" alt=""></span>WebPositive</figure>
+<figure><span><img src="icons/32/firefox.svg" width="32" height="32" alt=""></span>Firefox</figure>
+<figure><span><img src="icons/32/downloads-folder.svg" width="32" height="32" alt=""></span>Downloads</figure>
+<figure><span>L</span>App with no icon</figure>
+<figure><img src="icons/32/generic-app.svg" width="32" height="32" alt="" style="margin:6px">Same app in Tracker</figure>
+</div>
+<div class="wrap"><table>
+<tr><th>Where</th><th>What it shows</th></tr>
+<tr><td>Dock, top bar, launcher, HaikuDepot, SoftwareUpdater</td><td>The app's own icon on a <code>#262a33</code> tile: 32px on 44px in the dock and SoftwareUpdater, 32px on 48px in HaikuDepot cards, 80px on 104px on the app page. Running markers sit under the tile and badges on its corner. Files and actions in the launcher show their Tracker icon with no tile.</td></tr>
+<tr><td>An app with no icon, in those places</td><td>A letter tile: the first letter of the app's name in Inter 600, <code>#cfd5de</code>, on the same tile. Haiku would show its generic app icon, which looks the same for every such app.</td></tr>
+<tr><td>Tracker, Deskbar, the app switcher</td><td>The app's own icon with no tile, as in stock Haiku. An app with no icon shows Haiku's generic app icon.</td></tr>
+</table></div>
+<p style="margin-top:12px">A theme can't replace an app's icon. Tracker, Deskbar and the app switcher read it from the app's own file, and apps installed from packages are read-only. A link shows the icon of the app it points to. Folder, file-type and generic icons come from the MIME database, which reads <code>~/config/settings/mime_db</code> first, so a theme could change those. Nocturne leaves them as they are, so they match the app icons. A theme that does change them has to delete its copies when it is turned off, or the stock icons stay hidden.</p>
+<p>The mockups use real icons, converted to SVG by <code>design/tools/make_icons.py</code> from the list in <code>design/icons/icons.tsv</code>. Haiku's icons come from Haiku's source tree under the MIT license; Tracker's folder, Trash, query and boot volume icons are under the Open Tracker License. Icons of other apps are the ones HaikuDepot shows for their packages, from <code>depot.haiku-os.org</code>. They belong to their projects, and the logos in them are trademarks of their owners.</p>
 
 <h2>What Haiku can do today</h2>
 <div class="wrap"><table>
