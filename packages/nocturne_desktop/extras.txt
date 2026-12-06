@@ -1,0 +1,9 @@
+# Optional apps for the Nocturne desktop.
+#
+# These go into a second package, nocturne_desktop_extras. People who want
+# them install it on its own; installing nocturne_desktop does not pull them in.
+#
+# Same format as apps.txt: one HaikuDepot package name per line, optionally
+# followed by a version constraint. Anything after '#' is ignored.
+
+libreoffice

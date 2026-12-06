@@ -17,14 +17,20 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 
 ## App bundle
 
-Installing Nocturne also installs a set of apps from HaikuDepot. The bundle is a package, `nocturne_desktop`, that holds no programs and lists the apps as requirements. It starts with Firefox.
+Installing Nocturne also installs a set of apps from HaikuDepot. This is done with two packages that hold no programs and list the apps as requirements:
 
-To build and install it on Haiku (x86_64):
+| Package | Installs | App list |
+|---|---|---|
+| `nocturne_desktop` | Firefox | [`apps.txt`](packages/nocturne_desktop/apps.txt) |
+| `nocturne_desktop_extras` (optional) | LibreOffice, plus everything in `nocturne_desktop` | [`extras.txt`](packages/nocturne_desktop/extras.txt) |
+
+To build and install them on Haiku (x86_64):
 
 ```sh
 cd packages/nocturne_desktop
 ./build.sh
-pkgman install build/nocturne_desktop-0.1-1-x86_64.hpkg
+pkgman install build/nocturne_desktop-0.2-1-x86_64.hpkg
+pkgman install build/nocturne_desktop_extras-0.2-1-x86_64.hpkg   # optional
 ```
 
-To add an app, put its HaikuDepot package name on a new line in [`packages/nocturne_desktop/apps.txt`](packages/nocturne_desktop/apps.txt) and build again with a higher version, for example `./build.sh 0.2-1`.
+To add an app, put its HaikuDepot package name on a new line in `apps.txt` (installed for everyone) or `extras.txt` (optional), then build again with a higher version, for example `./build.sh 0.3-1`.

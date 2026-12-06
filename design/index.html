@@ -55,12 +55,13 @@ li{margin:4px 0}
 <p style="margin-top:12px">Ratings, download sizes, update versions and dates in the mockups are examples. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
 
 <h2>App bundle</h2>
-<p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through a package with no programs of its own, <code>nocturne_desktop</code>, whose <code>requires</code> list names the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way.</p>
+<p>Installing the Nocturne desktop also installs a set of apps from HaikuDepot. This works through two packages with no programs of their own, whose <code>requires</code> lists name the apps. pkgman resolves those requirements from the HaikuPorts repository, so the apps arrive and update the normal way. <code>nocturne_desktop</code> is installed with Nocturne; <code>nocturne_desktop_extras</code> is optional and also pulls in <code>nocturne_desktop</code>.</p>
 <div class="wrap"><table>
-<tr><th>App</th><th>Package</th><th>Notes</th></tr>
-<tr><td>Firefox</td><td><code>firefox</code></td><td>Official Mozilla-branded build in HaikuPorts, x86_64 only, so the bundle is built for x86_64.</td></tr>
+<tr><th>App</th><th>Package</th><th>In</th><th>Notes</th></tr>
+<tr><td>Firefox</td><td><code>firefox</code></td><td><span class="tag ok">nocturne_desktop</span></td><td>Official Mozilla-branded build in HaikuPorts, x86_64 only, so the bundle is built for x86_64.</td></tr>
+<tr><td>LibreOffice</td><td><code>libreoffice</code></td><td><span class="tag warn">extras, optional</span></td><td>Full office suite, x86_64. Optional because it is a large download. It is a Qt app, so it picks up Nocturne's colors but draws its own controls.</td></tr>
 </table></div>
-<p style="margin-top:12px">The list lives in <code>packages/nocturne_desktop/apps.txt</code>. Run <code>build.sh</code> on Haiku to build the package, then install it with <code>pkgman install</code>. Later, the package can be published to HaikuPorts or a Nocturne repository so HaikuDepot lists it.</p>
+<p style="margin-top:12px">The lists live in <code>packages/nocturne_desktop/apps.txt</code> and <code>extras.txt</code>. Run <code>build.sh</code> on Haiku to build both packages, then install them with <code>pkgman install</code>. Later, the packages can be published to HaikuPorts or a Nocturne repository so HaikuDepot lists them.</p>
 
 <h2>HaikuDepot and SoftwareUpdater</h2>
 <p>Both redesigns use data Haiku already has. Most of the work is layout, plus a few small additions to each app.</p>

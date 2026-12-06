@@ -1,10 +1,13 @@
 Nocturne desktop
 
-This package installs the apps that ship with the Nocturne desktop for Haiku.
-It contains no programs itself: it lists the apps as requirements, and pkgman
-installs them from HaikuDepot.
+These packages install the apps that come with the Nocturne desktop for Haiku.
+They contain no programs themselves: they list the apps as requirements, and
+pkgman installs them from HaikuDepot.
 
-Apps included in this version are listed in the package's "requires" section.
-See them with:  pkgman info nocturne_desktop  (or in HaikuDepot)
+  nocturne_desktop         the apps installed with Nocturne
+  nocturne_desktop_extras  optional apps, such as LibreOffice
+
+See which apps a package includes with:  pkgman info <package name>
+(or open it in HaikuDepot)
 
 Project: https://github.com/danielonet/haiku-nocturn-desktop
