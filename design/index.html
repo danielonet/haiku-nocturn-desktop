@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#e6e8ec;--muted:#aab2bf;--dim:#8b93a1;--tab:#f5c542}
+:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#e6e8ec;--muted:#aab2bf;--dim:#8b93a1;--tab:#f5c542;--ink-accent:#f5c542}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:48px 16px 80px}
@@ -15,7 +15,7 @@ h1{font-size:34px;margin:0 0 6px;font-weight:600}
 h2{font-size:20px;margin:48px 0 14px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:8px}
 h3{font-size:15px;margin:0 0 4px;font-weight:600}
 p{margin:0 0 12px;color:var(--muted)}
-a{color:var(--tab)}a:hover{color:#ffd970}
+a{color:var(--ink-accent)}a:hover{color:#ffd970}
 code,.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
 .lede{font-size:17px;max-width:720px}
 .screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
@@ -38,13 +38,15 @@ ul{color:var(--muted);padding-left:20px;margin:0}
 li{margin:4px 0}
 .tiles{display:flex;gap:20px;flex-wrap:wrap;margin:4px 0 18px}
 .tiles figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--dim);width:88px;text-align:center}
+.pal td{vertical-align:middle}.pal .chip{display:inline-block;width:28px;height:18px;border:1px solid var(--line);vertical-align:middle;margin-right:10px}
 .tiles figure>span{width:44px;height:44px;background:#262a33;display:flex;align-items:center;justify-content:center;color:#cfd5de;font-size:20px;font-weight:600}
 </style>
 </head>
 <body>
 <main>
 <h1>Nocturne</h1>
-<p class="lede">A dark, flat desktop for Haiku that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
+<p class="lede">A flat desktop for Haiku in two palettes, dark and sepia, that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
+<p>Every screen is drawn in the dark palette. Use the Palette switch in the bottom-right corner, here or on any screen, to see it in sepia. The choice carries over to the screens you open from this page.</p>
 
 <h2>Screens</h2>
 <div class="screens">
@@ -56,10 +58,10 @@ li{margin:4px 0}
 <a class="card" href="screens/depot-app.html"><div class="thumb"><iframe src="screens/depot-app.html" title="HaikuDepot app page preview" tabindex="-1" loading="lazy"></iframe></div><h3>HaikuDepot app page</h3><p>Large icon, screenshots, what's new, details and a ratings breakdown.</p></a>
 <a class="card" href="screens/updater.html"><div class="thumb"><iframe src="screens/updater.html" title="SoftwareUpdater preview" tabindex="-1" loading="lazy"></iframe></div><h3>SoftwareUpdater</h3><p>Updates grouped by system and apps, with app icons, version changes, sizes and changelogs.</p></a>
 <a class="card" href="screens/screensaver.html"><div class="thumb"><iframe src="screens/screensaver.html" title="Screen saver preview" tabindex="-1" loading="lazy"></iframe></div><h3>Screen saver</h3><p>Full-screen images from three groups (night sky, lighthouses, winter forest) with a clock and the group in view.</p></a>
-<a class="card" href="screens/settings.html"><div class="thumb"><iframe src="screens/settings.html" title="Nocturne Settings preview" tabindex="-1" loading="lazy"></iframe></div><h3>Nocturne Settings: Appearance</h3><p>One app for every setting. This page picks the look, the accent color and fonts.</p></a>
+<a class="card" href="screens/settings.html"><div class="thumb"><iframe src="screens/settings.html" title="Nocturne Settings preview" tabindex="-1" loading="lazy"></iframe></div><h3>Nocturne Settings: Appearance</h3><p>One app for every setting. This page picks the look and palette (Nocturne Dark, Nocturne Sepia or stock Haiku), the accent color and fonts.</p></a>
 <a class="card" href="screens/settings-saver.html"><div class="thumb"><iframe src="screens/settings-saver.html" title="Nocturne Settings screen saver page preview" tabindex="-1" loading="lazy"></iframe></div><h3>Nocturne Settings: Screen saver</h3><p>Image groups, timing, transition and what shows on screen, with a live preview.</p></a>
 </div>
-<p style="margin-top:12px">Ratings, download sizes, update versions, image counts and dates in the mockups are examples. The screen saver scenes are drawings in <code>design/assets/saver</code> that stand in for photos. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
+<p style="margin-top:12px">Ratings, download sizes, update versions, image counts and dates in the mockups are examples. The screen saver shows real photos from Wikimedia Commons. The full list, with each photo's author, license and source, is in <code>packages/nocturne_screensaver</code>. Firefox 155.0-1 (Sep 1, 2026, x86_64) matches HaikuDepot at the time of writing.</p>
 
 <h2>Stock apps</h2>
 <p>Most of Haiku's own apps take on Nocturne with no code changes, because they draw with the system colors and the control look. A few draw parts of themselves in fixed colors. This table comes from reading each app's source in Haiku's tree. Testing on Haiku still has to confirm it.</p>
@@ -107,34 +109,39 @@ li{margin:4px 0}
 <div class="wrap"><table>
 <tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
 <tr><td>Screen saver add-on</td><td><span class="tag ok">Add-on</span></td><td>Haiku loads screen savers as add-ons. The ScreenSaver preferences already set the start delay and password, and Haiku's own Slide Show saver shows images from a folder.</td></tr>
-<tr><td>Three image groups</td><td><span class="tag warn">Images needed</span></td><td>Night sky, lighthouses and winter forest, one folder each, loaded through the Translation Kit. The shipped photos must have a license that allows sharing and changes, credited the same way as the wallpapers, and the night sky group can reuse the Milky Way and space wallpapers. People can add a folder of their own as a fourth group.</td></tr>
+<tr><td>Three image groups</td><td><span class="tag ok">Photos chosen</span></td><td>Night sky, lighthouses and winter forest, one folder each, loaded through the Translation Kit. Each group has 12 photos from Wikimedia Commons under CC0, CC BY, CC BY-SA or public domain, credited the same way as the wallpapers, in the file name, the EXIF data and <code>CREDITS.txt</code>. The night sky group can also reuse the Milky Way and space wallpapers. People can add a folder of their own as a fourth group.</td></tr>
 <tr><td>Crossfade between images</td><td><span class="tag ok">Native</span></td><td>Drawn inside the saver's own view, which can blend bitmaps. The missing alpha between windows does not apply here. Drawing is done in software, so the fade runs at a modest frame rate.</td></tr>
 <tr><td>Clock, group name and photo credit</td><td><span class="tag ok">Native</span></td><td>Drawn over the image, each one optional.</td></tr>
 <tr><td>Nocturne Settings app</td><td><span class="tag ok">Native app</span></td><td>Pages for Appearance, Desktop, Layout, Launcher, Screen saver, Apps and Reset. Settings live in <code>~/config/settings/Nocturne</code>, one file per component, watched with the node monitor so changes apply live.</td></tr>
-<tr><td>Look, accent color and fonts from the app</td><td><span class="tag hard">Check first</span></td><td>The Appearance preferences use some private calls to change the decorator, control look and fonts. Where a public call is missing, Nocturne Settings opens Appearance instead.</td></tr>
+<tr><td>Dark and sepia palettes</td><td><span class="tag ok">Add-on</span></td><td>Two color sets for the same decorator and control look. Apps that use the system colors follow the switch. Apps that set their own colors need the same checks and fixes in both palettes.</td></tr>
+<tr><td>Look, palette, accent color and fonts from the app</td><td><span class="tag hard">Check first</span></td><td>The Appearance preferences use some private calls to change the decorator, control look and fonts. Where a public call is missing, Nocturne Settings opens Appearance instead.</td></tr>
 <tr><td>Wallpaper from the image groups</td><td><span class="tag ok">Native</span></td><td>Set the same way the Backgrounds preferences does.</td></tr>
 <tr><td>Install and remove optional apps</td><td><span class="tag ok">Native</span></td><td>Through the Package Kit, the same as pkgman.</td></tr>
 </table></div>
 
 <h2>Color</h2>
-<div class="swatches">
-<div class="sw"><div style="background:#14161b"></div><span>Desktop</span><code>#14161b</code></div>
-<div class="sw"><div style="background:#101216"></div><span>Terminal, inputs</span><code>#101216</code></div>
-<div class="sw"><div style="background:#1b1e24"></div><span>Window body</span><code>#1b1e24</code></div>
-<div class="sw"><div style="background:#1d2027"></div><span>Deskbar, dock, panels</span><code>#1d2027</code></div>
-<div class="sw"><div style="background:#20232a"></div><span>Column headers, status</span><code>#20232a</code></div>
-<div class="sw"><div style="background:#262a33"></div><span>Raised, Deskbar header</span><code>#262a33</code></div>
-<div class="sw"><div style="background:#2a2e37"></div><span>Inactive tab</span><code>#2a2e37</code></div>
-<div class="sw"><div style="background:#2f3440"></div><span>Hover, active row</span><code>#2f3440</code></div>
-<div class="sw"><div style="background:#2c313b"></div><span>Hairlines</span><code>#2c313b</code></div>
-<div class="sw"><div style="background:#f5c542"></div><span>Active tab, focus</span><code>#f5c542</code></div>
-<div class="sw"><div style="background:#1a1606"></div><span>Text on yellow</span><code>#1a1606</code></div>
-<div class="sw"><div style="background:#3a3420"></div><span>Selection</span><code>#3a3420</code></div>
-<div class="sw"><div style="background:#e6e8ec"></div><span>Primary text</span><code>#e6e8ec</code></div>
-<div class="sw"><div style="background:#aab2bf"></div><span>Secondary text</span><code>#aab2bf</code></div>
-<div class="sw"><div style="background:#8b93a1"></div><span>Tertiary text</span><code>#8b93a1</code></div>
-<div class="sw"><div style="background:#59b48a"></div><span>Success, live</span><code>#59b48a</code></div>
-</div>
+<p>Nocturne has two palettes for the same window tab and controls. Dark is the default. Sepia swaps the night colors for warm paper and brown ink, for daylight and for people who find light text on dark hard to read. Each palette is one color set, picked in Nocturne Settings.</p>
+<div class="wrap" data-palette-keep><table class="pal">
+<tr><th>Role</th><th>Dark</th><th>Sepia</th></tr>
+<tr><td>Desktop</td><td><span class="chip" style="background:#14161b"></span><code>#14161b</code></td><td><span class="chip" style="background:#e9dfc8"></span><code>#e9dfc8</code></td></tr>
+<tr><td>Terminal, inputs</td><td><span class="chip" style="background:#101216"></span><code>#101216</code></td><td><span class="chip" style="background:#fbf7ee"></span><code>#fbf7ee</code></td></tr>
+<tr><td>Window body</td><td><span class="chip" style="background:#1b1e24"></span><code>#1b1e24</code></td><td><span class="chip" style="background:#f6f0e2"></span><code>#f6f0e2</code></td></tr>
+<tr><td>Deskbar, dock, panels</td><td><span class="chip" style="background:#1d2027"></span><code>#1d2027</code></td><td><span class="chip" style="background:#f2ead8"></span><code>#f2ead8</code></td></tr>
+<tr><td>Column headers, status</td><td><span class="chip" style="background:#20232a"></span><code>#20232a</code></td><td><span class="chip" style="background:#ece2cc"></span><code>#ece2cc</code></td></tr>
+<tr><td>Raised, Deskbar header</td><td><span class="chip" style="background:#262a33"></span><code>#262a33</code></td><td><span class="chip" style="background:#e5d9bf"></span><code>#e5d9bf</code></td></tr>
+<tr><td>Inactive tab</td><td><span class="chip" style="background:#2a2e37"></span><code>#2a2e37</code></td><td><span class="chip" style="background:#ddd0b2"></span><code>#ddd0b2</code></td></tr>
+<tr><td>Hover, active row</td><td><span class="chip" style="background:#2f3440"></span><code>#2f3440</code></td><td><span class="chip" style="background:#e6d6b2"></span><code>#e6d6b2</code></td></tr>
+<tr><td>Hairlines</td><td><span class="chip" style="background:#2c313b"></span><code>#2c313b</code></td><td><span class="chip" style="background:#d3c4a4"></span><code>#d3c4a4</code></td></tr>
+<tr><td>Active tab, focus, checked</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#c98a1e"></span><code>#c98a1e</code></td></tr>
+<tr><td>Accent as text or icon</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#93600f"></span><code>#93600f</code></td></tr>
+<tr><td>Text on the tab</td><td><span class="chip" style="background:#1a1606"></span><code>#1a1606</code></td><td><span class="chip" style="background:#1e1406"></span><code>#1e1406</code></td></tr>
+<tr><td>Selection</td><td><span class="chip" style="background:#3a3420"></span><code>#3a3420</code></td><td><span class="chip" style="background:#ecd8a4"></span><code>#ecd8a4</code></td></tr>
+<tr><td>Primary text</td><td><span class="chip" style="background:#e6e8ec"></span><code>#e6e8ec</code></td><td><span class="chip" style="background:#33261a"></span><code>#33261a</code></td></tr>
+<tr><td>Secondary text</td><td><span class="chip" style="background:#aab2bf"></span><code>#aab2bf</code></td><td><span class="chip" style="background:#5f4a33"></span><code>#5f4a33</code></td></tr>
+<tr><td>Tertiary text</td><td><span class="chip" style="background:#8b93a1"></span><code>#8b93a1</code></td><td><span class="chip" style="background:#7a6347"></span><code>#7a6347</code></td></tr>
+<tr><td>Success, live</td><td><span class="chip" style="background:#59b48a"></span><code>#59b48a</code></td><td><span class="chip" style="background:#3f7d55"></span><code>#3f7d55</code></td></tr>
+</table></div>
+<p style="margin-top:12px">In sepia the accent comes in two strengths: a lighter amber for fills such as the active tab, and a darker one for text and icons, so both stay readable on paper. Primary text on the window body has a contrast of 12.9:1, secondary text 7.4:1 and tertiary text 5.0:1. The accent choices (orange, red, green, blue, violet, gray) each have a darker partner in sepia too.</p>
 
 <h2>Type</h2>
 <div class="wrap"><table>
@@ -182,7 +189,7 @@ li{margin:4px 0}
 <h2>What Haiku can do today</h2>
 <div class="wrap"><table>
 <tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
-<tr><td>Dark colors, flat tabs and controls</td><td><span class="tag ok">Add-on</span></td><td>Decorator and ControlLook add-ons, plus a color set in Appearance. The existing flatstyle package is a reference.</td></tr>
+<tr><td>Dark or sepia colors, flat tabs and controls</td><td><span class="tag ok">Add-on</span></td><td>Decorator and ControlLook add-ons, plus one color set per palette in Appearance. The existing flatstyle package is a reference.</td></tr>
 <tr><td>Launcher with live queries</td><td><span class="tag ok">Native app</span></td><td><code>BQuery</code> with live updates, <code>BRoster</code> for apps.</td></tr>
 <tr><td>Bottom-center dock</td><td><span class="tag ok">Native app</span></td><td>Borderless floating window, <code>BRoster</code> for running apps, links for pinned favorites.</td></tr>
 <tr><td>Dimmed backdrop behind the launcher</td><td><span class="tag warn">Workaround</span></td><td>No alpha between windows. Use a captured, darkened screenshot as the backdrop, or skip the dim.</td></tr>
@@ -190,5 +197,6 @@ li{margin:4px 0}
 <tr><td>Rounded corners, translucency, blur</td><td><span class="tag hard">Needs core work</span></td><td>app_server has no compositing yet, which is why every surface here is square and opaque.</td></tr>
 </table></div>
 </main>
+<script src="theme.js"></script>
 </body>
 </html>
