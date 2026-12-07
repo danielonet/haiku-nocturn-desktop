@@ -6,10 +6,10 @@ reconceptualizing Haiku desktop design and usability
 Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
 
 - [`design/index.html`](design/index.html): the spec, with both palettes, type, components, icons and what Haiku supports today
-- [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
+- [`design/screens/desktop.html`](design/screens/desktop.html): desktop with top bar, dock, Tracker and Terminal
 - [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
-- [`design/screens/dock.html`](design/screens/dock.html): top bar and bottom-center dock
+- [`design/screens/dock.html`](design/screens/dock.html): top bar and bottom-center dock with a start button
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
@@ -31,7 +31,8 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - ⌘ Space opens the launcher, which filters apps, mail, people and files as it types
 - reading a mail lowers the unread count in the Deskbar
 - the Deskbar menu opens Nocturne Settings from Preferences
-- Settings switches the palette to sepia and swaps the Deskbar for a top bar and dock, both at once
+- Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option
+- the start button at the left end of the dock opens the launcher, and a right-click opens the Haiku menu
 - the dock names each app on hover and marks the running ones
 - the bottom-left corner starts the screen saver, which wakes to the password prompt with its Caps Lock warning
 

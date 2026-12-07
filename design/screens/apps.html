@@ -26,37 +26,32 @@ a{color:#f5c542}a:hover{color:#ffd970}
 <body>
 <div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #14161b; font-family: Inter, sans-serif; color: #e6e8ec">
 
+<!-- Top bar -->
+<div style="position: absolute; left: 0; top: 0; right: 0; height: 30px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: #1d2027; border-bottom: 1px solid #2c313b; font-size: 13px">
+<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="1.9"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"></path><path d="M5 20 15 9"></path></svg>
+<span style="font-weight: 600">DeskCalc</span>
+<span style="color: #aab2bf">File</span><span style="color: #aab2bf">Edit</span><span style="color: #aab2bf">Window</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 16px; color: #aab2bf">
+<div style="display: flex; gap: 3px"><span style="width: 14px; height: 10px; background: #f5c542"></span><span style="width: 14px; height: 10px; border: 1px solid #4a505c"></span><span style="width: 14px; height: 10px; border: 1px solid #4a505c"></span><span style="width: 14px; height: 10px; border: 1px solid #4a505c"></span></div>
+<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"></path></svg>
+<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>
+<svg aria-hidden="true" width="18" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="21" height="12"></rect><path d="M26 10v4"></path><rect x="5" y="9" width="12" height="6" fill="currentColor" stroke="none"></rect></svg>
+<span style="color: #e6e8ec; font-weight: 500; font-variant-numeric: tabular-nums">Sun 21:37</span>
+</div>
+</div>
+
+
 <svg aria-hidden="true" style="position: absolute; right: 120px; bottom: -80px; width: 760px; height: 760px" viewBox="0 0 200 200"><path d="M40 170 C40 90 100 30 175 25 C170 100 120 165 40 170 Z" fill="none" stroke="#1f232b" stroke-width="1.2"></path><path d="M40 170 C80 120 120 80 160 45" fill="none" stroke="#1f232b" stroke-width="1.2"></path><path d="M70 150 C90 140 110 135 140 132" fill="none" stroke="#1c2027" stroke-width="1"></path><path d="M95 118 C105 100 115 88 128 76" fill="none" stroke="#1c2027" stroke-width="1"></path></svg>
 
 <!-- Desktop icons -->
-<div style="position: absolute; left: 28px; top: 28px; display: flex; flex-direction: column; gap: 26px; width: 84px; align-items: center">
+<div style="position: absolute; left: 28px; top: 50px; display: flex; flex-direction: column; gap: 26px; width: 84px; align-items: center">
 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="../icons/32/boot-volume.svg" width="32" height="32" alt="" style="margin: 6px"><span style="font-size: 12px; color: #e6e8ec; padding: 1px 4px">Haiku</span></div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="../icons/32/home-folder.svg" width="32" height="32" alt="" style="margin: 6px"><span style="font-size: 12px; color: #e6e8ec; padding: 1px 4px">Home</span></div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="../icons/32/downloads-folder.svg" width="32" height="32" alt="" style="margin: 6px"><span style="font-size: 12px; color: #e6e8ec; padding: 1px 4px">Downloads</span></div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="../icons/32/trash.svg" width="32" height="32" alt="" style="margin: 6px"><span style="font-size: 12px; color: #e6e8ec; padding: 1px 4px">Trash</span></div>
 </div>
 
-<!-- Deskbar -->
-<div style="position: absolute; right: 0; top: 0; width: 212px; background: #1d2027; border-left: 1px solid #2c313b; border-bottom: 1px solid #2c313b">
-<div style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #262a33; border-bottom: 1px solid #2c313b">
-<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="1.8"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"></path><path d="M5 20 15 9"></path></svg>
-<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.2px">Haiku</span>
-<span style="margin-left: auto; font-size: 11px; color: #8b93a1; font-family: 'JetBrains Mono', monospace">⌘ Space</span>
-</div>
-<div style="display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 14px; border-bottom: 1px solid #2c313b; color: #aab2bf">
-<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"></path><circle cx="12" cy="19" r="0.6"></circle></svg>
-<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>
-<svg aria-hidden="true" width="18" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="21" height="12"></rect><path d="M26 10v4"></path><rect x="5" y="9" width="12" height="6" fill="currentColor" stroke="none"></rect></svg>
-<span style="margin-left: auto; font-size: 13px; font-weight: 500; color: #e6e8ec; font-variant-numeric: tabular-nums">21:37</span>
-</div>
-<div style="padding: 6px 0; font-size: 13px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 7px 14px; background: #2f3440; border-left: 3px solid #f5c542"><img src="../icons/16/deskcalc.svg" width="16" height="16" alt=""><span>DeskCalc</span></div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 17px"><img src="../icons/16/stylededit.svg" width="16" height="16" alt=""><span>StyledEdit</span></div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 17px"><img src="../icons/16/activitymonitor.svg" width="16" height="16" alt=""><span>ActivityMonitor</span></div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 17px"><img src="../icons/16/mediaplayer.svg" width="16" height="16" alt=""><span>MediaPlayer</span></div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 17px; color: #aab2bf"><img src="../icons/16/tracker.svg" width="16" height="16" alt=""><span>Tracker</span><span style="margin-left: auto; font-size: 11px; color: #8b93a1">1</span></div>
-</div>
-</div>
+
 
 <!-- StyledEdit: inactive. Document colors come from the system color set -->
 <div style="position: absolute; left: 150px; top: 60px; width: 580px">
@@ -156,12 +151,10 @@ a{color:#f5c542}a:hover{color:#ffd970}
 </div>
 </div>
 
-<!-- Workspaces replicant -->
-<div style="position: absolute; right: 18px; bottom: 18px; display: grid; grid-template-columns: repeat(2, 46px); gap: 3px; padding: 4px; background: #1d2027; border: 1px solid #2c313b">
-<div style="height: 30px; background: #262a33; border: 1px solid #f5c542; position: relative"><span style="position: absolute; left: 5px; top: 4px; width: 16px; height: 12px; border: 1px solid #6b7382"></span><span style="position: absolute; left: 20px; top: 11px; width: 8px; height: 10px; background: #f5c542"></span><span style="position: absolute; left: 30px; top: 12px; width: 10px; height: 10px; border: 1px solid #6b7382"></span></div>
-<div style="height: 30px; background: #22252d; position: relative"><span style="position: absolute; left: 8px; top: 8px; width: 24px; height: 14px; border: 1px solid #4a505c"></span></div>
-<div style="height: 30px; background: #22252d"></div>
-<div style="height: 30px; background: #22252d"></div>
+
+<!-- Dock -->
+<div style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 10px; padding: 8px 12px 6px; background: #1d2027; border: 1px solid #2c313b">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="Start: opens the launcher. Right-click for the Haiku menu"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="1.8"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"></path><path d="M5 20 15 9"></path></svg></span><span style="width: 18px; height: 3px; background: #f5c542"></span></div><span style="width: 1px; height: 44px; background: #3a3f4b; margin: 0 4px 7px"></span><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="tracker"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/tracker.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px; background: #6b7382"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="webpositive"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/webpositive.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px; background: #6b7382"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="mail"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/40/mail.svg" width="32" height="32" alt=""></span><span style="position: absolute; top: -6px; right: -6px; font-size: 11px; font-weight: 600; background: #f5c542; color: #1a1606; padding: 1px 6px">3</span><span style="width: 18px; height: 3px; background: #6b7382"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="terminal"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/terminal.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px; background: #6b7382"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="mediaplayer"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/mediaplayer.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="stylededit"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/stylededit.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="preferences-folder"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/preferences-folder.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px"></span></div><span style="width: 1px; height: 44px; background: #3a3f4b; margin: 0 4px 7px"></span><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="downloads-folder"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/downloads-folder.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px"></span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative" title="trash"><span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #262a33"><img src="../icons/32/trash.svg" width="32" height="32" alt=""></span><span style="width: 18px; height: 3px"></span></div>
 </div>
 
 </div>

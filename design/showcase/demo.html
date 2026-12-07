@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <!--
   A working Nocturne desktop. A scripted pointer moves over it and sends real mouse
-  and key events, and the Deskbar, windows, launcher, dock, Nocturne Settings and the
+  and key events, and the top bar, dock, windows, launcher, Nocturne Settings and the
   screen saver react to them through their own event handlers. Click or press a key
   on the desktop to take over and use it yourself.
 
@@ -395,7 +395,7 @@ const FOLDERS = {
 // ---------- state ----------
 let S, uid = 0;
 function fresh() {
-  return {now: 0, palette: "dark", accent: 0, layout: "deskbar", ws: 1, z: 10, wins: [], active: null,
+  return {now: 0, palette: "dark", accent: 0, layout: "dock", ws: 1, z: 10, wins: [], active: null,
     running: ["terminal", "tracker", "mail", "mediaplayer"], unread: new Set(["m1", "m2", "m3"]), playing: true,
     caps: false, menu: null, launcher: null, saver: null, drag: null, hot: null, hud: null, note: "",
     cursor: {x: 1010, y: 690, down: false}, ring: -1e9, downT: null, lastClick: null, hover: [], deskSel: null,
@@ -588,7 +588,7 @@ function renderMedia(win) {
 
 // Nocturne Settings
 const PAGES = [["appearance", "Appearance", "Look, palette, accent, fonts"], ["desktop", "Desktop", "Wallpaper and icons"],
-  ["layout", "Layout", "Deskbar or dock and top bar"], ["launcher", "Launcher", "Shortcut and results"],
+  ["layout", "Layout", "Dock and top bar, or the Deskbar"], ["launcher", "Launcher", "Shortcut and results"],
   ["saver", "Screen saver", "Images, timing, password"], ["apps", "Apps", "Starter and optional apps"], ["reset", "Reset", "Defaults or stock Haiku"]];
 function openSettings(page) {
   let win = winOf("settings");
@@ -693,7 +693,7 @@ function renderDock() {
   if (d.hidden) { $("#tip").hidden = true; return; }
   const apps = DOCK_PINNED.concat(S.running.filter(a => !DOCK_PINNED.includes(a)));
   const tile = (key, icon, mk, badge) => `<div class="tile" data-h ${key}><span class="sq">${icon}</span><span class="mk ${mk}"></span>${badge || ""}</div>`;
-  d.innerHTML = apps.map(a => tile(`data-app="${a}" data-tip="${APPS[a].name}"`, appIcon(a, 32), a === activeApp() ? "act" : S.running.includes(a) ? "run" : "",
+  d.innerHTML = tile(`data-start data-tip="Start (right-click for the Haiku menu)"`, LEAF("var(--acc)", 1.8, 28), S.launcher ? "act" : "") + `<span class="dsep"></span>` + apps.map(a => tile(`data-app="${a}" data-tip="${APPS[a].name}"`, appIcon(a, 32), a === activeApp() ? "act" : S.running.includes(a) ? "run" : "",
     a === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "")).join("") +
     `<span class="dsep"></span>` + tile(`data-folder="downloads" data-tip="Downloads"`, img("32", "downloads-folder"), "") + tile(`data-folder="trash" data-tip="Trash"`, img("32", "trash"), "");
 }
@@ -727,7 +727,7 @@ function menuEl(items, x, y) {
 function openMenu(from) {
   closeMenus();
   const items = MENU();
-  const root = from === "deskbar" ? menuEl(items, W - 230, 40) : menuEl(items, 8, 30);
+  const root = from === "deskbar" ? menuEl(items, W - 230, 40) : from === "start" ? menuEl(items, 8, H) : menuEl(items, 8, 30);
   S.menu = {from, root, sub: null, subOf: null, left: from === "deskbar"};
   refresh();
 }
@@ -921,6 +921,7 @@ function onClick(ev) {
   }
   const ws = t.closest("[data-ws]");
   if (ws) { S.ws = +ws.dataset.ws; S.active = topWin(); refresh(); return; }
+  if (t.closest("#dock [data-start]")) { openLauncher(); return; }
   const db = t.closest("#deskbar [data-app], #dock [data-app]");
   if (db) { activateApp(db.dataset.app); return; }
   const fo = t.closest("#dock [data-folder]");
@@ -954,6 +955,7 @@ function onKey(ev) {
 }
 stage.addEventListener("mousedown", onMouseDown);
 stage.addEventListener("click", onClick);
+stage.addEventListener("contextmenu", ev => { if (live(ev) && ev.target.closest("#dock [data-start]")) { ev.preventDefault(); closeMenus(); openMenu("start"); } });
 stage.addEventListener("dblclick", onDblClick);
 document.addEventListener("mousemove", onMove);
 document.addEventListener("mouseup", onUp);
@@ -1030,14 +1032,14 @@ function script() {
   s.key("ArrowUp", {}, "↑"); s.wait(550);
   s.key("Enter", {}, "↵ Enter");
   s.wait(1100);
-  s.say("Reading mail updates the unread count in the Deskbar.");
+  s.say("Reading mail updates the unread count on its dock tile.");
   s.move('.win[data-app=mail] [data-mail="m3"]', 1000);
   s.click();
   s.wait(1100);
 
-  s.chapter("Deskbar");
-  s.say("The Deskbar menu, flat and square, opens to the left.");
-  s.move("#deskbar .dbh", 1000);
+  s.chapter("Start");
+  s.say("The Haiku menu opens from the leaf at the top left, flat and square.");
+  s.move("#topbar .lf", 1000);
   s.click();
   s.wait(400);
   s.move('.menu [data-label="Applications"]', 800);
@@ -1055,15 +1057,14 @@ function script() {
   s.move('[data-look="sepia"]', 1000);
   s.click();
   s.wait(1600);
-  s.say("Swap the Deskbar for a top bar and a dock.");
-  s.move('[data-page="layout"]', 1000);
-  s.click();
-  s.wait(600);
-  s.move('[data-layout="dock"]', 900);
-  s.click();
-  s.wait(1100);
 
   s.chapter("Dock");
+  s.say("The start button at the left end of the dock opens the launcher.");
+  s.move('#dock [data-start]', 1100);
+  s.click();
+  s.wait(1300);
+  s.key("Escape", {}, "Esc");
+  s.wait(500);
   s.say("The dock names each app. Running apps are marked, the active one in yellow.");
   s.move('#dock [data-app="tracker"]', 1100);
   s.move('#dock [data-app="mediaplayer"]', 1600);
@@ -1212,7 +1213,7 @@ function takeOver() {
   S.fadeAt = null;
   S.drag = null;
   S.cursor.down = false;
-  cap.innerHTML = "<b>Your turn</b>Click, double-click, drag tabs, use the Deskbar, press Alt or Ctrl + Space for the launcher, or push the pointer into the bottom-left corner.";
+  cap.innerHTML = "<b>Your turn</b>Click, double-click, drag tabs, use the start button, press Alt or Ctrl + Space for the launcher, or push the pointer into the bottom-left corner.";
   [...chaps.children].forEach(b => b.classList.remove("on"));
   play.textContent = "Replay demo";
   paused = false;
