@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nocturne live demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<!--
+  A working Nocturne desktop. A scripted pointer moves over it and sends real mouse
+  and key events, and the Deskbar, windows, launcher, dock, Nocturne Settings and the
+  screen saver react to them through their own event handlers. Click or press a key
+  on the desktop to take over and use it yourself.
+
+  Like Haiku, nothing here is animated by a compositor: windows, menus, palette and
+  layout changes are instant. Only the pointer moves smoothly.
+
+  Everything runs on the page's own clock, so ?render turns off the controls and
+  waits for window.renderAt(seconds) calls, for recording it frame by frame.
+-->
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:#08090b;color:#e6e8ec;font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#wrap{flex:1;position:relative;min-height:0}
+#stage{position:absolute;left:0;top:0;width:1440px;height:900px;overflow:hidden;transform-origin:0 0;background:var(--desk);color:var(--ink);font:13px/1.4 Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;outline:1px solid #1f232b}
+#stage *{box-sizing:border-box}
+#stage img{display:block}
+#stage [hidden]{display:none!important}
+body.render{background:#000}
+body.render #bar{display:none}
+body.render #stage{outline:none}
+
+/* desktop */
+.leaf{position:absolute;right:120px;bottom:-80px;width:760px;height:760px}
+.dicons{position:absolute;left:28px;top:28px;display:flex;flex-direction:column;gap:26px;width:84px;align-items:center}
+.lay-dock .dicons{top:56px}
+.dicon{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dicon img{margin:6px}
+.dicon span{font-size:12px;padding:1px 4px}
+.dicon.hov span{background:var(--panel2)}
+.dicon.sel span{background:var(--acc);color:var(--accInk)}
+
+/* windows */
+.win{position:absolute}
+.tab{display:inline-flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:var(--tab);color:var(--ink2);font-size:12px;white-space:nowrap}
+.tab .box{width:10px;height:10px;border:1px solid var(--ink4)}
+.tab .zoom{margin-left:18px;display:none}
+.tab .close.hov{border-color:var(--ink)}
+.win.on .tab{background:var(--acc);color:var(--accInk);font-weight:600}
+.win.on .tab .box{border:1.5px solid var(--accInk)}
+.win.on .tab .zoom{display:block}
+.frame{background:var(--win);border:1px solid var(--winline);overflow:hidden}
+.win.on .frame{border-color:var(--acc)}
+.mb{display:flex;gap:2px;height:28px;align-items:center;padding:0 6px;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--winline)}
+.mb span{padding:4px 7px}
+.mb span.hov{background:var(--hover);color:var(--ink)}
+.cols,.row{display:grid;grid-template-columns:2.4fr 1fr 1fr 1.4fr;padding:6px 12px;align-items:center}
+.cols{font-size:11px;color:var(--ink3);border-bottom:1px solid var(--winline);background:var(--hdr)}
+.row{padding:7px 12px;font-size:12.5px}
+.row>span:first-child{display:flex;gap:8px;align-items:center}
+.row>span+span{color:var(--ink3)}
+.row.hov{background:var(--ws)}
+.row.sel{background:var(--sel)}
+.row.sel>span+span{color:var(--selInk)}
+.status{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);padding:6px 12px;border-top:1px solid var(--winline);background:var(--hdr)}
+.term{background:var(--term);font:13px/1.65 'JetBrains Mono',monospace;padding:14px 16px;height:330px;color:var(--inkT);overflow:hidden;white-space:pre}
+.term .p{color:var(--green)}
+.term .g{color:var(--ink4)}
+.term .d{color:var(--ink3)}
+.caret{display:inline-block;width:8px;height:15px;background:var(--acc);vertical-align:-2px}
+.se{padding:18px 22px;height:290px;font-size:14px;line-height:1.65;color:var(--inkT);white-space:pre}
+.se .h{font-size:18px;font-weight:600;color:var(--ink)}
+.se .c{font:13px 'JetBrains Mono',monospace;color:var(--ink2)}
+.icaret{display:inline-block;width:1.5px;height:17px;background:var(--ink);vertical-align:-3px}
+.mh,.mr{display:grid;grid-template-columns:1.2fr 2fr .6fr;padding:7px 16px}
+.mh{font-size:11px;color:var(--ink3);background:var(--hdr);border-bottom:1px solid var(--winline)}
+.mr{padding:9px 16px;font-size:13px;color:var(--ink2)}
+.mr.un{color:var(--ink);font-weight:600}
+.mr.hov{background:var(--ws)}
+.mr.sel{background:var(--sel)}
+.mr span:last-child{color:var(--ink3);font-weight:400}
+.mr.sel span:last-child{color:var(--selInk)}
+.mp{border-top:1px solid var(--winline);padding:16px 20px;height:160px;font-size:13px;line-height:1.6;color:var(--ink2)}
+.mp b{display:block;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.url{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--winline)}
+.url div{flex:1;background:var(--term);border:1px solid var(--winline);padding:5px 10px;font-size:12px;color:var(--ink2)}
+.web{padding:34px 44px;display:flex;flex-direction:column;gap:14px;height:430px}
+.web i{display:block;height:10px;background:var(--ws)}
+.mpl{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mpl .bar{height:4px;background:var(--ws);position:relative}
+.mpl .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}
+.mpl .ctl{display:flex;gap:8px}
+.mpl .ctl span{width:34px;height:28px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.mpl .ctl span.hov{background:var(--ws);color:var(--ink)}
+
+/* settings */
+.st{display:grid;grid-template-columns:220px 1fr;height:540px}
+.sn{background:var(--mute);border-right:1px solid var(--winline);display:flex;flex-direction:column;padding:8px 0}
+.sp{display:flex;gap:12px;padding:9px 18px;align-items:flex-start;border-left:3px solid transparent}
+.sp svg{width:16px;height:16px;margin-top:2px;color:var(--ink2);flex-shrink:0}
+.sp b{display:block;font-size:13px;font-weight:500}
+.sp small{font-size:11px;color:var(--ink3)}
+.sp.hov{background:var(--ws)}
+.sp.on{background:var(--panel2);border-left-color:var(--acc)}
+.sfoot{margin-top:auto;padding:14px 18px;font-size:11px;color:var(--ink3)}
+.sc{padding:22px 28px 18px;display:flex;flex-direction:column;min-width:0}
+.sc h2{margin:0;font-size:22px;font-weight:600;line-height:1.2}
+.sc .sub{color:var(--ink2);font-size:13px;margin-top:4px}
+.lbl{font-size:11px;color:var(--ink3);letter-spacing:.6px;text-transform:uppercase;margin:20px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{border:1px solid var(--line)}
+.card.hov{border-color:var(--ink4)}
+.card.on{border-color:var(--acc)}
+.pv{height:92px;position:relative;overflow:hidden}
+.pv i{position:absolute;display:block}
+.cft{display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.ck{width:14px;height:14px;border:1px solid var(--ink4);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.card.on .ck{border-color:var(--acc)}
+.card.on .ck::after{content:"";width:6px;height:6px;background:var(--acc)}
+.cft b{font-size:13px;font-weight:600;display:block;line-height:1.2}
+.cft small{font-size:11px;color:var(--ink2)}
+.note{font-size:12px;color:var(--ink2);margin-top:10px;min-height:17px}
+.sw{display:flex;gap:16px}
+.swi{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--ink2)}
+.swi i{width:32px;height:32px;display:block;outline:2px solid transparent;outline-offset:2px}
+.swi.hov i{outline-color:var(--ink4)}
+.swi.on i{outline-color:var(--ink)}
+.swi.on{color:var(--ink)}
+.kv{display:grid;grid-template-columns:170px minmax(0,1fr);padding:10px 0;border-bottom:1px solid var(--winline);font-size:13px}
+.kv span:first-child{color:var(--ink2)}
+.sbot{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--winline);font-size:12px;color:var(--ink2)}
+.sbot .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.btn2{border:1px solid var(--line2);padding:6px 14px;color:var(--ink);font-size:12px}
+.btn2.hov{background:var(--ws)}
+.sbot .sp1{margin-left:auto}
+
+/* Deskbar, workspaces, top bar, dock */
+#deskbar{position:absolute;right:0;top:0;width:212px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);z-index:1500}
+.dbh{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.dbh.hov,.dbh.open{background:var(--hover)}
+.dbh b{font-size:14px;font-weight:600}
+.dbh em{margin-left:auto;font:11px 'JetBrains Mono',monospace;color:var(--ink3);font-style:normal}
+.tray{display:flex;align-items:center;gap:12px;height:32px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.clk{margin-left:auto;font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.dbl{padding:6px 0}
+.dbi{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 17px;font-size:13px;border-left:3px solid transparent;padding-left:14px}
+.dbi.hov{background:var(--ws)}
+.dbi.on{background:var(--hover);border-left-color:var(--acc)}
+.dbi.dim .nm{color:var(--ink2)}
+.dbi .n{margin-left:auto;font-size:11px;color:var(--ink3)}
+.badge{margin-left:auto;font-size:11px;color:var(--accInk);background:var(--acc);padding:0 6px;font-weight:600}
+#wsrep{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:repeat(2,46px);gap:3px;padding:4px;background:var(--panel);border:1px solid var(--line);z-index:1400}
+#wsrep span{height:30px;background:var(--ws);position:relative;border:1px solid transparent}
+#wsrep span.cur{background:var(--panel2);border-color:var(--acc)}
+#wsrep span.hov{border-color:var(--ink4)}
+#wsrep span.cur.hov{border-color:var(--acc)}
+#wsrep i{position:absolute;display:block}
+#topbar{position:absolute;left:0;top:0;right:0;height:30px;display:flex;align-items:center;gap:2px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px;z-index:1500}
+#topbar .lf{display:flex;align-items:center;padding:4px 8px;margin-right:4px}
+#topbar .lf.hov,#topbar .lf.open{background:var(--hover)}
+#topbar .an{font-weight:600;padding:4px 8px}
+#topbar .m{color:var(--ink2);padding:4px 8px}
+#topbar .m.hov{background:var(--hover);color:var(--ink)}
+#topbar .rt{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--ink2);padding-right:8px}
+.wss{display:flex;gap:3px}
+.wss span{width:16px;height:12px;border:1px solid var(--ink5)}
+.wss span.cur{background:var(--acc);border-color:var(--acc)}
+.wss span.hov{border-color:var(--ink2)}
+#dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;padding:8px 12px 6px;background:var(--panel);border:1px solid var(--line);z-index:1500}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.tile .sq{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--panel2)}
+.tile.hov .sq{background:var(--hover)}
+.tile .mk{width:18px;height:3px}
+.tile .mk.run{background:var(--ink4)}
+.tile .mk.act{background:var(--acc)}
+.tile .bd{position:absolute;right:-5px;top:-6px;font-size:10px;font-weight:600;background:var(--acc);color:var(--accInk);padding:0 4px;line-height:15px}
+.dsep{width:1px;height:44px;background:var(--line);margin:0 2px 7px}
+#tip{position:absolute;background:var(--hover);border:1px solid var(--line2);padding:5px 10px;font-size:12px;z-index:1600;pointer-events:none;transform:translateX(-50%);white-space:nowrap}
+
+/* menus */
+.menu{position:absolute;width:230px;background:var(--panel);border:1px solid var(--line2);padding:4px 0;z-index:3000;font-size:13px}
+.mi{display:flex;align-items:center;height:24px;padding:0 14px;gap:10px;white-space:nowrap}
+.mi.hov,.mi.open{background:var(--hover)}
+.mi .ar{margin-left:auto;color:var(--ink3);font-size:10px}
+.msep{height:1px;background:var(--line);margin:4px 0}
+
+/* launcher */
+#launcher{position:absolute;inset:0;z-index:4000}
+#launcher .bk{position:absolute;inset:0;background:var(--dim);opacity:.78}
+#launcher .box{position:absolute;left:360px;top:120px;width:720px;background:var(--panel);border:1px solid var(--line2)}
+.lbar{height:4px;background:var(--acc)}
+.lin{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.lin svg{color:var(--ink2);flex-shrink:0}
+.lq{flex:1;font-size:22px;color:var(--ink0);height:30px;display:flex;align-items:center;white-space:pre}
+.lq .ph{color:var(--ink4)}
+.lq .cr{width:2px;height:26px;background:var(--acc);margin:0 1px}
+.esc{font:11px 'JetBrains Mono',monospace;color:var(--ink3);border:1px solid var(--line2);padding:3px 7px}
+.chips{display:flex;gap:8px;padding:12px 22px;border-bottom:1px solid var(--line);font-size:12px;align-items:center}
+.chips span{padding:4px 10px;border:1px solid var(--line2);color:var(--ink2)}
+.chips span.on{background:var(--acc);color:var(--accInk);font-weight:600;border-color:var(--acc)}
+.chips .live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--green);border:none;padding:0}
+.chips .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.lres{padding:4px 0 10px;max-height:470px;overflow:hidden}
+.lg{font-size:11px;color:var(--ink3);padding:12px 22px 6px;letter-spacing:.6px;text-transform:uppercase}
+.lr{display:flex;align-items:center;gap:14px;padding:8px 22px;border-left:3px solid transparent;padding-left:22px}
+.lr.hov{background:var(--ws)}
+.lr.sel{background:var(--hover);border-left-color:var(--acc)}
+.av{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
+.av.mail{background:var(--avatar);color:var(--avatarInk)}
+.av.person{border-radius:50%;background:var(--line2);color:var(--ink);font-size:12px}
+.av.tile{background:var(--panel2)}
+.lr .tx{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.lr b{font-size:14px;font-weight:500}
+.lr small{font-size:12px;color:var(--ink2)}
+.lr .k{font:11px 'JetBrains Mono',monospace;color:var(--ink3);visibility:hidden}
+.lr.sel .k{visibility:visible}
+.lempty{padding:16px 22px;color:var(--ink3)}
+.lfoot{display:flex;gap:10px;padding:11px 22px;border-top:1px solid var(--line);background:var(--mute);font:12px 'JetBrains Mono',monospace;color:var(--ink3);white-space:nowrap;overflow:hidden}
+.lfoot span:first-child{color:var(--ink2)}
+.lfoot .q{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+
+/* screen saver */
+#saver{position:absolute;inset:0;z-index:5000;background:#000;color:rgba(236,238,242,.92);overflow:hidden}
+#saver .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#saver .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,9,.55),rgba(5,6,9,0) 28%,rgba(5,6,9,0) 55%,rgba(5,6,9,.7))}
+.sv-haiku{position:absolute;left:72px;top:60px}
+.sv-haiku small{display:block;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(236,238,242,.55);margin-bottom:10px}
+.sv-haiku div{font-size:18px;line-height:1.6;color:rgba(236,238,242,.78);font-weight:300}
+.sv-top{position:absolute;right:72px;top:62px;display:flex;gap:30px;font-size:13px;color:rgba(236,238,242,.72)}
+.sv-top span{display:flex;align-items:center;gap:8px}
+.sv-clock{position:absolute;left:72px;bottom:180px}
+.sv-clock b{display:block;font-size:100px;font-weight:300;letter-spacing:-2px;line-height:1;color:rgba(240,242,246,.9);font-variant-numeric:tabular-nums}
+.sv-clock span{display:block;font-size:20px;margin-top:14px;color:rgba(236,238,242,.78)}
+.sv-cards{position:absolute;left:72px;bottom:64px;display:flex;gap:12px}
+.sv-cards div{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 16px;background:rgba(14,16,20,.5);border:1px solid rgba(255,255,255,.08);min-width:220px}
+.sv-cards b{display:block;font-size:14px;font-weight:400}
+.sv-cards small{font-size:12px;color:rgba(236,238,242,.55)}
+.sv-owner{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:13px;color:rgba(236,238,242,.6)}
+.sv-group{position:absolute;right:72px;bottom:64px;text-align:right;width:240px}
+.sv-group b{font-size:15px;font-weight:400}
+.sv-group b span{color:rgba(236,238,242,.55)}
+.sv-group .pb{height:2px;background:rgba(255,255,255,.16);margin:12px 0 10px;position:relative}
+.sv-group .pb i{position:absolute;left:0;top:0;bottom:0;width:33%;background:var(--acc)}
+.sv-group small{font-size:11px;color:rgba(236,238,242,.45)}
+.pw{position:absolute;left:476px;top:350px;width:488px;background:var(--win);border:1px solid var(--line);padding:14px;color:var(--ink)}
+.pwf{border:1px solid var(--line2);padding:24px 18px 16px;position:relative}
+.pwf legend{position:absolute;left:10px;top:-9px;background:var(--win);padding:0 6px;font-size:13px}
+.pwr{display:flex;align-items:center;gap:12px;font-size:14px}
+.pwi{flex:1;height:32px;border:1px solid var(--acc);background:var(--term);display:flex;align-items:center;padding:0 10px;font-size:15px;letter-spacing:3px}
+.pwi .icaret{margin-left:2px}
+.pwm{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px;min-height:28px}
+.caps{display:flex;gap:8px;align-items:center;color:var(--accT);font-weight:500}
+.km{display:flex;gap:8px;align-items:center;border:1px solid var(--line2);padding:3px 8px;margin-left:auto}
+.pwb{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:var(--ink2)}
+.pwb span{display:flex;gap:8px;align-items:center}
+.ubtn{background:var(--acc);color:var(--accInk);font-weight:600;padding:7px 22px}
+.ubtn.hov{filter:brightness(1.08)}
+
+/* pointer, keys, fade */
+#cursor{position:absolute;left:0;top:0;width:22px;height:28px;z-index:7000;pointer-events:none;transform-origin:0 0}
+#ring{position:absolute;z-index:6999;pointer-events:none;border:2px solid var(--acc);border-radius:50%;opacity:0}
+#hud{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:6500;pointer-events:none;display:flex;gap:6px;opacity:0}
+#hud span{background:rgba(10,11,14,.88);color:#f3f4f6;border:1px solid #3a3f4b;font:600 15px Inter,sans-serif;padding:8px 14px;white-space:nowrap}
+#fade{position:absolute;inset:0;background:#000;z-index:8000;pointer-events:none;opacity:0}
+#tip,#hud,#ring,#cursor,#fade{will-change:transform}
+
+/* controls under the stage */
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid #1f232b;background:#0b0c0f}
+#cap{flex:1 1 320px;min-width:0;color:#cfd5de;min-height:20px}
+#cap b{color:#f5c542;font-weight:600;margin-right:8px}
+#chaps{display:flex;flex-wrap:wrap;gap:6px}
+#bar button{font:500 13px Inter,sans-serif;color:#cfd5de;background:#14161b;border:1px solid #2c313b;padding:6px 11px;cursor:pointer}
+#bar button:hover{border-color:#6b7382;color:#f3f4f6}
+#bar button:focus-visible{outline:2px solid #f5c542;outline-offset:1px}
+#bar button.on{border-color:#f5c542;color:#f3f4f6}
+#bar #play{background:#f5c542;color:#1a1606;border-color:#f5c542;font-weight:600}
+@media (max-width:640px){#cap{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage" aria-label="Nocturne desktop demo"></div></div>
+<div id="bar">
+  <div id="cap" aria-live="polite"></div>
+  <div id="chaps"></div>
+  <button id="play" type="button">Pause</button>
+</div>
+<script>
+{
+const ASSET = "../";
+const RENDER = new URLSearchParams(location.search).has("render");
+const W = 1440, H = 900;
+const stage = document.getElementById("stage");
+const $ = (s, r = stage) => r.querySelector(s);
+const $$ = (s, r = stage) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const img = (size, name, px = +size) => `<img src="${ASSET}icons/${size}/${name}.svg" width="${px}" height="${px}" alt="">`;
+
+// ---------- colors ----------
+const DARK = {desk: "#14161b", leafA: "#1f232b", leafB: "#1c2027", panel: "#1d2027", panel2: "#262a33", line: "#2c313b",
+  line2: "#3a3f4b", win: "#1b1e24", winline: "#2a2e37", hdr: "#20232a", term: "#101216", tab: "#2a2e37", hover: "#2f3440",
+  ink0: "#f3f4f6", ink: "#e6e8ec", inkT: "#cfd5de", ink2: "#aab2bf", ink3: "#8b93a1", ink4: "#6b7382", ink5: "#4a505c",
+  ws: "#22252d", green: "#59b48a", dim: "#0a0b0e", mute: "#191b21", avatar: "#e0804a", avatarInk: "#2a1307"};
+const SEPIA = {desk: "#e9dfc8", leafA: "#d8cab0", leafB: "#ddd0b3", panel: "#f2ead8", panel2: "#e5d9bf", line: "#d3c4a4",
+  line2: "#c4b38f", win: "#f6f0e2", winline: "#ddd0b2", hdr: "#ece2cc", term: "#fbf7ee", tab: "#ddd0b2", hover: "#e6d6b2",
+  ink0: "#2a1f15", ink: "#33261a", inkT: "#433325", ink2: "#5f4a33", ink3: "#7a6347", ink4: "#8f7a58", ink5: "#ae9b76",
+  ws: "#e8ddc5", green: "#3f7d55", dim: "#c8b998", mute: "#efe6d2", avatar: "#b0532a", avatarInk: "#fbf7ee"};
+const ACCENTS = [["Yellow", "#f5c542", "#c98a1e"], ["Orange", "#e0804a", "#b0532a"], ["Red", "#d9605a", "#b3443d"],
+  ["Green", "#59b48a", "#3f7d55"], ["Blue", "#5b9bd5", "#36689c"], ["Violet", "#a58bdb", "#7356a8"], ["Gray", "#9aa3b2", "#7d6e5b"]];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = a => "#" + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
+const lum = h => { const [r, g, b] = rgb(h); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+
+function applyTheme() {
+  const P = S.palette === "sepia" ? SEPIA : DARK, sep = S.palette === "sepia";
+  const acc = ACCENTS[S.accent][sep ? 2 : 1];
+  const v = Object.assign({}, P, {
+    acc, accT: sep ? mix(acc, "#000000", 0.28) : acc,
+    accInk: lum(acc) > 0.45 ? mix(acc, "#000000", 0.86) : "#fbf7ee",
+    sel: mix(P.win, acc, sep ? 0.3 : 0.16), selInk: mix(P.ink2, acc, 0.35)});
+  for (const k in v) stage.style.setProperty("--" + k, v[k]);
+}
+
+// ---------- icons drawn inline ----------
+const LEAF = (c = "currentColor", w = 1.8, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" aria-hidden="true"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"/><path d="M5 20 15 9"/></svg>`;
+const SVG = (p, s = 15, vb = "0 0 24 24", w = 2) => `<svg width="${s}" height="${s}" viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true">${p}</svg>`;
+const I = {
+  wifi: SVG('<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r=".6"/>'),
+  vol: SVG('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>'),
+  bat: `<svg width="18" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="21" height="12"/><path d="M26 10v4"/><rect x="5" y="9" width="12" height="6" fill="currentColor" stroke="none"/></svg>`,
+  search: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 22),
+  clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 15, "0 0 24 24", 1.6),
+  dl: SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 15, "0 0 24 24", 1.6),
+  moon: SVG('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', 20, "0 0 24 24", 1.5),
+  music: SVG('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', 20, "0 0 24 24", 1.5),
+  tag: SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 14, "0 0 24 24", 1.6),
+  caps: SVG('<path d="M12 4 4 12h4v5h8v-5h4z"/><path d="M8 20h8"/>', 15, "0 0 24 24", 1.8),
+  kbd: SVG('<rect x="3" y="6" width="18" height="12"/><path d="M7 10h1M11 10h1M15 10h1M8 14h8"/>', 15, "0 0 24 24", 1.6),
+  prev: SVG('<path d="M7 6v12M18 6l-8 6 8 6z"/>', 13), play: SVG('<path d="M7 5v14l12-7z"/>', 13),
+  pause: SVG('<path d="M8 5v14M16 5v14"/>', 13), next: SVG('<path d="M17 6v12M6 6l8 6-8 6z"/>', 13),
+};
+const PAGE_ICONS = {
+  appearance: '<rect x="4" y="4" width="16" height="16"/><path d="M4 9h16"/>',
+  desktop: '<rect x="3" y="4" width="18" height="12"/><path d="M9 20h6M12 16v4"/>',
+  layout: '<rect x="3" y="4" width="18" height="16"/><path d="M3 8h18M8 20v-4h8v4"/>',
+  launcher: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',
+  saver: '<path d="M19 14A7 7 0 1 1 10 5a5.5 5.5 0 0 0 9 9z"/>',
+  apps: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+};
+
+// ---------- apps ----------
+const APPS = {
+  tracker: {name: "Tracker", i16: ["16", "tracker"], i32: ["32", "tracker"], menus: ["File", "Window", "Attributes", "Navigate"], open: () => openTracker("nocturne")},
+  terminal: {name: "Terminal", i16: ["16", "terminal"], i32: ["32", "terminal"], menus: ["Terminal", "Edit", "Settings", "Window"], open: () => openTerminal()},
+  stylededit: {name: "StyledEdit", i16: ["16", "stylededit"], i32: ["32", "stylededit"], menus: ["File", "Edit", "Font", "Document"], open: () => openStyledEdit()},
+  mail: {name: "Mail", i16: ["16", "mail"], i32: ["40", "mail"], menus: ["File", "Edit", "Mail", "Queries"], open: () => openMail()},
+  webpositive: {name: "WebPositive", i16: ["16", "webpositive"], i32: ["32", "webpositive"], menus: ["Window", "Text", "History", "Bookmarks"], open: () => openWeb()},
+  mediaplayer: {name: "MediaPlayer", i16: ["16", "mediaplayer"], i32: ["32", "mediaplayer"], menus: ["File", "Playlist", "Audio"], open: () => openMedia()},
+  settings: {name: "Nocturne Settings", i16: ["32", "preferences-folder"], i32: ["32", "preferences-folder"], menus: ["File", "Help"], open: () => openSettings()},
+};
+const appIcon = (id, px) => { const a = APPS[id], s = px <= 16 ? a.i16 : a.i32; return img(s[0], s[1], px); };
+const DOCK_PINNED = ["tracker", "webpositive", "mail", "terminal", "stylededit", "mediaplayer", "settings"];
+
+const MAILS = [
+  {id: "m1", from: "Anna Lindqvist", subj: "Re: decorator build", time: "23:12",
+   body: "Built the decorator on the latest nightly and the tab spacing fix works. Sending the ControlLook screenshots tonight."},
+  {id: "m2", from: "Anna Lindqvist", subj: "Tab spacing screenshots", time: "21:47",
+   body: "Two screenshots attached: the old 22px tab next to the new 26px one. The close box lines up with the title now."},
+  {id: "m3", from: "HaikuPorts", subj: "Recipe review: nocturne_theme", time: "19:03",
+   body: "The recipe builds on x86_64. One note: add the color sets to the package's data folder, not settings."},
+  {id: "m4", from: "Haiku forum", subj: "Deskbar redesign — new replies", time: "Sat",
+   body: "3 new replies in the thread, including a question about keeping the Deskbar next to the top bar."},
+  {id: "m5", from: "Mailing list", subj: "app_server compositing notes", time: "Fri",
+   body: "Notes from the call: no compositing for now, so every surface stays opaque."},
+];
+const FOLDERS = {
+  nocturne: {path: "/boot/home/Projects/nocturne", rows: [
+    ["NocturneDecorator", "folder", "—", "Folder", "Today, 23:41"], ["NocturneControlLook", "folder", "—", "Folder", "Today, 23:58"],
+    ["Launcher", "folder", "—", "Folder", "Yesterday"], ["Nocturne.hvif", "generic-file", "2.1 KiB", "Icon", "Yesterday"],
+    ["Nocturne.theme", "generic-file", "4.8 KiB", "Colors", "Dec 4"], ["Jamfile", "jamfile", "612 B", "Text", "Dec 2"],
+    ["README.md", "text-file", "3.3 KiB", "Text", "Dec 1"]]},
+  downloads: {path: "/boot/home/Downloads", rows: [
+    ["anna-tab-mockups.png", "generic-file", "412 KiB", "PNG image", "Today, 21:50"],
+    ["nocturne_desktop-0.3-1.hpkg", "generic-file", "8.2 KiB", "Package", "Yesterday"],
+    ["night-sky.jpg", "generic-file", "1.4 MiB", "JPEG image", "Dec 3"]]},
+  trash: {path: "Trash", rows: [["old-tab-sketch.png", "generic-file", "96 KiB", "PNG image", "Nov 28"]]},
+};
+
+// ---------- state ----------
+let S, uid = 0;
+function fresh() {
+  return {now: 0, palette: "dark", accent: 0, layout: "deskbar", ws: 1, z: 10, wins: [], active: null,
+    running: ["terminal", "tracker", "mail", "mediaplayer"], unread: new Set(["m1", "m2", "m3"]), playing: true,
+    caps: false, menu: null, launcher: null, saver: null, drag: null, hot: null, hud: null, note: "",
+    cursor: {x: 1010, y: 690, down: false}, ring: -1e9, downT: null, lastClick: null, hover: [], deskSel: null,
+    auto: null, caption: "", fadeAt: null};
+}
+
+// ---------- layer setup ----------
+function build() {
+  stage.innerHTML = `
+    <svg class="leaf" viewBox="0 0 200 200" aria-hidden="true"><path d="M40 170 C40 90 100 30 175 25 C170 100 120 165 40 170 Z" fill="none" stroke="var(--leafA)" stroke-width="1.2"/><path d="M40 170 C80 120 120 80 160 45" fill="none" stroke="var(--leafA)" stroke-width="1.2"/><path d="M70 150 C90 140 110 135 140 132" fill="none" stroke="var(--leafB)"/><path d="M95 118 C105 100 115 88 128 76" fill="none" stroke="var(--leafB)"/></svg>
+    <div class="dicons">${[["boot-volume", "Haiku"], ["home-folder", "Home"], ["downloads-folder", "Downloads"], ["trash", "Trash"]]
+      .map(([i, n]) => `<div class="dicon" data-h data-desk="${n}">${img("32", i)}<span>${n}</span></div>`).join("")}</div>
+    <div id="wins"></div><div id="deskbar"></div><div id="wsrep"></div><div id="topbar"></div><div id="dock"></div>
+    <div id="tip" hidden></div><div id="menus"></div><div id="launcher" hidden></div><div id="saver" hidden></div>
+    <div id="hud"></div><div id="ring"></div>
+    <svg id="cursor" viewBox="0 0 22 28" aria-hidden="true"><path d="M2 2v20l5.2-4.8 3.4 8 3.3-1.4-3.3-7.8H18z" fill="#101216" stroke="#f3f4f6" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <div id="fade"></div>`;
+  applyTheme();
+  openTracker("nocturne", true);
+  openMedia(true);
+  openTerminal();
+  refresh();
+}
+
+// ---------- windows ----------
+function makeWin(app, title, x, y, w, html, opts = {}) {
+  const win = {id: ++uid, app, title, x, y, w, ws: S.ws, hidden: !!opts.hidden, data: opts.data || {}};
+  const e = document.createElement("div");
+  e.className = "win";
+  e.dataset.app = app;
+  e.innerHTML = `<div class="tab" data-h><span class="box close" data-h></span><span class="ttl"></span><span class="box zoom"></span></div><div class="frame">${html}</div>`;
+  e.querySelector(".ttl").textContent = title;
+  win.el = e;
+  e.addEventListener("mousedown", ev => { if (live(ev)) focusWin(win); }, true);
+  e.querySelector(".tab").addEventListener("mousedown", ev => {
+    if (!live(ev) || ev.target.closest(".close")) return;
+    const [sx, sy] = toStage(ev.clientX, ev.clientY);
+    S.drag = {win, dx: sx - win.x, dy: sy - win.y};
+  });
+  e.querySelector(".close").addEventListener("click", ev => { if (live(ev)) closeWin(win); });
+  $("#wins").append(e);
+  S.wins.push(win);
+  if (!S.running.includes(app)) S.running.push(app);
+  place(win);
+  if (opts.render) { win.render = opts.render; win.render(win); }
+  if (!win.hidden) focusWin(win); else refresh();
+  return win;
+}
+function place(win) { win.el.style.left = win.x + "px"; win.el.style.top = win.y + "px"; win.el.style.width = win.w + "px"; }
+function setTitle(win, t) { win.title = t; win.el.querySelector(".ttl").textContent = t; }
+function focusWin(win) {
+  if (win.ws !== S.ws) S.ws = win.ws;
+  win.hidden = false;
+  win.el.style.zIndex = ++S.z;
+  S.active = win;
+  refresh();
+}
+function closeWin(win) {
+  win.el.remove();
+  S.wins = S.wins.filter(w => w !== win);
+  if (!S.wins.some(w => w.app === win.app) && !["tracker", "mail", "mediaplayer"].includes(win.app))
+    S.running = S.running.filter(a => a !== win.app);
+  if (S.active === win) S.active = null;
+  topWin() && (S.active = topWin());
+  refresh();
+}
+const shown = () => S.wins.filter(w => w.ws === S.ws && !w.hidden);
+const topWin = () => shown().sort((a, b) => +b.el.style.zIndex - +a.el.style.zIndex)[0] || null;
+const winOf = app => S.wins.filter(w => w.app === app).sort((a, b) => +b.el.style.zIndex - +a.el.style.zIndex)[0];
+function activateApp(app) {
+  const w = S.wins.filter(x => x.app === app && x.ws === S.ws).sort((a, b) => +b.el.style.zIndex - +a.el.style.zIndex)[0] || winOf(app);
+  if (w) focusWin(w); else APPS[app].open();
+}
+
+// Tracker
+function openTracker(folder, background) {
+  const f = FOLDERS[folder];
+  const rows = f.rows.map(r => `<div class="row" data-h data-name="${esc(r[0])}"><span>${img("16", r[1])}${esc(r[0])}</span><span>${r[2]}</span><span>${r[3]}</span><span>${r[4]}</span></div>`).join("");
+  const html = `<div class="mb">${APPS.tracker.menus.map(m => `<span data-h>${m}</span>`).join("")}</div>
+    <div class="cols"><span>Name</span><span>Size</span><span>Kind</span><span>Modified</span></div>
+    <div>${rows}</div><div style="height:${Math.max(40, 330 - f.rows.length * 31)}px"></div>
+    <div class="status"><span>${f.rows.length} items</span><span class="nsel">1 selected</span></div>`;
+  const off = Object.keys(FOLDERS).indexOf(folder) * 40;
+  const win = makeWin("tracker", f.path, 170 + off, 92 + off, 720, html, {hidden: false});
+  win.data.sel = folder === "nocturne" ? "NocturneControlLook" : null;
+  const paint = () => {
+    win.el.querySelectorAll(".row").forEach(r => r.classList.toggle("sel", r.dataset.name === win.data.sel));
+    win.el.querySelector(".nsel").textContent = win.data.sel ? "1 selected" : "";
+  };
+  paint();
+  win.el.addEventListener("mousedown", ev => {
+    if (!live(ev)) return;
+    const r = ev.target.closest(".row");
+    win.data.sel = r ? r.dataset.name : null;
+    paint();
+  });
+  win.el.addEventListener("dblclick", ev => {
+    if (!live(ev)) return;
+    const r = ev.target.closest(".row");
+    if (r && r.dataset.name === "README.md") openStyledEdit();
+    if (r && r.dataset.name === "anna-tab-mockups.png") openMail("m2");
+  });
+  if (background) { S.active = null; win.el.style.zIndex = ++S.z; }
+  return win;
+}
+
+// Terminal
+const TERM_START = [
+  ['p', "~/Projects/nocturne", 'g', "> ", 't', "pkgman install nocturne_theme"], ['d', "100% repository update [done]"],
+  ['d', "Installing: nocturne_decorator-0.3, nocturne_controllook-0.3"], ['d', "Applying changes ... ", 'p', "done"],
+  ['p', "~/Projects/nocturne", 'g', "> ", 't', "query -a '(MAIL:status==\"New\")'"],
+  ['t', "/boot/home/mail/in/Anna — Re: decorator build"], ['t', "/boot/home/mail/in/Anna — tab spacing screenshots"],
+  ['t', "/boot/home/mail/in/HaikuPorts — recipe review"]];
+function openTerminal() {
+  if (winOf("terminal")) return focusWin(winOf("terminal"));
+  return makeWin("terminal", "Terminal", 520, 300, 640, `<div class="term"></div>`, {data: {lines: TERM_START.slice(), cmd: ""}, render: renderTerm});
+}
+function renderTerm(win) {
+  const seg = l => { let s = ""; for (let i = 0; i < l.length; i += 2) s += l[i] === "t" ? esc(l[i + 1]) : `<span class="${l[i]}">${esc(l[i + 1])}</span>`; return s; };
+  const lines = win.data.lines.slice(-14).map(seg);
+  lines.push(`<span class="p">~/Projects/nocturne</span><span class="g">&gt; </span>${esc(win.data.cmd)}<span class="caret"></span>`);
+  win.el.querySelector(".term").innerHTML = lines.join("\n");
+}
+function terminalKey(win, e) {
+  const d = win.data;
+  if (e.key === "Enter") {
+    d.lines.push(['p', "~/Projects/nocturne", 'g', "> ", 't', d.cmd]);
+    const c = d.cmd.trim();
+    if (c === "clear") d.lines = [];
+    else if (c) d.lines.push(['d', c.split(" ")[0] === "ls" ? "Jamfile  Launcher  Nocturne.hvif  Nocturne.theme  NocturneControlLook  NocturneDecorator  README.md" : `bash: ${c.split(" ")[0]}: command not found`]);
+    d.cmd = "";
+  } else if (e.key === "Backspace") d.cmd = d.cmd.slice(0, -1);
+  else if (e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey) d.cmd += e.key;
+  else return;
+  renderTerm(win);
+}
+
+// StyledEdit
+function openStyledEdit() {
+  if (winOf("stylededit")) return focusWin(winOf("stylededit"));
+  const text = `<span class="h">Nocturne</span>
+A calm, flat desktop for Haiku: a square yellow tab,
+flat controls, and night or sepia colors.
+
+<span class="h">Build</span>
+<span class="c">jam -q nocturne_theme</span>
+<span class="c">pkgman install nocturne_desktop</span><span class="icaret"></span>`;
+  return makeWin("stylededit", "README.md", 380, 176, 560,
+    `<div class="mb">${APPS.stylededit.menus.map(m => `<span data-h>${m}</span>`).join("")}</div><div class="se">${text}</div><div class="status"><span>Line 8, Column 33</span><span>UTF-8</span></div>`);
+}
+
+// Mail
+function openMail(id) {
+  let win = winOf("mail");
+  if (!win) win = makeWin("mail", "Mail — Inbox", 540, 168, 680, `<div class="mh"><span>From</span><span>Subject</span><span>When</span></div><div class="ml"></div><div class="mp"></div>`,
+    {data: {sel: null}, render: renderMail});
+  else focusWin(win);
+  if (id) selectMail(win, id);
+  win.el.onmousedown = ev => { if (!live(ev)) return; const r = ev.target.closest(".mr"); if (r) selectMail(win, r.dataset.mail); };
+  return win;
+}
+function selectMail(win, id) { win.data.sel = id; S.unread.delete(id); renderMail(win); refresh(); }
+function renderMail(win) {
+  win.el.querySelector(".ml").innerHTML = MAILS.map(m => `<div class="mr${S.unread.has(m.id) ? " un" : ""}${win.data.sel === m.id ? " sel" : ""}" data-h data-mail="${m.id}"><span>${esc(m.from)}</span><span>${esc(m.subj)}</span><span>${m.time}</span></div>`).join("");
+  const m = MAILS.find(x => x.id === win.data.sel);
+  win.el.querySelector(".mp").innerHTML = m ? `<b>${esc(m.subj)}</b>${esc(m.body)}` : `<span style="color:var(--ink3)">No message selected</span>`;
+}
+
+// WebPositive
+function openWeb() {
+  if (winOf("webpositive")) return focusWin(winOf("webpositive"));
+  const lines = [[280, 22, "skel2"], [520], [480], [500], [600, 150, "box"], [540], [420], [460]];
+  return makeWin("webpositive", "WebPositive — Haiku Project", 140, 70, 700,
+    `<div class="url"><span style="color:var(--ink4)">‹ ›</span><div>https://www.haiku-os.org/news</div></div><div class="web">${lines.map(([w, h = 10, k]) =>
+      `<i style="width:${w}px;height:${h}px;${k === "skel2" ? "background:var(--winline)" : k === "box" ? "background:var(--hdr);border:1px solid var(--winline);margin-top:10px" : ""}"></i>`).join("")}</div>`);
+}
+
+// MediaPlayer
+function openMedia(hidden) {
+  if (winOf("mediaplayer")) return focusWin(winOf("mediaplayer"));
+  return makeWin("mediaplayer", "MediaPlayer", 930, 560, 380, `<div class="mpl"></div>`, {hidden, render: renderMedia});
+}
+function renderMedia(win) {
+  const box = win.el.querySelector(".mpl");
+  box.innerHTML = `<div><b style="font-size:15px">Clair de lune</b><div style="color:var(--ink2);font-size:12px">Claude Debussy · Suite bergamasque</div></div>
+    <div class="bar"><i style="width:38%"></i></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)"><span>1:54</span><span>5:02</span></div>
+    <div class="ctl"><span data-h>${I.prev}</span><span data-h data-pp>${S.playing ? I.pause : I.play}</span><span data-h>${I.next}</span></div>`;
+  box.querySelector("[data-pp]").onclick = ev => { if (!live(ev)) return; S.playing = !S.playing; renderMedia(win); };
+}
+
+// Nocturne Settings
+const PAGES = [["appearance", "Appearance", "Look, palette, accent, fonts"], ["desktop", "Desktop", "Wallpaper and icons"],
+  ["layout", "Layout", "Deskbar or dock and top bar"], ["launcher", "Launcher", "Shortcut and results"],
+  ["saver", "Screen saver", "Images, timing, password"], ["apps", "Apps", "Starter and optional apps"], ["reset", "Reset", "Defaults or stock Haiku"]];
+function openSettings(page) {
+  let win = winOf("settings");
+  if (!win) {
+    win = makeWin("settings", "Nocturne Settings", 300, 140, 860, `<div class="st"><div class="sn"></div><div class="sc"></div></div>`, {data: {page: page || "appearance"}, render: renderSettings});
+    win.el.addEventListener("click", ev => {
+      if (!live(ev)) return;
+      const t = ev.target;
+      const p = t.closest("[data-page]"), look = t.closest("[data-look]"), lay = t.closest("[data-layout]"), acc = t.closest("[data-acc]");
+      if (p) win.data.page = p.dataset.page;
+      if (look) { if (look.dataset.look === "haiku") S.note = "The stock look is not part of this demo. Reset brings it back on Haiku."; else { S.palette = look.dataset.look; S.note = ""; applyTheme(); } }
+      if (lay) S.layout = lay.dataset.layout;
+      if (acc) { S.accent = +acc.dataset.acc; applyTheme(); }
+      if (p || look || lay || acc) { renderSettings(win); refresh(); }
+    });
+  } else focusWin(win);
+  if (page) { win.data.page = page; renderSettings(win); }
+  return win;
+}
+function preview(kind) {
+  const box = (l, t, w, h, bg, bd) => `<i style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${bg};${bd ? "border:1px solid " + bd : ""}"></i>`;
+  const look = (bg, tab, win, line, back) => box(0, 0, 400, 92, bg) + box(70, 26, 96, 52, back, line) + box(16, 14, 40, 8, tab) + box(16, 22, 110, 58, win, tab) + box(26, 34, 70, 4, line) + box(26, 44, 54, 4, line) + box(26, 62, 26, 6, tab);
+  if (kind === "dark") return look("#14161b", "#f5c542", "#1b1e24", "#2c313b", "#1d2027");
+  if (kind === "sepia") return look("#e9dfc8", "#c98a1e", "#fbf7ee", "#d3c4a4", "#f2ead8");
+  if (kind === "haiku") return look("#336698", "#ffcb00", "#e8e8e8", "#a8a8a8", "#d8d8d8");
+  const base = box(0, 0, 400, 92, "var(--desk)") + box(40, 26, 100, 50, "var(--win)", "var(--winline)") + box(40, 18, 40, 8, "var(--acc)");
+  if (kind === "deskbar") return base + box(206, 0, 60, 46, "var(--panel)", "var(--line)") + box(206, 0, 60, 10, "var(--panel2)");
+  return base + box(0, 0, 400, 9, "var(--panel)", "var(--line)") + box(108, 78, 110, 12, "var(--panel)", "var(--line)");
+}
+function renderSettings(win) {
+  const pg = win.data.page;
+  win.el.querySelector(".sn").innerHTML = PAGES.map(([id, t, s]) => `<div class="sp${id === pg ? " on" : ""}" data-h data-page="${id}">${SVG(PAGE_ICONS[id], 16, "0 0 24 24", 1.6)}<div><b>${t}</b><small>${s}</small></div></div>`).join("") +
+    `<div class="sfoot">Settings are saved in<br><span style="font-family:'JetBrains Mono',monospace">~/config/settings/Nocturne</span></div>`;
+  const card = (attr, id, on, name, sub) => `<div class="card${on ? " on" : ""}" data-h data-${attr}="${id}"><div class="pv">${preview(id)}</div><div class="cft"><span class="ck"></span><div><b>${name}</b><small>${sub}</small></div></div></div>`;
+  const kv = rows => rows.map(([k, v]) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`).join("");
+  const bottom = `<div class="sbot"><span class="dot"></span>Changes apply right away<span class="btn2 sp1" data-h>Revert</span><span class="btn2" data-h>Defaults</span></div>`;
+  const title = PAGES.find(p => p[0] === pg);
+  let body = "";
+  if (pg === "appearance") body = `<div class="sub">How windows and controls look, the palette, the accent color and fonts.</div>
+    <div class="lbl">Look and palette</div><div class="cards">${card("look", "dark", S.palette === "dark", "Nocturne Dark", "Night colors, yellow tab")}${card("look", "sepia", S.palette === "sepia", "Nocturne Sepia", "Warm paper, brown ink")}${card("look", "haiku", false, "Haiku", "The stock look")}</div>
+    <div class="note">${esc(S.note)}</div>
+    <div class="lbl" style="margin-top:8px">Accent color</div><div class="sw">${ACCENTS.map((a, i) => `<div class="swi${i === S.accent ? " on" : ""}" data-h data-acc="${i}"><i style="background:${a[S.palette === "sepia" ? 2 : 1]}"></i>${a[0]}</div>`).join("")}</div>
+    <div class="lbl">Fonts</div>${kv([["Font set", "Inter with JetBrains Mono (Nocturne default)"]])}`;
+  else if (pg === "layout") body = `<div class="sub">Where the app list, the clock and the status icons live.</div>
+    <div class="lbl">Layout</div><div class="cards two">${card("layout", "deskbar", S.layout === "deskbar", "Deskbar", "Haiku's own, in the top-right corner")}${card("layout", "dock", S.layout === "dock", "Top bar and dock", "App menus on top, apps at the bottom")}</div>
+    <div class="lbl">Dock</div>${kv([["Size", "Medium, 44px tiles"], ["Hide", "When a window overlaps it"], ["Clock", "24-hour, with the day"]])}`;
+  else body = `<div class="sub">${title[2]}.</div><div class="lbl">Settings</div>` + kv({
+    desktop: [["Wallpaper", "Plain night color"], ["Image sets", "nocturne_wallpapers, 12 images"], ["Desktop icons", "On"]],
+    launcher: [["Shortcut", "⌘ Space"], ["Results", "Apps, mail, people, files, actions"], ["Query footer", "On"]],
+    saver: [["Screen saver", "On, night sky"], ["Start after", "10 minutes"], ["Start now", "Pointer in the bottom-left corner"], ["Password", "On"], ["Widgets", "11 of 15 on"]],
+    apps: [["Starter apps", "Firefox"], ["Optional apps", "LibreOffice"]],
+    reset: [["Nocturne defaults", "Resets every page"], ["Stock Haiku", "Removes the Nocturne look and layout"]],
+  }[pg]);
+  win.el.querySelector(".sc").innerHTML = `<h2>${title[1]}</h2>${body}${bottom}`;
+}
+
+// ---------- panels ----------
+function refresh() {
+  stage.classList.toggle("lay-dock", S.layout === "dock");
+  S.wins.forEach(w => {
+    w.el.style.display = w.ws === S.ws && !w.hidden ? "" : "none";
+    w.el.classList.toggle("on", w === S.active);
+  });
+  if (S.active && (S.active.ws !== S.ws || S.active.hidden)) S.active = null;
+  renderDeskbar(); renderTopbar(); renderDock(); renderWs();
+}
+const activeApp = () => S.active ? S.active.app : null;
+const countWins = app => S.wins.filter(w => w.app === app).length;
+const visibleCount = app => S.wins.filter(w => w.app === app && !w.hidden).length;
+function renderDeskbar() {
+  const db = $("#deskbar");
+  db.hidden = S.layout !== "deskbar";
+  if (db.hidden) return;
+  db.innerHTML = `<div class="dbh${S.menu && S.menu.from === "deskbar" ? " open" : ""}" data-h data-menu="deskbar">${LEAF("var(--acc)")}<b>Haiku</b><em>⌘ Space</em></div>
+    <div class="tray">${I.wifi}${I.vol}${I.bat}<span class="clk"></span></div>
+    <div class="dbl">${S.running.map(a => {
+      const n = countWins(a), badge = a === "mail" && S.unread.size ? `<span class="badge">${S.unread.size}</span>` : n > 1 ? `<span class="n">${n}</span>` : "";
+      return `<div class="dbi${a === activeApp() ? " on" : ""}${visibleCount(a) ? "" : " dim"}" data-h data-app="${a}">${appIcon(a, 16)}<span class="nm">${APPS[a].name}</span>${badge}</div>`;
+    }).join("")}</div>`;
+}
+function renderWs() {
+  const r = $("#wsrep");
+  r.hidden = S.layout !== "deskbar";
+  if (r.hidden) return;
+  r.innerHTML = [1, 2, 3, 4].map(n => {
+    const minis = S.wins.filter(w => w.ws === n && !w.hidden).slice(0, 3).map(w => `<i style="left:${4 + w.x / 40}px;top:${3 + w.y / 40}px;width:${w.w / 40}px;height:9px;border:1px solid ${w === S.active ? "var(--acc)" : "var(--ink4)"}"></i>`).join("");
+    return `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}">${minis}</span>`;
+  }).join("");
+}
+function renderTopbar() {
+  const t = $("#topbar");
+  t.hidden = S.layout !== "dock";
+  if (t.hidden) return;
+  const a = activeApp();
+  t.innerHTML = `<span class="lf${S.menu && S.menu.from === "topbar" ? " open" : ""}" data-h data-menu="topbar">${LEAF("var(--acc)", 1.8, 17)}</span>
+    <span class="an">${a ? APPS[a].name : "Tracker"}</span>${(a ? APPS[a].menus : ["File", "Window"]).map(m => `<span class="m" data-h>${m}</span>`).join("")}
+    <div class="rt"><div class="wss">${[1, 2, 3, 4].map(n => `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}"></span>`).join("")}</div>${I.wifi}${I.vol}${I.bat}<span class="clk" style="margin-left:0"></span></div>`;
+}
+function renderDock() {
+  const d = $("#dock");
+  d.hidden = S.layout !== "dock";
+  if (d.hidden) { $("#tip").hidden = true; return; }
+  const apps = DOCK_PINNED.concat(S.running.filter(a => !DOCK_PINNED.includes(a)));
+  const tile = (key, icon, mk, badge) => `<div class="tile" data-h ${key}><span class="sq">${icon}</span><span class="mk ${mk}"></span>${badge || ""}</div>`;
+  d.innerHTML = apps.map(a => tile(`data-app="${a}" data-tip="${APPS[a].name}"`, appIcon(a, 32), a === activeApp() ? "act" : S.running.includes(a) ? "run" : "",
+    a === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "")).join("") +
+    `<span class="dsep"></span>` + tile(`data-folder="downloads" data-tip="Downloads"`, img("32", "downloads-folder"), "") + tile(`data-folder="trash" data-tip="Trash"`, img("32", "trash"), "");
+}
+
+// ---------- menus ----------
+const PREFS = ["Appearance", "Backgrounds", "Bluetooth", "DataTranslations", "Deskbar", "E-mail", "FileTypes", "Input", "Keymap", "Locale", "Media",
+  "Network", "Nocturne Settings", "Notifications", "Printers", "Repositories", "Screen", "ScreenSaver", "Shortcuts", "Sounds", "Time", "Tracker", "VirtualMemory"];
+const MENU = () => [
+  ["About Haiku"], ["Find…"], ["Show replicants"], "-",
+  ["Mount", [["Haiku"], ["Unmount all"]]], ["Deskbar preferences…"], "-",
+  ["Recent documents", [["README.md", openStyledEdit], ["Nocturne.theme"]]],
+  ["Recent folders", [["nocturne", () => activateApp("tracker")], ["Downloads", () => openTracker("downloads")]]],
+  ["Recent applications", [["Mail", () => activateApp("mail")], ["Terminal", () => activateApp("terminal")], ["Tracker", () => activateApp("tracker")]]], "-",
+  ["Applications", [["ActivityMonitor"], ["DeskCalc"], ["HaikuDepot"], ["Mail", () => activateApp("mail")], ["MediaPlayer", () => activateApp("mediaplayer")],
+    ["StyledEdit", openStyledEdit], ["Terminal", () => activateApp("terminal")], ["WebPositive", () => activateApp("webpositive")]]],
+  ["Demos", [["GLTeapot"], ["Mandelbrot"]]], ["Desktop applets", [["LaunchBox"], ["ProcessController"], ["Workspaces"]]],
+  ["Preferences", PREFS.map(p => [p, p === "Nocturne Settings" ? () => openSettings("appearance") : null])], "-",
+  ["Restart system"], ["Shut down"]];
+function menuEl(items, x, y) {
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.innerHTML = items.map((it, i) => it === "-" ? `<div class="msep"></div>` :
+    `<div class="mi" data-h data-i="${i}" data-label="${esc(it[0])}"><span>${esc(it[0])}</span>${Array.isArray(it[1]) ? '<span class="ar">▶</span>' : ""}</div>`).join("");
+  m.style.left = x + "px"; m.style.top = y + "px";
+  $("#menus").append(m);
+  const h = m.offsetHeight;
+  if (y + h > H - 4) m.style.top = Math.max(4, H - 4 - h) + "px";
+  m._items = items;
+  return m;
+}
+function openMenu(from) {
+  closeMenus();
+  const items = MENU();
+  const root = from === "deskbar" ? menuEl(items, W - 230, 40) : menuEl(items, 8, 30);
+  S.menu = {from, root, sub: null, subOf: null, left: from === "deskbar"};
+  refresh();
+}
+function closeMenus() { if (!S.menu) return; $("#menus").innerHTML = ""; S.menu = null; refresh(); }
+function menuHover(chain) {
+  const M = S.menu;
+  if (!M) return;
+  const mi = chain.find(e => e.classList && e.classList.contains("mi"));
+  if (!mi || mi.parentNode !== M.root) return;
+  const it = M.root._items[+mi.dataset.i];
+  if (Array.isArray(it[1])) {
+    if (M.subOf === mi) return;
+    if (M.sub) M.sub.remove();
+    M.root.querySelectorAll(".mi.open").forEach(e => e.classList.remove("open"));
+    mi.classList.add("open");
+    const r = mi.getBoundingClientRect(), [, y] = toStage(r.left, r.top), rr = M.root.getBoundingClientRect(), [rx] = toStage(rr.left, rr.top);
+    M.sub = menuEl(it[1], M.left ? rx - 228 : rx + 228, y - 4);
+    M.subOf = mi;
+  } else if (M.sub) {
+    M.sub.remove(); M.sub = null; M.subOf = null;
+    M.root.querySelectorAll(".mi.open").forEach(e => e.classList.remove("open"));
+  }
+}
+
+// ---------- launcher ----------
+const L_APPS = [["Terminal", "terminal"], ["Tracker", "tracker"], ["StyledEdit", "stylededit"], ["Mail", "mail"], ["WebPositive", "webpositive"],
+  ["MediaPlayer", "mediaplayer"], ["Nocturne Settings", "settings"]].map(([t, app]) => ({g: "Apps", t, s: app === "settings" ? "Preferences" : "Application", app}));
+const L_ALL = () => [...L_APPS,
+  ...MAILS.map(m => ({g: "Mail", t: m.subj, s: `${m.from} · ${m.time}`, mail: m.id, from: m.from})),
+  {g: "People", t: "Anna Lindqvist", s: "People file · anna@example.org", person: "AL"},
+  {g: "People", t: "Tomas Berg", s: "People file · tomas@example.org", person: "TB"},
+  {g: "Files", t: "anna-tab-mockups.png", s: "~/Downloads · saved from Mail", file: "generic-file", act: () => openTracker("downloads")},
+  {g: "Files", t: "README.md", s: "~/Projects/nocturne", file: "text-file", act: openStyledEdit},
+  {g: "Files", t: "Nocturne.theme", s: "~/Projects/nocturne", file: "generic-file", act: () => activateApp("tracker")},
+  {g: "Actions", t: "Start screen saver", s: "Locks the screen", act: () => startSaver()},
+  {g: "Actions", t: "Restart system", s: "Closes every app first"}];
+function launcherResults(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return ["Terminal", "Mail", "StyledEdit", "Tracker"].map(t => Object.assign({}, L_APPS.find(a => a.t === t), {g: "Recent"}));
+  const hits = L_ALL().filter(r => words.every(w => (r.t + " " + r.s + " " + (r.from || "")).toLowerCase().includes(w)));
+  const out = [];
+  ["Apps", "Mail", "People", "Files", "Actions"].forEach(g => out.push(...hits.filter(r => r.g === g).slice(0, 3)));
+  if (words.length && out.length) out.push({g: "Actions", t: "Save as Tracker query", s: `Keeps a live folder of results for “${q.trim()}”`});
+  return out;
+}
+function openLauncher() { closeMenus(); S.launcher = {q: "", sel: 0}; $("#launcher").hidden = false; renderLauncher(); }
+function closeLauncher() { S.launcher = null; $("#launcher").hidden = true; }
+function renderLauncher() {
+  const L = S.launcher, res = launcherResults(L.q);
+  L.res = res;
+  L.sel = clamp(L.sel, 0, Math.max(0, res.length - 1));
+  let g = "", rows = "";
+  res.forEach((r, i) => {
+    if (r.g !== g) { g = r.g; const n = r.g === "Mail" ? res.filter(x => x.g === "Mail" && S.unread.has(x.mail)).length : 0; rows += `<div class="lg">${g}${n ? ` · ${n} new` : ""}</div>`; }
+    const av = r.app ? `<span class="av tile">${appIcon(r.app, 22)}</span>` : r.mail ? `<span class="av mail">${r.from[0]}</span>` :
+      r.person ? `<span class="av person">${r.person}</span>` : r.file ? `<span class="av">${img("32", r.file === "text-file" ? "stylededit" : "image-file", 26)}</span>` : `<span class="av tile">${LEAF("var(--ink2)", 1.6, 16)}</span>`;
+    rows += `<div class="lr${i === L.sel ? " sel" : ""}" data-h data-idx="${i}">${av}<div class="tx"><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div><span class="k">↵ open</span></div>`;
+  });
+  const w = L.q.trim().split(/\s+/)[0];
+  $("#launcher").innerHTML = `<div class="bk" data-bk></div><div class="box"><div class="lbar"></div>
+    <div class="lin">${I.search}<div class="lq">${L.q ? esc(L.q) : ""}<span class="cr"></span>${L.q ? "" : '<span class="ph">Search apps, files, mail and people</span>'}</div><span class="esc">esc</span></div>
+    <div class="chips"><span class="on">All</span><span>Apps</span><span>Files</span><span>Mail</span><span>People</span><span class="live">Live query</span></div>
+    <div class="lres">${rows || `<div class="lempty">Nothing matches “${esc(L.q)}”</div>`}</div>
+    <div class="lfoot"><span>BFS</span><span class="q">${w ? esc(`((name=="*${w}*")||(MAIL:from=="*${w}*")||(META:name=="*${w}*"))`) : "recent apps and files"}</span><span>↑↓ move · ↵ open</span></div></div>`;
+}
+function launcherOpen(i) {
+  const r = S.launcher.res[i];
+  closeLauncher();
+  if (!r) return;
+  if (r.app) activateApp(r.app);
+  else if (r.mail) openMail(r.mail);
+  else if (r.person) openMail(MAILS.find(m => r.t.startsWith(m.from.split(" ")[0])) ? "m1" : null);
+  else if (r.act) r.act();
+}
+function launcherKey(e) {
+  const L = S.launcher;
+  if (e.key === "Escape") return closeLauncher();
+  if (e.key === "Enter") return launcherOpen(L.sel);
+  if (e.key === "ArrowDown") L.sel = Math.min(L.sel + 1, L.res.length - 1);
+  else if (e.key === "ArrowUp") L.sel = Math.max(L.sel - 1, 0);
+  else if (e.key === "Backspace") { L.q = L.q.slice(0, -1); L.sel = 0; }
+  else if (e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey) { L.q += e.key; L.sel = 0; }
+  else return;
+  renderLauncher();
+}
+
+// ---------- screen saver ----------
+function clockStr(extraMin = 0) { const s = Math.floor(S.now / 1000) + 23 * 3600 + 41 * 60 + 20 + extraMin * 60; return `${String(Math.floor(s / 3600) % 24).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; }
+function startSaver() {
+  if (S.saver) return;
+  closeMenus(); if (S.launcher) closeLauncher();
+  S.saver = {t0: S.now, phase: "run", pw: "", since: clockStr(), from: [S.cursor.x, S.cursor.y], end: null};
+  const sv = $("#saver");
+  sv.hidden = false;
+  sv.innerHTML = `<img class="ph" src="${ASSET}assets/saver/night-sky.jpg" alt=""><div class="shade"></div>
+    <div class="sv-haiku"><small>Haiku of the day</small><div>First frost on the glass,<br>the last window closes slow,<br>stars keep the night watch</div></div>
+    <div class="sv-top"><span>${I.clock}Away since ${S.saver.since}</span><span>${I.dl}2 updates ready</span><span>${I.bat}82%</span></div>
+    <div class="sv-clock"><b class="svc"></b><span>Sunday, December 6</span></div>
+    <div class="sv-cards"><div>${I.moon}<span><b>Waning crescent, 7% lit</b><small>Sunrise 07:58</small></span></div>${S.playing ? `<div>${I.music}<span><b>Clair de lune</b><small>Claude Debussy · MediaPlayer</small></span></div>` : ""}</div>
+    <div class="sv-owner">${I.tag}If found, please call 555-0134</div>
+    <div class="sv-group"><b>Night sky <span>· 4 of 12</span></b><div class="pb"><i></i></div><small>Photo: EduardoMSNeves, Wikimedia Commons · CC BY-SA 4.0</small></div>
+    <div class="pw" hidden><div class="pwf"><legend>Unlock screen saver</legend>
+      <div class="pwr"><span>Enter password:</span><div class="pwi"><span class="dots"></span><span class="icaret"></span></div></div>
+      <div class="pwm"><span class="caps">${I.caps}Caps Lock is on</span><span class="km">${I.kbd}US-International</span></div>
+      <div class="pwb"><span>${I.tag}If found, please call 555-0134</span><span class="ubtn" data-h data-unlock>Unlock</span></div></div></div>`;
+  sv.querySelector("[data-unlock]").addEventListener("click", ev => { if (live(ev)) unlock(); });
+  drawSaver();
+}
+function wakeSaver() { const sv = S.saver; if (!sv || sv.phase !== "run" || S.now - sv.t0 < 900) return; sv.phase = "prompt"; drawSaver(); }
+function unlock() { const sv = S.saver; if (!sv || !sv.pw) return; sv.end = S.now; }
+function saverKey(e) {
+  const sv = S.saver;
+  if (sv.end) return;
+  if (sv.phase === "run") { if (e.key !== "CapsLock") wakeSaver(); else drawSaver(); return; }
+  if (e.key === "Enter") unlock();
+  else if (e.key === "Escape") { sv.phase = "run"; sv.pw = ""; }
+  else if (e.key === "Backspace") sv.pw = sv.pw.slice(0, -1);
+  else if (e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey) sv.pw += e.key;
+  drawSaver();
+}
+function drawSaver() {
+  const sv = S.saver, el = $("#saver");
+  if (!sv) return;
+  const p = el.querySelector(".pw");
+  p.hidden = sv.phase !== "prompt";
+  el.querySelector(".sv-owner").hidden = !p.hidden;
+  el.querySelector(".dots").textContent = "•".repeat(sv.pw.length);
+  el.querySelector(".caps").style.visibility = S.caps ? "visible" : "hidden";
+  el.querySelector(".svc").textContent = clockStr();
+}
+
+// ---------- coordinates and input ----------
+function toClient(x, y) { const r = stage.getBoundingClientRect(), k = r.width / W; return [r.left + x * k, r.top + y * k]; }
+function toStage(cx, cy) { const r = stage.getBoundingClientRect(), k = r.width / W; return [(cx - r.left) / k, (cy - r.top) / k]; }
+function hit(x, y) {
+  if (x < 0 || y < 0 || x >= W + 1 || y >= H + 1) return stage;
+  const [cx, cy] = toClient(clamp(x, 0, W - 1), clamp(y, 0, H - 1)); const e = document.elementFromPoint(cx, cy); return e && stage.contains(e) ? e : stage; }
+// While the autopilot drives, real mouse and key events from the viewer are ignored,
+// except a click or key press, which hands the desktop over to them.
+const live = ev => !(S.auto && ev.isTrusted);
+function fire(type, target, extra = {}) {
+  const [cx, cy] = toClient(S.cursor.x, S.cursor.y);
+  target.dispatchEvent(new MouseEvent(type, Object.assign({bubbles: true, cancelable: true, clientX: cx, clientY: cy, button: 0, view: window}, extra)));
+}
+function pMove(x, y) {
+  if (x === S.cursor.x && y === S.cursor.y) return;
+  S.cursor.x = x; S.cursor.y = y;
+  fire("mousemove", hit(x, y), {buttons: S.cursor.down ? 1 : 0});
+}
+function pDown() { const t = hit(S.cursor.x, S.cursor.y); S.downT = t; S.cursor.down = true; S.ring = S.now; fire("mousedown", t, {buttons: 1}); }
+function pUp() {
+  const t = hit(S.cursor.x, S.cursor.y);
+  S.cursor.down = false;
+  fire("mouseup", t);
+  const d = S.downT, tgt = !d ? null : d === t || d.contains(t) ? d : t.contains(d) ? t : null;
+  if (!tgt) return;
+  const dbl = S.lastClick && S.now - S.lastClick.t < 450 && S.lastClick.el === tgt;
+  fire("click", tgt, {detail: dbl ? 2 : 1});
+  if (dbl) { fire("dblclick", tgt, {detail: 2}); S.lastClick = null; } else S.lastClick = {t: S.now, el: tgt};
+}
+function pKey(key, mods = {}, label) {
+  if (label) S.hud = {text: label, t: S.now};
+  if (key === "CapsLock") S.caps = !S.caps;
+  document.dispatchEvent(new KeyboardEvent("keydown", {key, altKey: !!mods.alt, bubbles: true, cancelable: true}));
+}
+
+function onMouseDown(ev) {
+  if (!live(ev)) return;
+  const t = ev.target;
+  if (S.saver) { if (S.saver.phase === "run") wakeSaver(); return; }
+  if (S.launcher) { if (t.closest("[data-bk]")) closeLauncher(); return; }
+  const mb = t.closest("[data-menu]");
+  if (S.menu && !t.closest(".menu")) { const same = mb && mb.dataset.menu === S.menu.from; closeMenus(); if (same) return; }
+  if (mb && !S.menu) { openMenu(mb.dataset.menu); return; }
+  const di = t.closest("[data-desk]");
+  S.deskSel = di ? di.dataset.desk : null;
+  $$(".dicon").forEach(e => e.classList.toggle("sel", e.dataset.desk === S.deskSel));
+  if (!t.closest(".win") && !t.closest("#deskbar,#topbar,#dock,#wsrep") && S.active) { S.active = null; refresh(); }
+}
+function onClick(ev) {
+  if (!live(ev)) return;
+  const t = ev.target;
+  if (S.launcher) { const r = t.closest("[data-idx]"); if (r) launcherOpen(+r.dataset.idx); return; }
+  const mi = t.closest(".mi");
+  if (mi && S.menu) {
+    const m = mi.parentNode, it = m._items[+mi.dataset.i];
+    if (Array.isArray(it[1])) return;
+    closeMenus();
+    if (typeof it[1] === "function") it[1]();
+    return;
+  }
+  const ws = t.closest("[data-ws]");
+  if (ws) { S.ws = +ws.dataset.ws; S.active = topWin(); refresh(); return; }
+  const db = t.closest("#deskbar [data-app], #dock [data-app]");
+  if (db) { activateApp(db.dataset.app); return; }
+  const fo = t.closest("#dock [data-folder]");
+  if (fo) { openTracker(fo.dataset.folder); return; }
+}
+function onDblClick(ev) {
+  if (!live(ev)) return;
+  const di = ev.target.closest("[data-desk]");
+  if (di && di.dataset.desk === "Downloads") openTracker("downloads");
+  if (di && di.dataset.desk === "Trash") openTracker("trash");
+  if (di && (di.dataset.desk === "Home" || di.dataset.desk === "Haiku")) activateApp("tracker");
+}
+function onMove(ev) {
+  if (ev.isTrusted && !S.auto) { const [x, y] = toStage(ev.clientX, ev.clientY); S.cursor.x = x; S.cursor.y = y; }
+  if (!live(ev) || !S.drag) return;
+  const [sx, sy] = toStage(ev.clientX, ev.clientY), d = S.drag;
+  d.win.x = Math.round(clamp(sx - d.dx, -d.win.w + 80, W - 80));
+  d.win.y = Math.round(clamp(sy - d.dy, S.layout === "dock" ? 30 : 0, H - 40));
+  place(d.win);
+  if (S.layout === "deskbar") renderWs();
+}
+function onUp(ev) { if (live(ev)) S.drag = null; }
+function onKey(ev) {
+  if (!live(ev) || ev.target.closest && ev.target.closest("#bar")) return;
+  if (ev.isTrusted) S.caps = ev.getModifierState("CapsLock");
+  if (S.saver) { saverKey(ev); ev.preventDefault(); return; }
+  if ((ev.key === " " || ev.code === "Space") && (ev.altKey || ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); if (S.launcher) closeLauncher(); else openLauncher(); return; }
+  if (S.launcher) { ev.preventDefault(); launcherKey(ev); return; }
+  if (S.menu && ev.key === "Escape") return closeMenus();
+  if (S.active && S.active.app === "terminal" && !ev.altKey && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); terminalKey(S.active, ev); }
+}
+stage.addEventListener("mousedown", onMouseDown);
+stage.addEventListener("click", onClick);
+stage.addEventListener("dblclick", onDblClick);
+document.addEventListener("mousemove", onMove);
+document.addEventListener("mouseup", onUp);
+document.addEventListener("keydown", onKey);
+// A real click or key press on the desktop hands it over to the viewer.
+stage.addEventListener("mousedown", ev => { if (ev.isTrusted && S.auto) takeOver(); }, true);
+document.addEventListener("keydown", ev => {
+  if (!ev.isTrusted || !S.auto || ev.target.closest && ev.target.closest("#bar")) return;
+  takeOver();
+}, true);
+
+// ---------- hover ----------
+function setHover() {
+  const t = hit(S.cursor.x, S.cursor.y), chain = [];
+  for (let e = t; e && e !== stage; e = e.parentNode) if (e.hasAttribute && e.hasAttribute("data-h")) chain.push(e);
+  S.hover.forEach(e => { if (!chain.includes(e)) e.classList.remove("hov"); });
+  chain.forEach(e => e.classList.add("hov"));
+  S.hover = chain;
+  menuHover(chain);
+  const tile = chain.find(e => e.classList.contains("tile")), tip = $("#tip");
+  if (tile && S.layout === "dock") {
+    const r = tile.getBoundingClientRect(), [x, y] = toStage(r.left + r.width / 2, r.top);
+    tip.textContent = tile.dataset.tip; tip.hidden = false;
+    tip.style.left = x + "px"; tip.style.top = (y - 38) + "px";
+  } else tip.hidden = true;
+}
+
+// ---------- the autopilot ----------
+function script() {
+  const q = [], chapters = [];
+  let at = 0;
+  const push = (dur, o) => { q.push(Object.assign({at, dur}, o)); at += dur; };
+  const s = {
+    chapter: name => chapters.push({name, at}),
+    say: text => push(0, {fn: () => caption(text)}),
+    wait: ms => push(ms, {}),
+    move: (to, ms) => push(ms, {move: to}),
+    down: () => push(70, {fn: pDown}),
+    up: () => push(0, {fn: pUp}),
+    click: () => { s.down(); s.up(); s.wait(80); },
+    dbl: () => { s.down(); s.up(); s.wait(90); s.down(); s.up(); s.wait(80); },
+    key: (k, mods, label) => push(0, {fn: () => pKey(k, mods, label)}),
+    type: (text, per) => [...text].forEach(c => { s.key(c); s.wait(per); }),
+    call: fn => push(0, {fn}),
+  };
+  const by = (dx, dy) => () => [S.cursor.x + dx, S.cursor.y + dy];
+  // Slide straight left from "Preferences" into its submenu, as a person would.
+  const prefsRow = () => { const r = $('.menu [data-label="Preferences"]').getBoundingClientRect(), rs = $$(".menu")[1].getBoundingClientRect();
+    const [, y] = toStage(r.left, r.top + r.height / 2), [sx] = toStage(rs.right, 0); return [sx - 40, y]; };
+
+  s.chapter("Windows");
+  s.say("Click a window to focus it. The yellow tab moves with the focus.");
+  s.wait(800);
+  s.move('.win[data-app=tracker] [data-name="NocturneDecorator"]', 1100);
+  s.move('.win[data-app=tracker] [data-name="Launcher"]', 500);
+  s.click();
+  s.wait(900);
+  s.say("Double-click a file to open it.");
+  s.move('.win[data-app=tracker] [data-name="README.md"]', 900);
+  s.dbl();
+  s.wait(900);
+  s.say("Drag a window by its tab.");
+  s.move('.win[data-app=stylededit] .ttl', 800);
+  s.down(); s.move(by(250, 100), 1000); s.up();
+  s.wait(700);
+
+  s.chapter("Launcher");
+  s.say("⌘ Space opens the launcher. Results come from live queries as you type.");
+  s.key(" ", {alt: true}, "⌘ Space");
+  s.wait(700);
+  s.type("anna", 150);
+  s.wait(1000);
+  s.key("ArrowDown", {}, "↓"); s.wait(550);
+  s.key("ArrowUp", {}, "↑"); s.wait(550);
+  s.key("Enter", {}, "↵ Enter");
+  s.wait(1100);
+  s.say("Reading mail updates the unread count in the Deskbar.");
+  s.move('.win[data-app=mail] [data-mail="m3"]', 1000);
+  s.click();
+  s.wait(1100);
+
+  s.chapter("Deskbar");
+  s.say("The Deskbar menu, flat and square, opens to the left.");
+  s.move("#deskbar .dbh", 1000);
+  s.click();
+  s.wait(400);
+  s.move('.menu [data-label="Applications"]', 800);
+  s.wait(500);
+  s.move('.menu [data-label="Preferences"]', 500);
+  s.wait(500);
+  s.move(prefsRow, 450);
+  s.move('.menu [data-label="Nocturne Settings"]', 600);
+  s.wait(250);
+  s.click();
+  s.wait(900);
+
+  s.chapter("Settings");
+  s.say("Nocturne Settings: pick Sepia and every app changes at once.");
+  s.move('[data-look="sepia"]', 1000);
+  s.click();
+  s.wait(1600);
+  s.say("Swap the Deskbar for a top bar and a dock.");
+  s.move('[data-page="layout"]', 1000);
+  s.click();
+  s.wait(600);
+  s.move('[data-layout="dock"]', 900);
+  s.click();
+  s.wait(1100);
+
+  s.chapter("Dock");
+  s.say("The dock names each app. Running apps are marked, the active one in yellow.");
+  s.move('#dock [data-app="tracker"]', 1100);
+  s.move('#dock [data-app="mediaplayer"]', 1600);
+  s.wait(300);
+  s.move('#dock [data-app="terminal"]', 600);
+  s.click();
+  s.wait(900);
+  s.move('#dock [data-app="webpositive"]', 700);
+  s.click();
+  s.wait(1100);
+  s.say("Workspaces sit in the top bar.");
+  s.move('#topbar [data-ws="2"]', 1100);
+  s.click();
+  s.wait(1200);
+  s.move('#topbar [data-ws="1"]', 450);
+  s.click();
+  s.wait(900);
+  s.say("Back to the night colors.");
+  s.move('#dock [data-app="settings"]', 1100);
+  s.click();
+  s.wait(500);
+  s.move('[data-page="appearance"]', 900);
+  s.click();
+  s.wait(400);
+  s.move('[data-look="dark"]', 800);
+  s.click();
+  s.wait(1300);
+
+  s.chapter("Screen saver");
+  s.say("Push the pointer into the bottom-left corner to start the screen saver.");
+  s.move([1, 899], 1300);
+  s.wait(3700);
+  s.say("Move the mouse to wake it. The prompt warns about Caps Lock and shows the keymap.");
+  s.move([640, 610], 700);
+  s.wait(800);
+  s.key("CapsLock", {}, "Caps Lock");
+  s.wait(1300);
+  s.key("CapsLock", {}, "Caps Lock");
+  s.wait(600);
+  s.type("nocturne", 110);
+  s.wait(400);
+  s.key("Enter", {}, "↵ Enter");
+  s.wait(1600);
+  s.say("");
+  return {steps: q, chapters, length: at};
+}
+const SCRIPT = script();   // built once: the timings never change
+
+function resolve(to) {
+  if (typeof to === "function") return to();
+  if (Array.isArray(to)) return to;
+  const e = $(to);
+  if (!e) return [S.cursor.x, S.cursor.y];
+  const r = e.getBoundingClientRect(), [x0, y0] = toStage(r.left, r.top), [x1, y1] = toStage(r.right, r.bottom);
+  return [Math.round(x0 + Math.min((x1 - x0) / 2, 60)), Math.round((y0 + y1) / 2)];
+}
+function settle(t) {
+  const A = S.auto, g = A && A.seg;
+  if (!g) return;
+  const p = clamp((t - g.t0) / Math.max(1, g.t1 - g.t0)), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const dx = g.x1 - g.x0, dy = g.y1 - g.y0, len = Math.hypot(dx, dy) || 1, bend = Math.sin(Math.PI * e) * Math.min(60, len * 0.08) * g.side;
+  pMove(Math.round((g.x0 + dx * e - dy / len * bend) * 10) / 10, Math.round((g.y0 + dy * e + dx / len * bend) * 10) / 10);
+  if (p >= 1) A.seg = null;
+}
+function runAuto() {
+  const A = S.auto;
+  if (!A) return;
+  const steps = SCRIPT.steps;
+  while (A.i < steps.length && A.base + steps[A.i].at <= S.now) {
+    const st = steps[A.i], at = A.base + st.at;
+    settle(at);
+    if (st.move) { const [x, y] = resolve(st.move); A.seg = {x0: S.cursor.x, y0: S.cursor.y, x1: x, y1: y, t0: at, t1: at + st.dur, side: A.i % 2 ? 1 : -1}; }
+    if (st.fn) st.fn();
+    A.i++;
+  }
+  settle(S.now);
+  if (A.i >= steps.length && !A.seg && !RENDER) {
+    if (S.fadeAt === null) S.fadeAt = S.now + 1200;
+  }
+}
+
+// ---------- clock: everything moves on S.now ----------
+function step(dt) {
+  S.now += dt;
+  runAuto();
+  setHover();
+  const sv = S.saver;
+  if (!sv) {
+    const {x, y} = S.cursor, corner = x >= -2 && x <= 10 && y >= H - 10 && y <= H + 2 && !S.launcher && !S.drag;
+    if (corner) { if (S.hot === null) S.hot = S.now; else if (S.now - S.hot > 600) { S.hot = null; startSaver(); } } else S.hot = null;
+  } else {
+    if (sv.phase === "run" && Math.hypot(S.cursor.x - sv.from[0], S.cursor.y - sv.from[1]) > 8) wakeSaver();
+    if (sv.phase === "run") sv.from = sv.from && S.now - sv.t0 < 900 ? [S.cursor.x, S.cursor.y] : sv.from;
+    if (sv.end && S.now - sv.end > 350) { S.saver = null; $("#saver").hidden = true; $("#saver").innerHTML = ""; }
+  }
+  if (S.fadeAt !== null && S.now > S.fadeAt + 600) restart(0);
+}
+function draw() {
+  const c = $("#cursor"), sv = S.saver, showCursor = !!S.auto && !(sv && sv.phase === "run" && S.now - sv.t0 > 300);
+  c.style.display = showCursor ? "" : "none";
+  c.style.transform = `translate(${S.cursor.x - 2}px, ${S.cursor.y - 2}px) scale(${S.cursor.down ? 0.9 : 1})`;
+  const rg = $("#ring"), rp = (S.now - S.ring) / 320;
+  if (rp >= 0 && rp < 1 && showCursor) {
+    const r = 6 + 14 * rp;
+    rg.style.cssText = `left:${S.cursor.x - r}px;top:${S.cursor.y - r}px;width:${2 * r}px;height:${2 * r}px;opacity:${(1 - rp) * 0.9}`;
+  } else rg.style.opacity = 0;
+  const hud = $("#hud");
+  if (S.hud && S.now - S.hud.t < 1300) {
+    if (hud.dataset.text !== S.hud.text) { hud.dataset.text = S.hud.text; hud.innerHTML = `<span>${esc(S.hud.text)}</span>`; }
+    hud.style.opacity = 1 - smooth((S.now - S.hud.t - 1000) / 300);
+  } else hud.style.opacity = 0;
+  $$(".clk").forEach(e => { const t = S.layout === "dock" ? "Sun " + clockStr() : clockStr(); if (e.textContent !== t) e.textContent = t; });
+  const on = Math.floor(S.now / 530) % 2 === 0;
+  $$(".caret, .icaret, .lq .cr").forEach(e => { e.style.visibility = on ? "visible" : "hidden"; });
+  if (sv) {
+    const el = $("#saver");
+    el.style.opacity = sv.end ? 1 - smooth((S.now - sv.end) / 350) : smooth((S.now - sv.t0) / 700);
+    const svc = el.querySelector(".svc");
+    if (svc && svc.textContent !== clockStr()) svc.textContent = clockStr();
+  }
+  $("#fade").style.opacity = S.fadeAt === null ? 0 : smooth((S.now - S.fadeAt) / 600);
+}
+
+// ---------- page controls ----------
+const cap = document.getElementById("cap"), chaps = document.getElementById("chaps"), play = document.getElementById("play");
+let paused = false;
+function caption(text) {
+  S.caption = text;
+  const ch = SCRIPT.chapters.filter(c => S.auto && S.auto.base + c.at <= S.now).pop();
+  cap.innerHTML = text ? `${ch ? `<b>${esc(ch.name)}</b>` : ""}${esc(text)}` : "";
+  [...chaps.children].forEach(b => b.classList.toggle("on", ch && b.textContent === ch.name));
+}
+function restart(at) {
+  uid = 0;
+  S = fresh();
+  build();
+  S.auto = {i: 0, base: 0, seg: null};
+  S.cursor = {x: 1010, y: 690, down: false};
+  if (at > 0) { while (S.now < at) step(Math.min(33.34, at - S.now)); }
+  draw();
+  caption(S.caption);
+  play.textContent = "Pause"; paused = false;
+}
+function takeOver() {
+  S.auto = null;
+  S.fadeAt = null;
+  S.drag = null;
+  S.cursor.down = false;
+  cap.innerHTML = "<b>Your turn</b>Click, double-click, drag tabs, use the Deskbar, press Alt or Ctrl + Space for the launcher, or push the pointer into the bottom-left corner.";
+  [...chaps.children].forEach(b => b.classList.remove("on"));
+  play.textContent = "Replay demo";
+  paused = false;
+}
+SCRIPT.chapters.forEach(c => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = c.name;
+  b.addEventListener("click", () => restart(c.at));
+  chaps.append(b);
+});
+play.addEventListener("click", () => {
+  if (!S.auto) return restart(0);
+  paused = !paused;
+  play.textContent = paused ? "Play" : "Pause";
+});
+
+function fit() {
+  if (RENDER) { stage.style.transform = "none"; return; }
+  const box = document.getElementById("wrap").getBoundingClientRect();
+  const k = Math.min(box.width / W, box.height / H);
+  stage.style.transform = `translate(${(box.width - W * k) / 2}px, ${(box.height - H * k) / 2}px) scale(${k})`;
+}
+addEventListener("resize", fit);
+
+S = fresh();
+if (RENDER) document.body.classList.add("render");
+fit();
+restart(0);
+
+if (RENDER) {
+  window.DEMO_LENGTH = SCRIPT.length / 1000 + 1.2;
+  window.DEMO_CHAPTERS = SCRIPT.chapters.map(c => ({name: c.name, at: c.at / 1000}));
+  window.renderAt = t => { while (S.now < t * 1000 - 0.5) step(Math.min(33.34, t * 1000 - S.now)); draw(); };
+  const imgs = [...document.images];
+  Promise.all([document.fonts.ready, ...imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))]).then(() => { window.demoReady = true; });
+} else {
+  let last = null;
+  const loop = ts => {
+    if (last !== null && !paused) step(Math.min(100, ts - last));
+    last = ts;
+    draw();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

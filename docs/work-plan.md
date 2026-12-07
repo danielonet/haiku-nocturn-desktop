@@ -4,7 +4,7 @@ Last updated December 7, 2026.
 
 ## Overview
 
-Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups (in a dark and a sepia palette), an 82-second tour movie of them, the two app bundle packages and the screen saver's photos (36 standard and a 60-photo extension pack) exist. No desktop code has been written yet.
+Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups (in a dark and a sepia palette), a live demo of the desktop, the two app bundle packages and the screen saver's photos (36 standard and a 60-photo extension pack) exist. No desktop code has been written yet.
 
 The work splits into two kinds. The look, the screen saver, the launcher, the dock and the Nocturne Settings app are Nocturne's own add-ons and apps, so they can ship on their own schedule. The HaikuDepot and SoftwareUpdater redesigns change apps that live in Haiku's source tree, so they need agreement from Haiku developers. Two small upstream patches would help the add-ons as well: the screen saver's password prompt, and window zoom leaving room for the dock and top bar. Each has a fallback, so neither blocks a release.
 
@@ -209,7 +209,7 @@ The components are stacked in build order, from the base layer up.
 
 The forum feedback comes first, because it settles the design and opens the conversation with HaikuDepot's maintainers. After that, each layer ships as its own update to `nocturne_desktop`.
 
-The [tour movie](../design/showcase/nocturne-tour.mp4) is made for the forum post. In 82 seconds it shows all thirteen screens in order, including the switch from dark to sepia and the screen saver with its unlock prompt. When a mockup changes, `node design/tools/render_tour.js` renders it again in about four minutes.
+The [live demo](../design/showcase/demo.html) is made for the forum post. For about a minute a scripted pointer works the desktop, and the Deskbar, windows, launcher, Nocturne Settings, dock and screen saver react to its clicks and keys, including the switch from dark to sepia and from the Deskbar to the dock. Readers can take over with their own mouse. To share it in the post, it needs a public host or a screen recording.
 
 ![Forum feedback settles the design, then each layer ships on its own](images/roadmap.png)
 

@@ -22,11 +22,22 @@ Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. Use the Palette switch in the bottom-right corner to see a screen in dark or sepia, or add `?palette=sepia` to its address. The spec page passes the choice on to the screens it opens. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots), with the sepia ones in [`design/screenshots/sepia`](design/screenshots/sepia).
 
-### Tour movie
+### Live demo
 
-[`design/showcase/nocturne-tour.mp4`](design/showcase/nocturne-tour.mp4) is an 82-second, 1920×1080 tour of the mockups: the desktop, launcher, dock, stock apps, HaikuDepot, the updater, the switch from dark to sepia, Nocturne Settings and the screen saver with its unlock prompt. Each screen gets a caption and a slow camera move.
+[`design/showcase/demo.html`](design/showcase/demo.html) is a working Nocturne desktop in one page. For about a minute a scripted pointer moves over it and sends real mouse and key events, and the desktop reacts through its own event handlers:
 
-The movie is made from [`design/showcase/tour.html`](design/showcase/tour.html), which shows the real mockup pages in frames. Open it in a browser to watch it live: click or press Space to pause, and use the arrow keys to skip between screens. To render the movie again after a mockup changes, run `node design/tools/render_tour.js`. It needs Node with Playwright and ffmpeg, and takes about four minutes.
+- clicking a window gives it the yellow tab, and windows drag by their tabs
+- double-clicking a file in Tracker opens it in StyledEdit
+- ⌘ Space opens the launcher, which filters apps, mail, people and files as it types
+- reading a mail lowers the unread count in the Deskbar
+- the Deskbar menu opens Nocturne Settings from Preferences
+- Settings switches the palette to sepia and swaps the Deskbar for a top bar and dock, both at once
+- the dock names each app on hover and marks the running ones
+- the bottom-left corner starts the screen saver, which wakes to the password prompt with its Caps Lock warning
+
+Click anywhere on the desktop to take over with your own mouse and keyboard; Alt or Ctrl + Space opens the launcher. The buttons under the desktop jump to each part. As on Haiku, which has no compositor, only the pointer moves smoothly: windows, menus and palette changes are instant.
+
+Adding `?render` to the address hides the controls and moves the demo only when `window.renderAt(seconds)` is called, for exact screenshots or a frame-by-frame recording.
 
 ### Icons
 
