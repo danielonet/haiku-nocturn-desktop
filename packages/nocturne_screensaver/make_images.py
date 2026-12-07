@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the images/ folder from images.tsv.
+"""Rebuild a package's images/ folder from its images.tsv.
 
 For each row it downloads the source image (cached in build/image-sources),
 crops it when the crop column says so, scales it to fit 1920x1200, writes it
@@ -7,9 +7,11 @@ as a JPEG with the title, credit and license in its EXIF data into the folder
 of its group, and then writes images/CREDITS.txt.
 
 Needs Python 3 and Pillow. Run it when images.tsv changes, then commit the
-result.
+result. With no argument it rebuilds this folder (the standard photos); give
+another package folder to rebuild that one, such as the extension pack:
 
     python3 make_images.py
+    python3 make_images.py ../nocturne_screensaver_extras
 
 Wikimedia's servers limit how fast one client may download. The script waits
 when it is asked to, so a first run takes a few minutes.
@@ -27,9 +29,14 @@ import urllib.request
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MANIFEST = os.path.join(HERE, "images.tsv")
-OUT = os.path.join(HERE, "images")
-CACHE = os.path.join(HERE, "build", "image-sources")
+PKG = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else HERE
+MANIFEST = os.path.join(PKG, "images.tsv")
+OUT = os.path.join(PKG, "images")
+CACHE = os.path.join(PKG, "build", "image-sources")
+TITLES = {
+    "nocturne_screensaver": "Nocturne screen saver images",
+    "nocturne_screensaver_extras": "Nocturne screen saver extension pack",
+}
 MAX_W, MAX_H = 1920, 1200
 QUALITY = 84
 USER_AGENT = "screensaver-image-fetch/1.0 (one-time download of freely licensed images)"
@@ -86,7 +93,7 @@ def crop(im, ratio):
 def credits_text(rows):
     licenses = sorted({r["license"] for r in rows if r["license"] != "Public domain"})
     lines = [
-        "Nocturne screen saver images",
+        TITLES.get(os.path.basename(PKG), os.path.basename(PKG)),
         "",
         "Photos from Wikimedia Commons, in three groups: night sky, lighthouses",
         "and winter forest. Each one is free to use and share under the license",

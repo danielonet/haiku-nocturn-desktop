@@ -13,9 +13,9 @@ Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
-- [`design/screens/screensaver.html`](design/screens/screensaver.html): screen saver with night sky, lighthouse and winter forest photos
-- [`design/screens/settings.html`](design/screens/settings.html): Nocturne Settings, the app for every setting, on its Appearance page, where you pick Nocturne Dark, Nocturne Sepia or stock Haiku
-- [`design/screens/settings-saver.html`](design/screens/settings-saver.html): Nocturne Settings on its Screen saver page
+- [`design/screens/screensaver.html`](design/screens/screensaver.html): screen saver with a night sky photo, the clock and widgets (moon and sunrise, now playing, battery, updates, haiku of the day)
+- [`design/screens/settings.html`](design/screens/settings.html): Nocturne Settings, the app for every setting, on its Appearance page, where you pick Nocturne Dark, Nocturne Sepia or stock Haiku, the accent color and a font set (Inter with JetBrains Mono by default, IBM Plex, DejaVu or Haiku's Noto fonts)
+- [`design/screens/settings-saver.html`](design/screens/settings-saver.html): Nocturne Settings on its Screen saver page: on by default with the night sky group, plus the widgets to show
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. Use the Palette switch in the bottom-right corner to see a screen in dark or sepia, or add `?palette=sepia` to its address. The spec page passes the choice on to the screens it opens. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots), with the sepia ones in [`design/screenshots/sepia`](design/screenshots/sepia).
 
@@ -31,7 +31,9 @@ The screen saver shows photos in three groups: night sky, lighthouses and winter
 | Lighthouses | Lighthouses at night, dusk and dawn | CC BY-SA 4.0, CC BY-SA 3.0, CC BY 2.0, CC0 |
 | Winter forest | Snowy and frosted woods | CC BY-SA 4.0, CC BY-SA 3.0, public domain |
 
-Each photo keeps its credit in its file name, its EXIF data and [`CREDITS.txt`](packages/nocturne_screensaver/images/CREDITS.txt). The license texts are in [`licenses`](packages/nocturne_screensaver/licenses). To change the set, edit [`images.tsv`](packages/nocturne_screensaver/images.tsv) and run `python3 make_images.py` (needs Pillow). The screen saver add-on is not written yet; when it ships, the photos get their own package.
+Each photo keeps its credit in its file name, its EXIF data and [`CREDITS.txt`](packages/nocturne_screensaver/images/CREDITS.txt). The license texts are in [`licenses`](packages/nocturne_screensaver/licenses). To change the set, edit [`images.tsv`](packages/nocturne_screensaver/images.tsv) and run `python3 make_images.py` (needs Pillow). The screen saver add-on is not written yet; when it ships, the photos get their own package. The night sky group is the only one on by default.
+
+A later extension pack adds 20 photos to each group. They are chosen and listed in [`packages/nocturne_screensaver_extras/images.tsv`](packages/nocturne_screensaver_extras/images.tsv), with their license texts, but not built yet; its README says how.
 
 ## Plan
 
