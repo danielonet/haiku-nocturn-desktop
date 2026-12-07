@@ -22,7 +22,7 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** Every stock Haiku app takes on the Nocturne look once it is picked in Appearance: square yellow active tab, flat controls, and a dark or sepia palette. It uses Haiku's add-on points only, so no Haiku code changes.
 
-**Today.** Colors for both palettes, type sizes and component specs are written down in the [design spec](../design/index.html). Every mockup can be switched between dark and sepia. No add-on code exists yet.
+**Today.** Colors for both palettes, type sizes and component specs are written down in the [design spec](../design/index.html). Every mockup can be switched between dark and sepia. The default fonts, Inter and JetBrains Mono, come from HaikuDepot with `nocturne_desktop`. No add-on code exists yet.
 
 - [ ] Set up a Haiku x86_64 machine or VM with the build tools and the Haiku headers
 - [ ] Read the source of the existing flatstyle package as a starting point
