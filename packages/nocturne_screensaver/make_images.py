@@ -33,9 +33,10 @@ PKG = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else HERE
 MANIFEST = os.path.join(PKG, "images.tsv")
 OUT = os.path.join(PKG, "images")
 CACHE = os.path.join(PKG, "build", "image-sources")
-TITLES = {
-    "nocturne_screensaver": "Nocturne screen saver images",
-    "nocturne_screensaver_extras": "Nocturne screen saver extension pack",
+# Package folder -> (title of CREDITS.txt, name of the package it goes into)
+PACKAGES = {
+    "nocturne_screensaver": ("Nocturne screen saver images", "nocturne_screensaver_images"),
+    "nocturne_screensaver_extras": ("Nocturne screen saver extension pack", "nocturne_screensaver_extras"),
 }
 MAX_W, MAX_H = 1920, 1200
 QUALITY = 84
@@ -63,6 +64,10 @@ def fetch(url):
                 raise
             wait = int(e.headers.get("retry-after") or min(wait * 2, 600))
             print("  server is busy, waiting %d s" % wait)
+            time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            wait = min(wait * 2, 600)
+            print("  connection failed (%s), waiting %d s" % (e, wait))
             time.sleep(wait)
     os.replace(path + ".part", path)
     time.sleep(5)
@@ -92,13 +97,15 @@ def crop(im, ratio):
 
 def credits_text(rows):
     licenses = sorted({r["license"] for r in rows if r["license"] != "Public domain"})
+    folder = os.path.basename(PKG)
+    title, package = PACKAGES.get(folder, (folder, folder))
     lines = [
-        TITLES.get(os.path.basename(PKG), os.path.basename(PKG)),
+        title,
         "",
-        "Photos from Wikimedia Commons, in three groups: night sky, lighthouses",
+        "%d photos from Wikimedia Commons, in three groups: night sky, lighthouses" % len(rows),
         "and winter forest. Each one is free to use and share under the license",
-        "named below. The license texts are in /boot/system/data/licenses",
-        "(" + ", ".join(licenses) + ").",
+        "named below. The license texts (" + ", ".join(licenses) + ") are in",
+        "/boot/system/documentation/packages/%s/licenses" % package,
         "",
         "Changes made by the Nocturne project are listed with each image:",
         "cropping, scaling to fit 1920x1200, and saving as JPEG. Colors are",

@@ -12,13 +12,30 @@ images/CREDITS.txt names the author, license and source of every photo, and
 each file keeps its credit in its name and its EXIF data. The license texts
 are in licenses/.
 
-The screen saver add-on itself is not written yet. When it ships, these
-images go into a package of their own, nocturne_screensaver_images, so the
-add-on stays small. Until then they can be used as wallpapers.
+build.sh, run on Haiku, makes two data packages from the photos:
+
+  nocturne_screensaver_images  these 36 photos
+  nocturne_screensaver_extras  the extension pack: 60 more, 20 per group
+                               (see ../nocturne_screensaver_extras),
+                               optional, requires nocturne_screensaver_images
+
+Both install into one folder per group in
+
+  /boot/system/data/artwork/screensaver/nocturne
+
+so the extension pack's photos join the standard ones. Each package keeps
+its credits next to the photos (CREDITS.txt and CREDITS extension pack.txt)
+and its license texts in /boot/system/documentation/packages/<package>.
+
+The screen saver add-on itself is not written yet; the photos stay in their
+own packages so the add-on stays small. Until it ships, they can be used as
+wallpapers: in Backgrounds choose Image > Other..., then open screensaver
+and nocturne.
 
 To change the set, edit images.tsv and run:
 
-  python3 make_images.py
+  python3 make_images.py                                  (this folder)
+  python3 make_images.py ../nocturne_screensaver_extras  (the extension pack)
 
 It needs Python 3 and Pillow. It downloads each source (cached in
 build/image-sources), crops where the list says so, scales to fit 1920x1200,

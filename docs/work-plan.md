@@ -4,7 +4,7 @@ Last updated December 7, 2026.
 
 ## Overview
 
-Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups (in a dark and a sepia palette), the two app bundle packages and the screen saver's photos exist. No desktop code has been written yet.
+Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups (in a dark and a sepia palette), the two app bundle packages and the screen saver's photos (36 standard and a 60-photo extension pack) exist. No desktop code has been written yet.
 
 The work splits into two kinds. The look, the screen saver, the launcher, the dock and the Nocturne Settings app are Nocturne's own add-ons and apps, so they can ship on their own schedule. The HaikuDepot and SoftwareUpdater redesigns change apps that live in Haiku's source tree, so they need agreement from Haiku developers.
 
@@ -44,7 +44,7 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** A Nocturne screen saver shows full-screen images from three groups: night sky, lighthouses and winter forest. It is on by default with the night sky group, changes image on a timer, moves through the groups that are turned on, and fades from one image to the next. Small widgets around the clock show the moon, the music playing, the battery and more.
 
-**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them with the widgets. For a later extension pack, 20 more photos per group are chosen in [`packages/nocturne_screensaver_extras`](../packages/nocturne_screensaver_extras) but not built yet. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
+**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them with the widgets. The extension pack's 60 photos, 20 per group, are built in [`packages/nocturne_screensaver_extras`](../packages/nocturne_screensaver_extras), and [`build.sh`](../packages/nocturne_screensaver/build.sh) makes both image packages. It was checked with a stand-in for Haiku's `package` tool but has not run on Haiku. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
 
 - [x] Collect 12 to 20 images per group whose license allows sharing and changes (CC0, CC BY, CC BY-SA or the Unsplash License). Keep each credit the way `nocturne_wallpapers` does: in the file name, the EXIF data and `CREDITS.txt`
 - [ ] Reuse the Milky Way and space images from `nocturne_wallpapers` in the night sky group where they fit
@@ -58,8 +58,10 @@ The components are stacked in build order, from the base layer up.
 - [ ] With a password on, widgets show counts only, never mail senders, subjects or notification text
 - [ ] Let people add a folder of their own photos as a fourth group
 - [ ] Keep CPU use low: decode the next image ahead of time and redraw only during the fade
-- [ ] Package the add-on as `nocturne_screensaver` and the images as `nocturne_screensaver_images`
-- [ ] Later: build the extension pack `nocturne_screensaver_extras`, 20 more photos per group (60 in all, about 30 MB), so each group has 32. Nocturne Settings installs it from the Screen saver page and lets people turn single photos on or off
+- [x] Build the extension pack `nocturne_screensaver_extras`: 20 more photos per group (60 in all, about 30 MB), so each group has 32. It installs into the same group folders as the standard photos and requires `nocturne_screensaver_images`
+- [x] Write `build.sh` for the two image packages, `nocturne_screensaver_images` and `nocturne_screensaver_extras`. Both install to `data/artwork/screensaver/nocturne`, one folder per group
+- [ ] Package the add-on as `nocturne_screensaver`
+- [ ] Nocturne Settings: show whether the extension pack is installed, install or remove it from the Screen saver page, and turn single photos on or off, as drawn in [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html). The saver keeps a list of the photos turned off
 
 **Done when** the saver runs in the preferences preview and full screen, rotates through the groups that are on, and every image has a recorded source and license.
 
@@ -110,7 +112,7 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** One preference app controls every part of Nocturne, and changes apply right away. A single button returns Haiku to its stock look.
 
-**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page, with the choice of Nocturne Dark, Nocturne Sepia or stock Haiku, and of four font sets) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page, with the night sky group on and the widgets). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
+**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page, with the choice of Nocturne Dark, Nocturne Sepia or stock Haiku, and of four font sets) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page, with the night sky group on, the widgets and the extension pack installed) and [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html) (the photos in one group, each on or off). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
 
 | Page | What people can change |
 | --- | --- |
@@ -118,7 +120,7 @@ The components are stacked in build order, from the base layer up.
 | Desktop | Wallpaper from `nocturne_wallpapers`, the screen saver's image groups or any picture, desktop icons on or off |
 | Layout | Deskbar or dock and top bar, dock size, auto-hide, pinned apps, clock format |
 | Launcher | Shortcut key, which result groups show, the query footer |
-| Screen saver | On or off (on by default, with night sky), groups on or off, time per image, transition and order, widgets, start delay, password, preview. Later: install the extension pack and pick single photos |
+| Screen saver | On or off (on by default, with night sky), groups on or off, time per image, transition and order, widgets, start delay, password, preview, the extension pack (install or remove) and single photos in each group |
 | Apps | Starter and optional apps, installed or removed |
 | Reset | Back to Nocturne defaults, or back to stock Haiku |
 
@@ -176,9 +178,10 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** One install gets the whole Nocturne desktop: the look, the screen saver, the launcher, the dock, Nocturne Settings, the starter apps and the wallpapers. Optional apps come in a separate package.
 
-**Today.** Version 0.3-1 of `nocturne_desktop` (Firefox), `nocturne_wallpapers` (12 dark wallpapers: space images and Pepper&Carrot art) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). `nocturne_desktop` requires `nocturne_wallpapers`. The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
+**Today.** Version 0.3-1 of `nocturne_desktop` (Firefox), `nocturne_wallpapers` (12 dark wallpapers: space images and Pepper&Carrot art) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). The screen saver's photos have their own script, [`packages/nocturne_screensaver/build.sh`](../packages/nocturne_screensaver/build.sh), for `nocturne_screensaver_images` and the optional `nocturne_screensaver_extras`. `nocturne_desktop` requires `nocturne_wallpapers`. The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
 
 - [ ] Run `build.sh` on Haiku x86_64 and install the packages with pkgman
+- [ ] Run the screen saver's `build.sh` on Haiku, install both image packages, and check that removing the extension pack leaves the standard photos in place
 - [ ] Check that the wallpapers show up in Backgrounds under Image > Other… > wallpaper > nocturne, and that each one fills a 16:9 and a 16:10 screen when set to "Scale to fit"
 - [ ] Check that pkgman pulls in Firefox and LibreOffice, and that removing a Nocturne package leaves them installed
 - [ ] Install on a fresh Haiku to make sure nothing depends on a developer setup
