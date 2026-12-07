@@ -3,9 +3,9 @@ reconceptualizing Haiku desktop design and usability
 
 ## Design
 
-Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
+Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
 
-- [`design/index.html`](design/index.html): the spec, with color, type, components, icons and what Haiku supports today
+- [`design/index.html`](design/index.html): the spec, with both palettes, type, components, icons and what Haiku supports today
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with Deskbar, Tracker and Terminal
 - [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
@@ -13,13 +13,25 @@ Nocturne is a dark, flat look for Haiku that keeps the BeOS yellow window tab an
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
 - [`design/screens/updater.html`](design/screens/updater.html): SoftwareUpdater redesign
-- [`design/screens/screensaver.html`](design/screens/screensaver.html): screen saver with night sky, lighthouse and winter forest images
-- [`design/screens/settings.html`](design/screens/settings.html): Nocturne Settings, the app for every setting, on its Appearance page
+- [`design/screens/screensaver.html`](design/screens/screensaver.html): screen saver with night sky, lighthouse and winter forest photos
+- [`design/screens/settings.html`](design/screens/settings.html): Nocturne Settings, the app for every setting, on its Appearance page, where you pick Nocturne Dark, Nocturne Sepia or stock Haiku
 - [`design/screens/settings-saver.html`](design/screens/settings-saver.html): Nocturne Settings on its Screen saver page
 
-Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots).
+Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. Use the Palette switch in the bottom-right corner to see a screen in dark or sepia, or add `?palette=sepia` to its address. The spec page passes the choice on to the screens it opens. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots), with the sepia ones in [`design/screenshots/sepia`](design/screenshots/sepia).
 
 Nocturne keeps Haiku's own icons, so the mockups show the real ones. [`design/tools/make_icons.py`](design/tools/make_icons.py) converts them from Haiku's vector icon format to SVG in [`design/icons`](design/icons). The icons are listed in [`icons.tsv`](design/icons/icons.tsv). Haiku's icons come from a Haiku source checkout, and other apps' icons come from HaikuDepot's server. To add an icon, add a row and run `python3 design/tools/make_icons.py --haiku /path/to/haiku`. It needs only Python 3.
+
+## Screen saver photos
+
+The screen saver shows photos in three groups: night sky, lighthouses and winter forest. There are 12 in each, all from Wikimedia Commons, in [`packages/nocturne_screensaver/images`](packages/nocturne_screensaver/images).
+
+| Group | Photos | Licenses |
+|---|---|---|
+| Night sky | Milky Way, star trails and auroras | CC BY-SA 4.0, CC BY 4.0, CC0, public domain |
+| Lighthouses | Lighthouses at night, dusk and dawn | CC BY-SA 4.0, CC BY-SA 3.0, CC BY 2.0, CC0 |
+| Winter forest | Snowy and frosted woods | CC BY-SA 4.0, CC BY-SA 3.0, public domain |
+
+Each photo keeps its credit in its file name, its EXIF data and [`CREDITS.txt`](packages/nocturne_screensaver/images/CREDITS.txt). The license texts are in [`licenses`](packages/nocturne_screensaver/licenses). To change the set, edit [`images.tsv`](packages/nocturne_screensaver/images.tsv) and run `python3 make_images.py` (needs Pillow). The screen saver add-on is not written yet; when it ships, the photos get their own package.
 
 ## Plan
 

@@ -1,10 +1,10 @@
 # Nocturne work plan
 
-Last updated December 6, 2026.
+Last updated December 7, 2026.
 
 ## Overview
 
-Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups and the two app bundle packages exist. No desktop code has been written yet.
+Nocturne is built as eight components stacked on Haiku features that already exist, and the look goes first because everything above it uses its colors. Today the design mockups (in a dark and a sepia palette), the two app bundle packages and the screen saver's photos exist. No desktop code has been written yet.
 
 The work splits into two kinds. The look, the screen saver, the launcher, the dock and the Nocturne Settings app are Nocturne's own add-ons and apps, so they can ship on their own schedule. The HaikuDepot and SoftwareUpdater redesigns change apps that live in Haiku's source tree, so they need agreement from Haiku developers.
 
@@ -20,22 +20,22 @@ The components are stacked in build order, from the base layer up.
 
 ### 1. Look: window decorator, control look and color set
 
-**Goal.** Every stock Haiku app takes on the Nocturne look once it is picked in Appearance: square yellow active tab, flat controls, dark palette. It uses Haiku's add-on points only, so no Haiku code changes.
+**Goal.** Every stock Haiku app takes on the Nocturne look once it is picked in Appearance: square yellow active tab, flat controls, and a dark or sepia palette. It uses Haiku's add-on points only, so no Haiku code changes.
 
-**Today.** Colors, type sizes and component specs are written down in the [design spec](../design/index.html) and shown on the desktop mockup. No add-on code exists yet.
+**Today.** Colors for both palettes, type sizes and component specs are written down in the [design spec](../design/index.html). Every mockup can be switched between dark and sepia. No add-on code exists yet.
 
 - [ ] Set up a Haiku x86_64 machine or VM with the build tools and the Haiku headers
 - [ ] Read the source of the existing flatstyle package as a starting point
 - [ ] Write the Nocturne decorator: 26px square tab, yellow active fill with dark text, 10px outlined close and zoom boxes, 1px frame in the tab color
 - [ ] Write the Nocturne control look: flat fills, 1px hairlines, yellow focus and checked state, scrollbar thumb #3a3f4b on #1b1e24
-- [ ] Map the palette to Haiku's system colors and apply it as one color set
+- [ ] Map each palette to Haiku's system colors as its own color set: dark, and sepia (warm paper, brown ink, a lighter amber for fills and a darker one for text)
 - [ ] Set fonts in Appearance: Noto Sans and Noto Sans Mono by default, Inter and JetBrains Mono if installed
-- [ ] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders. The [stock apps table](../design/index.html) lists what the source suggests
-- [ ] Write a Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
+- [ ] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders, in both palettes. The [stock apps table](../design/index.html) lists what the source suggests
+- [ ] Write a dark and a sepia Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
 - [ ] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders)
-- [ ] Package the add-ons and the color set as `nocturne_theme` and add it to `nocturne_desktop`'s requires
+- [ ] Package the add-ons and both color sets as `nocturne_theme` and add it to `nocturne_desktop`'s requires
 
-**Done when** Nocturne can be picked in Appearance, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) and [`apps.html`](../design/screens/apps.html) with no app showing dark text on a dark background.
+**Done when** Nocturne can be picked in Appearance in either palette, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) and [`apps.html`](../design/screens/apps.html) in both palettes with no app showing text too close in color to its background.
 
 **Needs first:** nothing. This is the base layer.
 
@@ -43,11 +43,11 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** A Nocturne screen saver shows full-screen images from three groups: night sky, lighthouses and winter forest. It changes image on a timer, moves through the groups that are turned on, and fades from one image to the next.
 
-**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The scenes in the mockups are drawings standing in for photos. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
+**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
 
-- [ ] Collect 12 to 20 images per group whose license allows sharing and changes (CC0, CC BY, CC BY-SA or the Unsplash License). Keep each credit the way `nocturne_wallpapers` does: in the file name, the EXIF data and `CREDITS.txt`
+- [x] Collect 12 to 20 images per group whose license allows sharing and changes (CC0, CC BY, CC BY-SA or the Unsplash License). Keep each credit the way `nocturne_wallpapers` does: in the file name, the EXIF data and `CREDITS.txt`
 - [ ] Reuse the Milky Way and space images from `nocturne_wallpapers` in the night sky group where they fit
-- [ ] Scale and compress them for 1920×1080 and larger screens, keeping the image package to a reasonable download
+- [x] Scale and compress them for 1920×1080 and larger screens, keeping the image package to a reasonable download
 - [ ] Write the screen saver add-on: one folder per group, images loaded through the Translation Kit
 - [ ] Change image every 30 seconds by default, with a crossfade drawn inside the saver's own view
 - [ ] Settings in the ScreenSaver preferences panel: which groups are on, time per image, shuffle, clock in the corner
@@ -104,11 +104,11 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** One preference app controls every part of Nocturne, and changes apply right away. A single button returns Haiku to its stock look.
 
-**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
+**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page, with the choice of Nocturne Dark, Nocturne Sepia or stock Haiku) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
 
 | Page | What people can change |
 | --- | --- |
-| Appearance | Nocturne or stock look, accent color (yellow by default), fonts and sizes |
+| Appearance | Nocturne Dark, Nocturne Sepia or the stock look, accent color (yellow by default), fonts and sizes |
 | Desktop | Wallpaper from `nocturne_wallpapers`, the screen saver's image groups or any picture, desktop icons on or off |
 | Layout | Deskbar or dock and top bar, dock size, auto-hide, pinned apps, clock format |
 | Launcher | Shortcut key, which result groups show, the query footer |
@@ -119,7 +119,7 @@ The components are stacked in build order, from the base layer up.
 - [ ] Define one settings file per component under `~/config/settings/Nocturne`, with defaults that match the design spec
 - [ ] Make the look, screen saver, launcher and dock watch their files and apply changes live
 - [ ] Build the window: page list on the left, the selected page on the right, Revert and Defaults at the bottom
-- [ ] Appearance page: switch decorator and control look, set the accent color, set fonts
+- [ ] Appearance page: pick Nocturne Dark, Nocturne Sepia or the stock look, set the accent color, set fonts. Dark and Sepia use the same decorator and control look and swap only the color set
 - [ ] Check which Appearance settings need private Haiku calls. Where one does, open the Appearance preferences instead
 - [ ] Desktop page: set the wallpaper the same way the Backgrounds preferences does
 - [ ] Screen saver page: edit the Nocturne saver's options, keeping the start delay and password in step with the ScreenSaver preferences
@@ -203,8 +203,9 @@ The largest risk is the HaikuDepot and SoftwareUpdater work, because it depends 
 | Deskbar tray icons live inside the Deskbar | 4 | Keep the Deskbar running in a corner next to the top bar |
 | Global menu bar needs app_server and Interface Kit work | 4 | Left out of this plan. It stays an idea in the mockup |
 | Some apps set their own colors and ignore the system colors. A source check found three stock apps that need small patches: ActivityMonitor, People and SoundRecorder | 1 | Send the patches upstream as dark-mode fixes. Until they merge, those apps show light patches in a dark window but stay usable |
-| Screen saver photos must be free to share in a package | 2 | Use only images whose license allows sharing and changes, as the wallpapers do. If too few qualify, use drawn scenes like the mockup's |
-| Screen saver images make a large download | 2, 8 | Images get their own package, like `nocturne_wallpapers`: a small set by default, more in `nocturne_desktop_extras` |
+| Some apps set their own colors, so a fix for the dark palette can still fail in sepia | 1 | Check each app in both palettes. Both palettes fill the same system color roles, so most fixes work for both |
+| Screen saver photos must be free to share in a package | 2 | Only photos under CC0, CC BY, CC BY-SA or the public domain, each with its source recorded. A photo whose license turns out to be wrong is removed from `images.tsv` |
+| Screen saver images make a large download | 2, 8 | The 36 photos are about 18 MB at up to 1920×1200 and get their own package, `nocturne_screensaver_images`, like `nocturne_wallpapers`; more photos can go in `nocturne_desktop_extras` |
 | Some Appearance settings may only be reachable through private Haiku calls | 5 | Nocturne Settings opens the Appearance preferences for those |
 | Firefox and LibreOffice are only built for x86_64 | 8 | The look, screen saver, launcher and dock can still be built for 32-bit, without the app bundle |
 | The community may prefer Nocturne as an add-on, not a new default | All | Nocturne stays optional and never replaces the stock look |
