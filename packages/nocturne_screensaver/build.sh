@@ -89,7 +89,7 @@ build_images_package() {
 	fi
 
 	rm -rf "$stage"
-	mkdir -p "$dest" "$docs/licenses"
+	mkdir -p "$dest" "$docs" "$stage/data/licenses"
 	for group in "$source"/images/*/; do
 		group="$(basename "$group")"
 		mkdir -p "$dest/$group"
@@ -98,7 +98,7 @@ build_images_package() {
 	done
 	cp "$source/images/CREDITS.txt" "$dest/$credits_name"
 	cp "$source/images/CREDITS.txt" "$source/README.txt" "$source/images.tsv" "$docs/"
-	cp "$source"/licenses/* "$docs/licenses/"
+	cp "$source"/licenses/* "$stage/data/licenses/"
 
 	local licenses
 	licenses="$(license_names "$source/licenses" | while read -r l; do quoted_lines "$l"; done)"

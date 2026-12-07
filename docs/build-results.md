@@ -42,3 +42,45 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
   The install target now switches to `Default`, removes the file, copies, and switches back. (Decision D4.)
 - `set_decorator("Nocturne")` returned "No such file or directory": it needs the full path. Fixed in `nocturne_look`.
 - The decorator's border color first used `ui_color()` inside app_server, which returns app_server's own defaults (light gray), not the user's colors. It now reads `DesktopSettings::UIColor` (`fBodyColor`).
+
+### 2. Nocturne Settings app
+- `src/settings/NocturneSettings_app.cpp`: pages Appearance, Layout, Launcher, Screen saver, Apps, Reset. Dark/sepia, accent, font set (4 sets) apply live through the same code as `nocturne_apply`.
+- The Layout switch stops/starts the Deskbar with `launch_roster stop/start x-vnd.Be-TSKB` (plain `quit` made it restart itself) and starts or quits the dock.
+- Seen on the VM screen in sepia and dark (`docs/build-screenshots/settings-*.png`).
+- Not done: Desktop and Widgets pages, Revert/Defaults buttons. The Apps page opens `pkgman` in Terminal. The controls were not click-tested in the GUI, only started and screenshotted.
+
+### 3. Launcher
+- `src/launcher/Launcher.cpp`: single instance (a second run sends `togl` to the first), `--hidden`, results grouped as apps / mail / people / files / actions via live `BQuery`, keys Up/Down/Enter/Tab/Esc. Screenshot `launcher.png`.
+- Not done: filter chips, dim backdrop, footer hint text, "save as Tracker query". The keyboard shortcut is not bound automatically (user binds it in Shortcuts prefs). Apps are found only if they are ELF executables.
+
+### 4. Dock and top bar
+- `src/dock/Dock.cpp`: top bar window and floating centered dock with the start tile at its left end (click opens the launcher, right-click opens a menu), pinned apps, running apps from BRoster, Downloads and Trash. Screenshot `dock-topbar.png`.
+- Not done: drag to open, pin UI, auto-hide, unread badge, per-window actions, live settings reload. Tray icons are static glyphs, so Deskbar replicants are gone with the Deskbar. A missing Downloads folder shows a letter tile. Zoomed windows cover the dock and bar (no hide-on-overlap).
+
+### 5. Screen saver
+- `src/screensaver/NocturneSaver.cpp`: crossfading photos, clock, moon, "away since", 12 original haiku, photo credit, progress bar, owner message, gradient darkening. Run through `saver_test`, not through the ScreenSaver preferences GUI.
+- Not done: now playing, battery and updates widgets, password-prompt styling, custom photo folder, per-photo off list, sunrise/sunset.
+
+### 6. Terminal themes and fonts
+- `packages/nocturne_theme/terminal/Nocturne Dark` and `Nocturne Sepia` in Terminal's own theme format. Fonts: 4 sets in `NocturneFonts`, Inter and JetBrains Mono tested. IBM Plex and DejaVu sets were not tested (not installed on the VM). Tab height is not forced to 26 px; it follows the font.
+
+### 7. Installer
+- `scripts/install.sh` (`--prebuilt`, `--build-only`, `--keep-deskbar`, `--extras`, `--no-activate`), `uninstall.sh`, `scripts/nocturne_start` (logs to `~/config/settings/Nocturne/start.log`). Tested from a fresh copy (`~/nocturne-repo`) and after a `virsh reset`: look, dock and launcher come back at login.
+- Decision D6: the installer defaults to the dock layout and stops the Deskbar. Use `--keep-deskbar` to keep it.
+- Decision D7: all Nocturne apps got a signature through rdef resources, otherwise BRoster and the dock could not identify them.
+
+### 8. Haiku packages (`.hpkg`)
+- `packages/nocturne_screensaver/build.sh` failed first: `License 'CC-BY 2.0' isn't contained in package!`. Haiku wants the license texts in `data/licenses/<name>` inside the package, not under `documentation/packages`. Fixed; it now builds `nocturne_screensaver_images` (36 photos) and `nocturne_screensaver_extras` (60 photos).
+- `packages/nocturne_desktop/build.sh` builds `nocturne_wallpapers`, `nocturne_desktop` and `nocturne_desktop_extras` on the VM.
+- Not tested: `pkgman install` of these packages on the VM, and whether the packaged add-ons (decorator in `add-ons/decorators`) load. The installer script is the verified path. Decision D8: the installer script stays the primary route until the packages are install-tested.
+
+## Leftovers (for you)
+1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
+2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
+3. Launcher: chips, dim backdrop, footer, Tracker-query saving, automatic shortcut binding.
+4. Dock: auto-hide or hide-on-overlap, drag to open, pin UI, unread badge, settings watching.
+5. Screen saver: widgets (now playing, battery, updates), password prompt, custom folder, off list, test via ScreenSaver prefs.
+6. Fonts: test IBM Plex and DejaVu sets; force 26 px tab height.
+7. Custom icons for the Nocturne apps (they have none).
+8. D3: the add-ons are compiled against master headers; if a future Haiku release changes app_server ABI they must be rebuilt.
+9. Test `install.sh --extras` (extras photos not copied to the VM yet).

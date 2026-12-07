@@ -3,12 +3,15 @@
 //   nocturne_apply            apply the saved settings
 //   nocturne_apply dark|sepia [accent]   apply and save
 //   nocturne_apply stock      apply Haiku's default colors
+//   nocturne_apply fonts N    apply font set N (0 Inter, 1 IBM Plex, 2 DejaVu, 3 Noto)
 #include <Application.h>
 #include <InterfaceDefs.h>
 #include <Message.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "NocturneFonts.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 
@@ -27,6 +30,16 @@ main(int argc, char** argv)
 		s.Save();
 		puts("Stock Haiku colors restored.");
 		return 0;
+	}
+	if (argc > 2 && strcmp(argv[1], "fonts") == 0) {
+		int index = atoi(argv[2]);
+		bool ok = ApplyFontSet(index, 12);
+		printf("font set %d: %s\n", index, ok ? "applied" : "not installed");
+		if (ok) {
+			s.SetInt("fontset", index);
+			s.Save();
+		}
+		return ok ? 0 : 1;
 	}
 	if (argc > 1) {
 		s.Set("palette", argv[1]);
