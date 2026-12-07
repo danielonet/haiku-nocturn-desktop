@@ -22,6 +22,14 @@ Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. Use the Palette switch in the bottom-right corner to see a screen in dark or sepia, or add `?palette=sepia` to its address. The spec page passes the choice on to the screens it opens. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots), with the sepia ones in [`design/screenshots/sepia`](design/screenshots/sepia).
 
+### Tour movie
+
+[`design/showcase/nocturne-tour.mp4`](design/showcase/nocturne-tour.mp4) is an 82-second, 1920×1080 tour of the mockups: the desktop, launcher, dock, stock apps, HaikuDepot, the updater, the switch from dark to sepia, Nocturne Settings and the screen saver with its unlock prompt. Each screen gets a caption and a slow camera move.
+
+The movie is made from [`design/showcase/tour.html`](design/showcase/tour.html), which shows the real mockup pages in frames. Open it in a browser to watch it live: click or press Space to pause, and use the arrow keys to skip between screens. To render the movie again after a mockup changes, run `node design/tools/render_tour.js`. It needs Node with Playwright and ffmpeg, and takes about four minutes.
+
+### Icons
+
 Nocturne keeps Haiku's own icons, so the mockups show the real ones. [`design/tools/make_icons.py`](design/tools/make_icons.py) converts them from Haiku's vector icon format to SVG in [`design/icons`](design/icons). The icons are listed in [`icons.tsv`](design/icons/icons.tsv). Haiku's icons come from a Haiku source checkout, and other apps' icons come from HaikuDepot's server. To add an icon, add a row and run `python3 design/tools/make_icons.py --haiku /path/to/haiku`. It needs only Python 3.
 
 ## Screen saver photos
