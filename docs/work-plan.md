@@ -46,7 +46,7 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** A Nocturne screen saver shows full-screen images from three groups: night sky, lighthouses and winter forest. It is on by default with the night sky group, changes image on a timer, moves through the groups that are turned on, and fades from one image to the next. Small widgets around the clock show the moon, the music playing, the battery and more.
 
-**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them with the widgets. The extension pack's 60 photos, 20 per group, are built in [`packages/nocturne_screensaver_extras`](../packages/nocturne_screensaver_extras), and [`build.sh`](../packages/nocturne_screensaver/build.sh) makes both image packages. It was checked with a stand-in for Haiku's `package` tool but has not run on Haiku. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
+**Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), with its password prompt in [`screensaver-unlock.html`](../design/screens/screensaver-unlock.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html) and [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them with the widgets. The extension pack's 60 photos, 20 per group, are built in [`packages/nocturne_screensaver_extras`](../packages/nocturne_screensaver_extras), and [`build.sh`](../packages/nocturne_screensaver/build.sh) makes both image packages. It was checked with a stand-in for Haiku's `package` tool but has not run on Haiku. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
 
 - [x] Collect 12 to 20 images per group whose license allows sharing and changes (CC0, CC BY, CC BY-SA or the Unsplash License). Keep each credit the way `nocturne_wallpapers` does: in the file name, the EXIF data and `CREDITS.txt`
 - [ ] Reuse the Milky Way and space images from `nocturne_wallpapers` in the night sky group where they fit
@@ -55,9 +55,11 @@ The components are stacked in build order, from the base layer up.
 - [ ] Change image every 30 seconds by default, with a crossfade drawn inside the saver's own view
 - [ ] Turn the screen saver on by default with the night sky group only. Lighthouses and winter forest stay installed and can be turned on in Nocturne Settings
 - [ ] Settings in the ScreenSaver preferences panel: which groups are on, time per image, transition and order, widgets
-- [ ] Widgets, each one on or off, around the clock and in the corners. On by default: clock and date, moon phase with the next sunrise or sunset (worked out on the machine from the date and the time zone's city), now playing from MediaPlayer, battery (only on machines with one), haiku of the day (a short poem from a list shipped with the saver), updates ready, group name and photo credit. Off by default: weather (needs a network service), unread mail count, notification count and system load
+- [ ] Widgets, each one on or off, around the clock and in the corners. On by default: clock and date, moon phase with the next sunrise or sunset (worked out on the machine from the date and the time zone's city), now playing from MediaPlayer, battery (only on machines with one), haiku of the day (a short poem from a list shipped with the saver), updates ready, away since (when the saver started, such as "Away since 23:36"), group name and photo credit. An owner message, such as "If found, please call…", shows once someone writes one. Off by default: weather (needs a network service), unread mail count, notification count and system load
 - [ ] Check what MediaPlayer's scripting interface tells about the playing track, and how the updater can report the number of updates found
 - [ ] With a password on, widgets show counts only, never mail senders, subjects or notification text
+- [ ] At the password prompt, show a Caps Lock warning, the keymap in use and the owner message. Haiku's `screen_blanker` draws that prompt (`src/bin/screen_blanker/PasswordWindow.cpp`), so the Caps Lock warning and keymap are a small patch to send upstream. Until it merges, the saver shows the owner message only
+- [ ] Check where Haiku keeps the name of the active keymap, for the keymap shown at the password prompt
 - [ ] Let people add a folder of their own photos as a fourth group
 - [ ] Keep CPU use low: decode the next image ahead of time and redraw only during the fade
 - [x] Build the extension pack `nocturne_screensaver_extras`: 20 more photos per group (60 in all, about 30 MB), so each group has 32. It installs into the same group folders as the standard photos and requires `nocturne_screensaver_images`
@@ -114,7 +116,7 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** One preference app controls every part of Nocturne, and changes apply right away. A single button returns Haiku to its stock look.
 
-**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page, with the choice of Nocturne Dark, Nocturne Sepia or stock Haiku, and of four font sets) and [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page, with the night sky group on, the widgets and the extension pack installed) and [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html) (the photos in one group, each on or off). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
+**Today.** It is drawn in [`settings.html`](../design/screens/settings.html) (Appearance page, with the choice of Nocturne Dark, Nocturne Sepia or stock Haiku, and of four font sets), [`settings-saver.html`](../design/screens/settings-saver.html) (Screen saver page, with the night sky group on, the widgets and the extension pack installed), [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html) (the photos in one group, each on or off) and [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html) (what each widget shows and where). It is a new app. Each Nocturne component would read its own settings file and watch it with Haiku's node monitor, so a change applies without restarting anything.
 
 | Page | What people can change |
 | --- | --- |
@@ -122,7 +124,7 @@ The components are stacked in build order, from the base layer up.
 | Desktop | Wallpaper from `nocturne_wallpapers`, the screen saver's image groups or any picture, desktop icons on or off |
 | Layout | Deskbar or dock and top bar, dock size, auto-hide, pinned apps, clock format |
 | Launcher | Shortcut key, which result groups show, the query footer |
-| Screen saver | On or off (on by default, with night sky), groups on or off, time per image, transition and order, widgets, start delay, password, preview, the extension pack (install or remove) and single photos in each group |
+| Screen saver | On or off (on by default, with night sky), groups on or off, time per image, transition and order, widgets (on or off, place and options, owner message), start delay, password, preview, the extension pack (install or remove) and single photos in each group |
 | Apps | Starter and optional apps, installed or removed |
 | Reset | Back to Nocturne defaults, or back to stock Haiku |
 
@@ -134,6 +136,7 @@ The components are stacked in build order, from the base layer up.
 - [ ] Check which Appearance settings need private Haiku calls. Where one does, open the Appearance preferences instead
 - [ ] Desktop page: set the wallpaper the same way the Backgrounds preferences does
 - [ ] Screen saver page: edit the Nocturne saver's options and widgets, keeping the start delay and password in step with the ScreenSaver preferences
+- [ ] Widgets page: turn each widget on or off, drag it to one of five places (the four corners and bottom center, up to four widgets each), and set its options, such as the clock format, the owner message text (up to 80 characters) and the Caps Lock and keymap warning, as drawn in [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html)
 - [ ] Apps page: install and remove the optional apps through the Package Kit
 - [ ] Start with the Appearance page, and add each component's page as that component ships
 
@@ -218,7 +221,7 @@ The largest risk is the HaikuDepot and SoftwareUpdater work, because it depends 
 | Some apps set their own colors, so a fix for the dark palette can still fail in sepia | 1 | Check each app in both palettes. Both palettes fill the same system color roles, so most fixes work for both |
 | Screen saver photos must be free to share in a package | 2 | Only photos under CC0, CC BY, CC BY-SA or the public domain, each with its source recorded. A photo whose license turns out to be wrong is removed from `images.tsv` |
 | Screen saver images make a large download | 2, 8 | The 36 photos are about 18 MB at up to 1920×1200 and get their own package, `nocturne_screensaver_images`, like `nocturne_wallpapers`. The 60 extra photos go in the optional `nocturne_screensaver_extras`, about 30 MB |
-| Screen saver widgets could show private text on a locked screen | 2 | With a password on, widgets show counts only. Mail and notifications are off by default |
+| Screen saver widgets could show private text on a locked screen | 2 | With a password on, widgets show counts only. Mail and notifications are off by default. The owner message is the only free text, and only the person who writes it decides what it says |
 | A font package could leave HaikuDepot or fail to install | 1, 5 | All four sets are HaikuPorts packages today. If one goes missing, package it with its Open Font License. Settings keeps the current fonts when an install fails, and the Haiku default set (Noto) is always installed |
 | Some Appearance settings may only be reachable through private Haiku calls | 5 | Nocturne Settings opens the Appearance preferences for those |
 | Firefox and LibreOffice are only built for x86_64 | 8 | The look, screen saver, launcher and dock can still be built for 32-bit, without the app bundle |
