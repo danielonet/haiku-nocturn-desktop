@@ -29,8 +29,8 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - clicking a window gives it the yellow tab, and windows drag by their tabs
 - double-clicking a file in Tracker opens it in StyledEdit
 - ⌘ Space opens the launcher, which filters apps, mail, people and files as it types
-- reading a mail lowers the unread count in the Deskbar
-- the Deskbar menu opens Nocturne Settings from Preferences
+- reading a mail lowers the unread count on the Mail dock tile
+- the Haiku menu in the top bar opens Nocturne Settings from Preferences
 - Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option
 - the start button at the left end of the dock opens the launcher, and a right-click opens the Haiku menu
 - the dock names each app on hover and marks the running ones

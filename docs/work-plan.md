@@ -94,14 +94,15 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** nothing to start. The look decides its final colors.
 
-### 4. Dock and top bar: optional layout that replaces the Deskbar
+### 4. Dock, start button and top bar: layout that replaces the Deskbar
 
-**Goal.** An optional layout with a 30px top bar and a dock centered 14px above the bottom edge. People who like the Deskbar keep it, and anyone can switch back.
+**Goal.** The default layout: a 30px top bar and a dock centered 14px above the bottom edge, with a start button at the left end of the dock. People who like the Deskbar keep it as an option, and anyone can switch back.
 
 **Today.** The layout is drawn in [`dock.html`](../design/screens/dock.html). It is a new app. Borderless floating windows and BRoster's launch and quit notices make the dock and top bar possible without core changes, but zoomed windows cover them (see the zoom task below).
 
 - [ ] Dock window: borderless, floating above all windows, on every workspace, centered at the bottom
 - [ ] Tiles: 44px neutral tiles (#262a33) with the app's own icon at 32px and a 10px gap. Read the icon from the app's file with BAppFileInfo, as Deskbar does. Pinned favorites come from links in a settings folder, running apps from BRoster
+- [ ] Start button: the first tile, a yellow leaf on the same neutral tile, followed by a divider. A click opens the launcher. A right-click opens a `BPopUpMenu` with the entries of the Deskbar leaf menu (applications, recent items, Preferences, Mount, restart, shut down), read from the same settings and BRoster data. The leaf in the top bar opens the same menu
 - [ ] Letter tile for apps without an icon: the first letter of the app's name on the same tile, in place of Haiku's generic app icon
 - [ ] Running marker: 3px line under each running app, yellow under the active one
 - [ ] Divider, then folders and Trash. Drag files onto tiles to open them with that app
@@ -127,7 +128,7 @@ The components are stacked in build order, from the base layer up.
 | --- | --- |
 | Appearance | Nocturne Dark, Nocturne Sepia or the stock look, accent color (yellow by default), a font set (Inter with JetBrains Mono by default, IBM Plex, DejaVu, or Haiku's Noto fonts), then the plain, bold and fixed fonts and their sizes |
 | Desktop | Wallpaper from `nocturne_wallpapers`, the screen saver's image groups or any picture, desktop icons on or off |
-| Layout | Deskbar or dock and top bar, dock size, auto-hide, pinned apps, clock format |
+| Layout | Dock and top bar (default) or the Deskbar, dock size, auto-hide, pinned apps, clock format |
 | Launcher | Shortcut key, which result groups show, the query footer |
 | Screen saver | On or off (on by default, with night sky), groups on or off, time per image, transition and order, widgets (on or off, place and options, owner message), start delay, password, preview, the extension pack (install or remove) and single photos in each group |
 | Apps | Starter and optional apps, installed or removed |
@@ -209,7 +210,7 @@ The components are stacked in build order, from the base layer up.
 
 The forum feedback comes first, because it settles the design and opens the conversation with HaikuDepot's maintainers. After that, each layer ships as its own update to `nocturne_desktop`.
 
-The [live demo](../design/showcase/demo.html) is made for the forum post. For about a minute a scripted pointer works the desktop, and the Deskbar, windows, launcher, Nocturne Settings, dock and screen saver react to its clicks and keys, including the switch from dark to sepia and from the Deskbar to the dock. Readers can take over with their own mouse. To share it in the post, it needs a public host or a screen recording.
+The [live demo](../design/showcase/demo.html) is made for the forum post. For about a minute a scripted pointer works the desktop, and the top bar, dock and start button, windows, launcher, Nocturne Settings and screen saver react to its clicks and keys, including the switch from dark to sepia. The demo opens with the top bar and dock; the Deskbar stays available in Settings. Readers can take over with their own mouse. To share it in the post, it needs a public host or a screen recording.
 
 ![Forum feedback settles the design, then each layer ships on its own](images/roadmap.png)
 
