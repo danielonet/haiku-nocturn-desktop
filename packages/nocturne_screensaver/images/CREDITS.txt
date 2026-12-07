@@ -1,9 +1,10 @@
 Nocturne screen saver images
 
-Photos from Wikimedia Commons, in three groups: night sky, lighthouses
-and winter forest. Each one is free to use and share under the license
-named below. The license texts are in /boot/system/data/licenses
-(CC-BY 2.0, CC-BY 4.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0 1.0).
+36 photos from Wikimedia Commons, in three groups: night sky,
+lighthouses and winter forest. Each one is free to use and share under
+the license named below. The license texts (CC-BY 2.0, CC-BY 4.0,
+CC-BY-SA 3.0, CC-BY-SA 4.0, CC0 1.0) are in
+/boot/system/documentation/packages/nocturne_screensaver_images/licenses.
 
 Changes made by the Nocturne project are listed with each image:
 cropping, scaling to fit 1920x1200, and saving as JPEG. Colors are

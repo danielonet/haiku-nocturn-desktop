@@ -20,6 +20,7 @@ when it is asked to, so a first run takes a few minutes.
 import csv
 import os
 import sys
+import textwrap
 import time
 import unicodedata
 import urllib.error
@@ -99,13 +100,15 @@ def credits_text(rows):
     licenses = sorted({r["license"] for r in rows if r["license"] != "Public domain"})
     folder = os.path.basename(PKG)
     title, package = PACKAGES.get(folder, (folder, folder))
-    lines = [
-        title,
-        "",
-        "%d photos from Wikimedia Commons, in three groups: night sky, lighthouses" % len(rows),
-        "and winter forest. Each one is free to use and share under the license",
-        "named below. The license texts (" + ", ".join(licenses) + ") are in",
-        "/boot/system/documentation/packages/%s/licenses" % package,
+    # Keep each license name on one line: wrap with no-break spaces, then restore them.
+    intro = (
+        "%d photos from Wikimedia Commons, in three groups: night sky, lighthouses "
+        "and winter forest. Each one is free to use and share under the license "
+        "named below. The license texts (%s) are in "
+        "/boot/system/documentation/packages/%s/licenses."
+    ) % (len(rows), ", ".join(l.replace(" ", " ") for l in licenses), package)
+    wrapped = textwrap.wrap(intro, 72, break_on_hyphens=False, break_long_words=False)
+    lines = [title, ""] + [l.replace(" ", " ") for l in wrapped] + [
         "",
         "Changes made by the Nocturne project are listed with each image:",
         "cropping, scaling to fit 1920x1200, and saving as JPEG. Colors are",
