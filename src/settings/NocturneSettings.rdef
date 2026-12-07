@@ -1,0 +1,13 @@
+resource app_signature "application/x-vnd.Nocturne-Settings";
+
+resource app_flags B_MULTIPLE_LAUNCH;
+
+resource app_version {
+	major = 0,
+	middle = 1,
+	minor = 0,
+	variety = B_APPV_DEVELOPMENT,
+	internal = 0,
+	short_info = "Nocturne Settings",
+	long_info = "Nocturne Settings, part of the Nocturne desktop"
+};

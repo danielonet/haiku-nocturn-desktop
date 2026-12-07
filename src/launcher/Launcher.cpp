@@ -709,18 +709,28 @@ LauncherWindow::RunSearch()
 
 class LauncherApp : public BApplication {
 public:
-	LauncherApp() : BApplication(kSignature), fWindow(NULL) {}
+	LauncherApp() : BApplication(kSignature), fWindow(NULL), fHidden(false) {}
+	virtual void ArgvReceived(int32 argc, char** argv)
+	{
+		// --hidden: start in the background (used at login)
+		for (int32 i = 1; i < argc; i++)
+			if (strcmp(argv[i], "--hidden") == 0) {
+				fHidden = true;
+				return;
+			}
+		_Toggle();
+	}
 	virtual void ReadyToRun()
 	{
 		fWindow = new LauncherWindow();
 		fWindow->Show();			// starts the window thread, visible
 		if (fWindow->Lock()) {
 			fWindow->Toggle();		// hides it...
-			fWindow->Toggle();		// ...and shows it again, fresh
+			if (!fHidden)
+				fWindow->Toggle();	// ...and shows it again, fresh
 			fWindow->Unlock();
 		}
 	}
-	virtual void ArgvReceived(int32, char**) { _Toggle(); }
 	virtual void RefsReceived(BMessage*) { _Toggle(); }
 	virtual void MessageReceived(BMessage* m)
 	{
@@ -738,6 +748,7 @@ private:
 		}
 	}
 	LauncherWindow* fWindow;
+	bool fHidden;
 };
 
 

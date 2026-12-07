@@ -683,6 +683,9 @@ public:
 int
 main()
 {
+	// One instance only.
+	if (BMessenger(kSignature).IsValid())
+		return 0;
 	DockApp app;
 	app.Run();
 	return 0;

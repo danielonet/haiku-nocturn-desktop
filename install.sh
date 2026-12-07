@@ -1,0 +1,149 @@
+#!/bin/sh
+# Nocturne installer. Run it on Haiku (x86_64) from the repository folder:
+#
+#   ./install.sh                  build everything and install it for this user
+#   ./install.sh --keep-deskbar   same, but keep the Deskbar (no dock at login)
+#   ./install.sh --prebuilt DIR   install binaries already built into DIR (from ./install.sh --build-only DIR)
+#   ./install.sh --build-only DIR build into DIR, install nothing
+#   ./install.sh --extras         also install the 60-photo screen saver extension pack
+#   ./install.sh --no-activate    install, but do not switch the desktop to Nocturne yet
+#
+# It installs, for the current user only, into ~/config/non-packaged: the window
+# decorator, the control look, the screen saver, the apps (Nocturne Settings,
+# Launcher, Dock) and tools, plus Terminal themes, wallpapers and screen saver
+# photos. It installs the Inter and JetBrains Mono fonts with pkgman.
+# Nothing under /boot/system is touched. ./uninstall.sh reverses all of it.
+set -e
+
+here="$(cd "$(dirname "$0")" && pwd)"
+conf="$HOME/config"
+np="$conf/non-packaged"
+log() { printf '\n== %s\n' "$*"; }
+
+prebuilt=""; build_only=""; keep_deskbar=0; extras=0; activate=1
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--prebuilt) prebuilt="$2"; shift ;;
+		--build-only) build_only="$2"; shift ;;
+		--keep-deskbar) keep_deskbar=1 ;;
+		--extras) extras=1 ;;
+		--no-activate) activate=0 ;;
+		-h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+		*) echo "unknown option: $1" >&2; exit 1 ;;
+	esac
+	shift
+done
+
+[ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku only." >&2; exit 1; }
+[ "$(uname -m)" = "x86_64" ] || echo "warning: only x86_64 has been tested" >&2
+
+# ------------------------------------------------------------------ build
+build_dir="${build_only:-${prebuilt:-$here/build}}"
+if [ -z "$prebuilt" ]; then
+	log "Checking the build tools"
+	for tool in g++ make git; do
+		command -v $tool >/dev/null || { echo "missing $tool: pkgman install gcc make git" >&2; exit 1; }
+	done
+	[ -d /boot/system/develop/headers/private/interface ] || pkgman install -y haiku_devel
+	[ -f /boot/system/develop/headers/freetype2/ft2build.h ] || pkgman install -y freetype_devel
+
+	mkdir -p "$build_dir"
+	# The decorator needs app_server's headers, which haiku_devel does not ship.
+	hs="${NOCTURNE_HAIKU_SRC:-$HOME/.cache/nocturne/haiku-src}"
+	if [ ! -f "$hs/src/servers/app/decorator/TabDecorator.h" ]; then
+		log "Fetching Haiku's app_server headers (about 20 MB, sparse)"
+		rm -rf "$hs"; mkdir -p "$hs"
+		( cd "$hs" && git init -q && git remote add origin https://github.com/haiku/haiku \
+			&& git config core.sparseCheckout true && git sparse-checkout init --cone \
+			&& git sparse-checkout set headers/private src/servers/app headers/libs/agg \
+			&& git fetch -q --depth 1 --filter=blob:none origin master && git checkout -q FETCH_HEAD )
+	fi
+
+	log "Building"
+	R="$here"
+	( cd "$R/src/apply" && ROOT="$R" make -s )
+	( cd "$R/src/decorator" && ROOT="$R" HS="$hs" make -s NocturneDecorator )
+	( cd "$R/src/controllook" && ROOT="$R" make -s )
+	( cd "$R/src/screensaver" && ROOT="$R" make -s )
+	( cd "$R/src/settings" && ROOT="$R" make -s )
+	( cd "$R/src/launcher" && ROOT="$R" make -s )
+	( cd "$R/src/dock" && ROOT="$R" make -s )
+	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/decorator/NocturneDecorator" \
+		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
+		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
+		"$R/src/dock/NocturneDock" "$build_dir/"
+fi
+[ -n "$build_only" ] && { echo "Built into $build_dir"; exit 0; }
+
+# ---------------------------------------------------------------- install
+log "Installing the tools and apps"
+mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
+	"$np/add-ons/Screen Savers"
+cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$here/scripts/nocturne_start" "$np/bin/"
+chmod +x "$np/bin/nocturne_start"
+for app in NocturneSettings NocturneLauncher NocturneDock; do
+	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
+done
+
+log "Installing the decorator, control look and screen saver"
+# Never overwrite an add-on app_server has loaded: switch away first, replace, switch back.
+was_nocturne=0
+if [ -f "$conf/settings/Nocturne/appearance" ] && grep -q '^look=nocturne' "$conf/settings/Nocturne/appearance"; then
+	was_nocturne=1
+	"$np/bin/nocturne_look" decorator Default >/dev/null 2>&1 || true
+fi
+rm -f "$np/add-ons/decorators/Nocturne";  cp "$build_dir/NocturneDecorator" "$np/add-ons/decorators/Nocturne"
+rm -f "$np/add-ons/control_look/NocturneControlLook"; cp "$build_dir/NocturneControlLook" "$np/add-ons/control_look/NocturneControlLook"
+rm -f "$np/add-ons/Screen Savers/Nocturne"; cp "$build_dir/Nocturne" "$np/add-ons/Screen Savers/Nocturne"
+[ "$was_nocturne" = 1 ] && "$np/bin/nocturne_look" decorator Nocturne >/dev/null 2>&1 || true
+
+log "Installing Terminal themes"
+mkdir -p "$np/data/Terminal/Themes"
+cp "$here/packages/nocturne_theme/terminal/"* "$np/data/Terminal/Themes/"
+
+log "Installing screen saver photos"
+sd="$np/data/artwork/screensaver/nocturne"
+mkdir -p "$sd"
+cp -R "$here/packages/nocturne_screensaver/images/." "$sd/"
+[ "$extras" = 1 ] && cp -R "$here/packages/nocturne_screensaver_extras/images/." "$sd/"
+
+log "Installing wallpapers"
+mkdir -p "$np/data/artwork/wallpaper/nocturne"
+cp "$here/packages/nocturne_desktop/wallpapers/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
+
+log "Installing fonts (Inter, JetBrains Mono)"
+pkgman install -y inter jetbrains_mono || echo "fonts not installed; the Appearance page will offer them later"
+
+log "Starting Nocturne at login"
+ub="$conf/settings/boot/UserBootscript"
+mkdir -p "$conf/settings/boot"
+touch "$ub"
+if ! grep -q '# >>> nocturne' "$ub"; then
+	{ echo; echo '# >>> nocturne (installed by Nocturne install.sh)'
+	  echo '"$HOME/config/non-packaged/bin/nocturne_start" &'
+	  echo '# <<< nocturne'; } >> "$ub"
+fi
+mkdir -p "$conf/settings/Nocturne"
+if [ "$keep_deskbar" = 1 ]; then
+	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=deskbar\n' > "$conf/settings/Nocturne/layout"
+elif [ ! -f "$conf/settings/Nocturne/layout" ]; then
+	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=dock\n' > "$conf/settings/Nocturne/layout"
+fi
+
+# ----------------------------------------------------------------- switch
+if [ "$activate" = 1 ]; then
+	log "Switching the desktop to Nocturne (dark)"
+	"$np/bin/nocturne_apply" dark
+	"$np/bin/nocturne_look" nocturne
+	"$np/bin/nocturne_start"
+fi
+
+cat <<DONE
+
+Nocturne is installed.
+  Settings:  $np/apps/Nocturne/NocturneSettings
+  Launcher:  run $np/apps/Nocturne/NocturneLauncher (bind it to Alt+Space in Shortcuts)
+  Screen saver: pick "Nocturne" in the ScreenSaver preferences
+  Terminal themes: "Nocturne Dark" and "Nocturne Sepia" in Terminal > Settings
+  Back to stock Haiku: ./uninstall.sh   (or Nocturne Settings > Reset > Stock Haiku)
+DONE

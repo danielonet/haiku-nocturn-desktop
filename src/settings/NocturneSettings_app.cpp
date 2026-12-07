@@ -145,23 +145,18 @@ QuitApp(const char* signature)
 }
 
 
+// The Deskbar is a launch_daemon service, so quitting it only makes the daemon
+// start it again. launch_roster stop/start keeps it stopped or brings it back.
 static void
 ApplyNocturneLayout(bool dock)
 {
 	if (dock) {
-		QuitApp(kDeskbarSignature);
+		system("launch_roster stop x-vnd.Be-TSKB");
 		if (!be_roster->IsRunning(kDockSignature))
 			be_roster->Launch(kDockSignature);
 	} else {
 		QuitApp(kDockSignature);
-		if (!be_roster->IsRunning(kDeskbarSignature)) {
-			BPath p;
-			find_directory(B_SYSTEM_DIRECTORY, &p);
-			p.Append("Deskbar");
-			entry_ref ref;
-			if (get_ref_for_path(p.Path(), &ref) == B_OK)
-				be_roster->Launch(&ref);
-		}
+		system("launch_roster start x-vnd.Be-TSKB");
 	}
 }
 
