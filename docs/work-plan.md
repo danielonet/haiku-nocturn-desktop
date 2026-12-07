@@ -30,7 +30,9 @@ The components are stacked in build order, from the base layer up.
 - [ ] Write the Nocturne control look: flat fills, 1px hairlines, yellow focus and checked state, scrollbar thumb #3a3f4b on #1b1e24
 - [ ] Map each palette to Haiku's system colors as its own color set: dark, and sepia (warm paper, brown ink, a lighter amber for fills and a darker one for text)
 - [ ] Fonts: Inter with JetBrains Mono by default. Offer IBM Plex Sans with IBM Plex Mono, and DejaVu Sans with DejaVu Sans Mono, and keep Haiku's own Noto Sans with Noto Sans Mono as the Haiku default. Each set fills Haiku's plain, bold and fixed fonts
-- [ ] Package Inter, JetBrains Mono and IBM Plex (all under the SIL Open Font License) where HaikuDepot does not have them, and check that DejaVu is installed by default
+- [x] Check which fonts HaikuDepot has. HaikuPorts packages all four sets (`inter` 4.0, `jetbrains_mono` 2.304, `ibm_plex` 5.1.3, `dejavu` 2.37), so Nocturne packages no fonts of its own. A standard Haiku install has only Noto (`noto`, `noto_sans_cjk_jp`): DejaVu is not installed by default
+- [x] Install the default set with Nocturne: `nocturne_desktop` requires `inter` and `jetbrains_mono`, listed in [`fonts.txt`](../packages/nocturne_desktop/fonts.txt)
+- [ ] Check on Haiku that the plain, bold and fixed font menus list Inter, Inter SemiBold and JetBrains Mono once the packages are installed
 - [ ] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders, in both palettes. The [stock apps table](../design/index.html) lists what the source suggests
 - [ ] Write a dark and a sepia Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
 - [ ] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders)
@@ -128,6 +130,7 @@ The components are stacked in build order, from the base layer up.
 - [ ] Make the look, screen saver, launcher and dock watch their files and apply changes live
 - [ ] Build the window: page list on the left, the selected page on the right, Revert and Defaults at the bottom
 - [ ] Appearance page: pick Nocturne Dark, Nocturne Sepia or the stock look, set the accent color, pick a font set. Dark and Sepia use the same decorator and control look and swap only the color set. A font set fills in the plain, bold and fixed fonts, and each can still be changed; Haiku default restores Noto Sans and Noto Sans Mono
+- [ ] Picking IBM Plex or DejaVu installs `ibm_plex` or `dejavu` from HaikuDepot first and shows the download's progress. If the install fails, the current fonts stay. The Package Kit's install class is private API, so check whether Settings should use it, as HaikuDepot does, or run `pkgman install`
 - [ ] Check which Appearance settings need private Haiku calls. Where one does, open the Appearance preferences instead
 - [ ] Desktop page: set the wallpaper the same way the Backgrounds preferences does
 - [ ] Screen saver page: edit the Nocturne saver's options and widgets, keeping the start delay and password in step with the ScreenSaver preferences
@@ -178,12 +181,12 @@ The components are stacked in build order, from the base layer up.
 
 **Goal.** One install gets the whole Nocturne desktop: the look, the screen saver, the launcher, the dock, Nocturne Settings, the starter apps and the wallpapers. Optional apps come in a separate package.
 
-**Today.** Version 0.3-1 of `nocturne_desktop` (Firefox), `nocturne_wallpapers` (12 dark wallpapers: space images and Pepper&Carrot art) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). The screen saver's photos have their own script, [`packages/nocturne_screensaver/build.sh`](../packages/nocturne_screensaver/build.sh), for `nocturne_screensaver_images` and the optional `nocturne_screensaver_extras`. `nocturne_desktop` requires `nocturne_wallpapers`. The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
+**Today.** Version 0.3-1 of `nocturne_desktop` (Firefox, plus the Inter and JetBrains Mono fonts), `nocturne_wallpapers` (12 dark wallpapers: space images and Pepper&Carrot art) and `nocturne_desktop_extras` (LibreOffice) is in [`packages/nocturne_desktop`](../packages/nocturne_desktop). The screen saver's photos have their own script, [`packages/nocturne_screensaver/build.sh`](../packages/nocturne_screensaver/build.sh), for `nocturne_screensaver_images` and the optional `nocturne_screensaver_extras`. `nocturne_desktop` requires `nocturne_wallpapers`. The build script was checked with a stand-in for Haiku's `package` tool but has not run on Haiku.
 
 - [ ] Run `build.sh` on Haiku x86_64 and install the packages with pkgman
 - [ ] Run the screen saver's `build.sh` on Haiku, install both image packages, and check that removing the extension pack leaves the standard photos in place
 - [ ] Check that the wallpapers show up in Backgrounds under Image > Other… > wallpaper > nocturne, and that each one fills a 16:9 and a 16:10 screen when set to "Scale to fit"
-- [ ] Check that pkgman pulls in Firefox and LibreOffice, and that removing a Nocturne package leaves them installed
+- [ ] Check that pkgman pulls in Firefox, LibreOffice, Inter and JetBrains Mono, and that removing a Nocturne package leaves them installed
 - [ ] Install on a fresh Haiku to make sure nothing depends on a developer setup
 - [ ] Add `nocturne_theme`, the screen saver, the launcher, the dock and Nocturne Settings to `nocturne_desktop`'s requires as each one ships
 - [ ] Choose where to publish: a recipe in HaikuPorts, or a Nocturne repository that people add with `pkgman add-repo`
@@ -216,7 +219,7 @@ The largest risk is the HaikuDepot and SoftwareUpdater work, because it depends 
 | Screen saver photos must be free to share in a package | 2 | Only photos under CC0, CC BY, CC BY-SA or the public domain, each with its source recorded. A photo whose license turns out to be wrong is removed from `images.tsv` |
 | Screen saver images make a large download | 2, 8 | The 36 photos are about 18 MB at up to 1920×1200 and get their own package, `nocturne_screensaver_images`, like `nocturne_wallpapers`. The 60 extra photos go in the optional `nocturne_screensaver_extras`, about 30 MB |
 | Screen saver widgets could show private text on a locked screen | 2 | With a password on, widgets show counts only. Mail and notifications are off by default |
-| Inter, JetBrains Mono or IBM Plex may be missing from HaikuDepot | 1, 5 | Package them with their Open Font License. DejaVu and Noto need nothing, and the Haiku default set always works |
+| A font package could leave HaikuDepot or fail to install | 1, 5 | All four sets are HaikuPorts packages today. If one goes missing, package it with its Open Font License. Settings keeps the current fonts when an install fails, and the Haiku default set (Noto) is always installed |
 | Some Appearance settings may only be reachable through private Haiku calls | 5 | Nocturne Settings opens the Appearance preferences for those |
 | Firefox and LibreOffice are only built for x86_64 | 8 | The look, screen saver, launcher and dock can still be built for 32-bit, without the app bundle |
 | The community may prefer Nocturne as an add-on, not a new default | All | Nocturne stays optional and never replaces the stock look |

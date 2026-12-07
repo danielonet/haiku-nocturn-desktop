@@ -2,8 +2,8 @@
 # Builds the Nocturne packages (.hpkg) on Haiku.
 #
 #   nocturne_wallpapers      the wallpapers in wallpapers/ (architecture "any")
-#   nocturne_desktop         requires nocturne_wallpapers and the apps in apps.txt
-#                            (installed with Nocturne)
+#   nocturne_desktop         requires nocturne_wallpapers, the apps in apps.txt and
+#                            the fonts in fonts.txt (installed with Nocturne)
 #   nocturne_desktop_extras  requires nocturne_desktop plus the apps in extras.txt
 #                            (optional, installed only on request)
 #
@@ -82,22 +82,26 @@ create_package() {
 	echo "Built $out"
 }
 
-# build_app_package NAME SUMMARY DESCRIPTION REQUIRES LISTFILE
-# A package with no files of its own: it lists apps as requirements.
+# build_app_package NAME SUMMARY DESCRIPTION REQUIRES LISTFILE...
+# A package with no files of its own: it lists apps and fonts as requirements.
+# Each list file is copied into the package's documentation folder.
 build_app_package() {
-	local name="$1" summary="$2" description="$3" requires="$4" list="$5"
+	local name="$1" summary="$2" description="$3" requires="$4" list
+	shift 4
 	local stage="$here/build/stage-$name"
 	local docs="$stage/documentation/packages/$name"
 
 	if [ -z "$requires" ]; then
-		echo "build.sh: $(basename "$list") lists no apps." >&2
+		echo "build.sh: $(basename "$1") lists no apps." >&2
 		exit 1
 	fi
 
 	rm -rf "$stage"
 	mkdir -p "$docs"
 	cp "$here/README.txt" "$docs/README.txt"
-	cp "$list" "$docs/$(basename "$list")"
+	for list in "$@"; do
+		cp "$list" "$docs/$(basename "$list")"
+	done
 
 	write_package_info "$stage" "$name" "$arch" "$summary" "$description" "$requires" \
 		"$(quoted_lines "MIT")" "$(quoted_lines "2026 Daniel Dreichlinger")"
@@ -139,9 +143,9 @@ build_wallpapers_package
 
 build_app_package nocturne_desktop \
 	"Nocturne desktop for Haiku: the look and its starter apps" \
-	"Installs the apps and wallpapers that come with the Nocturne desktop. The list of apps is kept in apps.txt in the project repository." \
-	"$(printf '\tnocturne_wallpapers >= %s\n' "$provides_version"; list_requires "$here/apps.txt")" \
-	"$here/apps.txt"
+	"Installs the apps, fonts and wallpapers that come with the Nocturne desktop. The lists are kept in apps.txt and fonts.txt in the project repository." \
+	"$(printf '\tnocturne_wallpapers >= %s\n' "$provides_version"; list_requires "$here/apps.txt"; list_requires "$here/fonts.txt")" \
+	"$here/apps.txt" "$here/fonts.txt"
 
 build_app_package nocturne_desktop_extras \
 	"Optional apps for the Nocturne desktop" \

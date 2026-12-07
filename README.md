@@ -61,11 +61,11 @@ They install into `/boot/system/data/artwork/screensaver/nocturne`, one folder p
 
 ## App bundle
 
-Installing Nocturne also installs a set of apps from HaikuDepot and a set of wallpapers. The apps come through packages that hold no programs and list the apps as requirements:
+Installing Nocturne also installs a set of apps and fonts from HaikuDepot and a set of wallpapers. The apps and fonts come through packages that hold no programs and list them as requirements:
 
 | Package | Installs | List |
 |---|---|---|
-| `nocturne_desktop` | Firefox, plus `nocturne_wallpapers` | [`apps.txt`](packages/nocturne_desktop/apps.txt) |
+| `nocturne_desktop` | Firefox, the Inter and JetBrains Mono fonts, plus `nocturne_wallpapers` | [`apps.txt`](packages/nocturne_desktop/apps.txt), [`fonts.txt`](packages/nocturne_desktop/fonts.txt) |
 | `nocturne_wallpapers` | 12 dark wallpapers: space images and Pepper&Carrot art | [`wallpapers.tsv`](packages/nocturne_desktop/wallpapers.tsv) |
 | `nocturne_desktop_extras` (optional) | LibreOffice, plus everything in `nocturne_desktop` | [`extras.txt`](packages/nocturne_desktop/extras.txt) |
 
@@ -79,6 +79,10 @@ pkgman install build/nocturne_desktop_extras-0.3-1-x86_64.hpkg   # optional
 ```
 
 To add an app, put its HaikuDepot package name on a new line in `apps.txt` (installed for everyone) or `extras.txt` (optional), then build again with a higher version, for example `./build.sh 0.4-1`.
+
+### Fonts
+
+Nocturne's default font set is Inter for the plain and bold fonts and JetBrains Mono for the fixed-width font. `nocturne_desktop` installs both from HaikuDepot. Nocturne Settings also offers IBM Plex Sans with IBM Plex Mono and DejaVu Sans with DejaVu Sans Mono, and installs those packages (`ibm_plex`, `dejavu`) when you pick the set. Haiku's own Noto Sans and Noto Sans Mono are always installed and stay available as the Haiku default. All of them are HaikuPorts packages under open licenses.
 
 ### Wallpapers
 

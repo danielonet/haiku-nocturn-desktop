@@ -1,0 +1,15 @@
+# Fonts installed together with the Nocturne desktop.
+#
+# This is Nocturne's default font set: Inter for the plain and bold fonts and
+# JetBrains Mono for the fixed-width font. Both are HaikuPorts packages under
+# the SIL Open Font License.
+#
+# Same format as apps.txt: one HaikuDepot package name per line, optionally
+# followed by a version constraint. Anything after '#' is ignored.
+#
+# The other font sets in Nocturne Settings are not listed here. Settings
+# installs ibm_plex or dejavu from HaikuDepot when someone picks that set, and
+# Haiku's own Noto fonts are always installed.
+
+inter
+jetbrains_mono
