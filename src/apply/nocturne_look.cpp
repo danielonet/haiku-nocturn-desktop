@@ -1,0 +1,69 @@
+// nocturne_look: switch the window decorator and control look.
+//   nocturne_look nocturne   Nocturne decorator and control look (if installed)
+//   nocturne_look stock      Haiku's own decorator and control look
+//   nocturne_look decorator <name> | controllook <path>
+#include <Application.h>
+#include <FindDirectory.h>
+#include <Path.h>
+#include <String.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <DecoratorPrivate.h>
+#include <InterfacePrivate.h>
+
+#include "NocturneSettings.h"
+
+// A decorator is named by its full path; "Default" is Haiku's built-in one.
+static status_t
+SetDecorator(const char* name)
+{
+	BString path(name);
+	if (path.FindFirst('/') < 0 && path != "Default") {
+		BPath dir;
+		find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &dir);
+		dir.Append("decorators");
+		dir.Append(name);
+		path = dir.Path();
+	}
+	status_t status = BPrivate::set_decorator(path);
+	printf("decorator %s: %s\n", name, strerror(status));
+	return status;
+}
+
+static status_t
+SetControlLook(const char* path)
+{
+	status_t status = BPrivate::set_control_look(BString(path));
+	printf("control look '%s': %s\n", path, strerror(status));
+	return status;
+}
+
+int
+main(int argc, char** argv)
+{
+	BApplication app("application/x-vnd.Nocturne-Look");
+	if (argc < 2) {
+		fprintf(stderr, "usage: nocturne_look nocturne|stock\n");
+		return 1;
+	}
+	Nocturne::Settings s("appearance");
+	s.Load();
+
+	if (strcmp(argv[1], "nocturne") == 0 || strcmp(argv[1], "stock") == 0) {
+		bool nocturne = strcmp(argv[1], "nocturne") == 0;
+		BPath path;
+		find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &path);
+		path.Append("control_look/NocturneControlLook");
+		SetDecorator(nocturne ? "Nocturne" : "Default");
+		SetControlLook(nocturne ? path.Path() : "");
+		s.Set("look", argv[1]);
+		s.Save();
+		return 0;
+	}
+	if (argc > 2 && strcmp(argv[1], "decorator") == 0)
+		return SetDecorator(argv[2]) == B_OK ? 0 : 1;
+	if (argc > 2 && strcmp(argv[1], "controllook") == 0)
+		return SetControlLook(argv[2]) == B_OK ? 0 : 1;
+	return 1;
+}

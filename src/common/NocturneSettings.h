@@ -1,0 +1,34 @@
+// One small key=value settings file per component, in
+// ~/config/settings/Nocturne/<component>. Plain text so people can read it.
+#ifndef NOCTURNE_SETTINGS_H
+#define NOCTURNE_SETTINGS_H
+
+#include <Message.h>
+#include <String.h>
+
+namespace Nocturne {
+
+class Settings {
+public:
+						Settings(const char* component);
+
+			status_t	Load();
+			status_t	Save() const;
+
+			BString		Get(const char* key, const char* fallback = "") const;
+			int32		GetInt(const char* key, int32 fallback = 0) const;
+			bool		GetBool(const char* key, bool fallback = false) const;
+			void		Set(const char* key, const char* value);
+			void		SetInt(const char* key, int32 value);
+			void		SetBool(const char* key, bool value);
+
+			const char*	Path() const { return fPath.String(); }
+
+private:
+			BString		fPath;
+			BMessage	fValues;
+};
+
+}	// namespace Nocturne
+
+#endif

@@ -1,0 +1,4 @@
+# Shared build rules. Every component Makefile includes this.
+CXX ?= g++
+CXXFLAGS += -O2 -Wall -Wno-multichar -I$(ROOT)/src/common -I/boot/system/develop/headers/private/interface -I/boot/system/develop/headers/private/shared -I/boot/system/develop/headers/private
+COMMON = $(ROOT)/src/common/NocturnePalette.cpp $(ROOT)/src/common/NocturneSettings.cpp
