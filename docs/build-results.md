@@ -81,7 +81,7 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Launcher: a one-letter search made the window hang for minutes on the VM (BFS queries with a leading wildcard run on the window thread). Searches now start at 2 characters. Even 2-letter searches can be slow. Now fixed (see below).
 
 - Launcher search now runs on its own thread. No search for one character. Two characters wait 2 seconds (so a third letter can cancel it), three or more wait 0.1 s. A search for older text is dropped when the text changes, and only one search runs at a time. Checked on the VM: typing stays responsive; "op" took about 30 seconds to return results on this slow VM.
-- Not done: a "Searching..." hint while waiting, and the running query itself cannot be interrupted, it only stops at its next result.
+- A "Searching..." hint shows from the second character until the results arrive (in the empty list, or small at the top right when older results are still shown). The running query itself cannot be interrupted, it only stops at its next result.
 
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
@@ -93,6 +93,6 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 7. Custom icons for the Nocturne apps (they have none).
 8. D3: the add-ons are compiled against master headers; if a future Haiku release changes app_server ABI they must be rebuilt.
 9. Test `install.sh --extras` (extras photos not copied to the VM yet).
-10. Launcher: show a "Searching..." hint while a search runs. Slow two-letter searches still take a long time on the VM.
+10. Launcher: slow two-letter searches still take a long time on the VM.
 11. Settings > Reset > Stock Haiku does not restore the wallpaper (`uninstall.sh` does).
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).

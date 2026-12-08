@@ -158,6 +158,7 @@ public:
 	void Move(int32 delta);
 	void SelectNextGroup();
 	void OpenSelected();
+	void SetSearching(bool searching);
 
 	void
 	SetGroupFilter(int32 group)
@@ -186,6 +187,7 @@ private:
 	int32 fSelected; // index into fRows
 	int32 fFilter; // -1 all
 	BString fFooter;
+	bool fSearching;
 };
 
 
@@ -294,7 +296,8 @@ ResultView::ResultView(LauncherWindow* owner)
 	fRows(NULL),
 	fRowCount(0),
 	fSelected(0),
-	fFilter(-1)
+	fFilter(-1),
+	fSearching(false)
 {
 	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
 }
@@ -303,6 +306,16 @@ ResultView::ResultView(LauncherWindow* owner)
 ResultView::~ResultView()
 {
 	delete[] fRows;
+}
+
+
+void
+ResultView::SetSearching(bool searching)
+{
+	if (fSearching == searching)
+		return;
+	fSearching = searching;
+	Invalidate();
 }
 
 
@@ -441,7 +454,14 @@ ResultView::Draw(BRect update)
 	if (fRowCount == 0) {
 		SetHighColor(dim);
 		SetFont(&sub);
-		DrawString("Type to search apps, mail, people and files.", BPoint(22, 30));
+		DrawString(
+			fSearching ? "Searching\xE2\x80\xA6" : "Type to search apps, mail, people and files.",
+			BPoint(22, 30));
+	} else if (fSearching) {
+		// results of the earlier text are still shown while the new search runs
+		SetHighColor(dim);
+		SetFont(&small);
+		DrawString("Searching\xE2\x80\xA6", BPoint(Bounds().right - 90, 15));
 	}
 	(void)fh;
 }
@@ -700,10 +720,13 @@ LauncherWindow::_TextChanged()
 
 	// a single letter matches most of the disk: never search for it
 	if (text.CountChars() < kMinQueryLength) {
+		fResults->SetSearching(false);
 		_ClearResults();
 		_ShowResults();
 		return;
 	}
+
+	fResults->SetSearching(true);
 
 	bigtime_t delay = text.CountChars() == kMinQueryLength ? kShortQueryDelay : kQueryDelay;
 	fSearchTimer = new BMessageRunner(BMessenger(this), new BMessage(kMsgStartSearch), delay, 1);
@@ -944,6 +967,7 @@ LauncherWindow::_SearchDone(BMessage* message)
 			fLiveQuery[i] = job->queries[i];
 			job->queries[i] = NULL;
 		}
+		fResults->SetSearching(false);
 		_ShowResults();
 	}
 	delete job;
