@@ -103,7 +103,9 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - **Network:** reads the real state with `BNetworkRoster` and `BNetworkInterface` (links with `-lbnetapi`). Shows a plug for a cable, arcs lit by signal for Wi-Fi (network name and signal from `BNetworkDevice::GetNextAssociatedNetwork`), and a dimmed glyph with a slash when there is no link or address. Updates from the network notifications (`B_NETWORK_MONITOR`) and every 5 seconds as a backup. Click for a menu with the connection, the address and "Network preferences".
 - **Workspaces:** the boxes follow the real workspace count and the current one (redrawn when either changes). Click switches, the mouse wheel over the bar steps through them, right-click opens "Add a workspace", "Remove a workspace" (1 to 32) and "Workspace preferences" (the Screen preflet). Each box has a "Workspace N" tool tip.
 - Checked on the VM (cable only): the plug glyph shows as connected, and the 12-hour clock with date and seconds renders. Not checked: Wi-Fi (the VM has no wireless device), the menus, wheel switching and adding or removing a workspace (no working mouse input in the VM).
-- The battery and speaker glyphs are still static.
+- **Battery:** read from the ACPI battery device (`/dev/power/acpi_battery/*`, `GET_BATTERY_INFO` and the extended info for the last full charge). The glyph is an outline filled to the charge, in the failure color at 15% or less, with a bolt when charging. It is left out on machines with no battery. Click shows the percentage and opens PowerStatus. Polled every 3 seconds.
+- **Speaker:** the master gain and mute of the system mixer (found through `BParameterWeb`, kinds `B_MASTER_GAIN` and `B_MUTE`, links with `-lmedia`). The glyph shows no, one or two waves, or a cross when muted. Click opens a small panel with a slider, Mute and "Sound..." (the Media preferences), and the mouse wheel over the glyph changes the volume by 5 points. The panel closes when it loses focus.
+- Checked on the VM: the speaker glyph reads the mixer. The battery glyph was checked with a faked 42% charging value, because the VM has no battery; the real ioctl path is untested. The volume panel, mute and wheel are untested (no mouse input).
 - The dock crashed once right after the first start of this build (Haiku's crash dialog) and could not be reproduced under gdb in two later runs. Watch for it.
 
 ## Leftovers (for you)
@@ -120,4 +122,4 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 11. Settings > Reset > Stock Haiku does not restore the wallpaper (`uninstall.sh` does).
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).
 13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
-14. Top bar: click-test the clock, network and workspace menus and wheel switching; test Wi-Fi on a machine with a wireless device; make the battery and volume glyphs real; find the cause of the one crash seen at first start.
+14. Top bar: click-test the clock, network, battery and volume menus and the volume panel, and wheel switching; test Wi-Fi and the real battery on a laptop; the charging bolt is hard to read at this size; find the cause of the one crash seen at first start.

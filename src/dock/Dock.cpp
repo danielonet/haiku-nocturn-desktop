@@ -9,17 +9,23 @@
 // favorites, running apps, folders and Trash. Replaces the Deskbar; the
 // Deskbar comes back when this app quits (Nocturne Settings does both).
 
+#include <algorithm>
+#include <device/power_managment.h>
+#include <fcntl.h>
 #include <net/if.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <vector>
 
 #include <Alert.h>
 #include <AppFileInfo.h>
 #include <Application.h>
 #include <Bitmap.h>
+#include <Button.h>
+#include <CheckBox.h>
 #include <Deskbar.h>
 #include <DeskbarPrivate.h>
 #include <Directory.h>
@@ -29,6 +35,7 @@
 #include <FindDirectory.h>
 #include <Font.h>
 #include <List.h>
+#include <MediaRoster.h>
 #include <Menu.h>
 #include <MenuItem.h>
 #include <Message.h>
@@ -43,11 +50,13 @@
 #include <Node.h>
 #include <NodeInfo.h>
 #include <OS.h>
+#include <ParameterWeb.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
 #include <Screen.h>
 #include <Shape.h>
+#include <Slider.h>
 #include <String.h>
 #include <View.h>
 #include <Window.h>
@@ -1236,6 +1245,276 @@ OpenPreferences(const char* name)
 }
 
 
+// What the battery glyph in the top bar shows.
+struct BatteryStatus {
+	BatteryStatus()
+		:
+		present(false),
+		percent(0),
+		charging(false)
+	{
+	}
+
+	bool present;
+	// false on machines without a battery: the glyph is left out
+	int32 percent;
+	bool charging;
+};
+
+
+static BatteryStatus
+ReadBatteryStatus()
+{
+	BatteryStatus status;
+	BDirectory directory("/dev/power/acpi_battery");
+	entry_ref ref;
+	if (directory.GetNextRef(&ref) != B_OK)
+		return status;
+
+	BPath path(&ref);
+	int fd = open(path.Path(), O_RDONLY);
+	if (fd < 0)
+		return status;
+
+	acpi_battery_info info;
+	acpi_extended_battery_info extended;
+	if (ioctl(fd, GET_BATTERY_INFO, &info, sizeof(info)) == B_OK
+		&& ioctl(fd, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK) {
+		uint32 full =
+			extended.last_full_charge != 0 ? extended.last_full_charge : extended.design_capacity;
+		if (full != 0) {
+			status.present = true;
+			status.percent = std::min(100, static_cast<int32>(info.capacity * 100 / full));
+			status.charging = (info.state & BATTERY_CHARGING) != 0;
+		}
+	}
+	close(fd);
+	return status;
+}
+
+
+// A battery outline filled to the charge. Low charge is drawn in the failure color.
+static void
+DrawBatteryGlyph(BView* view, BPoint at, const BatteryStatus& status, rgb_color lit, rgb_color dim)
+{
+	BRect body(at.x, at.y + 3, at.x + 19, at.y + 13);
+	view->SetPenSize(1);
+	view->SetHighColor(dim);
+	view->StrokeRoundRect(body, 2, 2);
+	view->FillRect(BRect(body.right + 1, at.y + 6, body.right + 2, at.y + 10));
+
+	rgb_color fill = status.percent <= 15 && !status.charging ? ui_color(B_FAILURE_COLOR) : lit;
+	float width = (body.Width() - 3) * status.percent / 100.0f;
+	if (width >= 1) {
+		view->SetHighColor(fill);
+		view->FillRect(BRect(body.left + 2, body.top + 2, body.left + 2 + width, body.bottom - 2));
+	}
+	if (status.charging) {
+		// a small bolt over the bar
+		view->SetHighColor(ui_color(B_MENU_BACKGROUND_COLOR));
+		view->StrokeLine(BPoint(body.left + 11, body.top + 1), BPoint(body.left + 7, body.top + 5));
+		view->StrokeLine(BPoint(body.left + 7, body.top + 5), BPoint(body.left + 12, body.top + 5));
+		view->StrokeLine(
+			BPoint(body.left + 12, body.top + 5), BPoint(body.left + 8, body.bottom - 1));
+	}
+}
+
+
+// The master volume of the system mixer, found the way the Deskbar's volume control finds it.
+class MixerVolume {
+public:
+	MixerVolume()
+		:
+		fWeb(NULL),
+		fGain(NULL),
+		fMute(NULL)
+	{
+	}
+
+	~MixerVolume()
+	{
+		delete fWeb;
+	}
+
+	bool
+	Connect()
+	{
+		if (fGain != NULL)
+			return true;
+		if (!be_roster->IsRunning("application/x-vnd.Be.media-server"))
+			return false;
+		BMediaRoster* roster = BMediaRoster::Roster();
+		media_node mixer;
+		if (roster == NULL || roster->GetAudioMixer(&mixer) != B_OK)
+			return false;
+		if (roster->GetParameterWebFor(mixer, &fWeb) != B_OK)
+			return false;
+		for (int32 i = 0; i < fWeb->CountParameters(); i++) {
+			BParameter* parameter = fWeb->ParameterAt(i);
+			if (parameter->Type() == BParameter::B_CONTINUOUS_PARAMETER
+				&& strcmp(parameter->Kind(), B_MASTER_GAIN) == 0)
+				fGain = static_cast<BContinuousParameter*>(parameter);
+			else if (parameter->Type() == BParameter::B_DISCRETE_PARAMETER
+				&& strcmp(parameter->Kind(), B_MUTE) == 0)
+				fMute = static_cast<BDiscreteParameter*>(parameter);
+		}
+		return fGain != NULL;
+	}
+
+	// 0 to 100
+	int32
+	Level()
+	{
+		if (!Connect())
+			return 0;
+		float values[8];
+		size_t size = sizeof(values);
+		bigtime_t when;
+		if (fGain->GetValue(values, &size, &when) != B_OK || size < sizeof(float))
+			return 0;
+		float range = fGain->MaxValue() - fGain->MinValue();
+		if (range <= 0)
+			return 0;
+		return static_cast<int32>((values[0] - fGain->MinValue()) * 100 / range + 0.5f);
+	}
+
+	void
+	SetLevel(int32 level)
+	{
+		if (!Connect())
+			return;
+		float value = fGain->MinValue() + (fGain->MaxValue() - fGain->MinValue()) * level / 100;
+		float values[8];
+		int32 channels = std::min<int32>(fGain->CountChannels(), 8);
+		for (int32 i = 0; i < channels; i++)
+			values[i] = value;
+		fGain->SetValue(values, channels * sizeof(float), system_time());
+	}
+
+	bool
+	IsMuted()
+	{
+		if (!Connect() || fMute == NULL)
+			return false;
+		int32 value = 0;
+		size_t size = sizeof(value);
+		bigtime_t when;
+		return fMute->GetValue(&value, &size, &when) == B_OK && value != 0;
+	}
+
+	void
+	SetMuted(bool muted)
+	{
+		if (!Connect() || fMute == NULL)
+			return;
+		int32 value = muted ? 1 : 0;
+		fMute->SetValue(&value, sizeof(value), system_time());
+	}
+
+private:
+	BParameterWeb* fWeb;
+	BContinuousParameter* fGain;
+	BDiscreteParameter* fMute;
+};
+
+
+// A speaker with up to two waves, or a cross when muted.
+static void
+DrawSpeakerGlyph(BView* view, BPoint at, int32 level, bool muted, rgb_color lit, rgb_color dim)
+{
+	float centerY = at.y + 8;
+	view->SetPenSize(1);
+	view->SetHighColor(muted ? dim : lit);
+	view->FillRect(BRect(at.x + 1, centerY - 2.5f, at.x + 4, centerY + 2.5f));
+	view->FillTriangle(BPoint(at.x + 5, centerY - 2.5f), BPoint(at.x + 5, centerY + 2.5f),
+		BPoint(at.x + 10, centerY + 6));
+	view->FillTriangle(BPoint(at.x + 5, centerY - 2.5f), BPoint(at.x + 10, centerY - 6),
+		BPoint(at.x + 10, centerY + 6));
+	if (muted) {
+		view->SetHighColor(lit);
+		view->StrokeLine(BPoint(at.x + 13, centerY - 3), BPoint(at.x + 19, centerY + 3));
+		view->StrokeLine(BPoint(at.x + 13, centerY + 3), BPoint(at.x + 19, centerY - 3));
+		return;
+	}
+	view->SetPenSize(1.4);
+	view->SetHighColor(level > 0 ? lit : dim);
+	view->StrokeArc(BPoint(at.x + 10, centerY), 4, 4, -45, 90);
+	view->SetHighColor(level > 50 ? lit : dim);
+	view->StrokeArc(BPoint(at.x + 10, centerY), 8, 8, -45, 90);
+	view->SetPenSize(1);
+}
+
+
+static const uint32 kVolumeMsgChanged = 'vlch';
+static const uint32 kVolumeMsgMute = 'vlmt';
+static const uint32 kVolumeMsgPrefs = 'vlpr';
+
+// The small panel under the speaker glyph: a slider and a mute box. It closes when it loses focus.
+class VolumeWindow : public BWindow {
+public:
+	VolumeWindow(BPoint screenPoint, MixerVolume* mixer)
+		:
+		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + 200, screenPoint.y + 80),
+			"Volume", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
+			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS, B_ALL_WORKSPACES),
+		fMixer(mixer)
+	{
+		BView* panel = new BView(Bounds(), "panel", B_FOLLOW_ALL, B_WILL_DRAW);
+		panel->SetViewColor(ui_color(B_MENU_BACKGROUND_COLOR));
+		AddChild(panel);
+
+		fSlider = new BSlider(
+			BRect(10, 8, 190, 40), "volume", NULL, new BMessage(kVolumeMsgChanged), 0, 100);
+		fSlider->SetModificationMessage(new BMessage(kVolumeMsgChanged));
+		fSlider->SetValue(mixer->Level());
+		fSlider->SetTarget(this);
+		panel->AddChild(fSlider);
+
+		fMute = new BCheckBox(BRect(12, 46, 90, 62), "mute", "Mute", new BMessage(kVolumeMsgMute));
+		fMute->SetValue(mixer->IsMuted() ? B_CONTROL_ON : B_CONTROL_OFF);
+		fMute->SetTarget(this);
+		panel->AddChild(fMute);
+
+		BButton* preferences = new BButton(BRect(100, 44, 190, 66), "preferences",
+			"Sound" B_UTF8_ELLIPSIS, new BMessage(kVolumeMsgPrefs));
+		preferences->SetTarget(this);
+		panel->AddChild(preferences);
+	}
+
+	virtual void
+	WindowActivated(bool active)
+	{
+		if (!active)
+			PostMessage(B_QUIT_REQUESTED);
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		switch (message->what) {
+		case kVolumeMsgChanged:
+			fMixer->SetLevel(fSlider->Value());
+			break;
+		case kVolumeMsgMute:
+			fMixer->SetMuted(fMute->Value() == B_CONTROL_ON);
+			break;
+		case kVolumeMsgPrefs:
+			OpenPreferences("Media");
+			PostMessage(B_QUIT_REQUESTED);
+			break;
+		default:
+			BWindow::MessageReceived(message);
+			break;
+		}
+	}
+
+private:
+	MixerVolume* fMixer;
+	BSlider* fSlider;
+	BCheckBox* fMute;
+};
+
+
 static const uint32 kTopBarMsgClock24 = 'tc24';
 static const uint32 kTopBarMsgClock12 = 'tc12';
 static const uint32 kTopBarMsgClockDate = 'tcdt';
@@ -1247,6 +1526,7 @@ static const uint32 kTopBarMsgRemoveWorkspace = 'twrm';
 static const uint32 kTopBarMsgWorkspacePrefs = 'twpr';
 static const int32 kMaxWorkspaces = 32;
 static const int32 kNetworkPulseInterval = 5;
+static const int32 kPowerPulseInterval = 3;
 // seconds between network checks, as a backup for the notifications
 
 class TopBarView : public BView {
@@ -1258,9 +1538,13 @@ public:
 		fWorkspacesLeft(0),
 		fClockRect(0, 0, -1, -1),
 		fNetworkRect(0, 0, -1, -1),
+		fBatteryRect(0, 0, -1, -1),
+		fVolumeRect(0, 0, -1, -1),
 		fLastWorkspace(-1),
 		fLastWorkspaceCount(-1),
 		fPulses(0),
+		fVolumeLevel(0),
+		fMuted(false),
 		fSettings("topbar")
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
@@ -1276,6 +1560,7 @@ public:
 				| B_WATCH_NETWORK_WLAN_CHANGES);
 		Window()->SetPulseRate(1000000);
 		fNetwork = ReadNetworkStatus();
+		fBattery = ReadBatteryStatus();
 		fClockText = _ClockText();
 	}
 
@@ -1301,6 +1586,8 @@ public:
 		fPulses++;
 		if (fPulses % kNetworkPulseInterval == 0)
 			changed = _UpdateNetwork() || changed;
+		if (fPulses % kPowerPulseInterval == 0)
+			changed = _UpdatePower() || changed;
 		if (changed)
 			Invalidate();
 	}
@@ -1320,6 +1607,16 @@ public:
 			float delta = 0;
 			if (message->FindFloat("be:wheel_delta_y", &delta) != B_OK || delta == 0)
 				break;
+			BPoint where;
+			uint32 buttons;
+			GetMouse(&where, &buttons, false);
+			if (fVolumeRect.Contains(where)) {
+				fMixer.SetLevel(
+					std::max<int32>(0, std::min<int32>(100, fMixer.Level() - delta * 5)));
+				if (_UpdatePower())
+					Invalidate();
+				break;
+			}
 			int32 target = current_workspace() + (delta > 0 ? 1 : -1);
 			if (target >= 0 && target < count_workspaces())
 				activate_workspace(target);
@@ -1372,16 +1669,17 @@ public:
 		DrawString(fClockText.String(), BPoint(clockLeft, 20));
 		fClockRect = BRect(clockLeft - 8, 0, bounds.right, bounds.bottom - 1);
 
-		// status glyphs: battery, speaker, network
+		// status glyphs, from the clock leftwards: battery (when there is one), speaker, network
 		float x = clockLeft - 14;
-		SetHighColor(dim);
-		StrokeRect(BRect(x - 18, 10, x, 20));
-		FillRect(BRect(x - 17, 11, x - 9, 19));
-		StrokeLine(BPoint(x + 1, 13), BPoint(x + 1, 17));
-		StrokeLine(BPoint(x - 42, 10), BPoint(x - 36, 10));
-		StrokeLine(BPoint(x - 42, 10), BPoint(x - 42, 20));
-		StrokeLine(BPoint(x - 42, 20), BPoint(x - 36, 20));
-		float networkLeft = x - 42 - 34;
+		fBatteryRect = BRect(0, 0, -1, -1);
+		if (fBattery.present) {
+			DrawBatteryGlyph(this, BPoint(x - 22, 7), fBattery, text, dim);
+			fBatteryRect = BRect(x - 28, 0, x + 4, bounds.bottom - 1);
+			x -= 40;
+		}
+		DrawSpeakerGlyph(this, BPoint(x - 20, 7), fVolumeLevel, fMuted, text, dim);
+		fVolumeRect = BRect(x - 26, 0, x + 2, bounds.bottom - 1);
+		float networkLeft = x - 20 - 34;
 		DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
 		fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
 
@@ -1442,6 +1740,14 @@ public:
 			_ShowNetworkMenu();
 			return;
 		}
+		if (fBatteryRect.Contains(where)) {
+			_ShowBatteryMenu();
+			return;
+		}
+		if (fVolumeRect.Contains(where)) {
+			_ShowVolumePanel();
+			return;
+		}
 		if (where.x >= fWorkspacesLeft - 4 && where.x < fNetworkRect.left - 8) {
 			int32 workspace = _WorkspaceAt(where);
 			if (secondary)
@@ -1489,6 +1795,52 @@ private:
 			|| status.name != fNetwork.name || status.address != fNetwork.address;
 		fNetwork = status;
 		return changed;
+	}
+
+	// battery charge, volume and mute change without any notification
+	bool
+	_UpdatePower()
+	{
+		BatteryStatus battery = ReadBatteryStatus();
+		int32 level = fMixer.Level();
+		bool muted = fMixer.IsMuted();
+		bool changed = battery.present != fBattery.present || battery.percent != fBattery.percent
+			|| battery.charging != fBattery.charging || level != fVolumeLevel || muted != fMuted;
+		fBattery = battery;
+		fVolumeLevel = level;
+		fMuted = muted;
+		return changed;
+	}
+
+	void
+	_ShowBatteryMenu()
+	{
+		BString status;
+		status << "Battery " << fBattery.percent << "%";
+		if (fBattery.charging)
+			status << ", charging";
+		BPopUpMenu* menu = new BPopUpMenu("battery", false, false);
+		BMenuItem* statusItem = new BMenuItem(status.String(), NULL);
+		statusItem->SetEnabled(false);
+		menu->AddItem(statusItem);
+		menu->AddSeparatorItem();
+		menu->AddItem(new BMenuItem("Open PowerStatus" B_UTF8_ELLIPSIS, new BMessage('tbps')));
+		BMenuItem* chosen = _Go(menu, fBatteryRect);
+		if (chosen != NULL && chosen->Message()->what == 'tbps') {
+			entry_ref ref;
+			if (get_ref_for_path("/boot/system/apps/PowerStatus", &ref) == B_OK)
+				be_roster->Launch(&ref);
+		}
+		delete menu;
+	}
+
+	void
+	_ShowVolumePanel()
+	{
+		if (!fMixer.Connect())
+			return;
+		BPoint point = ConvertToScreen(BPoint(fVolumeRect.left - 80, 30));
+		(new VolumeWindow(point, &fMixer))->Show();
 	}
 
 	void
@@ -1628,11 +1980,17 @@ private:
 	float fWorkspacesLeft;
 	BRect fClockRect;
 	BRect fNetworkRect;
+	BRect fBatteryRect;
+	BRect fVolumeRect;
 	int32 fLastWorkspace;
 	int32 fLastWorkspaceCount;
 	int32 fPulses;
 	BString fClockText;
 	NetworkStatus fNetwork;
+	BatteryStatus fBattery;
+	MixerVolume fMixer;
+	int32 fVolumeLevel;
+	bool fMuted;
 	Settings fSettings;
 };
 
