@@ -1,0 +1,71 @@
+# Nocturne: notes for Claude
+
+Nocturne is a desktop look and layout for Haiku: window decorator, control look, palettes, Settings app, launcher, dock and top bar, screen saver.
+Plan: `docs/work-plan.md`. Build record, decisions and leftovers: `docs/build-results.md`. Design source of truth: `design/index.html`.
+
+## Code style: follow Haiku's coding guidelines
+
+Source: https://haiku-os.org/development/coding-guidelines (Haiku rejects code that does not follow it) and
+https://dev.haiku-os.org/wiki/CodingGuidelines/SubmittingPatches.
+Nocturne code should read like Haiku code, so pieces can go upstream. The first rule: make code consistent with the code around it.
+When touching an existing file, match its style.
+
+### Layout
+- Tabs for indentation, editor tab width 4. Lines at most 100 columns.
+- Wrapped lines get one extra tab, plus one more tab per expression level. `&&` and `||` start the next line.
+- Namespace contents are not indented. Spaces around operators and after commas.
+- Braces: opening brace on the same line for `if`/`for`/`while`/`switch`/classes. For functions, return type on its own line and the brace on its own line:
+  ```
+  static int32
+  my_static_function()
+  {
+  	return 42;
+  }
+  ```
+- Omit braces for single-line statements (statement on its own line). Always use braces for multi-line statements.
+- Constructor initializer lists: the `:` on its own line, one initializer per line.
+- Class declarations: `public:` / `private:` sections, with a redundant `private:` before the fields.
+- Two blank lines between functions and after the license block, includes and defines. Newline at end of file. No trailing whitespace.
+
+### Naming
+- Classes, structs, types, namespaces, functions: `InterCaps`. Variables: `interCaps`.
+- Members `fName`, constants `kName`, globals `gName`, statics `sName`, private methods `_Name()`.
+- Full words, no abbreviations (`message`, not `msg`; `rect`, not `r`). US English in names and comments.
+
+### Language and API use
+- Use Haiku types: `int32`, `uint32`, `status_t`, `off_t`, `NULL`, `true`/`false`.
+- Prefer Haiku APIs over rolling your own: `BObjectList` over `BList`, `BString` (with `<<` and `SetToFormat()`) over `malloc`/`sprintf`/fixed buffers.
+- C++ casts, not C casts. Use `const` properly. Prefer stack objects. Initializer lists over assigning in the constructor body.
+- Boolean conditions only: `pointer != NULL`, `value != 0`. Parenthesize bitmask tests: `(flags & kFlag) != 0`.
+- No assignment inside `if`/`while` conditions. Use a `for (;;)` with a `break` instead.
+- Do not check for `NULL` before `delete` or `free`. No parentheses around return values.
+- No `else` after a block that returns. No gotos. Use inlines sparingly.
+- Locking: use the `AutoLock` template, never `BAutolock` and never `Lock()`/`Unlock()` by hand.
+
+### Includes
+- Own header first, then POSIX headers, then Haiku `<...>` headers, then local `"..."` headers. Alphabetical within each group. No `<path/x.h>` unless needed.
+
+### Comments and cleanliness
+- C++ `//` comments. Comment above a block, or below a single line and indented by a tab. Comment why, not what. No names or initials in comments, no `// hack!` (explain why it is fragile).
+- No dead, commented-out or `#if 0` code, and no leftover debug printfs. Debug code goes in `#if DEBUG` blocks and uses `ASSERT`. Nocturne's own debug switch is the `NOCTURNE_DEBUG` environment variable.
+- License header on every source file, MIT, in Haiku's format (`Copyright <years>, <owner>. All rights reserved. Distributed under the terms of the MIT License.`).
+  Files derived from Haiku's FlatDecorator or FlatControlLook keep Haiku's copyright and add ours.
+- Header guards with two blank lines before `#endif	// NAME_H`. No blank line between the license block and the guard.
+- Style-only clean-ups go in their own commit marked "no functional changes", never mixed with behavior changes.
+- Tools: `haiku-format` (https://github.com/owenca/haiku-format) or the `src/tools/checkstyle` script in Haiku's tree. They give false positives, so judge each hit.
+
+## Commits and patches
+- Commit title is at most 50 characters and descriptive. Then a blank line, then what and why. `Fixes #<ticket>.` on its own last line when a ticket exists.
+- Commits must end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Do not push unless asked.
+- Anything meant for upstream Haiku goes to review.haiku-os.org (Gerrit) as small separate patches: `git push origin master:refs/for/master`.
+  Keep the `Change-Id:` at the end of the message when amending. The git name and email must match the Gerrit account.
+
+## Project rules learned the hard way
+- Never overwrite an add-on file that is loaded (decorator, control look, screen saver). It crashes app_server. Switch away, remove the file, copy, switch back (see the `install` targets).
+- `BPrivate::set_decorator` needs a full path. `Default` is the stock decorator.
+- Stop or start the Deskbar with `launch_roster stop|start x-vnd.Be-TSKB`. A plain quit makes it restart.
+- Every app needs an application signature (rdef resource), or BRoster and the dock cannot identify it.
+- Inside app_server, `ui_color()` returns app_server's own defaults. Read the colors from `DesktopSettings`.
+- The Haiku VM: `ssh user@192.168.122.12`. Reboot with `virsh -c qemu:///system reset haikur1beta4`, because `reboot` and `shutdown -r` do nothing there.
+  Screenshot with `virsh -c qemu:///system screenshot haikur1beta4 file.ppm`.
+- Palettes, sizes and colors come from `design/index.html`. Do not invent new values in code.
