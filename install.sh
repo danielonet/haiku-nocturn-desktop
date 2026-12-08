@@ -7,6 +7,7 @@
 #   ./install.sh --build-only DIR build into DIR, install nothing
 #   ./install.sh --extras         also install the 60-photo screen saver extension pack
 #   ./install.sh --no-activate    install, but do not switch the desktop to Nocturne yet
+#   ./install.sh --no-wallpaper   do not change the desktop background
 #
 # It installs, for the current user only, into ~/config/non-packaged: the window
 # decorator, the control look, the screen saver, the apps (Nocturne Settings,
@@ -20,7 +21,7 @@ conf="$HOME/config"
 np="$conf/non-packaged"
 log() { printf '\n== %s\n' "$*"; }
 
-prebuilt=""; build_only=""; keep_deskbar=0; extras=0; activate=1
+prebuilt=""; build_only=""; keep_deskbar=0; extras=0; activate=1; wallpaper=1
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--prebuilt) prebuilt="$2"; shift ;;
@@ -28,7 +29,8 @@ while [ $# -gt 0 ]; do
 		--keep-deskbar) keep_deskbar=1 ;;
 		--extras) extras=1 ;;
 		--no-activate) activate=0 ;;
-		-h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+		--no-wallpaper) wallpaper=0 ;;
+		-h|--help) sed -n '2,16p' "$0"; exit 0 ;;
 		*) echo "unknown option: $1" >&2; exit 1 ;;
 	esac
 	shift
@@ -68,7 +70,8 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/settings" && ROOT="$R" make -s )
 	( cd "$R/src/launcher" && ROOT="$R" make -s )
 	( cd "$R/src/dock" && ROOT="$R" make -s )
-	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/decorator/NocturneDecorator" \
+	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" \
+		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
 		"$R/src/dock/NocturneDock" "$build_dir/"
@@ -79,7 +82,8 @@ fi
 log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
 	"$np/add-ons/Screen Savers"
-cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$here/scripts/nocturne_start" "$np/bin/"
+cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" \
+	"$here/scripts/nocturne_start" "$np/bin/"
 chmod +x "$np/bin/nocturne_start"
 for app in NocturneSettings NocturneLauncher NocturneDock; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
@@ -135,6 +139,9 @@ if [ "$activate" = 1 ]; then
 	log "Switching the desktop to Nocturne (dark)"
 	"$np/bin/nocturne_apply" dark
 	"$np/bin/nocturne_look" nocturne
+	if [ "$wallpaper" = 1 ]; then
+		"$np/bin/nocturne_wallpaper" "$np/data/artwork/wallpaper/nocturne/Milky Way (Brett Ritchie).jpg" || true
+	fi
 	"$np/bin/nocturne_start"
 fi
 

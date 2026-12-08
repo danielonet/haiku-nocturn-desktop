@@ -74,6 +74,12 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - `packages/nocturne_desktop/build.sh` builds `nocturne_wallpapers`, `nocturne_desktop` and `nocturne_desktop_extras` on the VM.
 - Not tested: `pkgman install` of these packages on the VM, and whether the packaged add-ons (decorator in `add-ons/decorators`) load. The installer script is the verified path. Decision D8: the installer script stays the primary route until the packages are install-tested.
 
+### 9. Background and launcher fixes (after the first pass)
+- `nocturne_wallpaper` (`src/apply`) sets the desktop background the way Backgrounds does (Tracker's `be:bgndimginfo` attribute on the Desktop folder, then `B_RESTORE_BACKGROUND_IMAGE` to Tracker). `install.sh` now sets the Milky Way wallpaper (`--no-wallpaper` skips it) and `uninstall.sh` restores Haiku's logo. Verified on the VM (`docs/build-screenshots/launcher-wallpaper.png`).
+- Decision D9: the wallpaper is the Milky Way photo from `nocturne_wallpapers`, scaled to fill. Settings > Reset does not restore the old wallpaper yet.
+- Launcher: duplicate file results fixed (packagefs lists every packaged file twice; results under `/boot/system/packages/` are skipped). Action tiles now show the app icon (Restart and Shut down use the boot volume's icon).
+- Launcher: a one-letter search made the window hang for minutes on the VM (BFS queries with a leading wildcard run on the window thread). Searches now start at 2 characters. Even 2-letter searches can be slow. Not fixed: run the queries on a separate thread.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
@@ -84,3 +90,6 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 7. Custom icons for the Nocturne apps (they have none).
 8. D3: the add-ons are compiled against master headers; if a future Haiku release changes app_server ABI they must be rebuilt.
 9. Test `install.sh --extras` (extras photos not copied to the VM yet).
+10. Launcher: run the queries off the window thread, with a cancel when the text changes (see section 9).
+11. Settings > Reset > Stock Haiku does not restore the wallpaper (`uninstall.sh` does).
+12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).

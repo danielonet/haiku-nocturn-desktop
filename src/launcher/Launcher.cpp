@@ -47,7 +47,9 @@ enum {
 	kInputHeight = 66,
 	kChipsHeight = 50,
 	kFooterHeight = 34,
-	kMaxPerGroup = 5
+	kMaxPerGroup = 5,
+	kMaxScannedPerGroup = 200,
+	kMinQueryLength = 2
 };
 
 
@@ -108,6 +110,32 @@ static const Action kActions[] = {
 	{"Shut down", "Turn the computer off", NULL, "shutdown"},
 };
 static const int32 kActionCount = sizeof(kActions) / sizeof(kActions[0]);
+
+
+static BBitmap*
+IconForAction(const Action& action)
+{
+	entry_ref ref;
+	if (action.signature != NULL) {
+		if (be_roster->FindApp(action.signature, &ref) != B_OK)
+			return NULL;
+		return IconFor(ref);
+	}
+	if (strcmp(action.path, "restart") == 0 || strcmp(action.path, "shutdown") == 0) {
+		// these have no file of their own: use the boot volume's icon
+		BVolume boot;
+		BVolumeRoster().GetBootVolume(&boot);
+		BBitmap* icon = new BBitmap(BRect(0, 0, B_LARGE_ICON - 1, B_LARGE_ICON - 1), B_RGBA32);
+		if (boot.GetIcon(icon, B_LARGE_ICON) != B_OK) {
+			delete icon;
+			return NULL;
+		}
+		return icon;
+	}
+	if (get_ref_for_path(action.path, &ref) != B_OK)
+		return NULL;
+	return IconFor(ref);
+}
 
 
 class LauncherWindow;
@@ -672,7 +700,9 @@ LauncherWindow::_AddQuery(Group group, const char* predicate, int32 maxResults)
 	fLiveQuery[group] = query;
 	entry_ref ref;
 	int32 count = 0;
-	while (count < maxResults && query->GetNextRef(&ref) == B_OK) {
+	int32 scanned = 0;
+	while (count < maxResults && scanned++ < kMaxScannedPerGroup
+		&& query->GetNextRef(&ref) == B_OK) {
 		BPath path(&ref);
 		// skip the trash and the raw contents of packages: packagefs shows each packaged
 		// file twice, at its place in /boot/system and again under /boot/system/packages
@@ -720,7 +750,8 @@ LauncherWindow::RunSearch()
 {
 	BString q = fInput->Text();
 	_ClearResults();
-	if (q.Length() > 0) {
+	// a single letter matches most of the disk: the queries take minutes and block the window
+	if (q.Length() >= kMinQueryLength) {
 		BString e = _Escape(q.String());
 		BString pred;
 
@@ -753,7 +784,7 @@ LauncherWindow::RunSearch()
 				r->action = i;
 				r->title = kActions[i].title;
 				r->subtitle = kActions[i].subtitle;
-				r->icon = NULL;
+				r->icon = IconForAction(kActions[i]);
 				fResultList.AddItem(r);
 			}
 		}
