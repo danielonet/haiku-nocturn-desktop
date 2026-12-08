@@ -90,6 +90,14 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - **Found while doing this:** `.gitignore` ignored every file called `Makefile`, so none of the component Makefiles were in git and a fresh clone could not build. They are tracked now.
 - Not done: icons are only arranged at install and from the menu, not when new icons appear (new files are placed by Tracker in rows again); the dock itself is not part of the Deskbar frame, so a zoomed window can still cover the dock.
 
+### 11. Richer dock
+- Items are pinned or dropped in, reordered, removed, and capped. Stored in `~/config/settings/Nocturne/dock` as `items=app:<signature>|path:<path>|...` (decision D11). The start tile is not in the list: it is always first and has no remove entry, so the dock is never empty. Default items: Tracker, WebPositive, Mail, Terminal, StyledEdit, MediaPlayer, Nocturne Settings, Downloads, Trash.
+- The dock holds 15 tiles including the start tile. Adding a 15th item shows an alert ("Remove an item before adding another one"). Running apps that are not pinned appear after the pinned ones, with a pin entry in their menu.
+- Add: drop files or apps on the dock (the insertion point follows the pointer), "Add item..." in the start menu (file panel), or `B_REFS_RECEIVED` (`DockApp::RefsReceived` forwards it to the view). Remove and unpin: right-click menu on a tile. Reorder: drag a tile.
+- Look: the bar and the tiles have slightly rounded corners. Haiku windows are rectangular, so the bar corners copy the screen pixels behind the dock (`CaptureCorners`).
+- Checked on the VM: adding 16 apps and folders through references stored 14 items, showed the full alert, and the dock grew to 15 rounded tiles (start tile first). Not checked: right-click menus, drag reorder, drop from Tracker and the file panel (the qemu mouse could not open menus).
+- Known limits: the rounded corners go stale when the wallpaper changes (restart the dock); Downloads and apps without an icon show a letter tile.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
@@ -103,3 +111,4 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 10. Launcher: slow two-letter searches still take a long time on the VM.
 11. Settings > Reset > Stock Haiku does not restore the wallpaper (`uninstall.sh` does).
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).
+13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
