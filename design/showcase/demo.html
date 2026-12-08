@@ -180,6 +180,49 @@ body.render #stage{outline:none}
 .dsep{width:1px;height:44px;background:var(--line);margin:0 2px 7px}
 #tip{position:absolute;background:var(--hover);border:1px solid var(--line2);padding:5px 10px;font-size:12px;z-index:1600;pointer-events:none;transform:translateX(-50%);white-space:nowrap}
 
+/* dock and top bar: the new, slightly rounded look and the new controls */
+#dock{border-radius:14px}
+.tile .sq{border-radius:10px}
+.tile .mk{border-radius:2px}
+.tile .bd{border-radius:8px}
+.tile.drag{opacity:.4}
+.dmk{position:absolute;top:8px;width:3px;height:44px;background:var(--acc);border-radius:2px;pointer-events:none}
+#ghost{position:absolute;z-index:6000;pointer-events:none;opacity:.85;width:32px;height:32px}
+#alert{position:absolute;inset:0;z-index:3500}
+#alert .al{position:absolute;left:470px;top:330px;width:500px;display:flex;gap:16px;align-items:flex-start;padding:20px 22px 18px;background:var(--win);border:1px solid var(--acc);font-size:13px;line-height:1.5}
+#alert .ai{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:var(--acc);color:var(--accInk);font-size:18px;border-radius:50%}
+#alert .ok{position:absolute;right:20px;bottom:14px;border:1px solid var(--acc);padding:4px 24px;color:var(--ink)}
+#alert .ok.hov{background:var(--hover)}
+#alert .al div{padding-bottom:30px}
+#topbar .an{border-radius:6px}
+#topbar .an.hov{background:var(--hover)}
+#topbar .np{color:var(--ink2);padding:4px 8px;margin-left:6px;border-radius:6px;white-space:nowrap}
+#topbar .np.hov{background:var(--hover);color:var(--ink)}
+#topbar .rt{gap:4px}
+#topbar .it{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;color:var(--ink2)}
+#topbar .it.hov{background:var(--hover);color:var(--ink)}
+#topbar .it.clk{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;white-space:pre}
+#topbar .kb{font-size:11px;font-weight:600;color:var(--ink)}
+#topbar .meter{gap:3px;align-items:flex-end}
+#topbar .meter i{display:block;position:relative;width:7px;height:15px;border:1px solid var(--ink5)}
+#topbar .meter i b{position:absolute;left:0;right:0;bottom:0;background:var(--ink2)}
+#topbar .wss span{border-radius:2px}
+.menu{border-radius:8px}
+.mi.dis{color:var(--ink3)}
+.mi.dis.hov{background:none}
+.mi .ckm{width:12px;flex:none;color:var(--acc)}
+.vp{width:210px;padding:12px 14px 12px}
+.vp .vt{height:22px;display:flex;align-items:center}
+.vp .vt i{position:relative;display:block;height:4px;flex:1;background:var(--ws);border-radius:2px}
+.vp .vt i b{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:2px}
+.vp .vt i u{position:absolute;top:-6px;width:8px;height:16px;margin-left:-4px;background:var(--ink);border-radius:3px}
+.vp .vr{display:flex;align-items:center;gap:8px;margin-top:8px;justify-content:space-between}
+.vp .vr span{padding:4px 10px;border:1px solid var(--line2);border-radius:6px;display:flex;gap:6px;align-items:center}
+.vp .vr span.hov{background:var(--hover)}
+.vp .vr .cb{width:12px;height:12px;border:1px solid var(--ink4);display:flex;align-items:center;justify-content:center;border-radius:2px;padding:0}
+.vp .vr .cb.on{background:var(--acc);border-color:var(--acc)}
+#tip{white-space:pre;text-align:left;border-radius:6px}
+
 /* menus */
 .menu{position:absolute;width:230px;background:var(--panel);border:1px solid var(--line2);padding:4px 0;z-index:3000;font-size:13px}
 .mi{display:flex;align-items:center;height:24px;padding:0 14px;gap:10px;white-space:nowrap}
@@ -365,7 +408,72 @@ const APPS = {
   settings: {name: "Nocturne Settings", i16: ["32", "preferences-folder"], i32: ["32", "preferences-folder"], menus: ["File", "Help"], open: () => openSettings()},
 };
 const appIcon = (id, px) => { const a = APPS[id], s = px <= 16 ? a.i16 : a.i32; return img(s[0], s[1], px); };
-const DOCK_PINNED = ["tracker", "webpositive", "mail", "terminal", "stylededit", "mediaplayer", "settings"];
+
+// ---------- more apps for the dock, folders and the 15 item limit ----------
+const MORE = [["gimp", "GIMP"], ["inkscape", "Inkscape"], ["vlc", "VLC"], ["libreoffice", "LibreOffice"], ["firefox", "Firefox"],
+  ["koder", "Koder"], ["artpaint", "ArtPaint"], ["genio", "Genio"], ["wonderbrush", "WonderBrush"]];
+MORE.forEach(([id, name]) => {
+  APPS[id] = {name, i16: ["32", id], i32: ["32", id], menus: ["File", "Edit"],
+    open: () => makeWin(id, name, 250 + uid * 14, 190 + uid * 12, 440, `<div class="se"><span class="h">${name}</span>\n\nPinned to the dock from the start menu.</div>`)};
+});
+const FOLDER_ITEMS = {
+  "@home": {name: "Home", icon: "home-folder", open: () => activateApp("tracker")},
+  "@haiku": {name: "Haiku", icon: "boot-volume", open: () => activateApp("tracker")},
+  "@downloads": {name: "Downloads", icon: "downloads-folder", open: () => openTracker("downloads")},
+  "@trash": {name: "Trash", icon: "trash", open: () => openTracker("trash")},
+};
+const DESK_ITEM = {Haiku: "@haiku", Home: "@home", Downloads: "@downloads", Trash: "@trash"};
+const DOCK_MAX = 15;   // tiles, with the start button
+const itemName = id => id[0] === "@" ? FOLDER_ITEMS[id].name : APPS[id].name;
+const itemIcon = (id, px) => id[0] === "@" ? img("32", FOLDER_ITEMS[id].icon, px) : appIcon(id, px);
+const openItem = id => id[0] === "@" ? FOLDER_ITEMS[id].open() : activateApp(id);
+function addItem(id, at) {
+  if (S.items.includes(id)) return true;
+  if (S.items.length >= DOCK_MAX - 1) { showAlert(); return false; }
+  S.items.splice(at === undefined ? S.items.length : at, 0, id);
+  refresh();
+  return true;
+}
+function removeItem(id) { S.items = S.items.filter(x => x !== id); refresh(); }
+function moveItem(id, to) {
+  const from = S.items.indexOf(id);
+  if (from < 0) return;
+  S.items.splice(from, 1);
+  S.items.splice(to > from ? to - 1 : to, 0, id);
+  refresh();
+}
+function quitApp(a) { S.wins.filter(w => w.app === a).forEach(closeWin); S.running = S.running.filter(x => x !== a); refresh(); }
+function fillDock() { for (const [id] of MORE) { if (S.items.length >= DOCK_MAX - 1) break; addItem(id); } }
+function showAlert() {
+  S.alert = true;
+  const a = $("#alert");
+  a.hidden = false;
+  a.innerHTML = `<div class="al"><b class="ai">!</b><div>The dock is full (15 items, with the start button).<br>Remove an item before adding another one.</div><span class="ok" data-h data-ok>OK</span></div>`;
+}
+function closeAlert() { S.alert = false; $("#alert").hidden = true; $("#alert").innerHTML = ""; }
+
+// ---------- state of the top bar items ----------
+const barOn = k => S.bar[k] !== false;
+const BAR_ITEMS = [["nowPlaying", "Now playing"], ["meter", "CPU and memory"], ["workspaces", "Workspaces"], ["keyboard", "Keyboard layout"],
+  ["network", "Network"], ["volume", "Volume"], ["battery", "Battery"]];
+const KEYMAPS = [["US", "US-International"], ["DE", "German"], ["FR", "French"], ["SE", "Swedish"], ["BR", "Brazilian"]];
+const cpuNow = () => Math.round(Math.max(3, Math.min(97, 16 + 12 * Math.sin(S.now / 1300) + 6 * Math.sin(S.now / 370))));
+const MEM_PCT = 41;
+function barClock() {
+  const sec = Math.floor(S.now / 1000) + 23 * 3600 + 41 * 60 + 20, h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60, sc = sec % 60;
+  const p2 = n => String(n).padStart(2, "0");
+  let t = S.clock24 ? p2(h) + ":" + p2(m) : ((h % 12) || 12) + ":" + p2(m);
+  if (S.clockSeconds) t += ":" + p2(sc);
+  if (!S.clock24) t += h < 12 ? " AM" : " PM";
+  return (S.clockDate ? "Sun 6 Dec  " : "Sun  ") + t;
+}
+const wifiSvg = n => `<svg width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path opacity="${n >= 3 ? 1 : .3}" d="M2 9a15 15 0 0 1 20 0"/><path opacity="${n >= 2 ? 1 : .3}" d="M5.5 12.5a10 10 0 0 1 13 0"/><path opacity="${n >= 1 ? 1 : .3}" d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>`;
+const volSvg = (lv, mute) => `<svg width="17" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" ${mute ? 'opacity=".6"' : ""}/>${mute ? '<path d="M16 9l7 6M23 9l-7 6"/>' : `<path opacity="${lv > 0 ? 1 : .3}" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path opacity="${lv > 50 ? 1 : .3}" d="M19 6.5a7.5 7.5 0 0 1 0 11"/>`}</svg>`;
+const batSvg = (p, ch) => `<svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="2" width="19" height="10" rx="2.5"/><path d="M22 5v4" stroke-width="2"/><rect x="3.5" y="4.5" width="${Math.round(14 * p / 100)}" height="5" rx="1" fill="${p <= 15 && !ch ? "#d9605a" : "currentColor"}" stroke="none"/>${ch ? '<path d="M12 3 8.5 7.5h4L9 12" stroke="var(--panel)" stroke-width="1.5"/>' : ""}</svg>`;
+const wsTip = n => {
+  const w = S.wins.filter(x => x.ws === n && !x.hidden), shown = w.slice(0, 6).map(x => "  " + x.title);
+  return `Workspace ${n}\n` + (w.length ? shown.join("\n") + (w.length > 6 ? `\n  and ${w.length - 6} more` : "") : "  no windows");
+};
 
 const MAILS = [
   {id: "m1", from: "Anna Lindqvist", subj: "Re: decorator build", time: "23:12",
@@ -399,7 +507,10 @@ function fresh() {
     running: ["terminal", "tracker", "mail", "mediaplayer"], unread: new Set(["m1", "m2", "m3"]), playing: true,
     caps: false, menu: null, launcher: null, saver: null, drag: null, hot: null, hud: null, note: "",
     cursor: {x: 1010, y: 690, down: false}, ring: -1e9, downT: null, lastClick: null, hover: [], deskSel: null,
-    auto: null, caption: "", fadeAt: null};
+    auto: null, caption: "", fadeAt: null,
+    items: ["tracker", "webpositive", "mail", "terminal", "stylededit", "mediaplayer", "settings", "@downloads", "@trash"],
+    wsCount: 4, bar: {}, clock24: true, clockDate: false, clockSeconds: false, vol: 62, muted: false, bat: 84, kbd: "US",
+    dd: null, swallow: false, alert: false};
 }
 
 // ---------- layer setup ----------
@@ -409,7 +520,7 @@ function build() {
     <div class="dicons">${[["boot-volume", "Haiku"], ["home-folder", "Home"], ["downloads-folder", "Downloads"], ["trash", "Trash"]]
       .map(([i, n]) => `<div class="dicon" data-h data-desk="${n}">${img("32", i)}<span>${n}</span></div>`).join("")}</div>
     <div id="wins"></div><div id="deskbar"></div><div id="wsrep"></div><div id="topbar"></div><div id="dock"></div>
-    <div id="tip" hidden></div><div id="menus"></div><div id="launcher" hidden></div><div id="saver" hidden></div>
+    <div id="tip" hidden></div><div id="ghost" hidden></div><div id="alert" hidden></div><div id="menus"></div><div id="launcher" hidden></div><div id="saver" hidden></div>
     <div id="hud"></div><div id="ring"></div>
     <svg id="cursor" viewBox="0 0 22 28" aria-hidden="true"><path d="M2 2v20l5.2-4.8 3.4 8 3.3-1.4-3.3-7.8H18z" fill="#101216" stroke="#f3f4f6" stroke-width="1.6" stroke-linejoin="round"/></svg>
     <div id="fade"></div>`;
@@ -682,27 +793,90 @@ function renderTopbar() {
   const t = $("#topbar");
   t.hidden = S.layout !== "dock";
   if (t.hidden) return;
-  const a = activeApp();
+  const a = activeApp(), np = S.playing && S.running.includes("mediaplayer") && barOn("nowPlaying");
+  const it = (k, extra, html, tip) => `<span class="it ${extra || ""}" data-h data-bar="${k}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${html}</span>`;
   t.innerHTML = `<span class="lf${S.menu && S.menu.from === "topbar" ? " open" : ""}" data-h data-menu="topbar">${LEAF("var(--acc)", 1.8, 17)}</span>
-    <span class="an">${a ? APPS[a].name : "Tracker"}</span>${(a ? APPS[a].menus : ["File", "Window"]).map(m => `<span class="m" data-h>${m}</span>`).join("")}
-    <div class="rt"><div class="wss">${[1, 2, 3, 4].map(n => `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}"></span>`).join("")}</div>${I.wifi}${I.vol}${I.bat}<span class="clk" style="margin-left:0"></span></div>`;
+    <span class="an" data-h data-bar="windows">${a ? APPS[a].name : "Tracker"}</span>${np ? `<span class="np" data-h data-app="mediaplayer">♪ Nightfall.ogg</span>` : ""}
+    <div class="rt">${barOn("meter") ? it("meter", "meter", '<i><b data-cpu></b></i><i><b data-mem></b></i>') : ""}${barOn("workspaces") ? `<div class="wss">${Array.from({length: S.wsCount}, (_, i) => i + 1).map(n => `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}"></span>`).join("")}</div>` : ""}${barOn("keyboard") ? it("kbd", "", `<span class="kb">${S.kbd}</span>`) : ""}${barOn("network") ? it("net", "", wifiSvg(3)) : ""}${barOn("volume") ? it("vol", "", volSvg(S.vol, S.muted)) : ""}${barOn("battery") ? it("bat", "", batSvg(S.bat, true)) : ""}${it("clock", "clk", "")}</div>`;
 }
 function renderDock() {
   const d = $("#dock");
   d.hidden = S.layout !== "dock";
   if (d.hidden) { $("#tip").hidden = true; return; }
-  const apps = DOCK_PINNED.concat(S.running.filter(a => !DOCK_PINNED.includes(a)));
   const tile = (key, icon, mk, badge) => `<div class="tile" data-h ${key}><span class="sq">${icon}</span><span class="mk ${mk}"></span>${badge || ""}</div>`;
-  d.innerHTML = tile(`data-start data-tip="Start (right-click for the Haiku menu)"`, LEAF("var(--acc)", 1.8, 28), S.launcher ? "act" : "") + `<span class="dsep"></span>` + apps.map(a => tile(`data-app="${a}" data-tip="${APPS[a].name}"`, appIcon(a, 32), a === activeApp() ? "act" : S.running.includes(a) ? "run" : "",
-    a === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "")).join("") +
-    `<span class="dsep"></span>` + tile(`data-folder="downloads" data-tip="Downloads"`, img("32", "downloads-folder"), "") + tile(`data-folder="trash" data-tip="Trash"`, img("32", "trash"), "");
+  const mark = a => a === activeApp() ? "act" : S.running.includes(a) ? "run" : "";
+  const pinned = S.items.map(id => tile(`data-item="${id}"${id[0] === "@" ? "" : ` data-app="${id}"`} data-tip="${esc(itemName(id))}"`, itemIcon(id, 32), id[0] === "@" ? "" : mark(id),
+    id === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "")).join("");
+  const loose = S.running.filter(a => !S.items.includes(a));
+  d.innerHTML = tile(`data-start data-tip="Start (right-click for the Haiku menu)"`, LEAF("var(--acc)", 1.8, 28), S.launcher ? "act" : "") + `<span class="dsep"></span>` + pinned +
+    (loose.length ? `<span class="dsep"></span>` + loose.map(a => tile(`data-run="${a}" data-app="${a}" data-tip="${esc(APPS[a].name)}"`, appIcon(a, 32), mark(a))).join("") : "");
+}
+
+// ---------- popup menus for the dock and the top bar ----------
+function popup(items, x, y, from) {
+  closeMenus();
+  const root = menuEl(items, Math.min(x, W - 234), y);
+  S.menu = {from, root, sub: null, subOf: null, left: false};
+  refresh();
+}
+function popupBelow(el, items, from) {
+  const r = el.getBoundingClientRect(), [x, y] = toStage(r.left, r.bottom);
+  popup(items, x, y + 2, from);
+}
+const dis = {dis: true};
+const mk = on => ({mark: !!on});
+function windowsMenu() {
+  const a = activeApp() || "tracker", own = S.wins.filter(w => w.app === a), others = [...new Set(S.wins.filter(w => w.app !== a).map(w => w.app))];
+  const item = w => [w.title + (w.hidden ? " (minimized)" : ""), () => focusWin(w)];
+  return [...(own.length ? own.map(item) : [["No windows", null, dis]]),
+    ...(others.length ? ["-"] : []), ...others.map(o => [APPS[o].name, S.wins.filter(w => w.app === o).map(item)])];
+}
+function clockMenu() {
+  return [["Sunday, 6 December 2026", null, dis], "-", ["24-hour clock", () => { S.clock24 = true; refresh(); }, mk(S.clock24)],
+    ["12-hour clock", () => { S.clock24 = false; refresh(); }, mk(!S.clock24)], "-",
+    ["Show the date", () => { S.clockDate = !S.clockDate; refresh(); }, mk(S.clockDate)],
+    ["Show seconds", () => { S.clockSeconds = !S.clockSeconds; refresh(); }, mk(S.clockSeconds)], "-",
+    ["Time preferences…"], "-", ["Show in the bar", barItemsMenu()]];
+}
+function barItemsMenu() { return BAR_ITEMS.map(([k, label]) => [label, () => { S.bar[k] = !barOn(k); refresh(); }, mk(barOn(k))]); }
+function barMenu() { return [["Show in the bar", null, dis], "-", ...barItemsMenu()]; }
+function wsMenu() {
+  return [["Add a workspace", () => { S.wsCount = Math.min(8, S.wsCount + 1); refresh(); }, S.wsCount >= 8 ? dis : undefined],
+    ["Remove a workspace", () => { S.wsCount = Math.max(1, S.wsCount - 1); if (S.ws > S.wsCount) S.ws = S.wsCount; S.wins.forEach(w => { if (w.ws > S.wsCount) w.ws = S.wsCount; }); refresh(); }, S.wsCount <= 1 ? dis : undefined],
+    "-", ["Workspace preferences…"]];
+}
+function tileMenu(el) {
+  const id = el.dataset.item || el.dataset.run, isApp = id[0] !== "@", running = isApp && S.running.includes(id), pinned = S.items.includes(id);
+  const items = [[running ? "Show" : "Open", () => openItem(id)]];
+  if (running) items.push(["Quit", () => quitApp(id)]);
+  items.push("-", pinned ? ["Remove from the dock", () => removeItem(id)] : ["Keep in the dock", () => addItem(id)]);
+  popup(items, ...(([x, y]) => [x - 20, y - 24 * items.length - 14])(toStage(el.getBoundingClientRect().left, el.getBoundingClientRect().top)), "tile");
+}
+function openVolume(el) {
+  closeMenus();
+  const v = document.createElement("div");
+  v.className = "menu vp";
+  const r = el.getBoundingClientRect(), [x, y] = toStage(r.left, r.bottom);
+  v.style.left = Math.min(x - 70, W - 220) + "px"; v.style.top = (y + 2) + "px";
+  $("#menus").append(v);
+  v._items = [];
+  S.menu = {from: "vol", root: v, sub: null, subOf: null, left: false};
+  renderVol();
+  refresh();
+}
+function renderVol() {
+  const v = S.menu && S.menu.from === "vol" ? S.menu.root : null;
+  if (!v) return;
+  v.innerHTML = `<div class="vt" data-vtrack><i><b style="width:${S.vol}%"></b><u style="left:${S.vol}%"></u></i></div>
+    <div class="vr"><span data-h data-vmute><i class="cb${S.muted ? " on" : ""}"></i>Mute</span><span data-h data-vprefs>Sound…</span></div>`;
 }
 
 // ---------- menus ----------
 const PREFS = ["Appearance", "Backgrounds", "Bluetooth", "DataTranslations", "Deskbar", "E-mail", "FileTypes", "Input", "Keymap", "Locale", "Media",
   "Network", "Nocturne Settings", "Notifications", "Printers", "Repositories", "Screen", "ScreenSaver", "Shortcuts", "Sounds", "Time", "Tracker", "VirtualMemory"];
 const MENU = () => [
-  ["About Haiku"], ["Find…"], ["Show replicants"], "-",
+  ["About Haiku"], ["Find…"], ["Show replicants"],
+  ...(S.layout === "dock" ? [["Add to the dock", MORE.filter(([id]) => !S.items.includes(id)).map(([id, name]) => [name, () => addItem(id)])]] : []), "-",
   ["Mount", [["Haiku"], ["Unmount all"]]], ["Deskbar preferences…"], "-",
   ["Recent documents", [["README.md", openStyledEdit], ["Nocturne.theme"]]],
   ["Recent folders", [["nocturne", () => activateApp("tracker")], ["Downloads", () => openTracker("downloads")]]],
@@ -715,8 +889,9 @@ const MENU = () => [
 function menuEl(items, x, y) {
   const m = document.createElement("div");
   m.className = "menu";
+  const marks = items.some(it => it !== "-" && it[2] && "mark" in it[2]);
   m.innerHTML = items.map((it, i) => it === "-" ? `<div class="msep"></div>` :
-    `<div class="mi" data-h data-i="${i}" data-label="${esc(it[0])}"><span>${esc(it[0])}</span>${Array.isArray(it[1]) ? '<span class="ar">▶</span>' : ""}</div>`).join("");
+    `<div class="mi${it[2] && it[2].dis ? " dis" : ""}" data-h data-i="${i}" data-label="${esc(it[0])}">${marks ? `<span class="ckm">${it[2] && it[2].mark ? "✓" : ""}</span>` : ""}<span>${esc(it[0])}</span>${Array.isArray(it[1]) ? '<span class="ar">▶</span>' : ""}</div>`).join("");
   m.style.left = x + "px"; m.style.top = y + "px";
   $("#menus").append(m);
   const h = m.offsetHeight;
@@ -888,6 +1063,13 @@ function pUp() {
   fire("click", tgt, {detail: dbl ? 2 : 1});
   if (dbl) { fire("dblclick", tgt, {detail: 2}); S.lastClick = null; } else S.lastClick = {t: S.now, el: tgt};
 }
+function pRight() {
+  const t = hit(S.cursor.x, S.cursor.y);
+  S.ring = S.now;
+  fire("mousedown", t, {button: 2, buttons: 2});
+  fire("mouseup", t, {button: 2});
+  fire("contextmenu", t, {button: 2, buttons: 2});
+}
 function pKey(key, mods = {}, label) {
   if (label) S.hud = {text: label, t: S.now};
   if (key === "CapsLock") S.caps = !S.caps;
@@ -897,24 +1079,49 @@ function pKey(key, mods = {}, label) {
 function onMouseDown(ev) {
   if (!live(ev)) return;
   const t = ev.target;
+  if (S.alert || ev.button === 2) return;
+  S.swallow = false;
   if (S.saver) { if (S.saver.phase === "run") wakeSaver(); return; }
   if (S.launcher) { if (t.closest("[data-bk]")) closeLauncher(); return; }
   const mb = t.closest("[data-menu]");
   if (S.menu && !t.closest(".menu")) { const same = mb && mb.dataset.menu === S.menu.from; closeMenus(); if (same) return; }
   if (mb && !S.menu) { openMenu(mb.dataset.menu); return; }
-  const di = t.closest("[data-desk]");
+  const di = t.closest("[data-desk]"), tl = t.closest("#dock [data-item]");
+  if (tl) S.dd = {kind: "tile", id: tl.dataset.item, x: S.cursor.x, y: S.cursor.y, on: false};
+  else if (di && S.layout === "dock" && DESK_ITEM[di.dataset.desk]) S.dd = {kind: "desk", id: DESK_ITEM[di.dataset.desk], x: S.cursor.x, y: S.cursor.y, on: false};
   S.deskSel = di ? di.dataset.desk : null;
   $$(".dicon").forEach(e => e.classList.toggle("sel", e.dataset.desk === S.deskSel));
   if (!t.closest(".win") && !t.closest("#deskbar,#topbar,#dock,#wsrep") && S.active) { S.active = null; refresh(); }
 }
+function barClick(el) {
+  const k = el.dataset.bar;
+  if (k === "windows") return popupBelow(el, windowsMenu(), "bar");
+  if (k === "clock") return popupBelow(el, clockMenu(), "bar");
+  if (k === "kbd") return popupBelow(el, KEYMAPS.map(([c, n]) => [n, () => { S.kbd = c; refresh(); }, mk(S.kbd === c)]), "bar");
+  if (k === "net") return popupBelow(el, [["Wi-Fi: Nocturne-5G", null, dis], ["Address: 192.168.1.24", null, dis], "-", ["Network preferences…"]], "bar");
+  if (k === "bat") return popupBelow(el, [[`Battery ${S.bat}%, charging`, null, dis], "-", ["Open PowerStatus…"]], "bar");
+  if (k === "meter") return popupBelow(el, [[`CPU ${cpuNow()}%`, null, dis], [`Memory ${MEM_PCT}%, 1.6 GB of 4 GB`, null, dis], "-", ["Open ActivityMonitor…", () => {}]], "bar");
+  if (k === "vol") return openVolume(el);
+}
 function onClick(ev) {
   if (!live(ev)) return;
   const t = ev.target;
+  if (S.alert) { if (t.closest("[data-ok]")) closeAlert(); return; }
+  if (S.swallow) { S.swallow = false; return; }
+  const vp = t.closest(".vp");
+  if (vp) {
+    const tr = t.closest("[data-vtrack]");
+    if (tr) { const r = tr.querySelector("i").getBoundingClientRect(); S.vol = Math.round(clamp((ev.clientX - r.left) / r.width) * 100); S.muted = false; }
+    if (t.closest("[data-vmute]")) S.muted = !S.muted;
+    if (t.closest("[data-vprefs]")) closeMenus();
+    renderVol(); refresh();
+    return;
+  }
   if (S.launcher) { const r = t.closest("[data-idx]"); if (r) launcherOpen(+r.dataset.idx); return; }
   const mi = t.closest(".mi");
   if (mi && S.menu) {
     const m = mi.parentNode, it = m._items[+mi.dataset.i];
-    if (Array.isArray(it[1])) return;
+    if (Array.isArray(it[1]) || mi.classList.contains("dis")) return;
     closeMenus();
     if (typeof it[1] === "function") it[1]();
     return;
@@ -922,10 +1129,12 @@ function onClick(ev) {
   const ws = t.closest("[data-ws]");
   if (ws) { S.ws = +ws.dataset.ws; S.active = topWin(); refresh(); return; }
   if (t.closest("#dock [data-start]")) { openLauncher(); return; }
-  const db = t.closest("#deskbar [data-app], #dock [data-app]");
+  const bi = t.closest("#topbar [data-bar]");
+  if (bi) { barClick(bi); return; }
+  const dk = t.closest("#dock [data-item], #dock [data-run]");
+  if (dk) { openItem(dk.dataset.item || dk.dataset.run); return; }
+  const db = t.closest("#deskbar [data-app], #topbar [data-app]");
   if (db) { activateApp(db.dataset.app); return; }
-  const fo = t.closest("#dock [data-folder]");
-  if (fo) { openTracker(fo.dataset.folder); return; }
 }
 function onDblClick(ev) {
   if (!live(ev)) return;
@@ -934,8 +1143,47 @@ function onDblClick(ev) {
   if (di && di.dataset.desk === "Trash") openTracker("trash");
   if (di && (di.dataset.desk === "Home" || di.dataset.desk === "Haiku")) activateApp("tracker");
 }
+// ---------- dragging tiles and folders in the dock ----------
+function overDock(sx, sy) {
+  const r = $("#dock").getBoundingClientRect(), [x0, y0] = toStage(r.left, r.top), [x1, y1] = toStage(r.right, r.bottom);
+  return sx >= x0 - 14 && sx <= x1 + 14 && sy >= y0 - 24 && sy <= y1 + 10;
+}
+function insertIndex(sx) {
+  return $$("#dock [data-item]").filter(e => { const r = e.getBoundingClientRect(), [cx] = toStage(r.left + r.width / 2, 0); return cx < sx; }).length;
+}
+function dragFeedback(sx, sy) {
+  const d = S.dd, g = $("#ghost"), dock = $("#dock");
+  g.hidden = false;
+  if (!g.dataset.id || g.dataset.id !== d.id) { g.dataset.id = d.id; g.innerHTML = itemIcon(d.id, 32); }
+  g.style.left = (sx - 16) + "px"; g.style.top = (sy - 16) + "px";
+  $$("#dock .tile").forEach(e => e.classList.toggle("drag", d.kind === "tile" && e.dataset.item === d.id));
+  let mkr = $("#dock .dmk");
+  if (!overDock(sx, sy)) { if (mkr) mkr.remove(); return; }
+  if (!mkr) { mkr = document.createElement("i"); mkr.className = "dmk"; dock.append(mkr); }
+  const tiles = $$("#dock [data-item]"), idx = insertIndex(sx), k = stage.getBoundingClientRect().width / W, dr = dock.getBoundingClientRect();
+  let x;
+  if (!tiles.length) x = dr.width / k / 2;
+  else if (idx === 0) x = (tiles[0].getBoundingClientRect().left - dr.left) / k - 6;
+  else x = (tiles[idx - 1].getBoundingClientRect().right - dr.left) / k + 4;
+  mkr.style.left = x + "px";
+}
+function endDrag(d, sx, sy) {
+  const g = $("#ghost"); g.hidden = true; g.dataset.id = "";
+  const mkr = $("#dock .dmk"); if (mkr) mkr.remove();
+  if (!d.on) return;
+  S.swallow = true;
+  if (overDock(sx, sy)) {
+    const idx = insertIndex(sx);
+    if (d.kind === "tile") moveItem(d.id, idx); else addItem(d.id, idx);
+  } else refresh();
+}
 function onMove(ev) {
   if (ev.isTrusted && !S.auto) { const [x, y] = toStage(ev.clientX, ev.clientY); S.cursor.x = x; S.cursor.y = y; }
+  if (S.dd && live(ev)) {
+    const [sx, sy] = toStage(ev.clientX, ev.clientY), d = S.dd;
+    if (!d.on && Math.hypot(sx - d.x, sy - d.y) > 8) d.on = true;
+    if (d.on) dragFeedback(sx, sy);
+  }
   if (!live(ev) || !S.drag) return;
   const [sx, sy] = toStage(ev.clientX, ev.clientY), d = S.drag;
   d.win.x = Math.round(clamp(sx - d.dx, -d.win.w + 80, W - 80));
@@ -943,19 +1191,36 @@ function onMove(ev) {
   place(d.win);
   if (S.layout === "deskbar") renderWs();
 }
-function onUp(ev) { if (live(ev)) S.drag = null; }
+function onUp(ev) {
+  if (!live(ev)) return;
+  S.drag = null;
+  if (S.dd) { const d = S.dd, [sx, sy] = toStage(ev.clientX, ev.clientY); S.dd = null; endDrag(d, sx, sy); }
+}
 function onKey(ev) {
   if (!live(ev) || ev.target.closest && ev.target.closest("#bar")) return;
   if (ev.isTrusted) S.caps = ev.getModifierState("CapsLock");
   if (S.saver) { saverKey(ev); ev.preventDefault(); return; }
   if ((ev.key === " " || ev.code === "Space") && (ev.altKey || ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); if (S.launcher) closeLauncher(); else openLauncher(); return; }
   if (S.launcher) { ev.preventDefault(); launcherKey(ev); return; }
+  if (S.alert && (ev.key === "Enter" || ev.key === "Escape")) return closeAlert();
   if (S.menu && ev.key === "Escape") return closeMenus();
   if (S.active && S.active.app === "terminal" && !ev.altKey && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); terminalKey(S.active, ev); }
 }
 stage.addEventListener("mousedown", onMouseDown);
 stage.addEventListener("click", onClick);
-stage.addEventListener("contextmenu", ev => { if (live(ev) && ev.target.closest("#dock [data-start]")) { ev.preventDefault(); closeMenus(); openMenu("start"); } });
+stage.addEventListener("contextmenu", ev => {
+  if (!live(ev) || S.saver || S.launcher || S.alert) return;
+  const t = ev.target;
+  ev.preventDefault();
+  closeMenus();
+  if (t.closest("#dock [data-start]")) return openMenu("start");
+  const tl = t.closest("#dock [data-item], #dock [data-run]");
+  if (tl) return tileMenu(tl);
+  if (t.closest("#topbar .lf") || !t.closest("#topbar")) return;
+  const ws = t.closest("#topbar [data-ws]");
+  if (ws) popupBelow(ws, wsMenu(), "bar");
+  else popup(barMenu(), S.cursor.x, 32, "bar");
+});
 stage.addEventListener("dblclick", onDblClick);
 document.addEventListener("mousemove", onMove);
 document.addEventListener("mouseup", onUp);
@@ -975,11 +1240,13 @@ function setHover() {
   chain.forEach(e => e.classList.add("hov"));
   S.hover = chain;
   menuHover(chain);
-  const tile = chain.find(e => e.classList.contains("tile")), tip = $("#tip");
-  if (tile && S.layout === "dock") {
-    const r = tile.getBoundingClientRect(), [x, y] = toStage(r.left + r.width / 2, r.top);
-    tip.textContent = tile.dataset.tip; tip.hidden = false;
-    tip.style.left = x + "px"; tip.style.top = (y - 38) + "px";
+  const tile = chain.find(e => e.classList.contains("tile") || e.hasAttribute("data-ws") || e.dataset.tip), tip = $("#tip");
+  if (tile && S.layout === "dock" && !S.menu && !S.dd && !S.alert) {
+    const r = tile.getBoundingClientRect(), top = !!tile.closest("#topbar"), [x, y] = toStage(r.left + r.width / 2, top ? r.bottom : r.top);
+    const text = tile.hasAttribute("data-ws") && top ? wsTip(+tile.dataset.ws) : tile.dataset.tip;
+    if (tip.textContent !== text) tip.textContent = text;
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(x, 90), W - 90) + "px"; tip.style.top = (top ? y + 8 : y - 38) + "px";
   } else tip.hidden = true;
 }
 
@@ -995,6 +1262,7 @@ function script() {
     move: (to, ms) => push(ms, {move: to}),
     down: () => push(70, {fn: pDown}),
     up: () => push(0, {fn: pUp}),
+    rclick: () => { push(80, {fn: pRight}); },
     click: () => { s.down(); s.up(); s.wait(80); },
     dbl: () => { s.down(); s.up(); s.wait(90); s.down(); s.up(); s.wait(80); },
     key: (k, mods, label) => push(0, {fn: () => pKey(k, mods, label)}),
@@ -1038,7 +1306,7 @@ function script() {
   s.wait(1100);
 
   s.chapter("Start");
-  s.say("The Haiku menu opens from the leaf at the top left, flat and square.");
+  s.say("The Haiku menu opens from the leaf at the top left.");
   s.move("#topbar .lf", 1000);
   s.click();
   s.wait(400);
@@ -1092,6 +1360,114 @@ function script() {
   s.move('[data-look="dark"]', 800);
   s.click();
   s.wait(1300);
+
+  s.chapter("Dock items");
+  s.say("Drag a folder from the desktop onto the dock to keep it there.");
+  s.move('.dicon[data-desk="Home"]', 1100);
+  s.down();
+  s.move('#dock [data-item="terminal"]', 1300);
+  s.wait(500);
+  s.up();
+  s.wait(1000);
+  s.say("Drag a tile to change the order.");
+  s.move('#dock [data-item="stylededit"]', 900);
+  s.down();
+  s.move('#dock [data-item="tracker"]', 1100);
+  s.wait(400);
+  s.up();
+  s.wait(1000);
+  s.say("Right-click a tile to open it, quit it, or remove it from the dock.");
+  s.move('#dock [data-item="webpositive"]', 900);
+  s.rclick();
+  s.wait(900);
+  s.move('.menu [data-label="Remove from the dock"]', 700);
+  s.wait(300);
+  s.click();
+  s.wait(1000);
+  s.say("The dock holds 15 items with the start button, which is always there and cannot be removed.");
+  s.call(fillDock);
+  s.wait(1400);
+  s.move('.dicon[data-desk="Haiku"]', 900);
+  s.down();
+  s.move('#dock [data-item="mail"]', 1100);
+  s.wait(300);
+  s.up();
+  s.wait(1600);
+  s.move('#alert [data-ok]', 800);
+  s.click();
+  s.wait(700);
+
+  s.chapter("Top bar");
+  s.say("Click the clock for 12 or 24 hours, the date and seconds.");
+  s.move('#topbar [data-bar="clock"]', 1200);
+  s.click();
+  s.wait(700);
+  s.move('.menu [data-label="12-hour clock"]', 700);
+  s.click();
+  s.wait(500);
+  s.move('#topbar [data-bar="clock"]', 500);
+  s.click();
+  s.wait(300);
+  s.move('.menu [data-label="Show the date"]', 600);
+  s.click();
+  s.wait(900);
+  s.say("Hover a workspace to see its windows. Right-click for add and remove.");
+  s.move('#topbar [data-ws="1"]', 1100);
+  s.wait(1600);
+  s.move('#topbar [data-ws="2"]', 600);
+  s.rclick();
+  s.wait(700);
+  s.move('.menu [data-label="Add a workspace"]', 600);
+  s.click();
+  s.wait(900);
+  s.say("The speaker opens a volume slider with a mute box.");
+  s.move('#topbar [data-bar="vol"]', 1000);
+  s.click();
+  s.wait(600);
+  s.move('.vp [data-vtrack]', 700);
+  s.click();
+  s.wait(500);
+  s.move('.vp [data-vmute]', 600);
+  s.click();
+  s.wait(900);
+  s.key("Escape", {}, "Esc");
+  s.wait(300);
+  s.say("Network, battery and the CPU and memory meter show the real state. Click for details.");
+  s.move('#topbar [data-bar="net"]', 900);
+  s.click();
+  s.wait(1300);
+  s.key("Escape", {}, "Esc");
+  s.move('#topbar [data-bar="meter"]', 700);
+  s.click();
+  s.wait(1300);
+  s.key("Escape", {}, "Esc");
+  s.say("The keyboard layout shows its name and switches from the bar.");
+  s.move('#topbar [data-bar="kbd"]', 800);
+  s.click();
+  s.wait(600);
+  s.move('.menu [data-label="German"]', 600);
+  s.click();
+  s.wait(900);
+  s.say("Click the app name for a list of windows, with the other apps one level down.");
+  s.move('#topbar .an', 900);
+  s.click();
+  s.wait(500);
+  s.move('.menu [data-label="Mail"]', 600);
+  s.wait(1400);
+  s.key("Escape", {}, "Esc");
+  s.say("Right-click the bar to choose which items show.");
+  s.move([760, 15], 900);
+  s.rclick();
+  s.wait(700);
+  s.move('.menu [data-label="CPU and memory"]', 700);
+  s.click();
+  s.wait(500);
+  s.move([760, 15], 600);
+  s.rclick();
+  s.wait(500);
+  s.move('.menu [data-label="Keyboard layout"]', 600);
+  s.click();
+  s.wait(1200);
 
   s.chapter("Screen saver");
   s.say("Push the pointer into the bottom-left corner to start the screen saver.");
@@ -1176,7 +1552,10 @@ function draw() {
     if (hud.dataset.text !== S.hud.text) { hud.dataset.text = S.hud.text; hud.innerHTML = `<span>${esc(S.hud.text)}</span>`; }
     hud.style.opacity = 1 - smooth((S.now - S.hud.t - 1000) / 300);
   } else hud.style.opacity = 0;
-  $$(".clk").forEach(e => { const t = S.layout === "dock" ? "Sun " + clockStr() : clockStr(); if (e.textContent !== t) e.textContent = t; });
+  $$(".clk").forEach(e => { const t = S.layout === "dock" ? barClock() : clockStr(); if (e.textContent !== t) e.textContent = t; });
+  const cpu = cpuNow();
+  $$("[data-cpu]").forEach(e => { e.style.height = cpu + "%"; });
+  $$("[data-mem]").forEach(e => { e.style.height = MEM_PCT + "%"; });
   const on = Math.floor(S.now / 530) % 2 === 0;
   $$(".caret, .icaret, .lq .cr").forEach(e => { e.style.visibility = on ? "visible" : "hidden"; });
   if (sv) {
@@ -1212,8 +1591,9 @@ function takeOver() {
   S.auto = null;
   S.fadeAt = null;
   S.drag = null;
+  S.dd = null;
   S.cursor.down = false;
-  cap.innerHTML = "<b>Your turn</b>Click, double-click, drag tabs, use the start button, press Alt or Ctrl + Space for the launcher, or push the pointer into the bottom-left corner.";
+  cap.innerHTML = "<b>Your turn</b>Click, double-click, drag tabs. Drag tiles in the dock, right-click them, click the clock, the speaker, the network and the app name in the top bar. Press Alt or Ctrl + Space for the launcher, or push the pointer into the bottom-left corner.";
   [...chaps.children].forEach(b => b.classList.remove("on"));
   play.textContent = "Replay demo";
   paused = false;

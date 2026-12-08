@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nocturne top bar</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0f}
+a{color:#f5c542}a:hover{color:#ffd970}
+.sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#e6e8ec}
+.sheet h1{position:absolute;left:48px;top:30px;margin:0;font-size:24px;font-weight:600}
+.sheet .lede{position:absolute;left:48px;top:68px;margin:0;font-size:14px;color:#aab2bf;width:1100px}
+.card{position:absolute;width:420px;height:320px;background:#1b1e24;border:1px solid #2a2e37;border-radius:10px}
+.card h3{margin:0;padding:16px 20px 2px;font-size:15px;font-weight:600}
+.card p{margin:0;padding:0 20px;font-size:12px;color:#8b93a1;line-height:1.5;height:36px}
+.strip{position:absolute;left:20px;right:20px;top:92px;height:30px;display:flex;align-items:center;padding:0 6px;background:#1d2027;border:1px solid #2c313b;border-radius:6px;font-size:13px;color:#aab2bf}
+.strip .it{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px}
+.strip .it.on{background:#2f3440;color:#e6e8ec}
+.strip .sp{margin-left:auto}
+.strip .ws{display:flex;gap:3px;padding:0 8px}
+.strip .ws span{width:16px;height:12px;border:1px solid #4a505c;border-radius:2px}
+.strip .ws span.cur{background:#f5c542;border-color:#f5c542}
+.mn{position:absolute;background:#1d2027;border:1px solid #3a3f4b;border-radius:8px;padding:4px 0;font-size:13px;color:#e6e8ec;white-space:nowrap}
+.mn div{height:24px;display:flex;align-items:center;padding:0 14px;gap:8px}
+.mn div.dim{color:#8b93a1}
+.mn div.sep{height:1px;padding:0;background:#2c313b;margin:4px 0}
+.mn div.hl{background:#2f3440}
+.mn .ck{width:12px;color:#f5c542}
+.mn .ar{margin-left:auto;color:#8b93a1;font-size:10px}
+.tipx{position:absolute;background:#2f3440;border:1px solid #3a3f4b;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.5;white-space:pre}
+.vp{position:absolute;width:210px;background:#1d2027;border:1px solid #3a3f4b;border-radius:8px;padding:12px 14px}
+.vp .tr{position:relative;height:4px;background:#22252d;border-radius:2px;margin:9px 0 14px}
+.vp .tr b{position:absolute;left:0;top:0;bottom:0;width:62%;background:#f5c542;border-radius:2px}
+.vp .tr u{position:absolute;left:62%;top:-6px;width:8px;height:16px;margin-left:-4px;background:#e6e8ec;border-radius:3px}
+.vp .row{display:flex;justify-content:space-between;font-size:13px}
+.vp .row span{border:1px solid #3a3f4b;border-radius:6px;padding:4px 10px;display:flex;gap:6px;align-items:center}
+.vp .cb{width:12px;height:12px;border:1px solid #6b7382;border-radius:2px}
+.foot{position:absolute;left:48px;bottom:22px;font-size:12px;color:#8b93a1;width:1340px;line-height:1.6}
+.meter{display:flex;gap:3px;align-items:flex-end}
+.meter i{display:block;position:relative;width:7px;height:15px;border:1px solid #4a505c}
+.meter i b{position:absolute;left:0;right:0;bottom:0;background:#aab2bf}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Top bar</h1>
+<p class="lede">Every item reads the real state of the machine and opens a small menu or panel with a click. Right-click the bar to choose which items show. The dock and the top bar both use slightly rounded corners.</p>
+<div class="card" style="left:48px;top:130px"><h3>Window list</h3><p>Click the app name. The active app's windows come first, then each other app with its windows.</p><div class="strip"><span class="it" style=""><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="1.9"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"></path><path d="M5 20 15 9"></path></svg></span><span class="it on" style="font-weight:600;color:#e6e8ec">Mail</span><span class="it" style="">&#9834; Nightfall.ogg</span></div><div class="mn" style="left:40px;top:126px;width:190px"><div class="">Mail &mdash; Inbox</div><div class="">Mail &mdash; New message</div><div class="sep"></div><div class="">Tracker<span class="ar">&#9654;</span></div><div class="">Terminal<span class="ar">&#9654;</span></div><div class="hl">WebPositive<span class="ar">&#9654;</span></div><div class="">Nocturne Settings<span class="ar">&#9654;</span></div></div><div class="mn" style="left:226px;top:178px;width:180px"><div class="">WebPositive &mdash; Haiku</div><div class="">Docs (minimized)</div></div></div>
+<div class="card" style="left:504px;top:130px"><h3>Clock</h3><p>Twelve or twenty-four hours, with the date and seconds if you like.</p><div class="strip"><span class="sp"></span><span class="it" style=""><svg aria-hidden="true" width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor"><rect x="1" y="2" width="19" height="10" rx="2.5"></rect><path d="M22 5v4" stroke-width="2"></path><rect x="3.5" y="4.5" width="12" height="5" rx="1" fill="currentColor" stroke="none"></rect><path d="M12 3 8.5 7.5h4L9 12" stroke="#1d2027" stroke-width="1.5"></path></svg></span><span class="it on" style="">Sun 6 Dec  11:42 PM</span></div><div class="mn" style="right:20px;top:126px;width:220px"><div class="dim">Sunday, 6 December 2026</div><div class="sep"></div><div class=""><span class="ck"></span>24-hour clock</div><div class=""><span class="ck">&#10003;</span>12-hour clock</div><div class="sep"></div><div class=""><span class="ck">&#10003;</span>Show the date</div><div class=""><span class="ck"></span>Show seconds</div><div class="sep"></div><div class="">Time preferences&hellip;</div></div></div>
+<div class="card" style="left:960px;top:130px"><h3>Workspaces</h3><p>Hover a box to see its windows. Click to switch, scroll the wheel over the bar to step through. Right-click to add or remove one.</p><div class="strip"><span class="sp"></span><div class="ws"><span></span><span class="cur"></span><span></span><span></span></div><span class="it" style="">US</span><span class="it" style=""><svg aria-hidden="true" width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"></path><circle cx="12" cy="19.5" r="1" fill="currentColor"></circle></svg></span></div><div class="tipx" style="left:120px;top:128px">Workspace 2
+  Terminal
+  StyledEdit
+  README.md</div><div class="mn" style="left:100px;top:230px;width:210px"><div class="">Add a workspace</div><div class="">Remove a workspace</div><div class="sep"></div><div class="">Workspace preferences&hellip;</div></div></div>
+<div class="card" style="left:48px;top:474px"><h3>Network and battery</h3><p>A plug for a cable, arcs lit by signal for Wi-Fi, a slash when there is no link. The battery fills to its charge and goes red when it is low; it is left out on machines without one.</p><div class="strip"><span class="sp"></span><span class="it on" style=""><svg aria-hidden="true" width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"></path><circle cx="12" cy="19.5" r="1" fill="currentColor"></circle></svg></span><span class="it" style=""><svg aria-hidden="true" width="17" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"></path><path d="M16 9.5a3.5 3.5 0 0 1 0 5"></path><path d="M19 6.5a7.5 7.5 0 0 1 0 11"></path></svg></span><span class="it" style=""><svg aria-hidden="true" width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor"><rect x="1" y="2" width="19" height="10" rx="2.5"></rect><path d="M22 5v4" stroke-width="2"></path><rect x="3.5" y="4.5" width="12" height="5" rx="1" fill="currentColor" stroke="none"></rect><path d="M12 3 8.5 7.5h4L9 12" stroke="#1d2027" stroke-width="1.5"></path></svg></span></div><div class="mn" style="left:80px;top:126px;width:230px"><div class="dim">Wi-Fi: Nocturne-5G</div><div class="dim">Address: 192.168.1.24</div><div class="sep"></div><div class="">Network preferences&hellip;</div></div><div class="mn" style="right:20px;top:230px;width:210px"><div class="dim">Battery 84%, charging</div><div class="sep"></div><div class="">Open PowerStatus&hellip;</div></div></div>
+<div class="card" style="left:504px;top:474px"><h3>Volume</h3><p>Click the speaker for a slider and a mute box. The wheel over the speaker changes the volume in steps of 5.</p><div class="strip"><span class="sp"></span><span class="it" style=""><svg aria-hidden="true" width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"></path><circle cx="12" cy="19.5" r="1" fill="currentColor"></circle></svg></span><span class="it on" style=""><svg aria-hidden="true" width="17" height="15" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"></path><path d="M16 9.5a3.5 3.5 0 0 1 0 5"></path><path d="M19 6.5a7.5 7.5 0 0 1 0 11"></path></svg></span><span class="it" style=""><svg aria-hidden="true" width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor"><rect x="1" y="2" width="19" height="10" rx="2.5"></rect><path d="M22 5v4" stroke-width="2"></path><rect x="3.5" y="4.5" width="12" height="5" rx="1" fill="currentColor" stroke="none"></rect><path d="M12 3 8.5 7.5h4L9 12" stroke="#1d2027" stroke-width="1.5"></path></svg></span></div><div class="vp" style="left:130px;top:126px"><div class="tr"><b></b><u></u></div><div class="row"><span><i class="cb"></i>Mute</span><span>Sound&hellip;</span></div></div></div>
+<div class="card" style="left:960px;top:474px"><h3>Keyboard layout and load</h3><p>The key map in use, with a menu to switch it. The two bars show CPU and memory use; click for the numbers and ActivityMonitor.</p><div class="strip"><span class="it on" style=""><span class="meter"><i><b style="height:22%"></b></i><i><b style="height:41%"></b></i></span></span><span class="sp"></span><span class="it" style=""><b style="font-size:11px;color:#e6e8ec">US</b></span></div><div class="mn" style="right:20px;top:126px;width:160px"><div class=""><span class="ck">&#10003;</span>US-International</div><div class=""><span class="ck"></span>German</div><div class=""><span class="ck"></span>French</div><div class=""><span class="ck"></span>Swedish</div><div class=""><span class="ck"></span>Brazilian</div></div><div class="mn" style="left:20px;top:126px;width:215px"><div class="dim">CPU 22%</div><div class="dim">Memory 41%, 1.6 of 4 GB</div><div class="sep"></div><div class="">Open ActivityMonitor&hellip;</div></div></div>
+<div class="foot">Right-click an empty part of the bar, or the clock menu, for Show in the bar: now playing, CPU and memory, workspaces, keyboard layout, network, volume and battery can each be turned off. The leaf, the app name and the clock always stay. Haiku cannot put an application's own menus in the bar, so the bar shows the window list instead.</div>
+</div>
+<script src="../theme.js"></script>
+</body>
+</html>

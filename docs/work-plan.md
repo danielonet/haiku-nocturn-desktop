@@ -212,7 +212,7 @@ The components are stacked in build order, from the base layer up.
 
 The forum feedback comes first, because it settles the design and opens the conversation with HaikuDepot's maintainers. After that, each layer ships as its own update to `nocturne_desktop`.
 
-The [live demo](../design/showcase/demo.html) is made for the forum post. For about a minute a scripted pointer works the desktop, and the top bar, dock and start button, windows, launcher, Nocturne Settings and screen saver react to its clicks and keys, including the switch from dark to sepia. The demo opens with the top bar and dock; the Deskbar stays available in Settings. Readers can take over with their own mouse. To share it in the post, it needs a public host or a screen recording.
+The [live demo](../design/showcase/demo.html) is made for the forum post. For about a minute a scripted pointer works the desktop, and the top bar (clock, workspaces, network, volume, window list), the dock (drag, add, remove and the 15 item limit), start button, windows, launcher, Nocturne Settings and screen saver react to its clicks and keys, including the switch from dark to sepia. The demo opens with the top bar and dock; the Deskbar stays available in Settings. Readers can take over with their own mouse. To share it in the post, it needs a public host or a screen recording.
 
 ![Forum feedback settles the design, then each layer ships on its own](images/roadmap.png)
 
