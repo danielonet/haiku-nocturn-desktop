@@ -397,6 +397,9 @@ DockView::AddItem(const DockItem& item, int32 position)
 			"The dock is full (15 items, with the start button). Remove an item before adding "
 			"another one.",
 			"OK", NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		// the dock floats above normal windows, so the alert must be above it
+		alert->SetFeel(B_MODAL_ALL_WINDOW_FEEL);
+		alert->CenterOnScreen();
 		alert->Go(NULL);
 		return false;
 	}
