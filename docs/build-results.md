@@ -117,6 +117,12 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Not done from the idea list: moving a window to a workspace by dragging it onto a box (app_server windows cannot be dropped on a view), Do Not Disturb and a lock-screen button (no documented way to start the screen saver on demand or mute the notification server).
 - Checked on the VM by screenshot: the meter, the key map ("BRA", matching the VM's Key_map), the workspace boxes and the other glyphs all draw and fit. Not checked: every menu, the tool tip text, the key map switch, now playing with a real playing file. The VM's screen goes black after a few minutes of idle (the Nocturne screen saver); a keypress brings it back, which looked like a crash twice.
 
+### 14. Top bar: items on and off
+- Seven items can be hidden: now playing, CPU and memory, workspaces, keyboard layout, network, volume and battery. Right-click an empty part of the bar, or any item except the workspace boxes (their right-click is the add and remove menu), for "Show in the bar" with a mark per item. The clock menu has the same list as a submenu. Choices are saved in `~/config/settings/Nocturne/topbar` as `showmeter`, `shownowPlaying`, `showkeyboard`, `showworkspaces`, `shownetwork`, `showvolume` and `showbattery` (default on). The other glyphs close up the gap.
+- The leaf menu, app name and clock cannot be hidden.
+- Checked on the VM by writing `showmeter=0`, `shownowPlaying=0` and `showkeyboard=0` and restarting the dock: those items were gone and the rest moved right. The menus that set them were not clicked (no mouse input in the VM). Hiding workspaces also removes their right-click menu; turn it back on from the bar menu.
+- Not done: a page for these in Nocturne Settings.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
@@ -132,4 +138,4 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).
 13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
 14. Top bar: click-test the clock, network, battery and volume menus and the volume panel, and wheel switching; test Wi-Fi and the real battery on a laptop; the charging bolt is hard to read at this size; find the cause of the one crash seen at first start.
-15. Top bar extras: click-test the window list, key map menu and meter menu; play a file in MediaPlayer to check now playing; decide whether the bar needs a setting to turn each item off (it gets crowded on narrow screens).
+15. Top bar extras: click-test the window list, key map menu and meter menu; play a file in MediaPlayer to check now playing; click-test the "Show in the bar" menu and add a Nocturne Settings page for it.

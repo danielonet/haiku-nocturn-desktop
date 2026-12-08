@@ -1732,6 +1732,7 @@ DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb
 }
 
 
+static const uint32 kTopBarMsgToggle = 'tbtg';
 static const uint32 kTopBarMsgWindow = 'twin';
 static const uint32 kTopBarMsgKeymap = 'tkmp';
 static const uint32 kTopBarMsgMonitor = 'tamo';
@@ -1903,65 +1904,73 @@ public:
 		DrawString(fClockText.String(), BPoint(clockLeft, 20));
 		fClockRect = BRect(clockLeft - 8, 0, bounds.right, bounds.bottom - 1);
 
-		// status glyphs, from the clock leftwards: battery (when there is one), speaker, network
-		float x = clockLeft - 14;
-		fBatteryRect = BRect(0, 0, -1, -1);
-		if (fBattery.present) {
-			DrawBatteryGlyph(this, BPoint(x - 22, 7), fBattery, text, dim);
-			fBatteryRect = BRect(x - 28, 0, x + 4, bounds.bottom - 1);
-			x -= 40;
-		}
-		DrawSpeakerGlyph(this, BPoint(x - 20, 7), fVolumeLevel, fMuted, text, dim);
-		fVolumeRect = BRect(x - 26, 0, x + 2, bounds.bottom - 1);
-		float networkLeft = x - 20 - 34;
-		DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
-		fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
+		// the items from the clock leftwards; each can be turned off from the bar's menu
+		float cursor = clockLeft - 14;
+		BRect none(0, 0, -1, -1);
+		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
+		fMeterRect = fNowPlayingRect = none;
+		fWorkspacesLeft = -1000;
 
-		// keyboard layout
-		float leftEdge = networkLeft - 14;
-		fKeyboardRect = BRect(0, 0, -1, -1);
-		if (fKeymapName.Length() > 0) {
+		if (fBattery.present && _Shown("battery")) {
+			DrawBatteryGlyph(this, BPoint(cursor - 22, 7), fBattery, text, dim);
+			fBatteryRect = BRect(cursor - 28, 0, cursor + 4, bounds.bottom - 1);
+			cursor -= 40;
+		}
+		if (_Shown("volume")) {
+			DrawSpeakerGlyph(this, BPoint(cursor - 20, 7), fVolumeLevel, fMuted, text, dim);
+			fVolumeRect = BRect(cursor - 26, 0, cursor + 2, bounds.bottom - 1);
+			cursor -= 34;
+		}
+		if (_Shown("network")) {
+			float networkLeft = cursor - 20;
+			DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
+			fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
+			cursor = networkLeft - 14;
+		}
+		if (fKeymapName.Length() > 0 && _Shown("keyboard")) {
 			BFont small(be_bold_font);
 			small.SetSize(11);
 			SetFont(&small);
 			BString abbreviation = KeymapAbbreviation(fKeymapName);
 			float abbreviationWidth = StringWidth(abbreviation.String());
-			leftEdge -= abbreviationWidth;
+			cursor -= abbreviationWidth;
 			SetHighColor(text);
-			DrawString(abbreviation.String(), BPoint(leftEdge, 19));
-			fKeyboardRect =
-				BRect(leftEdge - 6, 0, leftEdge + abbreviationWidth + 6, bounds.bottom - 1);
+			DrawString(abbreviation.String(), BPoint(cursor, 19));
+			fKeyboardRect = BRect(cursor - 6, 0, cursor + abbreviationWidth + 6, bounds.bottom - 1);
 			SetFont(&plain);
-			leftEdge -= 14;
+			cursor -= 14;
 		}
 
-		// workspaces
 		int32 count = count_workspaces();
 		int32 current = current_workspace();
-		float workspacesLeft = leftEdge - 6 - count * 18;
-		for (int32 i = 0; i < count; i++) {
-			BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
-			if (i == current) {
-				SetHighColor(accent);
-				FillRect(rect);
-			} else {
-				SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
-				StrokeRect(rect);
+		if (_Shown("workspaces")) {
+			float workspacesLeft = cursor - 6 - count * 18;
+			for (int32 i = 0; i < count; i++) {
+				BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
+				if (i == current) {
+					SetHighColor(accent);
+					FillRect(rect);
+				} else {
+					SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
+					StrokeRect(rect);
+				}
 			}
+			fWorkspacesLeft = workspacesLeft;
+			cursor = workspacesLeft - 16;
 		}
-		fWorkspacesLeft = workspacesLeft;
 		fLastWorkspace = current;
 
-		// CPU and memory meter
-		float meterLeft = workspacesLeft - 16 - 16;
-		DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
-		fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
+		if (_Shown("meter")) {
+			float meterLeft = cursor - 16;
+			DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
+			fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
+			cursor = meterLeft - 6;
+		}
 
-		// what MediaPlayer is playing, in the room between the app name and the meter
-		fNowPlayingRect = BRect(0, 0, -1, -1);
-		if (fNowPlaying.Length() > 0) {
+		// what MediaPlayer is playing, in the room between the app name and the other items
+		if (fNowPlaying.Length() > 0 && _Shown("nowPlaying")) {
 			float left = fAppNameRect.right + 24;
-			float room = meterLeft - 16 - left;
+			float room = cursor - 16 - left;
 			if (room > 60) {
 				BString title = "\xE2\x99\xAA ";
 				title << fNowPlaying;
@@ -2003,6 +2012,12 @@ public:
 			if (chosen != NULL)
 				HandleMenuResult(chosen->Message());
 			delete menu;
+			return;
+		}
+		bool onWorkspaces =
+			where.x >= fWorkspacesLeft - 4 && where.x < fWorkspacesLeft + count_workspaces() * 18;
+		if (secondary && !onWorkspaces) {
+			_ShowItemsMenu(where);
 			return;
 		}
 		if (fClockRect.Contains(where)) {
@@ -2085,6 +2100,65 @@ private:
 			|| status.name != fNetwork.name || status.address != fNetwork.address;
 		fNetwork = status;
 		return changed;
+	}
+
+	bool
+	_Shown(const char* key) const
+	{
+		BString name = "show";
+		name << key;
+		return fSettings.GetBool(name.String(), true);
+	}
+
+	// "Show in the bar": one marked entry per item, saved in the top bar settings.
+	void
+	_AddItemsMenu(BMenu* menu)
+	{
+		static const struct {
+			const char* key;
+			const char* label;
+		} kItems[] = {{"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
+			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
+			{"volume", "Volume"}, {"battery", "Battery"}};
+
+		for (size_t i = 0; i < sizeof(kItems) / sizeof(kItems[0]); i++) {
+			BMessage* message = new BMessage(kTopBarMsgToggle);
+			message->AddString("key", kItems[i].key);
+			BMenuItem* item = new BMenuItem(kItems[i].label, message);
+			item->SetMarked(_Shown(kItems[i].key));
+			menu->AddItem(item);
+		}
+	}
+
+	// Returns true when the menu choice was one of the "Show in the bar" entries.
+	bool
+	_HandleToggle(BMenuItem* chosen)
+	{
+		BString key;
+		if (chosen == NULL || chosen->Message() == NULL
+			|| chosen->Message()->what != kTopBarMsgToggle
+			|| chosen->Message()->FindString("key", &key) != B_OK)
+			return false;
+		BString name = "show";
+		name << key;
+		fSettings.SetBool(name.String(), !_Shown(key.String()));
+		fSettings.Save();
+		Invalidate();
+		return true;
+	}
+
+	void
+	_ShowItemsMenu(BPoint where)
+	{
+		BPopUpMenu* menu = new BPopUpMenu("items", false, false);
+		BMenuItem* title = new BMenuItem("Show in the bar", NULL);
+		title->SetEnabled(false);
+		menu->AddItem(title);
+		menu->AddSeparatorItem();
+		_AddItemsMenu(menu);
+		BPoint point = ConvertToScreen(BPoint(where.x, 30));
+		_HandleToggle(menu->Go(point, false, true, BRect(point, point), false));
+		delete menu;
 	}
 
 	BString
@@ -2359,8 +2433,16 @@ private:
 		menu->AddSeparatorItem();
 		menu->AddItem(
 			new BMenuItem("Time preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgTimePrefs)));
+		menu->AddSeparatorItem();
+		BMenu* itemsMenu = new BMenu("Show in the bar");
+		_AddItemsMenu(itemsMenu);
+		menu->AddItem(itemsMenu);
 
 		BMenuItem* chosen = _Go(menu, fClockRect);
+		if (_HandleToggle(chosen)) {
+			delete menu;
+			return;
+		}
 		if (chosen != NULL) {
 			switch (chosen->Message()->what) {
 			case kTopBarMsgClock24:
