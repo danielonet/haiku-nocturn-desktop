@@ -99,6 +99,45 @@ struct Tile {
 };
 
 
+// A folder with a down arrow for the Downloads folder. Drawn here because
+// Haiku has no special icon for it. Colors are the Nocturne accent family.
+static BBitmap*
+DownloadsIcon()
+{
+	BBitmap* icon = new BBitmap(BRect(0, 0, 31, 31), B_RGBA32, true);
+	BView* view = new BView(icon->Bounds(), "icon", B_FOLLOW_NONE, B_WILL_DRAW);
+	icon->AddChild(view);
+	icon->Lock();
+	view->SetHighColor(0, 0, 0, 0);
+	view->SetDrawingMode(B_OP_COPY);
+	view->FillRect(icon->Bounds());
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	view->SetPenSize(1);
+
+	// back of the folder with its tab
+	view->SetHighColor(190, 134, 24);
+	view->FillRoundRect(BRect(2, 5, 13, 12), 2, 2);
+	view->FillRoundRect(BRect(2, 8, 29, 27), 3, 3);
+	// front of the folder
+	view->SetHighColor(245, 197, 66);
+	view->FillRoundRect(BRect(2, 11, 29, 27), 3, 3);
+	view->SetHighColor(255, 223, 128);
+	view->StrokeLine(BPoint(4, 11), BPoint(27, 11));
+
+	// down arrow
+	view->SetHighColor(20, 22, 27);
+	view->FillRect(BRect(13, 13, 18, 19));
+	view->FillTriangle(BPoint(8, 19), BPoint(23, 19), BPoint(15.5, 25.5));
+
+	view->Sync();
+	icon->Unlock();
+	icon->RemoveChild(view);
+	delete view;
+	return icon;
+}
+
+
 static BBitmap*
 IconForRef(const entry_ref& ref)
 {
@@ -502,6 +541,9 @@ DockView::Rebuild()
 
 	// the pinned items, in the order the user chose
 	std::vector<BString> pinnedSignatures;
+	BPath downloadsPath;
+	find_directory(B_USER_DIRECTORY, &downloadsPath);
+	downloadsPath.Append("Downloads");
 	for (size_t i = 0; i < fItems.size(); i++) {
 		entry_ref ref;
 		Tile tile;
@@ -529,6 +571,10 @@ DockView::Rebuild()
 				tile.label = "Trash";
 		}
 		tile.icon = IconForRef(ref);
+		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
+			delete tile.icon;
+			tile.icon = DownloadsIcon();
+		}
 		fTiles.push_back(tile);
 	}
 
