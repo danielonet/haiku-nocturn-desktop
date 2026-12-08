@@ -66,6 +66,8 @@ When touching an existing file, match its style.
 - Never overwrite an add-on file that is loaded (decorator, control look, screen saver). It crashes app_server. Switch away, remove the file, copy, switch back (see the `install` targets).
 - `BPrivate::set_decorator` needs a full path. `Default` is the stock decorator.
 - Stop or start the Deskbar with `launch_roster stop|start x-vnd.Be-TSKB`. A plain quit makes it restart.
+- The dock app uses the Deskbar's signature `application/x-vnd.Be-TSKB` so Tracker and `BWindow::Zoom` use the top bar's frame. Start it by path (`nocturne_start`), never by signature, and do not run `mimeset` on it.
+- Tracker saves icon positions when it quits: stop it with `launch_roster stop x-vnd.Be-TRAK` before writing them (see `nocturne_icons`).
 - Every app needs an application signature (rdef resource), or BRoster and the dock cannot identify it.
 - Inside app_server, `ui_color()` returns app_server's own defaults. Read the colors from `DesktopSettings`.
 - The Haiku VM: `ssh user@192.168.122.12`. Reboot with `virsh -c qemu:///system reset haikur1beta4`, because `reboot` and `shutdown -r` do nothing there.

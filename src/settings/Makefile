@@ -1,0 +1,8 @@
+ROOT ?= ../..
+include $(ROOT)/src/Makefile.common
+all: NocturneSettings
+NocturneSettings: NocturneSettings_app.cpp $(COMMON)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
+	rc -o NocturneSettings.rsrc NocturneSettings.rdef && xres -o $@ NocturneSettings.rsrc && mimeset -f $@
+clean:
+	rm -f NocturneSettings NocturneSettings.rsrc

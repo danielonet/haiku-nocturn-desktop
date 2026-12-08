@@ -49,7 +49,8 @@
 using namespace Nocturne;
 
 static const char* kSignature = "application/x-vnd.Nocturne-Settings";
-static const char* kDockSignature = "application/x-vnd.Nocturne-Dock";
+// the dock runs under the Deskbar's signature (see Dock.cpp), so it is started by path
+static const char* kDockSignature = "application/x-vnd.Be-TSKB";
 
 enum {
 	kMsgPage = 'page',
@@ -95,8 +96,14 @@ ApplyNocturneLayout(bool dock)
 {
 	if (dock) {
 		system("launch_roster stop x-vnd.Be-TSKB");
-		if (!be_roster->IsRunning(kDockSignature))
-			be_roster->Launch(kDockSignature);
+		if (!be_roster->IsRunning(kDockSignature)) {
+			BPath dockPath;
+			find_directory(B_USER_NONPACKAGED_DIRECTORY, &dockPath);
+			dockPath.Append("apps/Nocturne/NocturneDock");
+			entry_ref dockRef;
+			if (get_ref_for_path(dockPath.Path(), &dockRef) == B_OK)
+				be_roster->Launch(&dockRef);
+		}
 	} else {
 		QuitApp(kDockSignature);
 		system("launch_roster start x-vnd.Be-TSKB");

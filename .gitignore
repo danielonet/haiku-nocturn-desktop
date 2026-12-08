@@ -48,6 +48,8 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
+!src/Makefile.common
+!src/**/Makefile
 install_manifest.txt
 compile_commands.json
 

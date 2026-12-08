@@ -70,7 +70,7 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/settings" && ROOT="$R" make -s )
 	( cd "$R/src/launcher" && ROOT="$R" make -s )
 	( cd "$R/src/dock" && ROOT="$R" make -s )
-	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" \
+	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
@@ -82,7 +82,7 @@ fi
 log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
 	"$np/add-ons/Screen Savers"
-cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" \
+cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" \
 	"$here/scripts/nocturne_start" "$np/bin/"
 chmod +x "$np/bin/nocturne_start"
 for app in NocturneSettings NocturneLauncher NocturneDock; do
@@ -143,6 +143,9 @@ if [ "$activate" = 1 ]; then
 		"$np/bin/nocturne_wallpaper" "$np/data/artwork/wallpaper/nocturne/Milky Way (Brett Ritchie).jpg" || true
 	fi
 	"$np/bin/nocturne_start"
+	# the icons go clear of the top bar and the dock, so the dock has to be running
+	sleep 3
+	"$np/bin/nocturne_icons" || true
 fi
 
 cat <<DONE

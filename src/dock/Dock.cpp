@@ -17,6 +17,8 @@
 
 #include <Application.h>
 #include <Bitmap.h>
+#include <Deskbar.h>
+#include <DeskbarPrivate.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <FindDirectory.h>
@@ -24,6 +26,8 @@
 #include <List.h>
 #include <Menu.h>
 #include <MenuItem.h>
+#include <Message.h>
+#include <MessageRunner.h>
 #include <Messenger.h>
 #include <Node.h>
 #include <NodeInfo.h>
@@ -36,12 +40,16 @@
 #include <String.h>
 #include <View.h>
 #include <Window.h>
+#include <WindowInfo.h>
 
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
 
-static const char* kSignature = "application/x-vnd.Nocturne-Dock";
+// The dock answers as the Deskbar: Tracker and BWindow::Zoom ask the application with this
+// signature for the Deskbar frame and location, so desktop icons and zoomed windows stay
+// clear of the top bar. Only one of the two runs at a time.
+static const char* kSignature = kDeskbarSignature;
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const float kTile = 44, kGap = 10, kIcon = 32;
 
@@ -113,6 +121,7 @@ public:
 		BMenu* prefs = new BMenu("Preferences");
 		_FillFolder(prefs, B_SYSTEM_PREFERENCES_DIRECTORY);
 		menu->AddItem(prefs);
+		menu->AddItem(new BMenuItem("Arrange desktop icons", new BMessage('icns')));
 		menu->AddSeparatorItem();
 		menu->AddItem(new BMenuItem("Restart", new BMessage('rest')));
 		menu->AddItem(new BMenuItem("Shut down", new BMessage('shut')));
@@ -169,6 +178,10 @@ HandleMenuResult(BMessage* m)
 		break;
 	case 'abou':
 		be_roster->Launch("application/x-vnd.Haiku-About");
+		break;
+	case 'icns':
+		// restarts Tracker, so open folder windows close
+		system("$HOME/config/non-packaged/bin/nocturne_icons &");
 		break;
 	}
 }
@@ -702,21 +715,104 @@ public:
 };
 
 
+static const float kTopBarHeight = 30;
+static const bigtime_t kGuardInterval = 400000;
+static const uint32 kMsgGuardWindows = 'guwd';
+
+// Windows that open or are dragged with their tab under the top bar are moved down below it.
+// Nothing in Haiku lets a window ask for a reserved edge, so the dock looks at the window list.
+static void
+KeepWindowsBelowTopBar(team_id ownTeam)
+{
+	int32 count = 0;
+	int32* tokens = get_token_list(-1, &count);
+	if (tokens == NULL)
+		return;
+
+	for (int32 i = 0; i < count; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		bool movable = (info->flags & B_NOT_MOVABLE) == 0;
+		bool visible = info->show_hide_level <= 0 && !info->is_mini;
+		bool hasTab = info->tab_height > 0;
+		float tabTop = info->window_top - info->border_size - info->tab_height;
+		if (info->team != ownTeam && movable && visible && hasTab && tabTop < kTopBarHeight) {
+			BRect frame(
+				info->window_left, info->window_top, info->window_right, info->window_bottom);
+			frame.OffsetBy(0, kTopBarHeight - tabTop);
+
+			// the same message as "hey <app> set Frame of Window <name> to <rect>"
+			BMessage move(B_SET_PROPERTY);
+			move.AddRect("data", frame);
+			move.AddSpecifier("Frame");
+			move.AddSpecifier("Window", info->name);
+			BMessenger(NULL, info->team).SendMessage(&move);
+		}
+		free(info);
+	}
+	free(tokens);
+}
+
+
 class DockApp : public BApplication {
 public:
 	DockApp()
 		:
-		BApplication(kSignature)
+		BApplication(kSignature),
+		fGuard(NULL)
 	{
+	}
+
+	virtual ~DockApp()
+	{
+		delete fGuard;
 	}
 
 	virtual void
 	ReadyToRun()
 	{
+		// the top bar is window 0: that is the frame the Deskbar protocol reports
 		(new TopBarWindow())->Show();
 		DockWindow* dock = new DockWindow();
 		dock->Show();
+		fGuard =
+			new BMessageRunner(BMessenger(this), new BMessage(kMsgGuardWindows), kGuardInterval);
 	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		BMessage reply(B_REPLY);
+		switch (message->what) {
+		case kMsgGuardWindows:
+			KeepWindowsBelowTopBar(Team());
+			return;
+		case kMsgLocation:
+			reply.AddInt32("location", B_DESKBAR_TOP);
+			reply.AddBool("expanded", false);
+			break;
+		case kMsgIsExpanded:
+			reply.AddBool("expanded", false);
+			break;
+		case kMsgIsAlwaysOnTop:
+			reply.AddBool("always on top", true);
+			break;
+		case kMsgIsAutoRaise:
+			reply.AddBool("auto raise", false);
+			break;
+		case kMsgIsAutoHide:
+			reply.AddBool("auto hide", false);
+			break;
+		default:
+			BApplication::MessageReceived(message);
+			return;
+		}
+		message->SendReply(&reply);
+	}
+
+private:
+	BMessageRunner* fGuard;
 };
 
 
