@@ -123,6 +123,11 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM by writing `showmeter=0`, `shownowPlaying=0` and `showkeyboard=0` and restarting the dock: those items were gone and the rest moved right. The menus that set them were not clicked (no mouse input in the VM). Hiding workspaces also removes their right-click menu; turn it back on from the bar menu.
 - Not done: a page for these in Nocturne Settings.
 
+### 15. Resize handle
+- The window borders are thin, so the bottom-right corner was hard to grab. Windows with the document look (Tracker, StyledEdit) now get a solid 15px triangle there: yellow while the window has focus, muted gray otherwise (it was a faint dotted pattern). Windows with the titled, floating or modal look get a yellow wedge along the last 22px of the two bottom-right border bands, because those borders are 5px wide and the content starts right after them, so a full triangle would draw over the client area (the decorator cannot do that). The grab area itself did not change: Haiku's 22px corner region already sat there.
+- Checked on the VM with a Tracker window (triangle, focused and unfocused) and Nocturne Settings (wedge). Not checked: actually dragging the corner. The demo and the specification page show the triangle.
+- Possible follow-up: widen the bottom-right corner of titled windows through the layout so they can also get a full triangle (needs an app_server change).
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.

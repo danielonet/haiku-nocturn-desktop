@@ -376,16 +376,13 @@ NocturneDecorator::_DrawFrame(BRect rect)
 				fDrawingEngine->StrokeLine(BPoint(x - 15, y - 15),
 					BPoint(x - 1, y - 15), colors[4]);
 
-				if (fTopTab && !IsFocus(fTopTab))
-					break;
-
-				for (int8 i = 1; i <= 4; i++) {
-					for (int8 j = 1; j <= i; j++) {
-						BPoint pt1(x - (3 * j) + 1, y - (3 * (5 - i)) + 1);
-						BPoint pt2(x - (3 * j) + 2, y - (3 * (5 - i)) + 2);
-						fDrawingEngine->StrokePoint(pt1, tint_color(colors[1], 1.5));
-						fDrawingEngine->StrokePoint(pt2, tint_color(colors[1], 0.75));
-					}
+				// A solid triangle in the corner is an easy target to grab.
+				// It turns yellow while the window has the focus.
+				rgb_color tip = IsFocus(fTopTab) ? fFocusTabColor
+					: tint_color(colors[4], B_LIGHTEN_2_TINT);
+				for (int32 i = 0; i <= 14; i++) {
+					fDrawingEngine->StrokeLine(BPoint(x - 14 + i, y - i), BPoint(x, y - i),
+						tip);
 				}
 				break;
 			}
@@ -400,28 +397,21 @@ NocturneDecorator::_DrawFrame(BRect rect)
 					fBottomBorder.bottom - 1)))
 					break;
 
-				fDrawingEngine->StrokeLine(
-					BPoint(fRightBorder.left, fBottomBorder.bottom - kBorderResizeLength),
-					BPoint(fRightBorder.right - 1, fBottomBorder.bottom - kBorderResizeLength),
-					tint_color(colors[1], 1.2));
-				fDrawingEngine->StrokeLine(
-					BPoint(fRightBorder.right - kBorderResizeLength, fBottomBorder.top),
-					BPoint(fRightBorder.right - kBorderResizeLength, fBottomBorder.bottom - 1),
-					tint_color(colors[1], 1.2));
-
-				// Try to draw line in yellow to the resize place
-				for (int8 i = 1; i < 4; i++) {
+				// A triangle in the bottom right corner shows where to grab the
+				// window. The window content starts right after the thin
+				// borders, so the triangle is drawn only inside the two border
+				// bands, as a wedge that grows toward the corner.
+				rgb_color tip = IsFocus(fTopTab) ? fFocusTabColor
+					: tint_color(colors[0], B_LIGHTEN_2_TINT);
+				int32 thickness = static_cast<int32>(fBorderWidth);
+				for (int32 i = 1; i < thickness; i++) {
+					float length = kBorderResizeLength - i;
 					fDrawingEngine->StrokeLine(
-						BPoint(fRightBorder.left+i, fBottomBorder.bottom - kBorderResizeLength + 1),
-						BPoint(fRightBorder.left+i, fBottomBorder.bottom - 1),
-						tint_color(colors[3], (i * 0.06) + 1));
-				}
-				int rez[] = {4,3,2,1};
-				for (int8 i = 1; i < 4; i++) {
+						BPoint(fBottomBorder.right - length, fBottomBorder.bottom - i),
+						BPoint(fBottomBorder.right, fBottomBorder.bottom - i), tip);
 					fDrawingEngine->StrokeLine(
-						BPoint(fRightBorder.right - kBorderResizeLength + 1, fBottomBorder.bottom - i),
-						BPoint(fRightBorder.right - i, fBottomBorder.bottom - i ),
-						tint_color(colors[3], (rez[i] * 0.06) + 1));
+						BPoint(fRightBorder.right - i, fRightBorder.bottom - length),
+						BPoint(fRightBorder.right - i, fRightBorder.bottom), tip);
 				}
 
 				break;

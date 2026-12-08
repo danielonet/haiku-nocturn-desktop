@@ -51,7 +51,9 @@ body.render #stage{outline:none}
 .win.on .tab{background:var(--acc);color:var(--accInk);font-weight:600}
 .win.on .tab .box{border:1.5px solid var(--accInk)}
 .win.on .tab .zoom{display:block}
-.frame{background:var(--win);border:1px solid var(--winline);overflow:hidden}
+.frame{background:var(--win);border:1px solid var(--winline);overflow:hidden;position:relative}
+.frame::after{content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;background:var(--ink5);clip-path:polygon(100% 0,100% 100%,0 100%);pointer-events:none}
+.win.on .frame::after{background:var(--acc)}
 .win.on .frame{border-color:var(--acc)}
 .mb{display:flex;gap:2px;height:28px;align-items:center;padding:0 6px;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--winline)}
 .mb span{padding:4px 7px}
