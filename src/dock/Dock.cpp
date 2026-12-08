@@ -33,6 +33,7 @@
 #include <Message.h>
 #include <MessageRunner.h>
 #include <Messenger.h>
+#include <MimeType.h>
 #include <Node.h>
 #include <NodeInfo.h>
 #include <OS.h>
@@ -102,11 +103,19 @@ static BBitmap*
 IconForRef(const entry_ref& ref)
 {
 	BBitmap* icon = new BBitmap(BRect(0, 0, 31, 31), B_RGBA32);
-	if (BNodeInfo::GetTrackerIcon(&ref, icon, B_LARGE_ICON) != B_OK) {
-		delete icon;
-		return NULL;
-	}
-	return icon;
+	if (BNodeInfo::GetTrackerIcon(&ref, icon, B_LARGE_ICON) == B_OK)
+		return icon;
+
+	// The item may be missing or have no icon of its own: show the icon of
+	// its kind, a folder or an application, instead of a letter tile.
+	BEntry entry(&ref, true);
+	const char* type = entry.IsDirectory() ? "application/x-vnd.Be-directory"
+										   : "application/x-vnd.Be-elfexecutable";
+	BMimeType mimeType(type);
+	if (mimeType.GetIcon(icon, B_LARGE_ICON) == B_OK)
+		return icon;
+	delete icon;
+	return NULL;
 }
 
 
@@ -324,6 +333,8 @@ DockView::LoadItems()
 		BPath downloads;
 		find_directory(B_USER_DIRECTORY, &downloads);
 		downloads.Append("Downloads");
+		// a fresh Haiku install has no Downloads folder
+		create_directory(downloads.Path(), 0755);
 		BPath trash;
 		find_directory(B_TRASH_DIRECTORY, &trash);
 
@@ -508,7 +519,7 @@ DockView::Rebuild()
 			tile.running = be_roster->IsRunning(fItems[i].key.String());
 			tile.active = tile.running && fItems[i].key == active.signature;
 		} else {
-			if (get_ref_for_path(fItems[i].key.String(), &ref) != B_OK)
+			if (get_ref_for_path(fItems[i].key.String(), &ref) != B_OK || !BEntry(&ref).Exists())
 				continue;
 			tile.label = ref.name;
 			tile.path = fItems[i].key;
