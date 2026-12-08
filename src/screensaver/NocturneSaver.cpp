@@ -1,7 +1,21 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // Nocturne screen saver: full-screen photos from three groups (night sky,
 // lighthouses, winter forest) with a crossfade, and widgets around a large
 // clock. Settings come from ~/config/settings/Nocturne/screensaver, written by
 // Nocturne Settings.
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <vector>
+
 #include <Bitmap.h>
 #include <Directory.h>
 #include <Entry.h>
@@ -14,19 +28,13 @@
 #include <StringView.h>
 #include <TranslationUtils.h>
 #include <View.h>
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <vector>
 
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
 
-static const char* kGroupDirs[3] = { "Night sky", "Lighthouses", "Winter forest" };
-static const char* kGroupKeys[3] = { "night_sky", "lighthouses", "winter_forest" };
+static const char* kGroupDirs[3] = {"Night sky", "Lighthouses", "Winter forest"};
+static const char* kGroupKeys[3] = {"night_sky", "lighthouses", "winter_forest"};
 
 // Original haiku, written for Nocturne.
 static const char* kHaiku[] = {
@@ -43,8 +51,7 @@ static const char* kHaiku[] = {
 	"Rain on the harbor.\nThe lamp makes a small gold road\nthat nobody walks.",
 	"The old clock ticks on.\nSnow keeps falling on the roof\nwithout any rush.",
 };
-static const int kHaikuCount = sizeof(kHaiku) / sizeof(kHaiku[0]);
-
+static const int32 kHaikuCount = sizeof(kHaiku) / sizeof(kHaiku[0]);
 
 static double
 MoonAge()
@@ -60,14 +67,22 @@ MoonAge()
 static const char*
 MoonName(double age)
 {
-	if (age < 1.85) return "New moon";
-	if (age < 5.54) return "Waxing crescent";
-	if (age < 9.23) return "First quarter";
-	if (age < 12.92) return "Waxing gibbous";
-	if (age < 16.61) return "Full moon";
-	if (age < 20.30) return "Waning gibbous";
-	if (age < 23.99) return "Last quarter";
-	if (age < 27.68) return "Waning crescent";
+	if (age < 1.85)
+		return "New moon";
+	if (age < 5.54)
+		return "Waxing crescent";
+	if (age < 9.23)
+		return "First quarter";
+	if (age < 12.92)
+		return "Waxing gibbous";
+	if (age < 16.61)
+		return "Full moon";
+	if (age < 20.30)
+		return "Waning gibbous";
+	if (age < 23.99)
+		return "Last quarter";
+	if (age < 27.68)
+		return "Waning crescent";
 	return "New moon";
 }
 
@@ -75,16 +90,30 @@ MoonName(double age)
 class NocturneSaver : public BScreenSaver {
 public:
 	NocturneSaver(BMessage* archive, image_id id)
-		: BScreenSaver(archive, id), fSettings("screensaver"), fCurrent(NULL),
-		fNext(NULL), fOffscreen(NULL), fIndex(0), fHaiku(0)
+		:
+		BScreenSaver(archive, id),
+		fSettings("screensaver"),
+		fCurrent(NULL),
+		fNext(NULL),
+		fOffscreen(NULL),
+		fIndex(0),
+		fHaiku(0)
 	{
 	}
 
-	virtual ~NocturneSaver() { _Free(); }
+	virtual ~NocturneSaver()
+	{
+		_Free();
+	}
 
-	virtual status_t InitCheck() { return B_OK; }
+	virtual status_t
+	InitCheck()
+	{
+		return B_OK;
+	}
 
-	virtual status_t StartSaver(BView* view, bool preview)
+	virtual status_t
+	StartSaver(BView* view, bool preview)
 	{
 		fPreview = preview;
 		fSettings.Load();
@@ -105,18 +134,23 @@ public:
 		return B_OK;
 	}
 
-	virtual void StopSaver() { _Free(); }
+	virtual void
+	StopSaver()
+	{
+		_Free();
+	}
 
-	virtual void Draw(BView* view, int32 frame)
+	virtual void
+	Draw(BView* view, int32 frame)
 	{
 		bigtime_t now = system_time();
 		BRect b = view->Bounds();
-		bigtime_t interval = (bigtime_t)fSettings.GetInt("seconds", 30) * 1000000;
+		bigtime_t interval = static_cast<bigtime_t>(fSettings.GetInt("seconds", 30)) * 1000000;
 		bool fade = fSettings.GetBool("fade", true);
 
 		// start loading the next image a few seconds before it is needed
 		if (fNext == NULL && fFadeStart == 0 && now - fSwitchAt > interval - 4000000
-				&& fImages.size() > 1) {
+			&& fImages.size() > 1) {
 			fNextIndex = _PickNext();
 			fNext = _Load(fImages[fNextIndex].path, b);
 		}
@@ -125,7 +159,7 @@ public:
 
 		float alpha = 0;
 		if (fFadeStart != 0) {
-			alpha = fade ? (float)(now - fFadeStart) / 1500000.0f : 1.0f;
+			alpha = fade ? static_cast<float>(now - fFadeStart) / 1500000.0f : 1.0f;
 			if (alpha >= 1.0f) {
 				delete fCurrent;
 				fCurrent = fNext;
@@ -153,7 +187,7 @@ public:
 		if (fNext != NULL && alpha > 0) {
 			off->SetDrawingMode(B_OP_ALPHA);
 			off->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
-			off->SetHighColor(255, 255, 255, (uint8)(alpha * 255));
+			off->SetHighColor(255, 255, 255, static_cast<uint8>(alpha * 255));
 			off->DrawBitmap(fNext, b);
 			off->SetDrawingMode(B_OP_COPY);
 		}
@@ -163,11 +197,11 @@ public:
 		{
 			// a soft gradient, darker toward the bottom edge
 			float top = b.bottom * 0.5f;
-			int steps = 32;
-			for (int i = 0; i < steps; i++) {
+			int32 steps = 32;
+			for (int32 i = 0; i < steps; i++) {
 				float y0 = top + (b.bottom - top) * i / steps;
 				float y1 = top + (b.bottom - top) * (i + 1) / steps;
-				off->SetHighColor(0, 0, 0, (uint8)(110.0f * (i + 1) / steps));
+				off->SetHighColor(0, 0, 0, static_cast<uint8>(110.0f * (i + 1) / steps));
 				off->FillRect(BRect(0, y0, b.right, y1));
 			}
 		}
@@ -179,39 +213,52 @@ public:
 		(void)frame;
 	}
 
-	virtual void StartConfig(BView* view)
+	virtual void
+	StartConfig(BView* view)
 	{
-		BStringView* s = new BStringView(BRect(10, 10, 300, 30), NULL,
-			"Nocturne screen saver");
+		BStringView* s = new BStringView(BRect(10, 10, 300, 30), NULL, "Nocturne screen saver");
 		view->AddChild(s);
-		BStringView* t = new BStringView(BRect(10, 34, 340, 54), NULL,
-			"Options live in Nocturne Settings > Screen saver.");
+		BStringView* t = new BStringView(
+			BRect(10, 34, 340, 54), NULL, "Options live in Nocturne Settings > Screen saver.");
 		view->AddChild(t);
 	}
 
-	virtual void SupplyInfo(BMessage*) const {}
+	virtual void
+	SupplyInfo(BMessage*) const
+	{
+	}
 
 private:
-	struct Image { BString path; BString title; BString credit; int group; };
+	struct Image {
+		BString path;
+		BString title;
+		BString credit;
+		int32 group;
+	};
 
-	void _Free()
+	void
+	_Free()
 	{
-		delete fCurrent; fCurrent = NULL;
-		delete fNext; fNext = NULL;
-		delete fOffscreen; fOffscreen = NULL;
+		delete fCurrent;
+		fCurrent = NULL;
+		delete fNext;
+		fNext = NULL;
+		delete fOffscreen;
+		fOffscreen = NULL;
 		fImages.clear();
 	}
 
-	void _ScanImages()
+	void
+	_ScanImages()
 	{
 		fImages.clear();
-		directory_which roots[2] = { B_USER_NONPACKAGED_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY };
-		for (int r = 0; r < 2; r++) {
+		directory_which roots[2] = {B_USER_NONPACKAGED_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY};
+		for (int32 r = 0; r < 2; r++) {
 			BPath base;
 			if (find_directory(roots[r], &base) != B_OK)
 				continue;
 			base.Append("artwork/screensaver/nocturne");
-			for (int g = 0; g < 3; g++) {
+			for (int32 g = 0; g < 3; g++) {
 				if (!fSettings.GetBool(kGroupKeys[g], g == 0))
 					continue;
 				BPath dirPath(base);
@@ -229,7 +276,7 @@ private:
 					im.group = g;
 					BString base2(name);
 					base2.Truncate(base2.FindLast('.'));
-					int open = base2.FindLast('(');
+					int32 open = base2.FindLast('(');
 					if (open > 0 && base2.ByteAt(base2.Length() - 1) == ')') {
 						base2.CopyInto(im.credit, open + 1, base2.Length() - open - 2);
 						base2.Truncate(open);
@@ -242,17 +289,21 @@ private:
 		}
 	}
 
-	int _PickNext()
+	int32
+	_PickNext()
 	{
 		if (fImages.size() < 2)
 			return 0;
-		int n;
+		int32 n;
 		// shuffle: any image except the current one
-		do { n = rand() % fImages.size(); } while (n == fIndex);
+		do {
+			n = rand() % fImages.size();
+		} while (n == fIndex);
 		return n;
 	}
 
-	BBitmap* _Load(const BString& path, BRect target)
+	BBitmap*
+	_Load(const BString& path, BRect target)
 	{
 		BBitmap* raw = BTranslationUtils::GetBitmap(path.String());
 		if (raw == NULL)
@@ -266,8 +317,8 @@ private:
 		float sx = target.Width() / src.Width(), sy = target.Height() / src.Height();
 		float s = sx > sy ? sx : sy;
 		float w = src.Width() * s, h = src.Height() * s;
-		BRect dest((target.Width() - w) / 2, (target.Height() - h) / 2,
-			(target.Width() + w) / 2, (target.Height() + h) / 2);
+		BRect dest((target.Width() - w) / 2, (target.Height() - h) / 2, (target.Width() + w) / 2,
+			(target.Height() + h) / 2);
 		v->SetHighColor(0, 0, 0);
 		v->FillRect(target);
 		v->DrawBitmap(raw, src, dest);
@@ -276,14 +327,15 @@ private:
 		delete raw;
 		// flatten: a plain bitmap without a view, cheaper to blit
 		BBitmap* flat = new BBitmap(target, B_RGB32);
-		memcpy(flat->Bits(), scaled->Bits(), flat->BitsLength() < scaled->BitsLength()
-			? flat->BitsLength() : scaled->BitsLength());
+		memcpy(flat->Bits(), scaled->Bits(),
+			flat->BitsLength() < scaled->BitsLength() ? flat->BitsLength() : scaled->BitsLength());
 		delete scaled;
 		return flat;
 	}
 
-	void _Text(BView* v, const char* text, BPoint at, float size, rgb_color c,
-		bool bold = false, bool light = false)
+	void
+	_Text(BView* v, const char* text, BPoint at, float size, rgb_color c, bool bold = false,
+		bool light = false)
 	{
 		BFont f(bold ? be_bold_font : be_plain_font);
 		f.SetSize(size);
@@ -294,45 +346,49 @@ private:
 		v->DrawString(text, at);
 	}
 
-	void _DrawWidgets(BView* v, BRect b)
+	void
+	_DrawWidgets(BView* v, BRect b)
 	{
 		float m = b.Width() * 0.04f;
-		rgb_color white = { 240, 242, 246, 255 };
-		rgb_color soft = { 200, 206, 216, 255 };
+		rgb_color white = {240, 242, 246, 255};
+		rgb_color soft = {200, 206, 216, 255};
 		float s = b.Width() / 1440.0f;
-		if (s < 0.5f) s = 0.5f;
+		if (s < 0.5f)
+			s = 0.5f;
 		time_t now = time(NULL);
 		struct tm t;
 		localtime_r(&now, &t);
-		char buf[64];
+		char buffer[64];
 
 		if (fSettings.GetBool("clock", true)) {
-			strftime(buf, sizeof(buf), "%H:%M", &t);
-			_Text(v, buf, BPoint(m, b.bottom - 120 * s), 104 * s, white, false, true);
-			strftime(buf, sizeof(buf), "%A, %B %-d", &t);
-			_Text(v, buf, BPoint(m + 4, b.bottom - 84 * s), 20 * s, soft);
+			strftime(buffer, sizeof(buffer), "%H:%M", &t);
+			_Text(v, buffer, BPoint(m, b.bottom - 120 * s), 104 * s, white, false, true);
+			strftime(buffer, sizeof(buffer), "%A, %B %-d", &t);
+			_Text(v, buffer, BPoint(m + 4, b.bottom - 84 * s), 20 * s, soft);
 		}
 		float y = b.bottom - 56 * s;
 		if (fSettings.GetBool("moon", true)) {
 			double age = MoonAge();
 			double illum = (1 - cos(2 * M_PI * age / 29.530588853)) / 2 * 100;
-			snprintf(buf, sizeof(buf), "%s, %d%% lit", MoonName(age), (int)(illum + 0.5));
-			_Text(v, buf, BPoint(m + 4, y), 14 * s, soft);
+			snprintf(
+				buffer, sizeof(buffer), "%s, %d%% lit", MoonName(age), static_cast<int32>(illum + 0.5));
+			_Text(v, buffer, BPoint(m + 4, y), 14 * s, soft);
 			y += 20 * s;
 		}
 		if (fSettings.GetBool("away_since", true)) {
 			struct tm st;
 			localtime_r(&fStarted, &st);
-			strftime(buf, sizeof(buf), "Away since %H:%M", &st);
-			_Text(v, buf, BPoint(b.right - 220 * s, 48 * s), 14 * s, soft);
+			strftime(buffer, sizeof(buffer), "Away since %H:%M", &st);
+			_Text(v, buffer, BPoint(b.right - 220 * s, 48 * s), 14 * s, soft);
 		}
 		if (fSettings.GetBool("haiku", true)) {
 			BString h(kHaiku[fHaiku]);
 			float hy = 56 * s;
-			int start = 0;
+			int32 start = 0;
 			while (start <= h.Length()) {
-				int nl = h.FindFirst('\n', start);
-				if (nl < 0) nl = h.Length();
+				int32 nl = h.FindFirst('\n', start);
+				if (nl < 0)
+					nl = h.Length();
 				BString line;
 				h.CopyInto(line, start, nl - start);
 				_Text(v, line.String(), BPoint(m, hy), 16 * s, white);
@@ -349,13 +405,14 @@ private:
 			_Text(v, owner.String(), BPoint((b.Width() - w) / 2, b.bottom - 28 * s), 15 * s, white);
 		}
 		// group, credit, progress line, bottom right
-		if (fSettings.GetBool("credit", true) && fIndex < (int)fImages.size()) {
+		if (fSettings.GetBool("credit", true) && fIndex < static_cast<int32>(fImages.size())) {
 			const Image& im = fImages[fIndex];
 			BFont f(be_plain_font);
 			f.SetSize(13 * s);
 			BString name(kGroupDirs[im.group]);
 			float w = f.StringWidth(name.String());
-			_Text(v, name.String(), BPoint(b.right - m - w, b.bottom - 52 * s), 13 * s, white, true);
+			_Text(
+				v, name.String(), BPoint(b.right - m - w, b.bottom - 52 * s), 13 * s, white, true);
 			BString credit(im.title);
 			if (im.credit.Length() > 0)
 				credit << " \xE2\x80\x94 " << im.credit;
@@ -366,37 +423,40 @@ private:
 			}
 			_Text(v, credit.String(), BPoint(b.right - m - cw, b.bottom - 32 * s), 12 * s, soft);
 			// progress line
-			bigtime_t interval = (bigtime_t)fSettings.GetInt("seconds", 30) * 1000000;
-			float p = (float)(system_time() - fSwitchAt) / (float)interval;
-			if (p > 1) p = 1;
+			bigtime_t interval = static_cast<bigtime_t>(fSettings.GetInt("seconds", 30)) * 1000000;
+			float p = static_cast<float>(system_time() - fSwitchAt) / static_cast<float>(interval);
+			if (p > 1)
+				p = 1;
 			float lw = 160 * s;
 			v->SetHighColor(255, 255, 255, 60);
 			v->SetDrawingMode(B_OP_ALPHA);
 			v->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
 			v->FillRect(BRect(b.right - m - lw, b.bottom - 16 * s, b.right - m, b.bottom - 15 * s));
 			v->SetHighColor(245, 197, 66, 255);
-			v->FillRect(BRect(b.right - m - lw, b.bottom - 16 * s, b.right - m - lw + lw * p, b.bottom - 15 * s));
+			v->FillRect(BRect(
+				b.right - m - lw, b.bottom - 16 * s, b.right - m - lw + lw * p, b.bottom - 15 * s));
 			v->SetDrawingMode(B_OP_COPY);
 		}
 	}
 
-	static void TruncateStringIn(BString& s, const BFont& f, float width)
+	static void
+	TruncateStringIn(BString& s, const BFont& f, float width)
 	{
 		while (s.Length() > 4 && f.StringWidth(s.String()) > width)
 			s.Truncate(s.Length() - 4);
 		s << "...";
 	}
 
-	Settings	fSettings;
+	Settings fSettings;
 	std::vector<Image> fImages;
-	BBitmap*	fCurrent;
-	BBitmap*	fNext;
-	BBitmap*	fOffscreen;
-	int			fIndex, fNextIndex, fHaiku;
-	bigtime_t	fSwitchAt, fFadeStart;
-	time_t		fStarted;
-	BRect		fSize;
-	bool		fPreview;
+	BBitmap* fCurrent;
+	BBitmap* fNext;
+	BBitmap* fOffscreen;
+	int32 fIndex, fNextIndex, fHaiku;
+	bigtime_t fSwitchAt, fFadeStart;
+	time_t fStarted;
+	BRect fSize;
+	bool fPreview;
 };
 
 

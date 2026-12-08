@@ -1,7 +1,20 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // Nocturne Dock and top bar. A 30px top bar (leaf menu, active app, workspaces,
 // status, clock) and a floating, centered dock with a start button, pinned
 // favorites, running apps, folders and Trash. Replaces the Deskbar; the
 // Deskbar comes back when this app quits (Nocturne Settings does both).
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <vector>
+
 #include <Application.h>
 #include <Bitmap.h>
 #include <Directory.h>
@@ -14,20 +27,15 @@
 #include <Messenger.h>
 #include <Node.h>
 #include <NodeInfo.h>
+#include <OS.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
-#include <Shape.h>
 #include <Screen.h>
+#include <Shape.h>
 #include <String.h>
 #include <View.h>
 #include <Window.h>
-#include <OS.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <vector>
 
 #include "NocturneSettings.h"
 
@@ -36,18 +44,23 @@ using namespace Nocturne;
 static const char* kSignature = "application/x-vnd.Nocturne-Dock";
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const float kTile = 44, kGap = 10, kIcon = 32;
-enum { kMsgClock = 'clck', kMsgRefresh = 'rfrs' };
+
+enum {
+	kMsgClock = 'clck',
+	kMsgRefresh = 'rfrs'
+};
+
 
 struct Tile {
-	BString		label;
-	BString		signature;		// app signature, empty for folders and start
-	BString		path;			// folder path
-	BBitmap*	icon;
-	bool		running;
-	bool		active;
-	bool		isStart;
-	bool		separator;
-	int32		unread;
+	BString label;
+	BString signature; // app signature, empty for folders and start
+	BString path; // folder path
+	BBitmap* icon;
+	bool running;
+	bool active;
+	bool isStart;
+	bool separator;
+	int32 unread;
 };
 
 
@@ -60,16 +73,6 @@ IconForRef(const entry_ref& ref)
 		return NULL;
 	}
 	return icon;
-}
-
-
-static BBitmap*
-IconForSignature(const char* signature)
-{
-	entry_ref ref;
-	if (be_roster->FindApp(signature, &ref) != B_OK)
-		return NULL;
-	return IconForRef(ref);
 }
 
 
@@ -98,7 +101,8 @@ DrawLeaf(BView* v, BPoint at, float size, rgb_color color)
 class PopupMenuBuilder {
 public:
 	// The Haiku menu: applications, preferences, restart, shut down.
-	static BPopUpMenu* Build()
+	static BPopUpMenu*
+	Build()
 	{
 		BPopUpMenu* menu = new BPopUpMenu("haiku", false, false);
 		menu->AddItem(new BMenuItem("About Haiku", new BMessage('abou')));
@@ -116,7 +120,8 @@ public:
 	}
 
 private:
-	static void _FillFolder(BMenu* menu, directory_which which)
+	static void
+	_FillFolder(BMenu* menu, directory_which which)
 	{
 		BPath path;
 		find_directory(which, &path);
@@ -150,22 +155,21 @@ HandleMenuResult(BMessage* m)
 	if (m == NULL)
 		return;
 	switch (m->what) {
-		case 'open':
-		{
-			entry_ref ref;
-			if (m->FindRef("refs", &ref) == B_OK)
-				be_roster->Launch(&ref);
-			break;
-		}
-		case 'rest':
-			system("shutdown -r &");
-			break;
-		case 'shut':
-			system("shutdown &");
-			break;
-		case 'abou':
-			be_roster->Launch("application/x-vnd.Haiku-About");
-			break;
+	case 'open': {
+		entry_ref ref;
+		if (m->FindRef("refs", &ref) == B_OK)
+			be_roster->Launch(&ref);
+		break;
+	}
+	case 'rest':
+		system("shutdown -r &");
+		break;
+	case 'shut':
+		system("shutdown &");
+		break;
+	case 'abou':
+		be_roster->Launch("application/x-vnd.Haiku-About");
+		break;
 	}
 }
 
@@ -177,7 +181,13 @@ public:
 	DockView();
 	virtual ~DockView();
 	virtual void AttachedToWindow();
-	virtual void FrameResized(float, float) { Invalidate(); }
+
+	virtual void
+	FrameResized(float, float)
+	{
+		Invalidate();
+	}
+
 	virtual void Draw(BRect update);
 	virtual void MouseDown(BPoint where);
 	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage*);
@@ -186,22 +196,24 @@ public:
 	float PreferredWidth() const;
 
 private:
-	BRect TileRect(int index) const;
-	int TileAt(BPoint where) const;
+	BRect TileRect(int32 index) const;
+	int32 TileAt(BPoint where) const;
 	void Activate(const Tile& tile);
 
-	std::vector<Tile>	fTiles;
-	int					fHover;
-	BString				fPinned[16];
-	int					fPinnedCount;
-	Settings			fSettings;
+	std::vector<Tile> fTiles;
+	int32 fHover;
+	BString fPinned[16];
+	int32 fPinnedCount;
+	Settings fSettings;
 };
 
 
 DockView::DockView()
 	:
 	BView(BRect(0, 0, 400, 66), "dock", B_FOLLOW_ALL, B_WILL_DRAW),
-	fHover(-1), fPinnedCount(0), fSettings("dock")
+	fHover(-1),
+	fPinnedCount(0),
+	fSettings("dock")
 {
 	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
 }
@@ -270,7 +282,9 @@ DockView::Rebuild()
 	std::vector<BString> runningSigs;
 	for (int32 i = 0; i < teams.CountItems(); i++) {
 		app_info info;
-		if (be_roster->GetRunningAppInfo((team_id)(addr_t)teams.ItemAt(i), &info) != B_OK)
+		if (be_roster->GetRunningAppInfo(
+				static_cast<team_id>(reinterpret_cast<addr_t>(teams.ItemAt(i))), &info)
+			!= B_OK)
 			continue;
 		if ((info.flags & B_BACKGROUND_APP) != 0)
 			continue;
@@ -310,8 +324,8 @@ DockView::Rebuild()
 	}
 
 	fTiles.push_back(sep);
-	const char* folders[][2] = { { "Downloads", "downloads" }, { "Trash", "trash" } };
-	for (int i = 0; i < 2; i++) {
+	const char* folders[][2] = {{"Downloads", "downloads"}, {"Trash", "trash"}};
+	for (int32 i = 0; i < 2; i++) {
 		BPath path;
 		if (i == 0) {
 			find_directory(B_USER_DIRECTORY, &path);
@@ -335,7 +349,8 @@ DockView::Rebuild()
 		float w = PreferredWidth();
 		BScreen screen;
 		Window()->ResizeTo(w, 66);
-		Window()->MoveTo(floorf((screen.Frame().Width() - w) / 2), screen.Frame().Height() - 66 - 14);
+		Window()->MoveTo(
+			floorf((screen.Frame().Width() - w) / 2), screen.Frame().Height() - 66 - 14);
 		Invalidate();
 	}
 }
@@ -352,10 +367,10 @@ DockView::PreferredWidth() const
 
 
 BRect
-DockView::TileRect(int index) const
+DockView::TileRect(int32 index) const
 {
 	float x = 12;
-	for (int i = 0; i < index; i++)
+	for (int32 i = 0; i < index; i++)
 		x += (fTiles[i].separator ? 1 : kTile) + kGap;
 	if (fTiles[index].separator)
 		return BRect(x, 8, x, 8 + kTile - 1);
@@ -363,12 +378,12 @@ DockView::TileRect(int index) const
 }
 
 
-int
+int32
 DockView::TileAt(BPoint where) const
 {
 	for (size_t i = 0; i < fTiles.size(); i++)
 		if (!fTiles[i].separator && TileRect(i).Contains(where))
-			return (int)i;
+			return static_cast<int32>(i);
 	return -1;
 }
 
@@ -391,13 +406,15 @@ DockView::Draw(BRect)
 	for (size_t i = 0; i < fTiles.size(); i++) {
 		const Tile& t = fTiles[i];
 		BRect r = TileRect(i);
-		if (getenv("NOCTURNE_DEBUG")) fprintf(stderr, "draw tile %d %s icon=%p\n", (int)i, t.label.String(), t.icon);
+		if (getenv("NOCTURNE_DEBUG"))
+			fprintf(stderr, "draw tile %d %s icon=%p\n", static_cast<int32>(i), t.label.String(),
+				t.icon);
 		if (t.separator) {
 			SetHighColor(line);
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
 			continue;
 		}
-		SetHighColor((int)i == fHover ? hover : tile);
+		SetHighColor(static_cast<int32>(i) == fHover ? hover : tile);
 		FillRect(r);
 		if (t.isStart)
 			DrawLeaf(this, BPoint(r.left + 8, r.top + 8), 28, accent);
@@ -428,7 +445,7 @@ DockView::Draw(BRect)
 void
 DockView::MouseMoved(BPoint where, uint32, const BMessage*)
 {
-	int h = TileAt(where);
+	int32 h = TileAt(where);
 	if (h != fHover) {
 		fHover = h;
 		Invalidate();
@@ -470,7 +487,7 @@ DockView::Activate(const Tile& tile)
 void
 DockView::MouseDown(BPoint where)
 {
-	int i = TileAt(where);
+	int32 i = TileAt(where);
 	if (i < 0)
 		return;
 	BMessage* current = Window()->CurrentMessage();
@@ -479,7 +496,8 @@ DockView::MouseDown(BPoint where)
 	if (fTiles[i].isStart && (buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
 		BPopUpMenu* menu = PopupMenuBuilder::Build();
 		BPoint screenPoint = ConvertToScreen(BPoint(TileRect(i).left, 0));
-		BMenuItem* chosen = menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
+		BMenuItem* chosen =
+			menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
 		if (chosen != NULL)
 			HandleMenuResult(chosen->Message());
 		delete menu;
@@ -493,13 +511,13 @@ void
 DockView::MessageReceived(BMessage* m)
 {
 	switch (m->what) {
-		case B_SOME_APP_LAUNCHED:
-		case B_SOME_APP_QUIT:
-		case B_SOME_APP_ACTIVATED:
-			Rebuild();
-			break;
-		default:
-			BView::MessageReceived(m);
+	case B_SOME_APP_LAUNCHED:
+	case B_SOME_APP_QUIT:
+	case B_SOME_APP_ACTIVATED:
+		Rebuild();
+		break;
+	default:
+		BView::MessageReceived(m);
 	}
 }
 
@@ -507,7 +525,8 @@ DockView::MessageReceived(BMessage* m)
 class DockWindow : public BWindow {
 public:
 	DockWindow()
-		: BWindow(BRect(0, 0, 400, 66), "Nocturne Dock", B_NO_BORDER_WINDOW_LOOK,
+		:
+		BWindow(BRect(0, 0, 400, 66), "Nocturne Dock", B_NO_BORDER_WINDOW_LOOK,
 			B_FLOATING_ALL_WINDOW_FEEL,
 			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_AVOID_FOCUS | B_ASYNCHRONOUS_CONTROLS,
 			B_ALL_WORKSPACES)
@@ -522,21 +541,28 @@ public:
 class TopBarView : public BView {
 public:
 	TopBarView(BRect frame)
-		: BView(frame, "topbar", B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW | B_PULSE_NEEDED),
+		:
+		BView(frame, "topbar", B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW | B_PULSE_NEEDED),
 		fHover(-1)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
 	}
 
-	virtual void AttachedToWindow()
+	virtual void
+	AttachedToWindow()
 	{
 		be_roster->StartWatching(BMessenger(this), B_REQUEST_ACTIVATED);
 		Window()->SetPulseRate(1000000);
 	}
 
-	virtual void Pulse() { Invalidate(); }
+	virtual void
+	Pulse()
+	{
+		Invalidate();
+	}
 
-	virtual void MessageReceived(BMessage* m)
+	virtual void
+	MessageReceived(BMessage* m)
 	{
 		if (m->what == B_SOME_APP_ACTIVATED)
 			Invalidate();
@@ -544,7 +570,8 @@ public:
 			BView::MessageReceived(m);
 	}
 
-	virtual void Draw(BRect)
+	virtual void
+	Draw(BRect)
 	{
 		rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
 		rgb_color line = ui_color(B_CONTROL_BORDER_COLOR);
@@ -579,11 +606,11 @@ public:
 		SetFont(&plain);
 		time_t now = time(NULL);
 		struct tm* t = localtime(&now);
-		char buf[32];
-		strftime(buf, sizeof(buf), "%a %H:%M", t);
-		float w = StringWidth(buf);
+		char buffer[32];
+		strftime(buffer, sizeof(buffer), "%a %H:%M", t);
+		float w = StringWidth(buffer);
 		SetHighColor(text);
-		DrawString(buf, BPoint(b.right - w - 16, 20));
+		DrawString(buffer, BPoint(b.right - w - 16, 20));
 
 		// status glyphs: wifi arcs, speaker, battery
 		float x = b.right - w - 16 - 30;
@@ -614,13 +641,18 @@ public:
 		fWorkspacesLeft = wx;
 	}
 
-	virtual void MouseMoved(BPoint where, uint32, const BMessage*)
+	virtual void
+	MouseMoved(BPoint where, uint32, const BMessage*)
 	{
-		int h = _WorkspaceAt(where);
-		if (h != fHover) { fHover = h; Invalidate(); }
+		int32 h = _WorkspaceAt(where);
+		if (h != fHover) {
+			fHover = h;
+			Invalidate();
+		}
 	}
 
-	virtual void MouseDown(BPoint where)
+	virtual void
+	MouseDown(BPoint where)
 	{
 		int32 buttons = 0;
 		Window()->CurrentMessage()->FindInt32("buttons", &buttons);
@@ -633,13 +665,14 @@ public:
 			delete menu;
 			return;
 		}
-		int w = _WorkspaceAt(where);
+		int32 w = _WorkspaceAt(where);
 		if (w >= 0)
 			activate_workspace(w);
 	}
 
 private:
-	int _WorkspaceAt(BPoint where) const
+	int32
+	_WorkspaceAt(BPoint where) const
 	{
 		int32 count = count_workspaces();
 		for (int32 i = 0; i < count; i++) {
@@ -650,15 +683,16 @@ private:
 		return -1;
 	}
 
-	int			fHover;
-	float		fWorkspacesLeft = 0;
+	int32 fHover;
+	float fWorkspacesLeft = 0;
 };
 
 
 class TopBarWindow : public BWindow {
 public:
 	TopBarWindow()
-		: BWindow(BRect(0, 0, BScreen().Frame().Width(), 29), "Nocturne Top Bar",
+		:
+		BWindow(BRect(0, 0, BScreen().Frame().Width(), 29), "Nocturne Top Bar",
 			B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
 			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_AVOID_FOCUS | B_ASYNCHRONOUS_CONTROLS,
 			B_ALL_WORKSPACES)
@@ -670,8 +704,14 @@ public:
 
 class DockApp : public BApplication {
 public:
-	DockApp() : BApplication(kSignature) {}
-	virtual void ReadyToRun()
+	DockApp()
+		:
+		BApplication(kSignature)
+	{
+	}
+
+	virtual void
+	ReadyToRun()
 	{
 		(new TopBarWindow())->Show();
 		DockWindow* dock = new DockWindow();

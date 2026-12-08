@@ -1,12 +1,19 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 #include "NocturneSettings.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include <Directory.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Path.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 namespace Nocturne {
 
@@ -56,8 +63,7 @@ Settings::Save() const
 	char* name;
 	type_code type;
 	int32 count;
-	for (int32 i = 0; fValues.GetInfo(B_STRING_TYPE, i, &name, &type, &count)
-			== B_OK; i++) {
+	for (int32 i = 0; fValues.GetInfo(B_STRING_TYPE, i, &name, &type, &count) == B_OK; i++) {
 		const char* value;
 		if (fValues.FindString(name, &value) == B_OK)
 			fprintf(f, "%s=%s\n", name, value);
@@ -92,8 +98,7 @@ Settings::GetBool(const char* key, bool fallback) const
 {
 	const char* value;
 	if (fValues.FindString(key, &value) == B_OK)
-		return strcmp(value, "on") == 0 || strcmp(value, "1") == 0
-			|| strcmp(value, "true") == 0;
+		return strcmp(value, "on") == 0 || strcmp(value, "1") == 0 || strcmp(value, "true") == 0;
 	return fallback;
 }
 
@@ -109,9 +114,9 @@ Settings::Set(const char* key, const char* value)
 void
 Settings::SetInt(const char* key, int32 value)
 {
-	char buf[32];
-	snprintf(buf, sizeof(buf), "%d", (int)value);
-	Set(key, buf);
+	char buffer[32];
+	snprintf(buffer, sizeof(buffer), "%d", static_cast<int32>(value));
+	Set(key, buffer);
 }
 
 

@@ -1,16 +1,23 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // nocturne_look: switch the window decorator and control look.
 //   nocturne_look nocturne   Nocturne decorator and control look (if installed)
 //   nocturne_look stock      Haiku's own decorator and control look
 //   nocturne_look decorator <name> | controllook <path>
-#include <Application.h>
-#include <FindDirectory.h>
-#include <Path.h>
-#include <String.h>
+
 #include <stdio.h>
 #include <string.h>
 
+#include <Application.h>
 #include <DecoratorPrivate.h>
+#include <FindDirectory.h>
 #include <InterfacePrivate.h>
+#include <Path.h>
+#include <String.h>
 
 #include "NocturneSettings.h"
 
@@ -31,6 +38,7 @@ SetDecorator(const char* name)
 	return status;
 }
 
+
 static status_t
 SetControlLook(const char* path)
 {
@@ -38,6 +46,7 @@ SetControlLook(const char* path)
 	printf("control look '%s': %s\n", path, strerror(status));
 	return status;
 }
+
 
 int
 main(int argc, char** argv)

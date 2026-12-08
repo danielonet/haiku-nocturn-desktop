@@ -1,15 +1,23 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // nocturne_apply: reads ~/config/settings/Nocturne/appearance and applies the
 // palette and accent to the running system. Run at login (see user_launch).
 //   nocturne_apply            apply the saved settings
 //   nocturne_apply dark|sepia [accent]   apply and save
 //   nocturne_apply stock      apply Haiku's default colors
 //   nocturne_apply fonts N    apply font set N (0 Inter, 1 IBM Plex, 2 DejaVu, 3 Noto)
-#include <Application.h>
-#include <InterfaceDefs.h>
-#include <Message.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <Application.h>
+#include <InterfaceDefs.h>
+#include <Message.h>
 
 #include "NocturneFonts.h"
 #include "NocturnePalette.h"
@@ -32,7 +40,7 @@ main(int argc, char** argv)
 		return 0;
 	}
 	if (argc > 2 && strcmp(argv[1], "fonts") == 0) {
-		int index = atoi(argv[2]);
+		int32 index = atoi(argv[2]);
 		bool ok = ApplyFontSet(index, 12);
 		printf("font set %d: %s\n", index, ok ? "applied" : "not installed");
 		if (ok) {
@@ -54,9 +62,8 @@ main(int argc, char** argv)
 		return 0;
 	}
 	PaletteKind kind = KindFromName(palette.String());
-	int accent = AccentIndexFor(s.Get("accent", "Yellow").String());
+	int32 accent = AccentIndexFor(s.Get("accent", "Yellow").String());
 	ApplyPalette(kind, accent);
-	printf("Applied %s with accent %s.\n", NameForKind(kind),
-		kAccentNames[accent]);
+	printf("Applied %s with accent %s.\n", NameForKind(kind), kAccentNames[accent]);
 	return 0;
 }

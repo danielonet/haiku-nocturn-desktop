@@ -1,16 +1,29 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // Nocturne Settings: one app for every part of the desktop. Pages for
 // Appearance, Layout, Launcher, Screen saver, Apps and Reset. Changes apply
 // right away. Settings live in ~/config/settings/Nocturne, one file per
 // component, watched by the component that reads it.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include <Alert.h>
 #include <Application.h>
 #include <Box.h>
 #include <Button.h>
 #include <CardLayout.h>
 #include <CheckBox.h>
-#include <Font.h>
+#include <DecoratorPrivate.h>
 #include <FindDirectory.h>
+#include <Font.h>
 #include <GroupLayout.h>
+#include <InterfacePrivate.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
 #include <Menu.h>
@@ -28,12 +41,6 @@
 #include <TextControl.h>
 #include <View.h>
 #include <Window.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
-#include <DecoratorPrivate.h>
-#include <InterfacePrivate.h>
 
 #include "NocturneFonts.h"
 #include "NocturnePalette.h"
@@ -43,7 +50,6 @@ using namespace Nocturne;
 
 static const char* kSignature = "application/x-vnd.Nocturne-Settings";
 static const char* kDockSignature = "application/x-vnd.Nocturne-Dock";
-static const char* kDeskbarSignature = "application/x-vnd.Be-TSKB";
 
 enum {
 	kMsgPage = 'page',
@@ -60,6 +66,7 @@ enum {
 	kMsgResetDefaults = 'rdef',
 	kMsgResetStock = 'rstk'
 };
+
 
 static void
 ApplyNocturneLook(bool nocturne)
@@ -100,7 +107,7 @@ ApplyNocturneLayout(bool dock)
 static void
 RunInTerminal(const char* title, const char* command)
 {
-	const char* args[] = { "-t", title, "/bin/sh", "-c", command, NULL };
+	const char* args[] = {"-t", title, "/bin/sh", "-c", command, NULL};
 	be_roster->Launch("application/x-vnd.Haiku-Terminal", 5, args);
 }
 
@@ -109,9 +116,11 @@ class SettingsWindow : public BWindow {
 public:
 	SettingsWindow()
 		:
-		BWindow(BRect(120, 90, 1000, 640), "Nocturne Settings",
-			B_TITLED_WINDOW, B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
-		fAppearance("appearance"), fLayout("layout"), fLauncher("launcher"),
+		BWindow(BRect(120, 90, 1000, 640), "Nocturne Settings", B_TITLED_WINDOW,
+			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
+		fAppearance("appearance"),
+		fLayout("layout"),
+		fLauncher("launcher"),
 		fSaver("screensaver")
 	{
 		fAppearance.Load();
@@ -121,97 +130,92 @@ public:
 		_Build();
 	}
 
-	virtual void MessageReceived(BMessage* m)
+	virtual void
+	MessageReceived(BMessage* m)
 	{
 		switch (m->what) {
-			case kMsgPage:
-			{
-				int32 i = fPages->CurrentSelection();
-				if (i >= 0)
-					fCards->SetVisibleItem(i);
-				break;
-			}
-			case kMsgPalette:
-			{
-				const char* v;
-				if (m->FindString("value", &v) == B_OK)
-					_SetPalette(v);
-				break;
-			}
-			case kMsgAccent:
-			{
-				int32 i;
-				if (m->FindInt32("index", &i) == B_OK) {
-					fAppearance.Set("accent", kAccentNames[i]);
-					fAppearance.Save();
-					_ApplyColors();
-				}
-				break;
-			}
-			case kMsgFontSet:
-			{
-				int32 i;
-				if (m->FindInt32("index", &i) != B_OK)
-					break;
-				float size = (float)fAppearance.GetInt("fontsize", 12);
-				if (Nocturne::ApplyFontSet(i, size)) {
-					fAppearance.SetInt("fontset", i);
-					fAppearance.Save();
-					fFontNote->SetText("Applied. Running apps pick up the new fonts when reopened.");
-				} else {
-					fFontNote->SetText(BString("Not installed yet. Install it from the Apps page: pkgman install ")
-						<< Nocturne::kFontSets[i].package);
-				}
-				break;
-			}
-			case kMsgNocturneLook:
-			{
-				bool on = fLookBox->Value() == B_CONTROL_ON;
-				ApplyNocturneLook(on);
-				fAppearance.Set("look", on ? "nocturne" : "stock");
+		case kMsgPage: {
+			int32 i = fPages->CurrentSelection();
+			if (i >= 0)
+				fCards->SetVisibleItem(i);
+			break;
+		}
+		case kMsgPalette: {
+			const char* v;
+			if (m->FindString("value", &v) == B_OK)
+				_SetPalette(v);
+			break;
+		}
+		case kMsgAccent: {
+			int32 i;
+			if (m->FindInt32("index", &i) == B_OK) {
+				fAppearance.Set("accent", kAccentNames[i]);
 				fAppearance.Save();
-				break;
+				_ApplyColors();
 			}
-			case kMsgLayout:
-			{
-				const char* v;
-				if (m->FindString("value", &v) == B_OK) {
-					fLayout.Set("mode", v);
-					fLayout.Save();
-					ApplyNocturneLayout(strcmp(v, "dock") == 0);
-				}
+			break;
+		}
+		case kMsgFontSet: {
+			int32 i;
+			if (m->FindInt32("index", &i) != B_OK)
 				break;
+			float size = static_cast<float>(fAppearance.GetInt("fontsize", 12));
+			if (Nocturne::ApplyFontSet(i, size)) {
+				fAppearance.SetInt("fontset", i);
+				fAppearance.Save();
+				fFontNote->SetText("Applied. Running apps pick up the new fonts when reopened.");
+			} else {
+				fFontNote->SetText(
+					BString("Not installed yet. Install it from the Apps page: pkgman install ")
+					<< Nocturne::kFontSets[i].package);
 			}
-			case kMsgLauncher:
-			case kMsgSaver:
-			case kMsgSaverInterval:
-			case kMsgOwner:
-				_SaveComponentPages();
-				break;
-			case kMsgInstall:
-			{
-				const char* pkgs;
-				if (m->FindString("packages", &pkgs) == B_OK) {
-					BString cmd("pkgman install -y ");
-					cmd << pkgs << "; echo; echo Done. You can close this window.; read x";
-					RunInTerminal("Nocturne: install", cmd.String());
-				}
-				break;
+			break;
+		}
+		case kMsgNocturneLook: {
+			bool on = fLookBox->Value() == B_CONTROL_ON;
+			ApplyNocturneLook(on);
+			fAppearance.Set("look", on ? "nocturne" : "stock");
+			fAppearance.Save();
+			break;
+		}
+		case kMsgLayout: {
+			const char* v;
+			if (m->FindString("value", &v) == B_OK) {
+				fLayout.Set("mode", v);
+				fLayout.Save();
+				ApplyNocturneLayout(strcmp(v, "dock") == 0);
 			}
-			case kMsgResetDefaults:
-				_Reset(false);
-				break;
-			case kMsgResetStock:
-				_Reset(true);
-				break;
-			default:
-				BWindow::MessageReceived(m);
+			break;
+		}
+		case kMsgLauncher:
+		case kMsgSaver:
+		case kMsgSaverInterval:
+		case kMsgOwner:
+			_SaveComponentPages();
+			break;
+		case kMsgInstall: {
+			const char* pkgs;
+			if (m->FindString("packages", &pkgs) == B_OK) {
+				BString cmd("pkgman install -y ");
+				cmd << pkgs << "; echo; echo Done. You can close this window.; read x";
+				RunInTerminal("Nocturne: install", cmd.String());
+			}
+			break;
+		}
+		case kMsgResetDefaults:
+			_Reset(false);
+			break;
+		case kMsgResetStock:
+			_Reset(true);
+			break;
+		default:
+			BWindow::MessageReceived(m);
 		}
 	}
 
 private:
-	BRadioButton* _Radio(const char* label, uint32 what, const char* value,
-		bool on)
+	BRadioButton*
+	_Radio(const char* label, uint32 what, const char* value, bool on)
 	{
 		BMessage* m = new BMessage(what);
 		m->AddString("value", value);
@@ -220,14 +224,16 @@ private:
 		return r;
 	}
 
-	BCheckBox* _Check(const char* label, uint32 what, bool on)
+	BCheckBox*
+	_Check(const char* label, uint32 what, bool on)
 	{
 		BCheckBox* c = new BCheckBox(label, new BMessage(what));
 		c->SetValue(on ? B_CONTROL_ON : B_CONTROL_OFF);
 		return c;
 	}
 
-	BStringView* _Title(const char* title, const char* sub)
+	BStringView*
+	_Title(const char* title, const char* sub)
 	{
 		BStringView* t = new BStringView(NULL, title);
 		BFont f(be_bold_font);
@@ -237,7 +243,8 @@ private:
 		return t;
 	}
 
-	void _SetPalette(const char* value)
+	void
+	_SetPalette(const char* value)
 	{
 		fAppearance.Set("palette", value);
 		fAppearance.Save();
@@ -249,7 +256,8 @@ private:
 			_ApplyColors();
 	}
 
-	void _ApplyColors()
+	void
+	_ApplyColors()
 	{
 		BString palette = fAppearance.Get("palette", "dark");
 		if (palette == "stock")
@@ -258,28 +266,30 @@ private:
 			AccentIndexFor(fAppearance.Get("accent", "Yellow").String()));
 	}
 
-	void _SaveComponentPages()
+	void
+	_SaveComponentPages()
 	{
-		static const char* kLauncherGroups[] = { "apps", "mail", "people", "files", "actions" };
-		for (int i = 0; i < 5; i++)
+		static const char* kLauncherGroups[] = {"apps", "mail", "people", "files", "actions"};
+		for (int32 i = 0; i < 5; i++)
 			fLauncher.SetBool(kLauncherGroups[i], fLauncherChecks[i]->Value() == B_CONTROL_ON);
 		fLauncher.SetBool("footer", fLauncherFooter->Value() == B_CONTROL_ON);
 		fLauncher.Save();
 
-		static const char* kGroups[] = { "night_sky", "lighthouses", "winter_forest" };
-		for (int i = 0; i < 3; i++)
+		static const char* kGroups[] = {"night_sky", "lighthouses", "winter_forest"};
+		for (int32 i = 0; i < 3; i++)
 			fSaver.SetBool(kGroups[i], fSaverGroups[i]->Value() == B_CONTROL_ON);
 		fSaver.SetInt("seconds", fInterval->Value());
 		fSaver.SetBool("fade", fFade->Value() == B_CONTROL_ON);
-		static const char* kWidgets[] = { "clock", "moon", "now_playing", "battery",
-			"haiku", "updates", "away_since", "credit" };
-		for (int i = 0; i < 8; i++)
+		static const char* kWidgets[] = {
+			"clock", "moon", "now_playing", "battery", "haiku", "updates", "away_since", "credit"};
+		for (int32 i = 0; i < 8; i++)
 			fSaver.SetBool(kWidgets[i], fWidgets[i]->Value() == B_CONTROL_ON);
 		fSaver.Set("owner_message", fOwner->Text());
 		fSaver.Save();
 	}
 
-	void _Reset(bool stock)
+	void
+	_Reset(bool stock)
 	{
 		if (stock) {
 			set_ui_colors(NULL);
@@ -304,24 +314,23 @@ private:
 		fLayout.Save();
 		BAlert* a = new BAlert("Reset",
 			stock ? "Haiku is back to its stock look. Apps that are already open "
-				"change when you reopen them."
-			: "Nocturne defaults are back: dark palette, yellow accent, Inter "
-				"fonts and the dock. Reopen apps to see the controls.",
+					"change when you reopen them."
+				  : "Nocturne defaults are back: dark palette, yellow accent, Inter "
+					"fonts and the dock. Reopen apps to see the controls.",
 			"OK");
 		a->Go(NULL);
 	}
 
-	void _Build()
+	void
+	_Build()
 	{
 		fPages = new BListView();
-		const char* names[] = { "Appearance", "Layout", "Launcher", "Screen saver",
-			"Apps", "Reset" };
-		for (int i = 0; i < 6; i++)
+		const char* names[] = {"Appearance", "Layout", "Launcher", "Screen saver", "Apps", "Reset"};
+		for (int32 i = 0; i < 6; i++)
 			fPages->AddItem(new BStringItem(names[i]));
 		fPages->SetSelectionMessage(new BMessage(kMsgPage));
 		fPages->Select(0);
-		BScrollView* pages = new BScrollView("pages", fPages, 0, false, false,
-			B_NO_BORDER);
+		BScrollView* pages = new BScrollView("pages", fPages, 0, false, false, B_NO_BORDER);
 		pages->SetExplicitMinSize(BSize(190, B_SIZE_UNSET));
 		pages->SetExplicitMaxSize(BSize(190, B_SIZE_UNLIMITED));
 
@@ -342,7 +351,8 @@ private:
 			.End();
 	}
 
-	BView* _Page(BGroupLayout*& g)
+	BView*
+	_Page(BGroupLayout*& g)
 	{
 		BView* v = new BView("page", 0);
 		g = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
@@ -351,21 +361,24 @@ private:
 		return v;
 	}
 
-	BView* _AppearancePage()
+	BView*
+	_AppearancePage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
 		g->AddView(_Title("Appearance", NULL));
-		g->AddView(new BStringView(NULL,
-			"How windows and controls look, the palette, the accent color and fonts."));
+		g->AddView(new BStringView(
+			NULL, "How windows and controls look, the palette, the accent color and fonts."));
 		BString pal = fAppearance.Get("palette", "dark");
-		g->AddView(_Radio("Nocturne Dark: night colors, yellow tab", kMsgPalette, "dark", pal == "dark"));
-		g->AddView(_Radio("Nocturne Sepia: warm paper, brown ink", kMsgPalette, "sepia", pal == "sepia"));
+		g->AddView(
+			_Radio("Nocturne Dark: night colors, yellow tab", kMsgPalette, "dark", pal == "dark"));
+		g->AddView(
+			_Radio("Nocturne Sepia: warm paper, brown ink", kMsgPalette, "sepia", pal == "sepia"));
 		g->AddView(_Radio("Haiku: the stock look", kMsgPalette, "stock", pal == "stock"));
 
 		BPopUpMenu* accent = new BPopUpMenu("accent");
-		int cur = AccentIndexFor(fAppearance.Get("accent", "Yellow").String());
-		for (int i = 0; i < 7; i++) {
+		int32 cur = AccentIndexFor(fAppearance.Get("accent", "Yellow").String());
+		for (int32 i = 0; i < 7; i++) {
 			BMessage* m = new BMessage(kMsgAccent);
 			m->AddInt32("index", i);
 			BMenuItem* item = new BMenuItem(kAccentNames[i], m);
@@ -374,13 +387,14 @@ private:
 		}
 		g->AddView(new BMenuField("Accent color:", accent));
 
-		fLookBox = _Check("Use Nocturne window tabs and flat controls (reopen apps to see the controls)",
-			kMsgNocturneLook, fAppearance.Get("look", "nocturne") == "nocturne");
+		fLookBox =
+			_Check("Use Nocturne window tabs and flat controls (reopen apps to see the controls)",
+				kMsgNocturneLook, fAppearance.Get("look", "nocturne") == "nocturne");
 		g->AddView(fLookBox);
 
 		BPopUpMenu* fonts = new BPopUpMenu("fonts");
-		int fcur = fAppearance.GetInt("fontset", 0);
-		for (int i = 0; i < Nocturne::kFontSetCount; i++) {
+		int32 fcur = fAppearance.GetInt("fontset", 0);
+		for (int32 i = 0; i < Nocturne::kFontSetCount; i++) {
 			BMessage* m = new BMessage(kMsgFontSet);
 			m->AddInt32("index", i);
 			BString label(Nocturne::kFontSets[i].name);
@@ -397,55 +411,61 @@ private:
 		return v;
 	}
 
-	BView* _LayoutPage()
+	BView*
+	_LayoutPage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
 		g->AddView(_Title("Layout", NULL));
-		g->AddView(new BStringView(NULL,
-			"Where the app list, the clock and the status icons live."));
+		g->AddView(
+			new BStringView(NULL, "Where the app list, the clock and the status icons live."));
 		BString mode = fLayout.Get("mode", "dock");
-		g->AddView(_Radio("Top bar and dock, with a start button", kMsgLayout, "dock", mode == "dock"));
-		g->AddView(_Radio("Deskbar: Haiku's own, in the top-right corner", kMsgLayout, "deskbar", mode == "deskbar"));
-		g->AddView(new BStringView(NULL,
-			"Switching starts or quits the Nocturne dock and the Deskbar right away."));
+		g->AddView(
+			_Radio("Top bar and dock, with a start button", kMsgLayout, "dock", mode == "dock"));
+		g->AddView(_Radio("Deskbar: Haiku's own, in the top-right corner", kMsgLayout, "deskbar",
+			mode == "deskbar"));
+		g->AddView(new BStringView(
+			NULL, "Switching starts or quits the Nocturne dock and the Deskbar right away."));
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
 
-	BView* _LauncherPage()
+	BView*
+	_LauncherPage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
 		g->AddView(_Title("Launcher", NULL));
-		g->AddView(new BStringView(NULL, "Shortcut: Alt + Space (set in the Shortcuts preferences)."));
-		static const char* labels[] = { "Apps", "Mail", "People", "Files", "Actions" };
-		static const char* keys[] = { "apps", "mail", "people", "files", "actions" };
-		for (int i = 0; i < 5; i++) {
+		g->AddView(
+			new BStringView(NULL, "Shortcut: Alt + Space (set in the Shortcuts preferences)."));
+		static const char* labels[] = {"Apps", "Mail", "People", "Files", "Actions"};
+		static const char* keys[] = {"apps", "mail", "people", "files", "actions"};
+		for (int32 i = 0; i < 5; i++) {
 			fLauncherChecks[i] = _Check(labels[i], kMsgLauncher, fLauncher.GetBool(keys[i], true));
 			g->AddView(fLauncherChecks[i]);
 		}
-		fLauncherFooter = _Check("Show the BFS query in the footer", kMsgLauncher,
-			fLauncher.GetBool("footer", true));
+		fLauncherFooter = _Check(
+			"Show the BFS query in the footer", kMsgLauncher, fLauncher.GetBool("footer", true));
 		g->AddView(fLauncherFooter);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
 
-	BView* _SaverPage()
+	BView*
+	_SaverPage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
 		g->AddView(_Title("Screen saver", NULL));
 		g->AddView(new BStringView(NULL, "Images, timing and the widgets around the clock."));
-		static const char* glabels[] = { "Night sky", "Lighthouses", "Winter forest" };
-		static const char* gkeys[] = { "night_sky", "lighthouses", "winter_forest" };
-		for (int i = 0; i < 3; i++) {
+		static const char* glabels[] = {"Night sky", "Lighthouses", "Winter forest"};
+		static const char* gkeys[] = {"night_sky", "lighthouses", "winter_forest"};
+		for (int32 i = 0; i < 3; i++) {
 			fSaverGroups[i] = _Check(glabels[i], kMsgSaver, fSaver.GetBool(gkeys[i], i == 0));
 			g->AddView(fSaverGroups[i]);
 		}
-		fInterval = new BSlider("interval", "Seconds per image", new BMessage(kMsgSaverInterval),
-			5, 120, B_HORIZONTAL);
+		fInterval = new BSlider(
+			"interval", "Seconds per image", new BMessage(kMsgSaverInterval), 5, 120, B_HORIZONTAL);
 		fInterval->SetValue(fSaver.GetInt("seconds", 30));
 		fInterval->SetHashMarks(B_HASH_MARKS_BOTTOM);
 		fInterval->SetHashMarkCount(5);
@@ -454,37 +474,44 @@ private:
 		g->AddView(fInterval);
 		fFade = _Check("Crossfade between images", kMsgSaver, fSaver.GetBool("fade", true));
 		g->AddView(fFade);
-		static const char* wlabels[] = { "Clock and date", "Moon phase with sunrise or sunset",
+		static const char* wlabels[] = {"Clock and date", "Moon phase with sunrise or sunset",
 			"Now playing", "Battery", "Haiku of the day", "Updates ready", "Away since",
-			"Group name and photo credit" };
-		static const char* wkeys[] = { "clock", "moon", "now_playing", "battery", "haiku",
-			"updates", "away_since", "credit" };
-		for (int i = 0; i < 8; i++) {
+			"Group name and photo credit"};
+		static const char* wkeys[] = {
+			"clock", "moon", "now_playing", "battery", "haiku", "updates", "away_since", "credit"};
+		for (int32 i = 0; i < 8; i++) {
 			fWidgets[i] = _Check(wlabels[i], kMsgSaver, fSaver.GetBool(wkeys[i], true));
 			g->AddView(fWidgets[i]);
 		}
-		fOwner = new BTextControl("Owner message:", fSaver.Get("owner_message", "").String(),
-			new BMessage(kMsgOwner));
+		fOwner = new BTextControl(
+			"Owner message:", fSaver.Get("owner_message", "").String(), new BMessage(kMsgOwner));
 		fOwner->SetTarget(this);
 		g->AddView(fOwner);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
 
-	BView* _AppsPage()
+	BView*
+	_AppsPage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
 		g->AddView(_Title("Apps", NULL));
-		g->AddView(new BStringView(NULL, "Install the Nocturne fonts, starter apps and optional apps."));
-		struct { const char* label; const char* packages; } rows[] = {
-			{ "Install Inter and JetBrains Mono", "inter jetbrains_mono" },
-			{ "Install IBM Plex", "ibm_plex" },
-			{ "Install DejaVu", "dejavu" },
-			{ "Install the Nocturne starter apps", "nocturne_desktop" },
-			{ "Install the optional apps (LibreOffice)", "nocturne_desktop_extras" },
+		g->AddView(
+			new BStringView(NULL, "Install the Nocturne fonts, starter apps and optional apps."));
+
+		struct {
+			const char* label;
+			const char* packages;
+		} rows[] = {
+			{"Install Inter and JetBrains Mono", "inter jetbrains_mono"},
+			{"Install IBM Plex", "ibm_plex"},
+			{"Install DejaVu", "dejavu"},
+			{"Install the Nocturne starter apps", "nocturne_desktop"},
+			{"Install the optional apps (LibreOffice)", "nocturne_desktop_extras"},
 		};
-		for (int i = 0; i < 5; i++) {
+
+		for (int32 i = 0; i < 5; i++) {
 			BMessage* m = new BMessage(kMsgInstall);
 			m->AddString("packages", rows[i].packages);
 			g->AddView(new BButton(rows[i].label, m));
@@ -493,7 +520,8 @@ private:
 		return v;
 	}
 
-	BView* _ResetPage()
+	BView*
+	_ResetPage()
 	{
 		BGroupLayout* g;
 		BView* v = _Page(g);
@@ -505,25 +533,34 @@ private:
 		return v;
 	}
 
-	Settings	fAppearance, fLayout, fLauncher, fSaver;
-	BListView*	fPages;
+	Settings fAppearance, fLayout, fLauncher, fSaver;
+	BListView* fPages;
 	BCardLayout* fCards;
-	BCheckBox*	fLookBox;
+	BCheckBox* fLookBox;
 	BStringView* fFontNote;
-	BCheckBox*	fLauncherChecks[5];
-	BCheckBox*	fLauncherFooter;
-	BCheckBox*	fSaverGroups[3];
-	BCheckBox*	fFade;
-	BCheckBox*	fWidgets[8];
-	BSlider*	fInterval;
+	BCheckBox* fLauncherChecks[5];
+	BCheckBox* fLauncherFooter;
+	BCheckBox* fSaverGroups[3];
+	BCheckBox* fFade;
+	BCheckBox* fWidgets[8];
+	BSlider* fInterval;
 	BTextControl* fOwner;
 };
 
 
 class SettingsApp : public BApplication {
 public:
-	SettingsApp() : BApplication(kSignature) {}
-	virtual void ReadyToRun() { (new SettingsWindow())->Show(); }
+	SettingsApp()
+		:
+		BApplication(kSignature)
+	{
+	}
+
+	virtual void
+	ReadyToRun()
+	{
+		(new SettingsWindow())->Show();
+	}
 };
 
 

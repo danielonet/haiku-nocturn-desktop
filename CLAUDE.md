@@ -52,6 +52,8 @@ When touching an existing file, match its style.
   Files derived from Haiku's FlatDecorator or FlatControlLook keep Haiku's copyright and add ours.
 - Header guards with two blank lines before `#endif	// NAME_H`. No blank line between the license block and the guard.
 - Style-only clean-ups go in their own commit marked "no functional changes", never mixed with behavior changes.
+- Formatting: `.clang-format` in the repo root approximates the style (`pip install clang-format`, then `clang-format -i <files>`).
+  It cannot do Haiku's constructor initializer layout (`:` on its own line) or tab-aligned class members, so fix those by hand. Do not run it on `src/decorator` or `src/controllook`, which stay close to Haiku's own files.
 - Tools: `haiku-format` (https://github.com/owenca/haiku-format) or the `src/tools/checkstyle` script in Haiku's tree. They give false positives, so judge each hit.
 
 ## Commits and patches

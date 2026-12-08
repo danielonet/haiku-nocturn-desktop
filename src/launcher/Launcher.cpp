@@ -1,7 +1,18 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
 // Nocturne Launcher: a 720px search box near the top of the screen. Results
 // come from live BFS queries (apps, mail, people, files) plus a few built-in
 // actions. Arrow keys move, Enter opens, Tab switches group, Esc closes.
 // Run it again (or bind it to a key in Shortcuts) to show or hide it.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include <Application.h>
 #include <Bitmap.h>
 #include <Directory.h>
@@ -10,19 +21,16 @@
 #include <Font.h>
 #include <Node.h>
 #include <NodeInfo.h>
+#include <ObjectList.h>
 #include <Path.h>
 #include <Query.h>
 #include <Roster.h>
 #include <Screen.h>
 #include <TextView.h>
 #include <View.h>
-#include <VolumeRoster.h>
 #include <Volume.h>
+#include <VolumeRoster.h>
 #include <Window.h>
-#include <ObjectList.h>
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
 
 #include "NocturneSettings.h"
 
@@ -42,17 +50,27 @@ enum {
 	kMaxPerGroup = 5
 };
 
-enum Group { kApps, kMail, kPeople, kFiles, kActionGroup, kGroupCount };
-static const char* kGroupTitles[kGroupCount] = { "APPS", "MAIL", "PEOPLE", "FILES", "ACTIONS" };
-static const char* kGroupKeys[kGroupCount] = { "apps", "mail", "people", "files", "actions" };
+
+enum Group {
+	kApps,
+	kMail,
+	kPeople,
+	kFiles,
+	kActionGroup,
+	kGroupCount
+};
+
+
+static const char* kGroupTitles[kGroupCount] = {"APPS", "MAIL", "PEOPLE", "FILES", "ACTIONS"};
+static const char* kGroupKeys[kGroupCount] = {"apps", "mail", "people", "files", "actions"};
 
 struct Result {
-	Group		group;
-	BString		title;
-	BString		subtitle;
-	entry_ref	ref;
-	int			action;			// >= 0: built-in action
-	BBitmap*	icon;
+	Group group;
+	BString title;
+	BString subtitle;
+	entry_ref ref;
+	int32 action; // >= 0: built-in action
+	BBitmap* icon;
 };
 
 
@@ -69,21 +87,30 @@ IconFor(const entry_ref& ref, icon_size size = B_LARGE_ICON)
 
 
 // Built-in actions.
-struct Action { const char* title; const char* subtitle; const char* signature; const char* path; };
-static const Action kActions[] = {
-	{ "Open Nocturne Settings", "Palette, layout, launcher, screen saver", "application/x-vnd.Nocturne-Settings", NULL },
-	{ "Open Appearance", "Haiku preferences: fonts, colors, look and feel", "application/x-vnd.Haiku-Appearance", NULL },
-	{ "Open Shortcuts", "Haiku preferences: key bindings", "application/x-vnd.Haiku-Shortcuts", NULL },
-	{ "Open Terminal", "Command line", "application/x-vnd.Haiku-Terminal", NULL },
-	{ "Open the Home folder", "Tracker", NULL, "/boot/home" },
-	{ "Restart", "Restart the computer", NULL, "restart" },
-	{ "Shut down", "Turn the computer off", NULL, "shutdown" },
+struct Action {
+	const char* title;
+	const char* subtitle;
+	const char* signature;
+	const char* path;
 };
-static const int kActionCount = sizeof(kActions) / sizeof(kActions[0]);
+
+
+static const Action kActions[] = {
+	{"Open Nocturne Settings", "Palette, layout, launcher, screen saver",
+		"application/x-vnd.Nocturne-Settings", NULL},
+	{"Open Appearance", "Haiku preferences: fonts, colors, look and feel",
+		"application/x-vnd.Haiku-Appearance", NULL},
+	{"Open Shortcuts", "Haiku preferences: key bindings", "application/x-vnd.Haiku-Shortcuts",
+		NULL},
+	{"Open Terminal", "Command line", "application/x-vnd.Haiku-Terminal", NULL},
+	{"Open the Home folder", "Tracker", NULL, "/boot/home"},
+	{"Restart", "Restart the computer", NULL, "restart"},
+	{"Shut down", "Turn the computer off", NULL, "shutdown"},
+};
+static const int32 kActionCount = sizeof(kActions) / sizeof(kActions[0]);
 
 
 class LauncherWindow;
-
 
 class ResultView : public BView {
 public:
@@ -93,33 +120,47 @@ public:
 	virtual void MouseDown(BPoint where);
 	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage*);
 	void SetResults(const BObjectList<Result, true>& results, const char* queryText);
-	void Move(int delta);
+	void Move(int32 delta);
 	void SelectNextGroup();
 	void OpenSelected();
-	void SetGroupFilter(int group) { fFilter = group; Rebuild(); }
+
+	void
+	SetGroupFilter(int32 group)
+	{
+		fFilter = group;
+		Rebuild();
+	}
+
 	float PreferredHeight() const;
 
 private:
 	void Rebuild();
-	BRect RowRect(int visibleIndex, int* groupHeaderAbove) const;
-	struct Row { bool header; int result; Group group; };
+	BRect RowRect(int32 visibleIndex, int32* groupHeaderAbove) const;
 
-	LauncherWindow*			fOwner;
-	BObjectList<Result, true>	fAll;
-	BObjectList<Result, false>	fShown;
-	Row*					fRows;
-	int						fRowCount;
-	int						fSelected;		// index into fRows
-	int						fFilter;		// -1 all
-	BString					fFooter;
+	struct Row {
+		bool header;
+		int32 result;
+		Group group;
+	};
+
+	LauncherWindow* fOwner;
+	BObjectList<Result, true> fAll;
+	BObjectList<Result, false> fShown;
+	Row* fRows;
+	int32 fRowCount;
+	int32 fSelected; // index into fRows
+	int32 fFilter; // -1 all
+	BString fFooter;
 };
 
 
 class InputView : public BTextView {
 public:
 	InputView(BRect frame, LauncherWindow* owner);
-	virtual void InsertText(const char* text, int32 length, int32 offset, const text_run_array* runs);
+	virtual void InsertText(
+		const char* text, int32 length, int32 offset, const text_run_array* runs);
 	virtual void DeleteText(int32 start, int32 finish);
+
 private:
 	LauncherWindow* fOwner;
 };
@@ -128,27 +169,39 @@ private:
 class LauncherWindow : public BWindow {
 public:
 	LauncherWindow();
-	virtual bool QuitRequested() { Hide(); return false; }
+
+	virtual bool
+	QuitRequested()
+	{
+		Hide();
+		return false;
+	}
+
 	virtual void DispatchMessage(BMessage* message, BHandler* handler);
 	virtual void MessageReceived(BMessage* message);
 	virtual void WindowActivated(bool active);
 	void Toggle();
 	void QueryChanged();
 	void RunSearch();
-	void Close() { Hide(); }
+
+	void
+	Close()
+	{
+		Hide();
+	}
 
 	Settings fSettings;
 
 private:
 	void _ClearResults();
-	void _AddQuery(Group group, const char* predicate, int maxResults);
+	void _AddQuery(Group group, const char* predicate, int32 maxResults);
 	BString _Escape(const char* text);
 
-	InputView*					fInput;
-	ResultView*					fResults;
+	InputView* fInput;
+	ResultView* fResults;
 	BObjectList<Result, true> fResultList;
-	BQuery*						fLiveQuery[kGroupCount];
-	BString						fLastPredicate;
+	BQuery* fLiveQuery[kGroupCount];
+	BString fLastPredicate;
 };
 
 
@@ -156,8 +209,8 @@ private:
 
 InputView::InputView(BRect frame, LauncherWindow* owner)
 	:
-	BTextView(frame, "query", BRect(0, 0, frame.Width(), frame.Height()),
-		B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW),
+	BTextView(frame, "query", BRect(0, 0, frame.Width(), frame.Height()), B_FOLLOW_LEFT_RIGHT,
+		B_WILL_DRAW),
 	fOwner(owner)
 {
 	BFont font(be_plain_font);
@@ -172,8 +225,7 @@ InputView::InputView(BRect frame, LauncherWindow* owner)
 
 
 void
-InputView::InsertText(const char* text, int32 length, int32 offset,
-	const text_run_array* runs)
+InputView::InsertText(const char* text, int32 length, int32 offset, const text_run_array* runs)
 {
 	// single line
 	if (length > 0 && memchr(text, '\n', length) != NULL)
@@ -196,8 +248,13 @@ InputView::DeleteText(int32 start, int32 finish)
 ResultView::ResultView(LauncherWindow* owner)
 	:
 	BView(BRect(0, 0, kWidth - 1, 100), "results", B_FOLLOW_ALL, B_WILL_DRAW),
-	fOwner(owner), fAll(20), fShown(20), fRows(NULL), fRowCount(0),
-	fSelected(0), fFilter(-1)
+	fOwner(owner),
+	fAll(20),
+	fShown(20),
+	fRows(NULL),
+	fRowCount(0),
+	fSelected(0),
+	fFilter(-1)
 {
 	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
 }
@@ -233,11 +290,11 @@ ResultView::Rebuild()
 	delete[] fRows;
 	fRows = new Row[fAll.CountItems() + kGroupCount + 1];
 	fRowCount = 0;
-	for (int g = 0; g < kGroupCount; g++) {
+	for (int32 g = 0; g < kGroupCount; g++) {
 		if (fFilter >= 0 && g != fFilter)
 			continue;
 		bool any = false;
-		int count = 0;
+		int32 count = 0;
 		for (int32 i = 0; i < fAll.CountItems(); i++) {
 			Result* r = fAll.ItemAt(i);
 			if (r->group != g || count >= kMaxPerGroup)
@@ -269,7 +326,7 @@ float
 ResultView::PreferredHeight() const
 {
 	float h = 0;
-	for (int i = 0; i < fRowCount; i++)
+	for (int32 i = 0; i < fRowCount; i++)
 		h += fRows[i].header ? kHeaderHeight : kRowHeight;
 	return h + 12;
 }
@@ -291,7 +348,7 @@ ResultView::Draw(BRect update)
 	font_height fh;
 
 	float y = 6;
-	for (int i = 0; i < fRowCount; i++) {
+	for (int32 i = 0; i < fRowCount; i++) {
 		if (fRows[i].header) {
 			SetHighColor(dim);
 			SetFont(&small);
@@ -351,10 +408,10 @@ ResultView::Draw(BRect update)
 
 
 BRect
-ResultView::RowRect(int index, int*) const
+ResultView::RowRect(int32 index, int32*) const
 {
 	float y = 6;
-	for (int i = 0; i < index; i++)
+	for (int32 i = 0; i < index; i++)
 		y += fRows[i].header ? kHeaderHeight : kRowHeight;
 	return BRect(0, y, Bounds().right, y + (fRows[index].header ? kHeaderHeight : kRowHeight) - 1);
 }
@@ -363,7 +420,7 @@ ResultView::RowRect(int index, int*) const
 void
 ResultView::MouseMoved(BPoint where, uint32, const BMessage*)
 {
-	for (int i = 0; i < fRowCount; i++) {
+	for (int32 i = 0; i < fRowCount; i++) {
 		if (!fRows[i].header && RowRect(i, NULL).Contains(where)) {
 			if (i != fSelected) {
 				fSelected = i;
@@ -378,7 +435,7 @@ ResultView::MouseMoved(BPoint where, uint32, const BMessage*)
 void
 ResultView::MouseDown(BPoint where)
 {
-	for (int i = 0; i < fRowCount; i++) {
+	for (int32 i = 0; i < fRowCount; i++) {
 		if (!fRows[i].header && RowRect(i, NULL).Contains(where)) {
 			fSelected = i;
 			OpenSelected();
@@ -389,11 +446,11 @@ ResultView::MouseDown(BPoint where)
 
 
 void
-ResultView::Move(int delta)
+ResultView::Move(int32 delta)
 {
 	if (fRowCount == 0)
 		return;
-	int i = fSelected;
+	int32 i = fSelected;
 	do {
 		i += delta;
 		if (i < 0 || i >= fRowCount)
@@ -410,7 +467,7 @@ ResultView::SelectNextGroup()
 	if (fRowCount == 0)
 		return;
 	Group current = fRows[fSelected].group;
-	for (int i = fSelected + 1; i < fRowCount; i++) {
+	for (int32 i = fSelected + 1; i < fRowCount; i++) {
 		if (!fRows[i].header && fRows[i].group != current) {
 			fSelected = i;
 			Invalidate();
@@ -456,15 +513,14 @@ ResultView::OpenSelected()
 
 LauncherWindow::LauncherWindow()
 	:
-	BWindow(BRect(0, 0, kWidth - 1, 200), "Nocturne Launcher",
-		B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
-		B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS,
+	BWindow(BRect(0, 0, kWidth - 1, 200), "Nocturne Launcher", B_NO_BORDER_WINDOW_LOOK,
+		B_FLOATING_ALL_WINDOW_FEEL, B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS,
 		B_ALL_WORKSPACES),
 	fSettings("launcher"),
 	fResultList(20)
 {
 	fSettings.Load();
-	for (int i = 0; i < kGroupCount; i++)
+	for (int32 i = 0; i < kGroupCount; i++)
 		fLiveQuery[i] = NULL;
 
 	BView* back = new BView(Bounds(), "back", B_FOLLOW_ALL, B_WILL_DRAW);
@@ -510,7 +566,8 @@ LauncherWindow::Toggle()
 void
 LauncherWindow::WindowActivated(bool active)
 {
-	if (getenv("NOCTURNE_DEBUG")) fprintf(stderr, "activated %d hidden %d\n", active, IsHidden());
+	if (getenv("NOCTURNE_DEBUG"))
+		fprintf(stderr, "activated %d hidden %d\n", active, IsHidden());
 	if (!active && !IsHidden())
 		Hide();
 }
@@ -519,26 +576,27 @@ LauncherWindow::WindowActivated(bool active)
 void
 LauncherWindow::DispatchMessage(BMessage* message, BHandler* handler)
 {
-	if (getenv("NOCTURNE_DEBUG")) fprintf(stderr, "msg %.4s\n", (char*)&message->what);
+	if (getenv("NOCTURNE_DEBUG"))
+		fprintf(stderr, "msg %.4s\n", reinterpret_cast<char*>(&message->what));
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes;
 		if (message->FindString("bytes", &bytes) == B_OK) {
 			switch (bytes[0]) {
-				case B_ESCAPE:
-					Hide();
-					return;
-				case B_DOWN_ARROW:
-					fResults->Move(1);
-					return;
-				case B_UP_ARROW:
-					fResults->Move(-1);
-					return;
-				case B_TAB:
-					fResults->SelectNextGroup();
-					return;
-				case B_ENTER:
-					fResults->OpenSelected();
-					return;
+			case B_ESCAPE:
+				Hide();
+				return;
+			case B_DOWN_ARROW:
+				fResults->Move(1);
+				return;
+			case B_UP_ARROW:
+				fResults->Move(-1);
+				return;
+			case B_TAB:
+				fResults->SelectNextGroup();
+				return;
+			case B_ENTER:
+				fResults->OpenSelected();
+				return;
 			}
 		}
 	}
@@ -557,16 +615,16 @@ void
 LauncherWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
-		case kMsgQueryChanged:
-		case kMsgQueryUpdate:
-			RunSearch();
-			break;
-		case B_QUERY_UPDATE:
-			// a file matching a live query was created or removed
-			PostMessage(kMsgQueryUpdate);
-			break;
-		default:
-			BWindow::MessageReceived(message);
+	case kMsgQueryChanged:
+	case kMsgQueryUpdate:
+		RunSearch();
+		break;
+	case B_QUERY_UPDATE:
+		// a file matching a live query was created or removed
+		PostMessage(kMsgQueryUpdate);
+		break;
+	default:
+		BWindow::MessageReceived(message);
 	}
 }
 
@@ -588,7 +646,7 @@ void
 LauncherWindow::_ClearResults()
 {
 	fResultList.MakeEmpty();
-	for (int i = 0; i < kGroupCount; i++) {
+	for (int32 i = 0; i < kGroupCount; i++) {
 		delete fLiveQuery[i];
 		fLiveQuery[i] = NULL;
 	}
@@ -596,7 +654,7 @@ LauncherWindow::_ClearResults()
 
 
 void
-LauncherWindow::_AddQuery(Group group, const char* predicate, int maxResults)
+LauncherWindow::_AddQuery(Group group, const char* predicate, int32 maxResults)
 {
 	if (!fSettings.GetBool(kGroupKeys[group], true))
 		return;
@@ -606,14 +664,14 @@ LauncherWindow::_AddQuery(Group group, const char* predicate, int maxResults)
 	BQuery* query = new BQuery();
 	query->SetVolume(&boot);
 	query->SetPredicate(predicate);
-	query->SetTarget(this);		// live: B_QUERY_UPDATE reaches the window
+	query->SetTarget(this); // live: B_QUERY_UPDATE reaches the window
 	if (query->Fetch() != B_OK) {
 		delete query;
 		return;
 	}
 	fLiveQuery[group] = query;
 	entry_ref ref;
-	int count = 0;
+	int32 count = 0;
 	while (count < maxResults && query->GetNextRef(&ref) == B_OK) {
 		BPath path(&ref);
 		// skip packagefs system copies and the trash
@@ -677,16 +735,16 @@ LauncherWindow::RunSearch()
 		_AddQuery(kPeople, pred.String(), kMaxPerGroup);
 		// files by name (apps and mail are already in their groups)
 		pred = "";
-		pred << "(name==\"*" << e << "*\")&&(BEOS:TYPE!=\"application/x-vnd.Be-elfexecutable\")"
-			"&&(BEOS:TYPE!=\"text/x-email\")";
+		pred << "(name==\"*" << e
+			 << "*\")&&(BEOS:TYPE!=\"application/x-vnd.Be-elfexecutable\")"
+				"&&(BEOS:TYPE!=\"text/x-email\")";
 		_AddQuery(kFiles, pred.String(), kMaxPerGroup);
 
 		// actions
 		if (fSettings.GetBool("actions", true)) {
-			for (int i = 0; i < kActionCount; i++) {
+			for (int32 i = 0; i < kActionCount; i++) {
 				BString title(kActions[i].title);
-				if (title.IFindFirst(q) < 0
-					&& BString(kActions[i].subtitle).IFindFirst(q) < 0)
+				if (title.IFindFirst(q) < 0 && BString(kActions[i].subtitle).IFindFirst(q) < 0)
 					continue;
 				Result* r = new Result;
 				r->group = kActionGroup;
@@ -702,15 +760,24 @@ LauncherWindow::RunSearch()
 	float h = fResults->PreferredHeight();
 	if (q.Length() == 0 || h < 60)
 		h = 60;
-	ResizeTo(kWidth - 1, 4 + kInputHeight + h + (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
+	ResizeTo(
+		kWidth - 1, 4 + kInputHeight + h + (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
 	fResults->ResizeTo(kWidth - 1, h);
 }
 
 
 class LauncherApp : public BApplication {
 public:
-	LauncherApp() : BApplication(kSignature), fWindow(NULL), fHidden(false) {}
-	virtual void ArgvReceived(int32 argc, char** argv)
+	LauncherApp()
+		:
+		BApplication(kSignature),
+		fWindow(NULL),
+		fHidden(false)
+	{
+	}
+
+	virtual void
+	ArgvReceived(int argc, char** argv)
 	{
 		// --hidden: start in the background (used at login)
 		for (int32 i = 1; i < argc; i++)
@@ -720,33 +787,45 @@ public:
 			}
 		_Toggle();
 	}
-	virtual void ReadyToRun()
+
+	virtual void
+	ReadyToRun()
 	{
 		fWindow = new LauncherWindow();
-		fWindow->Show();			// starts the window thread, visible
+		fWindow->Show(); // starts the window thread, visible
 		if (fWindow->Lock()) {
-			fWindow->Toggle();		// hides it...
+			fWindow->Toggle(); // hides it...
 			if (!fHidden)
-				fWindow->Toggle();	// ...and shows it again, fresh
+				fWindow->Toggle(); // ...and shows it again, fresh
 			fWindow->Unlock();
 		}
 	}
-	virtual void RefsReceived(BMessage*) { _Toggle(); }
-	virtual void MessageReceived(BMessage* m)
+
+	virtual void
+	RefsReceived(BMessage*)
+	{
+		_Toggle();
+	}
+
+	virtual void
+	MessageReceived(BMessage* m)
 	{
 		if (m->what == 'togl')
 			_Toggle();
 		else
 			BApplication::MessageReceived(m);
 	}
+
 private:
-	void _Toggle()
+	void
+	_Toggle()
 	{
 		if (fWindow != NULL && fWindow->Lock()) {
 			fWindow->Toggle();
 			fWindow->Unlock();
 		}
 	}
+
 	LauncherWindow* fWindow;
 	bool fHidden;
 };
