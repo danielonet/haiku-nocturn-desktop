@@ -19,8 +19,11 @@
 #include <Entry.h>
 #include <FindDirectory.h>
 #include <Font.h>
+#include <MessageRunner.h>
+#include <Messenger.h>
 #include <Node.h>
 #include <NodeInfo.h>
+#include <OS.h>
 #include <ObjectList.h>
 #include <Path.h>
 #include <Query.h>
@@ -41,6 +44,8 @@ static const char* kSignature = "application/x-vnd.Nocturne-Launcher";
 enum {
 	kMsgQueryChanged = 'qchg',
 	kMsgQueryUpdate = 'qupd',
+	kMsgStartSearch = 'qsrt',
+	kMsgSearchDone = 'qdon',
 	kWidth = 720,
 	kRowHeight = 50,
 	kHeaderHeight = 22,
@@ -49,7 +54,10 @@ enum {
 	kFooterHeight = 34,
 	kMaxPerGroup = 5,
 	kMaxScannedPerGroup = 200,
-	kMinQueryLength = 2
+	kMinQueryLength = 2,
+	// a search for two letters matches a lot of the disk: give people time to type the third
+	kShortQueryDelay = 2000000,
+	kQueryDelay = 100000
 };
 
 
@@ -110,7 +118,6 @@ static const Action kActions[] = {
 	{"Shut down", "Turn the computer off", NULL, "shutdown"},
 };
 static const int32 kActionCount = sizeof(kActions) / sizeof(kActions[0]);
-
 
 static BBitmap*
 IconForAction(const Action& action)
@@ -210,7 +217,6 @@ public:
 	virtual void WindowActivated(bool active);
 	void Toggle();
 	void QueryChanged();
-	void RunSearch();
 
 	void
 	Close()
@@ -221,15 +227,21 @@ public:
 	Settings fSettings;
 
 private:
+	void _TextChanged();
+	void _StartSearch();
+	void _SearchDone(BMessage* message);
+	void _ShowResults();
 	void _ClearResults();
-	void _AddQuery(Group group, const char* predicate, int32 maxResults);
-	BString _Escape(const char* text);
 
 	InputView* fInput;
 	ResultView* fResults;
 	BObjectList<Result, true> fResultList;
 	BQuery* fLiveQuery[kGroupCount];
-	BString fLastPredicate;
+	BMessageRunner* fSearchTimer;
+	bool fSearching;
+	bool fSearchWanted;
+	int32 fLatestGeneration;
+	// bumped on every change of the text; the search thread reads it to give up early
 };
 
 
@@ -545,7 +557,11 @@ LauncherWindow::LauncherWindow()
 		B_FLOATING_ALL_WINDOW_FEEL, B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS,
 		B_ALL_WORKSPACES),
 	fSettings("launcher"),
-	fResultList(20)
+	fResultList(20),
+	fSearchTimer(NULL),
+	fSearching(false),
+	fSearchWanted(false),
+	fLatestGeneration(0)
 {
 	fSettings.Load();
 	for (int32 i = 0; i < kGroupCount; i++)
@@ -644,8 +660,14 @@ LauncherWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 	case kMsgQueryChanged:
+		_TextChanged();
+		break;
+	case kMsgStartSearch:
 	case kMsgQueryUpdate:
-		RunSearch();
+		_StartSearch();
+		break;
+	case kMsgSearchDone:
+		_SearchDone(message);
 		break;
 	case B_QUERY_UPDATE:
 		// a file matching a live query was created or removed
@@ -654,19 +676,6 @@ LauncherWindow::MessageReceived(BMessage* message)
 	default:
 		BWindow::MessageReceived(message);
 	}
-}
-
-
-BString
-LauncherWindow::_Escape(const char* text)
-{
-	BString s;
-	for (const char* p = text; *p; p++) {
-		if (*p == '"' || *p == '\\')
-			s << '\\';
-		s << *p;
-	}
-	return s;
 }
 
 
@@ -682,26 +691,110 @@ LauncherWindow::_ClearResults()
 
 
 void
-LauncherWindow::_AddQuery(Group group, const char* predicate, int32 maxResults)
+LauncherWindow::_TextChanged()
 {
-	if (!fSettings.GetBool(kGroupKeys[group], true))
+	BString text = fInput->Text();
+	atomic_add(&fLatestGeneration, 1);
+	delete fSearchTimer;
+	fSearchTimer = NULL;
+
+	// a single letter matches most of the disk: never search for it
+	if (text.CountChars() < kMinQueryLength) {
+		_ClearResults();
+		_ShowResults();
 		return;
-	BVolumeRoster volumes;
+	}
+
+	bigtime_t delay = text.CountChars() == kMinQueryLength ? kShortQueryDelay : kQueryDelay;
+	fSearchTimer = new BMessageRunner(BMessenger(this), new BMessage(kMsgStartSearch), delay, 1);
+}
+
+
+void
+LauncherWindow::_ShowResults()
+{
+	BString text = fInput->Text();
+	fResults->SetResults(fResultList, text.String());
+	float height = fResults->PreferredHeight();
+	if (text.Length() == 0 || height < 60)
+		height = 60;
+	ResizeTo(kWidth - 1,
+		4 + kInputHeight + height + (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
+	fResults->ResizeTo(kWidth - 1, height);
+}
+
+
+// --------------------------------------------------------------- search thread
+
+struct SearchJob {
+	BString text;
+	int32 generation;
+	int32* latestGeneration;
+	BMessenger target;
+	bool enabled[kGroupCount];
+	bool actionsEnabled;
+	BObjectList<Result, false> results;
+	BQuery* queries[kGroupCount];
+
+	SearchJob()
+		:
+		results(20)
+	{
+		for (int32 i = 0; i < kGroupCount; i++)
+			queries[i] = NULL;
+	}
+
+	~SearchJob()
+	{
+		for (int32 i = 0; i < results.CountItems(); i++) {
+			delete results.ItemAt(i)->icon;
+			delete results.ItemAt(i);
+		}
+		for (int32 i = 0; i < kGroupCount; i++)
+			delete queries[i];
+	}
+
+	bool
+	IsCancelled() const
+	{
+		return atomic_get(latestGeneration) != generation;
+	}
+};
+
+
+static BString
+EscapeQuery(const char* text)
+{
+	BString escaped;
+	for (const char* p = text; *p != '\0'; p++) {
+		if (*p == '"' || *p == '\\')
+			escaped << '\\';
+		escaped << *p;
+	}
+	return escaped;
+}
+
+
+static void
+AddQueryResults(SearchJob* job, Group group, const char* predicate, int32 maxResults)
+{
+	if (!job->enabled[group])
+		return;
 	BVolume boot;
-	volumes.GetBootVolume(&boot);
+	BVolumeRoster().GetBootVolume(&boot);
 	BQuery* query = new BQuery();
 	query->SetVolume(&boot);
 	query->SetPredicate(predicate);
-	query->SetTarget(this); // live: B_QUERY_UPDATE reaches the window
+	query->SetTarget(job->target); // live: B_QUERY_UPDATE reaches the window
 	if (query->Fetch() != B_OK) {
 		delete query;
 		return;
 	}
-	fLiveQuery[group] = query;
+	job->queries[group] = query;
 	entry_ref ref;
 	int32 count = 0;
 	int32 scanned = 0;
-	while (count < maxResults && scanned++ < kMaxScannedPerGroup
+	while (count < maxResults && scanned++ < kMaxScannedPerGroup && !job->IsCancelled()
 		&& query->GetNextRef(&ref) == B_OK) {
 		BPath path(&ref);
 		// skip the trash and the raw contents of packages: packagefs shows each packaged
@@ -710,92 +803,157 @@ LauncherWindow::_AddQuery(Group group, const char* predicate, int32 maxResults)
 			|| strncmp(path.Path(), "/boot/system/packages/", 22) == 0)
 			continue;
 		BNode node(&ref);
-		Result* r = new Result;
-		r->group = group;
-		r->action = -1;
-		r->ref = ref;
-		r->title = ref.name;
-		r->icon = IconFor(ref);
-		BString sub;
+		Result* result = new Result;
+		result->group = group;
+		result->action = -1;
+		result->ref = ref;
+		result->title = ref.name;
+		result->icon = IconFor(ref);
+		BString subtitle;
 		if (group == kMail) {
-			BString from, subject;
+			BString from;
+			BString subject;
 			node.ReadAttrString("MAIL:from", &from);
 			node.ReadAttrString("MAIL:subject", &subject);
 			if (subject.Length() > 0)
-				r->title = subject;
-			sub = from;
+				result->title = subject;
+			subtitle = from;
 		} else if (group == kPeople) {
 			BString email;
 			node.ReadAttrString("META:email", &email);
 			BString name;
 			if (node.ReadAttrString("META:name", &name) == B_OK && name.Length() > 0)
-				r->title = name;
-			sub = "People file";
+				result->title = name;
+			subtitle = "People file";
 			if (email.Length() > 0)
-				sub << " \xC2\xB7 " << email;
+				subtitle << " \xC2\xB7 " << email;
 		} else {
 			BPath parent;
 			path.GetParent(&parent);
-			sub = parent.Path();
+			subtitle = parent.Path();
 		}
-		r->subtitle = sub;
-		fResultList.AddItem(r);
+		result->subtitle = subtitle;
+		job->results.AddItem(result);
 		count++;
 	}
 }
 
 
-void
-LauncherWindow::RunSearch()
+static int32
+SearchThread(void* data)
 {
-	BString q = fInput->Text();
-	_ClearResults();
-	// a single letter matches most of the disk: the queries take minutes and block the window
-	if (q.Length() >= kMinQueryLength) {
-		BString e = _Escape(q.String());
-		BString pred;
+	SearchJob* job = static_cast<SearchJob*>(data);
+	BString escaped = EscapeQuery(job->text.String());
+	BString predicate;
 
-		// apps
-		pred << "(name==\"*" << e << "*\")&&(BEOS:TYPE==\"application/x-vnd.Be-elfexecutable\")";
-		_AddQuery(kApps, pred.String(), kMaxPerGroup);
-		// mail
-		pred = "";
-		pred << "((MAIL:subject==\"*" << e << "*\")||(MAIL:from==\"*" << e << "*\"))";
-		_AddQuery(kMail, pred.String(), kMaxPerGroup);
-		// people
-		pred = "";
-		pred << "((META:name==\"*" << e << "*\")||(META:email==\"*" << e << "*\"))";
-		_AddQuery(kPeople, pred.String(), kMaxPerGroup);
-		// files by name (apps and mail are already in their groups)
-		pred = "";
-		pred << "(name==\"*" << e
-			 << "*\")&&(BEOS:TYPE!=\"application/x-vnd.Be-elfexecutable\")"
-				"&&(BEOS:TYPE!=\"text/x-email\")";
-		_AddQuery(kFiles, pred.String(), kMaxPerGroup);
+	// apps
+	predicate << "(name==\"*" << escaped
+			  << "*\")&&(BEOS:TYPE==\"application/x-vnd.Be-elfexecutable\")";
+	AddQueryResults(job, kApps, predicate.String(), kMaxPerGroup);
+	// mail
+	predicate = "";
+	predicate << "((MAIL:subject==\"*" << escaped << "*\")||(MAIL:from==\"*" << escaped << "*\"))";
+	if (!job->IsCancelled())
+		AddQueryResults(job, kMail, predicate.String(), kMaxPerGroup);
+	// people
+	predicate = "";
+	predicate << "((META:name==\"*" << escaped << "*\")||(META:email==\"*" << escaped << "*\"))";
+	if (!job->IsCancelled())
+		AddQueryResults(job, kPeople, predicate.String(), kMaxPerGroup);
+	// files by name (apps and mail are already in their groups)
+	predicate = "";
+	predicate << "(name==\"*" << escaped
+			  << "*\")&&(BEOS:TYPE!=\"application/x-vnd.Be-elfexecutable\")"
+				 "&&(BEOS:TYPE!=\"text/x-email\")";
+	if (!job->IsCancelled())
+		AddQueryResults(job, kFiles, predicate.String(), kMaxPerGroup);
 
-		// actions
-		if (fSettings.GetBool("actions", true)) {
-			for (int32 i = 0; i < kActionCount; i++) {
-				BString title(kActions[i].title);
-				if (title.IFindFirst(q) < 0 && BString(kActions[i].subtitle).IFindFirst(q) < 0)
-					continue;
-				Result* r = new Result;
-				r->group = kActionGroup;
-				r->action = i;
-				r->title = kActions[i].title;
-				r->subtitle = kActions[i].subtitle;
-				r->icon = IconForAction(kActions[i]);
-				fResultList.AddItem(r);
-			}
+	// actions
+	if (job->actionsEnabled && !job->IsCancelled()) {
+		for (int32 i = 0; i < kActionCount; i++) {
+			BString title(kActions[i].title);
+			if (title.IFindFirst(job->text) < 0
+				&& BString(kActions[i].subtitle).IFindFirst(job->text) < 0)
+				continue;
+			Result* result = new Result;
+			result->group = kActionGroup;
+			result->action = i;
+			result->title = kActions[i].title;
+			result->subtitle = kActions[i].subtitle;
+			result->icon = IconForAction(kActions[i]);
+			job->results.AddItem(result);
 		}
 	}
-	fResults->SetResults(fResultList, q.String());
-	float h = fResults->PreferredHeight();
-	if (q.Length() == 0 || h < 60)
-		h = 60;
-	ResizeTo(
-		kWidth - 1, 4 + kInputHeight + h + (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
-	fResults->ResizeTo(kWidth - 1, h);
+
+	BMessage done(kMsgSearchDone);
+	done.AddPointer("job", job);
+	if (job->target.SendMessage(&done) != B_OK)
+		delete job;
+	return 0;
+}
+
+
+void
+LauncherWindow::_StartSearch()
+{
+	delete fSearchTimer;
+	fSearchTimer = NULL;
+	BString text = fInput->Text();
+	if (text.CountChars() < kMinQueryLength)
+		return;
+
+	// one search at a time: a newer one starts when the running one is done
+	if (fSearching) {
+		fSearchWanted = true;
+		return;
+	}
+
+	SearchJob* job = new SearchJob();
+	job->text = text;
+	job->generation = atomic_get(&fLatestGeneration);
+	job->latestGeneration = &fLatestGeneration;
+	job->target = BMessenger(this);
+	for (int32 i = 0; i < kGroupCount; i++)
+		job->enabled[i] = fSettings.GetBool(kGroupKeys[i], true);
+	job->actionsEnabled = fSettings.GetBool("actions", true);
+
+	thread_id thread = spawn_thread(SearchThread, "nocturne search", B_NORMAL_PRIORITY, job);
+	if (thread < 0 || resume_thread(thread) != B_OK) {
+		delete job;
+		return;
+	}
+	fSearching = true;
+}
+
+
+void
+LauncherWindow::_SearchDone(BMessage* message)
+{
+	SearchJob* job = NULL;
+	if (message->FindPointer("job", reinterpret_cast<void**>(&job)) != B_OK || job == NULL)
+		return;
+	fSearching = false;
+
+	bool current = job->generation == atomic_get(&fLatestGeneration) && !fSearchWanted;
+	if (current) {
+		_ClearResults();
+		for (int32 i = 0; i < job->results.CountItems(); i++)
+			fResultList.AddItem(job->results.ItemAt(i));
+		job->results.MakeEmpty();
+		for (int32 i = 0; i < kGroupCount; i++) {
+			fLiveQuery[i] = job->queries[i];
+			job->queries[i] = NULL;
+		}
+		_ShowResults();
+	}
+	delete job;
+
+	if (fSearchWanted || !current) {
+		fSearchWanted = false;
+		// the text changed while searching; search the latest text unless a timer is waiting
+		if (fSearchTimer == NULL)
+			_StartSearch();
+	}
 }
 
 
