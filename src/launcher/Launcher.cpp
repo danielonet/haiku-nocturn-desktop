@@ -674,8 +674,10 @@ LauncherWindow::_AddQuery(Group group, const char* predicate, int32 maxResults)
 	int32 count = 0;
 	while (count < maxResults && query->GetNextRef(&ref) == B_OK) {
 		BPath path(&ref);
-		// skip packagefs system copies and the trash
-		if (strstr(path.Path(), "/Trash/") != NULL)
+		// skip the trash and the raw contents of packages: packagefs shows each packaged
+		// file twice, at its place in /boot/system and again under /boot/system/packages
+		if (strstr(path.Path(), "/Trash/") != NULL
+			|| strncmp(path.Path(), "/boot/system/packages/", 22) == 0)
 			continue;
 		BNode node(&ref);
 		Result* r = new Result;
