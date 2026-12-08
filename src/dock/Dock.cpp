@@ -9,6 +9,7 @@
 // favorites, running apps, folders and Trash. Replaces the Deskbar; the
 // Deskbar comes back when this app quits (Nocturne Settings does both).
 
+#include <net/if.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,6 +35,11 @@
 #include <MessageRunner.h>
 #include <Messenger.h>
 #include <MimeType.h>
+#include <NetworkAddress.h>
+#include <NetworkDevice.h>
+#include <NetworkInterface.h>
+#include <NetworkNotifications.h>
+#include <NetworkRoster.h>
 #include <Node.h>
 #include <NodeInfo.h>
 #include <OS.h>
@@ -1114,36 +1120,215 @@ public:
 
 // --------------------------------------------------------------- top bar
 
+// What the network glyph in the top bar shows.
+struct NetworkStatus {
+	NetworkStatus()
+		:
+		known(false),
+		connected(false),
+		wireless(false),
+		signal(0)
+	{
+	}
+
+	bool known;
+	// an interface other than the loopback exists
+	bool connected;
+	bool wireless;
+	int32 signal;
+	// 0 to 3 bars
+	BString name;
+	// the network name for Wi-Fi, the interface for a cable
+	BString address;
+};
+
+
+static NetworkStatus
+ReadNetworkStatus()
+{
+	NetworkStatus status;
+	BNetworkRoster& roster = BNetworkRoster::Default();
+	uint32 cookie = 0;
+	BNetworkInterface interface;
+	while (roster.GetNextInterface(&cookie, interface) == B_OK) {
+		if ((interface.Flags() & IFF_LOOPBACK) != 0)
+			continue;
+
+		bool connected = (interface.Flags() & IFF_UP) != 0 && interface.HasLink();
+		BString address;
+		int32 index = interface.FindFirstAddress(AF_INET);
+		if (index >= 0) {
+			BNetworkInterfaceAddress interfaceAddress;
+			if (interface.GetAddressAt(index, interfaceAddress) == B_OK)
+				address = interfaceAddress.Address().ToString(false);
+		}
+		connected = connected && address.Length() > 0 && address != "0.0.0.0";
+
+		// a connected interface wins over one that is down
+		if (status.known && (status.connected || !connected))
+			continue;
+
+		status.known = true;
+		status.connected = connected;
+		status.address = address;
+		status.name = interface.Name();
+		BNetworkDevice device(interface.Name());
+		status.wireless = device.IsWireless();
+		status.signal = 0;
+		if (status.wireless && connected) {
+			uint32 networkCookie = 0;
+			wireless_network network;
+			if (device.GetNextAssociatedNetwork(networkCookie, network) == B_OK) {
+				status.name = network.name;
+				status.signal =
+					network.signal_strength > 66 ? 3 : (network.signal_strength > 33 ? 2 : 1);
+			} else
+				status.signal = 3;
+		}
+	}
+	return status;
+}
+
+
+// Draws the glyph for Wi-Fi (arcs, lit by signal), cable (a plug) or no
+// connection (dimmed, with a slash). `at` is the left edge of a 22 pixel box.
+static void
+DrawNetworkGlyph(BView* view, BPoint at, const NetworkStatus& status, rgb_color lit, rgb_color dim)
+{
+	float centerX = at.x + 11;
+	view->SetPenSize(1.4);
+	if (status.wireless || !status.known) {
+		float baseY = at.y + 15;
+		for (int32 bar = 1; bar <= 3; bar++) {
+			view->SetHighColor(status.connected && bar <= status.signal ? lit : dim);
+			float radius = bar * 4;
+			view->StrokeArc(BPoint(centerX, baseY), radius, radius, 45, 90);
+		}
+		view->SetHighColor(status.connected ? lit : dim);
+		view->FillEllipse(BPoint(centerX, baseY - 0.5), 1.4, 1.4);
+	} else {
+		view->SetHighColor(status.connected ? lit : dim);
+		view->StrokeRoundRect(BRect(centerX - 7, at.y + 2, centerX + 7, at.y + 11), 2, 2);
+		for (int32 pin = -1; pin <= 1; pin++) {
+			view->StrokeLine(
+				BPoint(centerX + pin * 4, at.y + 6), BPoint(centerX + pin * 4, at.y + 11));
+		}
+		view->StrokeLine(BPoint(centerX, at.y + 11), BPoint(centerX, at.y + 15));
+	}
+	if (!status.connected) {
+		view->SetHighColor(lit);
+		view->StrokeLine(BPoint(centerX - 9, at.y + 15), BPoint(centerX + 9, at.y));
+	}
+	view->SetPenSize(1);
+}
+
+
+static void
+OpenPreferences(const char* name)
+{
+	BPath path;
+	if (find_directory(B_SYSTEM_PREFERENCES_DIRECTORY, &path) != B_OK)
+		return;
+	path.Append(name);
+	entry_ref ref;
+	if (get_ref_for_path(path.Path(), &ref) == B_OK)
+		be_roster->Launch(&ref);
+}
+
+
+static const uint32 kTopBarMsgClock24 = 'tc24';
+static const uint32 kTopBarMsgClock12 = 'tc12';
+static const uint32 kTopBarMsgClockDate = 'tcdt';
+static const uint32 kTopBarMsgClockSeconds = 'tcsc';
+static const uint32 kTopBarMsgTimePrefs = 'ttpr';
+static const uint32 kTopBarMsgNetworkPrefs = 'tnpr';
+static const uint32 kTopBarMsgAddWorkspace = 'twad';
+static const uint32 kTopBarMsgRemoveWorkspace = 'twrm';
+static const uint32 kTopBarMsgWorkspacePrefs = 'twpr';
+static const int32 kMaxWorkspaces = 32;
+static const int32 kNetworkPulseInterval = 5;
+// seconds between network checks, as a backup for the notifications
+
 class TopBarView : public BView {
 public:
 	TopBarView(BRect frame)
 		:
 		BView(frame, "topbar", B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW | B_PULSE_NEEDED),
-		fHover(-1)
+		fHover(-1),
+		fWorkspacesLeft(0),
+		fClockRect(0, 0, -1, -1),
+		fNetworkRect(0, 0, -1, -1),
+		fLastWorkspace(-1),
+		fLastWorkspaceCount(-1),
+		fPulses(0),
+		fSettings("topbar")
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
+		fSettings.Load();
 	}
 
 	virtual void
 	AttachedToWindow()
 	{
 		be_roster->StartWatching(BMessenger(this), B_REQUEST_ACTIVATED);
+		BNetworkRoster::Default().StartWatching(BMessenger(this),
+			B_WATCH_NETWORK_INTERFACE_CHANGES | B_WATCH_NETWORK_LINK_CHANGES
+				| B_WATCH_NETWORK_WLAN_CHANGES);
 		Window()->SetPulseRate(1000000);
+		fNetwork = ReadNetworkStatus();
+		fClockText = _ClockText();
+	}
+
+	virtual void
+	DetachedFromWindow()
+	{
+		be_roster->StopWatching(BMessenger(this));
+		BNetworkRoster::Default().StopWatching(BMessenger(this));
 	}
 
 	virtual void
 	Pulse()
 	{
-		Invalidate();
+		// the bar is redrawn only when something it shows has changed
+		bool changed = false;
+		BString clock = _ClockText();
+		if (clock != fClockText) {
+			fClockText = clock;
+			changed = true;
+		}
+		if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount)
+			changed = true;
+		fPulses++;
+		if (fPulses % kNetworkPulseInterval == 0)
+			changed = _UpdateNetwork() || changed;
+		if (changed)
+			Invalidate();
 	}
 
 	virtual void
-	MessageReceived(BMessage* m)
+	MessageReceived(BMessage* message)
 	{
-		if (m->what == B_SOME_APP_ACTIVATED)
+		switch (message->what) {
+		case B_SOME_APP_ACTIVATED:
 			Invalidate();
-		else
-			BView::MessageReceived(m);
+			break;
+		case B_NETWORK_MONITOR:
+			if (_UpdateNetwork())
+				Invalidate();
+			break;
+		case B_MOUSE_WHEEL_CHANGED: {
+			float delta = 0;
+			if (message->FindFloat("be:wheel_delta_y", &delta) != B_OK || delta == 0)
+				break;
+			int32 target = current_workspace() + (delta > 0 ? 1 : -1);
+			if (target >= 0 && target < count_workspaces())
+				activate_workspace(target);
+			break;
+		}
+		default:
+			BView::MessageReceived(message);
+			break;
+		}
 	}
 
 	virtual void
@@ -1154,21 +1339,21 @@ public:
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
 		rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
-		BRect b = Bounds();
+		BRect bounds = Bounds();
 		SetHighColor(panel);
-		FillRect(b);
+		FillRect(bounds);
 		SetHighColor(line);
-		StrokeLine(BPoint(0, b.bottom), BPoint(b.right, b.bottom));
+		StrokeLine(BPoint(0, bounds.bottom), BPoint(bounds.right, bounds.bottom));
 
 		DrawLeaf(this, BPoint(12, 6), 18, accent);
 
 		app_info info;
 		BString name = "Tracker";
 		if (be_roster->GetActiveAppInfo(&info) == B_OK) {
-			BEntry e(&info.ref);
-			char n[B_FILE_NAME_LENGTH];
-			if (e.GetName(n) == B_OK)
-				name = n;
+			BEntry entry(&info.ref);
+			char fileName[B_FILE_NAME_LENGTH];
+			if (entry.GetName(fileName) == B_OK)
+				name = fileName;
 		}
 		BFont bold(be_bold_font);
 		bold.SetSize(13);
@@ -1180,49 +1365,55 @@ public:
 		BFont plain(be_plain_font);
 		plain.SetSize(13);
 		SetFont(&plain);
-		time_t now = time(NULL);
-		struct tm* t = localtime(&now);
-		char buffer[32];
-		strftime(buffer, sizeof(buffer), "%a %H:%M", t);
-		float w = StringWidth(buffer);
+		fClockText = _ClockText();
+		float width = StringWidth(fClockText.String());
+		float clockLeft = bounds.right - width - 16;
 		SetHighColor(text);
-		DrawString(buffer, BPoint(b.right - w - 16, 20));
+		DrawString(fClockText.String(), BPoint(clockLeft, 20));
+		fClockRect = BRect(clockLeft - 8, 0, bounds.right, bounds.bottom - 1);
 
-		// status glyphs: wifi arcs, speaker, battery
-		float x = b.right - w - 16 - 30;
+		// status glyphs: battery, speaker, network
+		float x = clockLeft - 14;
 		SetHighColor(dim);
-		StrokeRect(BRect(x - 42, 10, x - 24, 20));
-		FillRect(BRect(x - 41, 11, x - 33, 19));
-		StrokeLine(BPoint(x - 23, 13), BPoint(x - 23, 17));
-		StrokeLine(BPoint(x - 66, 10), BPoint(x - 60, 10));
-		StrokeLine(BPoint(x - 66, 10), BPoint(x - 66, 20));
-		StrokeLine(BPoint(x - 66, 20), BPoint(x - 60, 20));
-		StrokeArc(BPoint(x - 90, 19), 8, 8, 40, 100);
-		StrokeArc(BPoint(x - 90, 19), 5, 5, 40, 100);
+		StrokeRect(BRect(x - 18, 10, x, 20));
+		FillRect(BRect(x - 17, 11, x - 9, 19));
+		StrokeLine(BPoint(x + 1, 13), BPoint(x + 1, 17));
+		StrokeLine(BPoint(x - 42, 10), BPoint(x - 36, 10));
+		StrokeLine(BPoint(x - 42, 10), BPoint(x - 42, 20));
+		StrokeLine(BPoint(x - 42, 20), BPoint(x - 36, 20));
+		float networkLeft = x - 42 - 34;
+		DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
+		fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
 
 		// workspaces
 		int32 count = count_workspaces();
-		int32 cur = current_workspace();
-		float wx = x - 90 - 24 - count * 18;
+		int32 current = current_workspace();
+		float workspacesLeft = networkLeft - 20 - count * 18;
 		for (int32 i = 0; i < count; i++) {
-			BRect r(wx + i * 18, 10, wx + i * 18 + 14, 20);
-			if (i == cur) {
+			BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
+			if (i == current) {
 				SetHighColor(accent);
-				FillRect(r);
+				FillRect(rect);
 			} else {
 				SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
-				StrokeRect(r);
+				StrokeRect(rect);
 			}
 		}
-		fWorkspacesLeft = wx;
+		fWorkspacesLeft = workspacesLeft;
+		fLastWorkspace = current;
+		fLastWorkspaceCount = count;
 	}
 
 	virtual void
 	MouseMoved(BPoint where, uint32, const BMessage*)
 	{
-		int32 h = _WorkspaceAt(where);
-		if (h != fHover) {
-			fHover = h;
+		int32 hover = _WorkspaceAt(where);
+		if (hover != fHover) {
+			fHover = hover;
+			BString tip;
+			if (hover >= 0)
+				tip << "Workspace " << hover + 1;
+			SetToolTip(tip.Length() > 0 ? tip.String() : NULL);
 			Invalidate();
 		}
 	}
@@ -1232,18 +1423,32 @@ public:
 	{
 		int32 buttons = 0;
 		Window()->CurrentMessage()->FindInt32("buttons", &buttons);
+		bool secondary = (buttons & B_SECONDARY_MOUSE_BUTTON) != 0;
+
 		if (where.x < 36) {
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
-			BPoint p = ConvertToScreen(BPoint(4, 30));
-			BMenuItem* chosen = menu->Go(p, false, true, BRect(p, p), false);
+			BPoint point = ConvertToScreen(BPoint(4, 30));
+			BMenuItem* chosen = menu->Go(point, false, true, BRect(point, point), false);
 			if (chosen != NULL)
 				HandleMenuResult(chosen->Message());
 			delete menu;
 			return;
 		}
-		int32 w = _WorkspaceAt(where);
-		if (w >= 0)
-			activate_workspace(w);
+		if (fClockRect.Contains(where)) {
+			_ShowClockMenu();
+			return;
+		}
+		if (fNetworkRect.Contains(where)) {
+			_ShowNetworkMenu();
+			return;
+		}
+		if (where.x >= fWorkspacesLeft - 4 && where.x < fNetworkRect.left - 8) {
+			int32 workspace = _WorkspaceAt(where);
+			if (secondary)
+				_ShowWorkspaceMenu(where);
+			else if (workspace >= 0)
+				activate_workspace(workspace);
+		}
 	}
 
 private:
@@ -1252,15 +1457,183 @@ private:
 	{
 		int32 count = count_workspaces();
 		for (int32 i = 0; i < count; i++) {
-			BRect r(fWorkspacesLeft + i * 18, 6, fWorkspacesLeft + i * 18 + 16, 24);
-			if (r.Contains(where))
+			BRect rect(fWorkspacesLeft + i * 18, 6, fWorkspacesLeft + i * 18 + 16, 24);
+			if (rect.Contains(where))
 				return i;
 		}
 		return -1;
 	}
 
+	BString
+	_ClockText() const
+	{
+		bool twentyFour = fSettings.GetBool("clock24", true);
+		BString format = fSettings.GetBool("clockDate", false) ? "%a %e %b  " : "%a  ";
+		if (twentyFour)
+			format << (fSettings.GetBool("clockSeconds", false) ? "%H:%M:%S" : "%H:%M");
+		else
+			format << (fSettings.GetBool("clockSeconds", false) ? "%l:%M:%S %p" : "%l:%M %p");
+		time_t now = time(NULL);
+		struct tm* local = localtime(&now);
+		char buffer[64];
+		strftime(buffer, sizeof(buffer), format.String(), local);
+		return BString(buffer);
+	}
+
+	bool
+	_UpdateNetwork()
+	{
+		NetworkStatus status = ReadNetworkStatus();
+		bool changed = status.known != fNetwork.known || status.connected != fNetwork.connected
+			|| status.wireless != fNetwork.wireless || status.signal != fNetwork.signal
+			|| status.name != fNetwork.name || status.address != fNetwork.address;
+		fNetwork = status;
+		return changed;
+	}
+
+	void
+	_ShowClockMenu()
+	{
+		time_t now = time(NULL);
+		char buffer[64];
+		strftime(buffer, sizeof(buffer), "%A, %e %B %Y", localtime(&now));
+
+		BPopUpMenu* menu = new BPopUpMenu("clock", false, false);
+		BMenuItem* dateItem = new BMenuItem(buffer, NULL);
+		dateItem->SetEnabled(false);
+		menu->AddItem(dateItem);
+		menu->AddSeparatorItem();
+		bool twentyFour = fSettings.GetBool("clock24", true);
+		BMenuItem* item = new BMenuItem("24-hour clock", new BMessage(kTopBarMsgClock24));
+		item->SetMarked(twentyFour);
+		menu->AddItem(item);
+		item = new BMenuItem("12-hour clock", new BMessage(kTopBarMsgClock12));
+		item->SetMarked(!twentyFour);
+		menu->AddItem(item);
+		menu->AddSeparatorItem();
+		item = new BMenuItem("Show the date", new BMessage(kTopBarMsgClockDate));
+		item->SetMarked(fSettings.GetBool("clockDate", false));
+		menu->AddItem(item);
+		item = new BMenuItem("Show seconds", new BMessage(kTopBarMsgClockSeconds));
+		item->SetMarked(fSettings.GetBool("clockSeconds", false));
+		menu->AddItem(item);
+		menu->AddSeparatorItem();
+		menu->AddItem(
+			new BMenuItem("Time preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgTimePrefs)));
+
+		BMenuItem* chosen = _Go(menu, fClockRect);
+		if (chosen != NULL) {
+			switch (chosen->Message()->what) {
+			case kTopBarMsgClock24:
+				fSettings.SetBool("clock24", true);
+				break;
+			case kTopBarMsgClock12:
+				fSettings.SetBool("clock24", false);
+				break;
+			case kTopBarMsgClockDate:
+				fSettings.SetBool("clockDate", !fSettings.GetBool("clockDate", false));
+				break;
+			case kTopBarMsgClockSeconds:
+				fSettings.SetBool("clockSeconds", !fSettings.GetBool("clockSeconds", false));
+				break;
+			case kTopBarMsgTimePrefs:
+				OpenPreferences("Time");
+				break;
+			}
+			if (chosen->Message()->what != kTopBarMsgTimePrefs)
+				fSettings.Save();
+			Invalidate();
+		}
+		delete menu;
+	}
+
+	void
+	_ShowNetworkMenu()
+	{
+		_UpdateNetwork();
+		BString status;
+		if (!fNetwork.known)
+			status = "No network interface";
+		else if (!fNetwork.connected)
+			status = fNetwork.wireless ? "Wi-Fi is not connected" : "Cable is not connected";
+		else if (fNetwork.wireless)
+			status << "Wi-Fi: " << fNetwork.name;
+		else
+			status << "Cable: " << fNetwork.name;
+
+		BPopUpMenu* menu = new BPopUpMenu("network", false, false);
+		BMenuItem* statusItem = new BMenuItem(status.String(), NULL);
+		statusItem->SetEnabled(false);
+		menu->AddItem(statusItem);
+		if (fNetwork.connected) {
+			BString address;
+			address << "Address: " << fNetwork.address;
+			BMenuItem* addressItem = new BMenuItem(address.String(), NULL);
+			addressItem->SetEnabled(false);
+			menu->AddItem(addressItem);
+		}
+		menu->AddSeparatorItem();
+		menu->AddItem(new BMenuItem(
+			"Network preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgNetworkPrefs)));
+
+		BMenuItem* chosen = _Go(menu, fNetworkRect);
+		if (chosen != NULL && chosen->Message()->what == kTopBarMsgNetworkPrefs)
+			OpenPreferences("Network");
+		delete menu;
+	}
+
+	void
+	_ShowWorkspaceMenu(BPoint where)
+	{
+		int32 count = count_workspaces();
+		BPopUpMenu* menu = new BPopUpMenu("workspaces", false, false);
+		BMenuItem* addItem = new BMenuItem("Add a workspace", new BMessage(kTopBarMsgAddWorkspace));
+		addItem->SetEnabled(count < kMaxWorkspaces);
+		menu->AddItem(addItem);
+		BMenuItem* removeItem =
+			new BMenuItem("Remove a workspace", new BMessage(kTopBarMsgRemoveWorkspace));
+		removeItem->SetEnabled(count > 1);
+		menu->AddItem(removeItem);
+		menu->AddSeparatorItem();
+		menu->AddItem(new BMenuItem(
+			"Workspace preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgWorkspacePrefs)));
+
+		BPoint point = ConvertToScreen(BPoint(where.x, 30));
+		BMenuItem* chosen = menu->Go(point, false, true, BRect(point, point), false);
+		if (chosen != NULL) {
+			switch (chosen->Message()->what) {
+			case kTopBarMsgAddWorkspace:
+				set_workspace_count(count + 1);
+				break;
+			case kTopBarMsgRemoveWorkspace:
+				set_workspace_count(count - 1);
+				break;
+			case kTopBarMsgWorkspacePrefs:
+				OpenPreferences("Screen");
+				break;
+			}
+			Invalidate();
+		}
+		delete menu;
+	}
+
+	BMenuItem*
+	_Go(BPopUpMenu* menu, BRect anchor)
+	{
+		BPoint point = ConvertToScreen(BPoint(anchor.left, 30));
+		return menu->Go(point, false, true, BRect(point, point), false);
+	}
+
 	int32 fHover;
-	float fWorkspacesLeft = 0;
+	float fWorkspacesLeft;
+	BRect fClockRect;
+	BRect fNetworkRect;
+	int32 fLastWorkspace;
+	int32 fLastWorkspaceCount;
+	int32 fPulses;
+	BString fClockText;
+	NetworkStatus fNetwork;
+	Settings fSettings;
 };
 
 

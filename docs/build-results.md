@@ -98,6 +98,14 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM: adding 16 apps and folders through references stored 14 items, showed the full alert, and the dock grew to 15 rounded tiles (start tile first). Not checked: right-click menus, drag reorder, drop from Tracker and the file panel (the qemu mouse could not open menus).
 - Known limits: the rounded corners go stale when the wallpaper changes (restart the dock); Downloads and apps without an icon show a letter tile.
 
+### 12. Top bar: clock, network, workspaces
+- **Clock:** 24-hour or 12-hour, optional date and seconds, stored in `~/config/settings/Nocturne/topbar` (`clock24`, `clockDate`, `clockSeconds`). Click the clock for a menu with today's date, those options and "Time preferences". The bar redraws only when the shown text changes.
+- **Network:** reads the real state with `BNetworkRoster` and `BNetworkInterface` (links with `-lbnetapi`). Shows a plug for a cable, arcs lit by signal for Wi-Fi (network name and signal from `BNetworkDevice::GetNextAssociatedNetwork`), and a dimmed glyph with a slash when there is no link or address. Updates from the network notifications (`B_NETWORK_MONITOR`) and every 5 seconds as a backup. Click for a menu with the connection, the address and "Network preferences".
+- **Workspaces:** the boxes follow the real workspace count and the current one (redrawn when either changes). Click switches, the mouse wheel over the bar steps through them, right-click opens "Add a workspace", "Remove a workspace" (1 to 32) and "Workspace preferences" (the Screen preflet). Each box has a "Workspace N" tool tip.
+- Checked on the VM (cable only): the plug glyph shows as connected, and the 12-hour clock with date and seconds renders. Not checked: Wi-Fi (the VM has no wireless device), the menus, wheel switching and adding or removing a workspace (no working mouse input in the VM).
+- The battery and speaker glyphs are still static.
+- The dock crashed once right after the first start of this build (Haiku's crash dialog) and could not be reproduced under gdb in two later runs. Watch for it.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
@@ -112,3 +120,4 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 11. Settings > Reset > Stock Haiku does not restore the wallpaper (`uninstall.sh` does).
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).
 13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
+14. Top bar: click-test the clock, network and workspace menus and wheel switching; test Wi-Fi on a machine with a wireless device; make the battery and volume glyphs real; find the cause of the one crash seen at first start.
