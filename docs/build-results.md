@@ -108,6 +108,15 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM: the speaker glyph reads the mixer. The battery glyph was checked with a faked 42% charging value, because the VM has no battery; the real ioctl path is untested. The volume panel, mute and wheel are untested (no mouse input).
 - The dock crashed once right after the first start of this build (Haiku's crash dialog) and could not be reproduced under gdb in two later runs. Watch for it.
 
+### 13. Top bar extras
+- **Window list:** click the app name. The active app's windows are listed first, then each other app as a submenu with its windows (minimized ones say so). A choice brings the window to the front (`do_window_action`) and activates its app.
+- **Now playing:** when MediaPlayer has a window titled with something other than "MediaPlayer" (it shows the file name), the bar shows the note and that name after the app name, if there is room. Click activates MediaPlayer. Limit: no play, pause or skip buttons, because MediaPlayer has no scripting or message interface I could rely on. It shows the open file's name, not the artist or track tag.
+- **Keyboard layout:** the abbreviation of the current key map (BRA, US, GER...). The name is found by comparing `~/config/settings/Key_map` byte for byte with the files in the `Keymaps` folders, and rechecked when the file's modification time changes. Click lists all key maps and switches by copying the choice to `Key_map` and running `keymap -l` (what the Keymap preferences do).
+- **Workspace tool tip:** hovering a workspace box lists the windows on it (first six).
+- **CPU and memory meter:** two thin bars from `get_cpu_info` and `get_system_info`, sampled every 3 seconds. Click shows the percentages and memory in MB and opens ActivityMonitor.
+- Not done from the idea list: moving a window to a workspace by dragging it onto a box (app_server windows cannot be dropped on a view), Do Not Disturb and a lock-screen button (no documented way to start the screen saver on demand or mute the notification server).
+- Checked on the VM by screenshot: the meter, the key map ("BRA", matching the VM's Key_map), the workspace boxes and the other glyphs all draw and fit. Not checked: every menu, the tool tip text, the key map switch, now playing with a real playing file. The VM's screen goes black after a few minutes of idle (the Nocturne screen saver); a keypress brings it back, which looked like a crash twice.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.
@@ -123,3 +132,4 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 12. Case labels in `switch` are not indented one level as Haiku's guidelines ask (`clang-format` flattened them).
 13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
 14. Top bar: click-test the clock, network, battery and volume menus and the volume panel, and wheel switching; test Wi-Fi and the real battery on a laptop; the charging bolt is hard to read at this size; find the cause of the one crash seen at first start.
+15. Top bar extras: click-test the window list, key map menu and meter menu; play a file in MediaPlayer to check now playing; decide whether the bar needs a setting to turn each item off (it gets crowded on narrow screens).

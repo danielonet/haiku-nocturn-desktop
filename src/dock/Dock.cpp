@@ -10,6 +10,7 @@
 // Deskbar comes back when this app quits (Nocturne Settings does both).
 
 #include <algorithm>
+#include <ctype.h>
 #include <device/power_managment.h>
 #include <fcntl.h>
 #include <net/if.h>
@@ -1515,6 +1516,229 @@ private:
 };
 
 
+struct WindowEntry {
+	int32 token;
+	team_id team;
+	BString name;
+	uint32 workspaces;
+	bool minimized;
+};
+
+
+// The titled, normal windows of other apps, as the Deskbar's window list shows them.
+static std::vector<WindowEntry>
+ListWindows(team_id ownTeam)
+{
+	std::vector<WindowEntry> windows;
+	int32 count = 0;
+	int32* tokens = get_token_list(-1, &count);
+	if (tokens == NULL)
+		return windows;
+
+	for (int32 i = 0; i < count; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		bool listed = info->team != ownTeam && info->feel == B_NORMAL_WINDOW_FEEL
+			&& (info->show_hide_level <= 0 || info->is_mini) && info->name[0] != '\0';
+		if (listed) {
+			WindowEntry entry;
+			entry.token = tokens[i];
+			entry.team = info->team;
+			entry.name = info->name;
+			entry.workspaces = info->workspaces;
+			entry.minimized = info->is_mini;
+			windows.push_back(entry);
+		}
+		free(info);
+	}
+	free(tokens);
+	return windows;
+}
+
+
+static BString
+AppNameForTeam(team_id team)
+{
+	app_info info;
+	if (be_roster->GetRunningAppInfo(team, &info) == B_OK) {
+		BEntry entry(&info.ref);
+		char name[B_FILE_NAME_LENGTH];
+		if (entry.GetName(name) == B_OK)
+			return BString(name);
+	}
+	return BString("Unknown");
+}
+
+
+// The key maps Haiku ships and the user added, as paths.
+static void
+ListKeymaps(std::vector<BPath>& keymaps)
+{
+	directory_which places[] = {
+		B_SYSTEM_DATA_DIRECTORY, B_USER_DATA_DIRECTORY, B_USER_NONPACKAGED_DATA_DIRECTORY};
+	for (size_t i = 0; i < sizeof(places) / sizeof(places[0]); i++) {
+		BPath path;
+		if (find_directory(places[i], &path) != B_OK)
+			continue;
+		path.Append("Keymaps");
+		BDirectory directory(path.Path());
+		entry_ref ref;
+		while (directory.GetNextRef(&ref) == B_OK) {
+			BPath keymap(&ref);
+			// the names go into a shell command, so odd ones are left out
+			if (strchr(keymap.Path(), '\'') == NULL)
+				keymaps.push_back(keymap);
+		}
+	}
+}
+
+
+// The name of the key map in use: the Keymaps file that has the same bytes as Key_map.
+static BString
+CurrentKeymapName()
+{
+	BPath settings;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &settings) != B_OK)
+		return BString();
+	settings.Append("Key_map");
+	BFile current(settings.Path(), B_READ_ONLY);
+	off_t size = 0;
+	if (current.GetSize(&size) != B_OK || size <= 0 || size > 65536)
+		return BString();
+	std::vector<char> currentData(size);
+	if (current.Read(&currentData[0], size) != size)
+		return BString();
+
+	std::vector<BPath> keymaps;
+	ListKeymaps(keymaps);
+	for (size_t i = 0; i < keymaps.size(); i++) {
+		BFile file(keymaps[i].Path(), B_READ_ONLY);
+		off_t fileSize = 0;
+		if (file.GetSize(&fileSize) != B_OK || fileSize != size)
+			continue;
+		std::vector<char> data(size);
+		if (file.Read(&data[0], size) == size && memcmp(&data[0], &currentData[0], size) == 0)
+			return BString(keymaps[i].Leaf());
+	}
+	return BString();
+}
+
+
+// "US-International" becomes "US", "German" becomes "GER".
+static BString
+KeymapAbbreviation(const BString& name)
+{
+	BString abbreviation;
+	for (int32 i = 0; i < name.Length() && abbreviation.Length() < 3; i++) {
+		char c = name.ByteAt(i);
+		if (c == ' ' || c == '-' || c == '(')
+			break;
+		abbreviation << static_cast<char>(toupper(c));
+	}
+	return abbreviation;
+}
+
+
+// CPU and memory use for the small meter.
+class LoadMeter {
+public:
+	LoadMeter()
+		:
+		fLastTime(0),
+		fLastActive(0),
+		fCpuPercent(0),
+		fMemoryPercent(0),
+		fUsedBytes(0),
+		fTotalBytes(0)
+	{
+	}
+
+	void
+	Sample()
+	{
+		system_info system;
+		if (get_system_info(&system) != B_OK)
+			return;
+		cpu_info cpus[64];
+		uint32 count = std::min<uint32>(system.cpu_count, 64);
+		if (get_cpu_info(0, count, cpus) != B_OK || count == 0)
+			return;
+		bigtime_t active = 0;
+		for (uint32 i = 0; i < count; i++)
+			active += cpus[i].active_time;
+		bigtime_t now = system_time();
+		if (fLastTime > 0 && now > fLastTime) {
+			float used = static_cast<float>(active - fLastActive) / ((now - fLastTime) * count);
+			fCpuPercent = std::max<int32>(0, std::min<int32>(100, used * 100 + 0.5f));
+		}
+		fLastTime = now;
+		fLastActive = active;
+		fUsedBytes = static_cast<uint64>(system.used_pages) * B_PAGE_SIZE;
+		fTotalBytes = static_cast<uint64>(system.max_pages) * B_PAGE_SIZE;
+		fMemoryPercent = fTotalBytes == 0 ? 0 : static_cast<int32>(fUsedBytes * 100 / fTotalBytes);
+	}
+
+	int32
+	CpuPercent() const
+	{
+		return fCpuPercent;
+	}
+
+	int32
+	MemoryPercent() const
+	{
+		return fMemoryPercent;
+	}
+
+	uint64
+	UsedBytes() const
+	{
+		return fUsedBytes;
+	}
+
+	uint64
+	TotalBytes() const
+	{
+		return fTotalBytes;
+	}
+
+private:
+	bigtime_t fLastTime;
+	bigtime_t fLastActive;
+	int32 fCpuPercent;
+	int32 fMemoryPercent;
+	uint64 fUsedBytes;
+	uint64 fTotalBytes;
+};
+
+
+// Two thin bars, CPU and memory, filled from the bottom.
+static void
+DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb_color dim)
+{
+	int32 values[2] = {meter.CpuPercent(), meter.MemoryPercent()};
+	for (int32 i = 0; i < 2; i++) {
+		BRect bar(at.x + i * 9, at.y + 1, at.x + i * 9 + 6, at.y + 15);
+		view->SetHighColor(dim);
+		view->StrokeRect(bar);
+		float height = (bar.Height() - 2) * values[i] / 100.0f;
+		if (height >= 1) {
+			view->SetHighColor(values[i] > 90 ? ui_color(B_FAILURE_COLOR) : lit);
+			view->FillRect(
+				BRect(bar.left + 1, bar.bottom - 1 - height, bar.right - 1, bar.bottom - 1));
+		}
+	}
+}
+
+
+static const uint32 kTopBarMsgWindow = 'twin';
+static const uint32 kTopBarMsgKeymap = 'tkmp';
+static const uint32 kTopBarMsgMonitor = 'tamo';
+static const uint32 kTopBarMsgPowerStatus = 'tbps';
+static const int32 kExtrasPulseInterval = 3;
+
+
 static const uint32 kTopBarMsgClock24 = 'tc24';
 static const uint32 kTopBarMsgClock12 = 'tc12';
 static const uint32 kTopBarMsgClockDate = 'tcdt';
@@ -1540,9 +1764,15 @@ public:
 		fNetworkRect(0, 0, -1, -1),
 		fBatteryRect(0, 0, -1, -1),
 		fVolumeRect(0, 0, -1, -1),
+		fAppNameRect(0, 0, -1, -1),
+		fNowPlayingRect(0, 0, -1, -1),
+		fKeyboardRect(0, 0, -1, -1),
+		fMeterRect(0, 0, -1, -1),
 		fLastWorkspace(-1),
 		fLastWorkspaceCount(-1),
 		fPulses(0),
+		fKeymapModified(0),
+		fPlayerTeam(-1),
 		fVolumeLevel(0),
 		fMuted(false),
 		fSettings("topbar")
@@ -1561,6 +1791,7 @@ public:
 		Window()->SetPulseRate(1000000);
 		fNetwork = ReadNetworkStatus();
 		fBattery = ReadBatteryStatus();
+		_UpdateExtras();
 		fClockText = _ClockText();
 	}
 
@@ -1588,6 +1819,8 @@ public:
 			changed = _UpdateNetwork() || changed;
 		if (fPulses % kPowerPulseInterval == 0)
 			changed = _UpdatePower() || changed;
+		if (fPulses % kExtrasPulseInterval == 0)
+			changed = _UpdateExtras() || changed;
 		if (changed)
 			Invalidate();
 	}
@@ -1657,6 +1890,7 @@ public:
 		SetFont(&bold);
 		SetHighColor(text);
 		DrawString(name.String(), BPoint(42, 20));
+		fAppNameRect = BRect(36, 0, 42 + StringWidth(name.String()) + 8, bounds.bottom - 1);
 
 		// clock
 		BFont plain(be_plain_font);
@@ -1683,10 +1917,28 @@ public:
 		DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
 		fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
 
+		// keyboard layout
+		float leftEdge = networkLeft - 14;
+		fKeyboardRect = BRect(0, 0, -1, -1);
+		if (fKeymapName.Length() > 0) {
+			BFont small(be_bold_font);
+			small.SetSize(11);
+			SetFont(&small);
+			BString abbreviation = KeymapAbbreviation(fKeymapName);
+			float abbreviationWidth = StringWidth(abbreviation.String());
+			leftEdge -= abbreviationWidth;
+			SetHighColor(text);
+			DrawString(abbreviation.String(), BPoint(leftEdge, 19));
+			fKeyboardRect =
+				BRect(leftEdge - 6, 0, leftEdge + abbreviationWidth + 6, bounds.bottom - 1);
+			SetFont(&plain);
+			leftEdge -= 14;
+		}
+
 		// workspaces
 		int32 count = count_workspaces();
 		int32 current = current_workspace();
-		float workspacesLeft = networkLeft - 20 - count * 18;
+		float workspacesLeft = leftEdge - 6 - count * 18;
 		for (int32 i = 0; i < count; i++) {
 			BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
 			if (i == current) {
@@ -1699,6 +1951,27 @@ public:
 		}
 		fWorkspacesLeft = workspacesLeft;
 		fLastWorkspace = current;
+
+		// CPU and memory meter
+		float meterLeft = workspacesLeft - 16 - 16;
+		DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
+		fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
+
+		// what MediaPlayer is playing, in the room between the app name and the meter
+		fNowPlayingRect = BRect(0, 0, -1, -1);
+		if (fNowPlaying.Length() > 0) {
+			float left = fAppNameRect.right + 24;
+			float room = meterLeft - 16 - left;
+			if (room > 60) {
+				BString title = "\xE2\x99\xAA ";
+				title << fNowPlaying;
+				TruncateString(&title, B_TRUNCATE_END, std::min(room, 280.0f));
+				SetHighColor(dim);
+				DrawString(title.String(), BPoint(left, 20));
+				fNowPlayingRect =
+					BRect(left - 6, 0, left + StringWidth(title.String()) + 6, bounds.bottom - 1);
+			}
+		}
 		fLastWorkspaceCount = count;
 	}
 
@@ -1710,7 +1983,7 @@ public:
 			fHover = hover;
 			BString tip;
 			if (hover >= 0)
-				tip << "Workspace " << hover + 1;
+				tip = _WorkspaceTip(hover);
 			SetToolTip(tip.Length() > 0 ? tip.String() : NULL);
 			Invalidate();
 		}
@@ -1740,6 +2013,23 @@ public:
 			_ShowNetworkMenu();
 			return;
 		}
+		if (fAppNameRect.Contains(where)) {
+			_ShowWindowMenu();
+			return;
+		}
+		if (fNowPlayingRect.Contains(where)) {
+			if (fPlayerTeam >= 0)
+				be_roster->ActivateApp(fPlayerTeam);
+			return;
+		}
+		if (fKeyboardRect.Contains(where)) {
+			_ShowKeymapMenu();
+			return;
+		}
+		if (fMeterRect.Contains(where)) {
+			_ShowLoadMenu();
+			return;
+		}
 		if (fBatteryRect.Contains(where)) {
 			_ShowBatteryMenu();
 			return;
@@ -1748,7 +2038,7 @@ public:
 			_ShowVolumePanel();
 			return;
 		}
-		if (where.x >= fWorkspacesLeft - 4 && where.x < fNetworkRect.left - 8) {
+		if (where.x >= fWorkspacesLeft - 4 && where.x < fWorkspacesLeft + count_workspaces() * 18) {
 			int32 workspace = _WorkspaceAt(where);
 			if (secondary)
 				_ShowWorkspaceMenu(where);
@@ -1797,6 +2087,202 @@ private:
 		return changed;
 	}
 
+	BString
+	_WorkspaceTip(int32 workspace) const
+	{
+		BString tip;
+		tip << "Workspace " << workspace + 1;
+		std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+		int32 shown = 0;
+		int32 total = 0;
+		for (size_t i = 0; i < windows.size(); i++) {
+			if ((windows[i].workspaces & (1UL << workspace)) == 0)
+				continue;
+			total++;
+			if (shown < 6) {
+				tip << "\n  " << windows[i].name;
+				shown++;
+			}
+		}
+		if (total == 0)
+			tip << "\n  no windows";
+		else if (total > shown)
+			tip << "\n  and " << total - shown << " more";
+		return tip;
+	}
+
+	BMenuItem*
+	_WindowItem(const WindowEntry& window)
+	{
+		BString label = window.name;
+		if (window.minimized)
+			label << " (minimized)";
+		BMessage* message = new BMessage(kTopBarMsgWindow);
+		message->AddInt32("token", window.token);
+		message->AddInt32("team", window.team);
+		return new BMenuItem(label.String(), message);
+	}
+
+	// The windows of the active app first, then the other apps, each with its windows.
+	void
+	_ShowWindowMenu()
+	{
+		std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+		team_id activeTeam = -1;
+		app_info active;
+		if (be_roster->GetActiveAppInfo(&active) == B_OK)
+			activeTeam = active.team;
+
+		BPopUpMenu* menu = new BPopUpMenu("windows", false, false);
+		int32 activeCount = 0;
+		for (size_t i = 0; i < windows.size(); i++) {
+			if (windows[i].team == activeTeam) {
+				menu->AddItem(_WindowItem(windows[i]));
+				activeCount++;
+			}
+		}
+		if (activeCount == 0) {
+			BMenuItem* none = new BMenuItem("No windows", NULL);
+			none->SetEnabled(false);
+			menu->AddItem(none);
+		}
+
+		std::vector<team_id> others;
+		for (size_t i = 0; i < windows.size(); i++) {
+			if (windows[i].team != activeTeam
+				&& std::find(others.begin(), others.end(), windows[i].team) == others.end())
+				others.push_back(windows[i].team);
+		}
+		if (!others.empty())
+			menu->AddSeparatorItem();
+		for (size_t i = 0; i < others.size(); i++) {
+			BMenu* submenu = new BMenu(AppNameForTeam(others[i]).String());
+			for (size_t k = 0; k < windows.size(); k++) {
+				if (windows[k].team == others[i])
+					submenu->AddItem(_WindowItem(windows[k]));
+			}
+			menu->AddItem(submenu);
+		}
+
+		BMenuItem* chosen = _Go(menu, fAppNameRect);
+		if (chosen != NULL && chosen->Message() != NULL
+			&& chosen->Message()->what == kTopBarMsgWindow) {
+			int32 token = 0;
+			int32 team = 0;
+			chosen->Message()->FindInt32("token", &token);
+			chosen->Message()->FindInt32("team", &team);
+			do_window_action(token, B_BRING_TO_FRONT, BRect(), false);
+			be_roster->ActivateApp(team);
+		}
+		delete menu;
+	}
+
+	void
+	_ShowKeymapMenu()
+	{
+		std::vector<BPath> keymaps;
+		ListKeymaps(keymaps);
+		BPopUpMenu* menu = new BPopUpMenu("keymaps", false, false);
+		for (size_t i = 0; i < keymaps.size(); i++) {
+			BMessage* message = new BMessage(kTopBarMsgKeymap);
+			message->AddString("path", keymaps[i].Path());
+			BMenuItem* item = new BMenuItem(keymaps[i].Leaf(), message);
+			item->SetMarked(fKeymapName == keymaps[i].Leaf());
+			menu->AddItem(item);
+		}
+		BMenuItem* chosen = _Go(menu, fKeyboardRect);
+		BString path;
+		if (chosen != NULL && chosen->Message() != NULL
+			&& chosen->Message()->FindString("path", &path) == B_OK) {
+			BPath settings;
+			find_directory(B_USER_SETTINGS_DIRECTORY, &settings);
+			settings.Append("Key_map");
+			// the same two steps the Keymap preferences take: keep it, then load it
+			BString command;
+			command << "cp '" << path << "' '" << settings.Path() << "' && keymap -l '"
+					<< settings.Path() << "'";
+			system(command.String());
+			_UpdateExtras();
+			Invalidate();
+		}
+		delete menu;
+	}
+
+	void
+	_ShowLoadMenu()
+	{
+		fLoad.Sample();
+		BString cpu;
+		cpu << "CPU " << fLoad.CpuPercent() << "%";
+		BString memory;
+		memory << "Memory " << fLoad.MemoryPercent() << "%, "
+			   << static_cast<int32>(fLoad.UsedBytes() / (1024 * 1024)) << " of "
+			   << static_cast<int32>(fLoad.TotalBytes() / (1024 * 1024)) << " MB";
+		BPopUpMenu* menu = new BPopUpMenu("load", false, false);
+		BMenuItem* cpuItem = new BMenuItem(cpu.String(), NULL);
+		cpuItem->SetEnabled(false);
+		menu->AddItem(cpuItem);
+		BMenuItem* memoryItem = new BMenuItem(memory.String(), NULL);
+		memoryItem->SetEnabled(false);
+		menu->AddItem(memoryItem);
+		menu->AddSeparatorItem();
+		menu->AddItem(
+			new BMenuItem("Open ActivityMonitor" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgMonitor)));
+		BMenuItem* chosen = _Go(menu, fMeterRect);
+		if (chosen != NULL && chosen->Message() != NULL
+			&& chosen->Message()->what == kTopBarMsgMonitor) {
+			entry_ref ref;
+			if (get_ref_for_path("/boot/system/apps/ActivityMonitor", &ref) == B_OK)
+				be_roster->Launch(&ref);
+		}
+		delete menu;
+	}
+
+	// Load, key map and now playing change without notifications, so they are polled.
+	bool
+	_UpdateExtras()
+	{
+		bool changed = false;
+		int32 cpu = fLoad.CpuPercent();
+		int32 memory = fLoad.MemoryPercent();
+		fLoad.Sample();
+		if (std::abs(fLoad.CpuPercent() - cpu) >= 2 || fLoad.MemoryPercent() != memory)
+			changed = true;
+
+		BPath settings;
+		if (find_directory(B_USER_SETTINGS_DIRECTORY, &settings) == B_OK) {
+			settings.Append("Key_map");
+			time_t modified = 0;
+			BEntry(settings.Path()).GetModificationTime(&modified);
+			if (modified != fKeymapModified || fKeymapName.Length() == 0) {
+				fKeymapModified = modified;
+				BString name = CurrentKeymapName();
+				if (name != fKeymapName) {
+					fKeymapName = name;
+					changed = true;
+				}
+			}
+		}
+
+		BString playing;
+		fPlayerTeam = be_roster->TeamFor("application/x-vnd.Haiku-MediaPlayer");
+		if (fPlayerTeam >= 0) {
+			std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+			for (size_t i = 0; i < windows.size(); i++) {
+				// the player's windows carry the file name while a file is open
+				if (windows[i].team == fPlayerTeam && windows[i].name != "MediaPlayer") {
+					playing = windows[i].name;
+					break;
+				}
+			}
+		}
+		if (playing != fNowPlaying) {
+			fNowPlaying = playing;
+			changed = true;
+		}
+		return changed;
+	}
+
 	// battery charge, volume and mute change without any notification
 	bool
 	_UpdatePower()
@@ -1824,9 +2310,10 @@ private:
 		statusItem->SetEnabled(false);
 		menu->AddItem(statusItem);
 		menu->AddSeparatorItem();
-		menu->AddItem(new BMenuItem("Open PowerStatus" B_UTF8_ELLIPSIS, new BMessage('tbps')));
+		menu->AddItem(
+			new BMenuItem("Open PowerStatus" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgPowerStatus)));
 		BMenuItem* chosen = _Go(menu, fBatteryRect);
-		if (chosen != NULL && chosen->Message()->what == 'tbps') {
+		if (chosen != NULL && chosen->Message()->what == kTopBarMsgPowerStatus) {
 			entry_ref ref;
 			if (get_ref_for_path("/boot/system/apps/PowerStatus", &ref) == B_OK)
 				be_roster->Launch(&ref);
@@ -1982,12 +2469,21 @@ private:
 	BRect fNetworkRect;
 	BRect fBatteryRect;
 	BRect fVolumeRect;
+	BRect fAppNameRect;
+	BRect fNowPlayingRect;
+	BRect fKeyboardRect;
+	BRect fMeterRect;
 	int32 fLastWorkspace;
 	int32 fLastWorkspaceCount;
 	int32 fPulses;
 	BString fClockText;
 	NetworkStatus fNetwork;
 	BatteryStatus fBattery;
+	BString fKeymapName;
+	time_t fKeymapModified;
+	BString fNowPlaying;
+	team_id fPlayerTeam;
+	LoadMeter fLoad;
 	MixerVolume fMixer;
 	int32 fVolumeLevel;
 	bool fMuted;
