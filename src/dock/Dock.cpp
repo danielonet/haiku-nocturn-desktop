@@ -65,6 +65,7 @@
 #include <WindowInfo.h>
 
 #include "NocturneSettings.h"
+#include "NocturneWeather.h"
 
 using namespace Nocturne;
 
@@ -73,6 +74,7 @@ using namespace Nocturne;
 // clear of the top bar. Only one of the two runs at a time.
 static const char* kSignature = kDeskbarSignature;
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
+static const char* kWeatherAppSignature = "application/x-vnd.przemub.Weather";
 static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
 static const float kGap = 10;
 
@@ -1834,6 +1836,64 @@ ReadBatteryStatus()
 }
 
 
+// A small picture of the weather, 18 by 18 pixels: sun or moon when it is clear, a cloud with
+// rain, snow or a bolt otherwise.
+static void
+DrawWeatherGlyph(BView* view, BPoint at, WeatherKind kind, bool day, rgb_color lit, rgb_color dim,
+	rgb_color accent)
+{
+	view->SetPenSize(1);
+	if (kind == kWeatherClear) {
+		if (day) {
+			view->SetHighColor(accent);
+			view->FillEllipse(BRect(at.x + 5, at.y + 5, at.x + 12, at.y + 12));
+			for (int32 i = 0; i < 8; i++) {
+				float angle = i * 3.14159265f / 4;
+				view->StrokeLine(BPoint(at.x + 8.5f + sinf(angle) * 6, at.y + 8.5f - cosf(angle) * 6),
+					BPoint(at.x + 8.5f + sinf(angle) * 8.5f, at.y + 8.5f - cosf(angle) * 8.5f));
+			}
+		} else {
+			// a crescent: a disc with a bar-colored disc taken out of it
+			view->SetHighColor(lit);
+			view->FillEllipse(BRect(at.x + 2, at.y + 2, at.x + 15, at.y + 15));
+			view->SetHighColor(ui_color(B_MENU_BACKGROUND_COLOR));
+			view->FillEllipse(BRect(at.x + 6, at.y, at.x + 18, at.y + 12));
+		}
+		return;
+	}
+
+	view->SetHighColor(kind == kWeatherFog ? dim : lit);
+	view->FillEllipse(BRect(at.x, at.y + 5, at.x + 8, at.y + 13));
+	view->FillEllipse(BRect(at.x + 4, at.y + 1, at.x + 13, at.y + 10));
+	view->FillEllipse(BRect(at.x + 9, at.y + 5, at.x + 17, at.y + 13));
+	view->FillRect(BRect(at.x + 4, at.y + 8, at.x + 13, at.y + 13));
+	view->SetHighColor(accent);
+	switch (kind) {
+		case kWeatherRain:
+			for (int32 i = 0; i < 3; i++) {
+				view->StrokeLine(BPoint(at.x + 4 + i * 4, at.y + 15), BPoint(at.x + 3 + i * 4, at.y + 17));
+			}
+			break;
+		case kWeatherSnow:
+			for (int32 i = 0; i < 3; i++)
+				view->FillRect(BRect(at.x + 3 + i * 4, at.y + 15, at.x + 4 + i * 4, at.y + 16));
+			break;
+		case kWeatherStorm:
+			view->StrokeLine(BPoint(at.x + 10, at.y + 12), BPoint(at.x + 7, at.y + 15));
+			view->StrokeLine(BPoint(at.x + 7, at.y + 15), BPoint(at.x + 10, at.y + 15));
+			view->StrokeLine(BPoint(at.x + 10, at.y + 15), BPoint(at.x + 8, at.y + 18));
+			break;
+		case kWeatherFog:
+			view->SetHighColor(dim);
+			view->StrokeLine(BPoint(at.x + 2, at.y + 15), BPoint(at.x + 15, at.y + 15));
+			view->StrokeLine(BPoint(at.x + 4, at.y + 17), BPoint(at.x + 13, at.y + 17));
+			break;
+		default:
+			break;
+	}
+}
+
+
 // A battery outline filled to the charge. Low charge is drawn in the failure color.
 static void
 DrawBatteryGlyph(BView* view, BPoint at, const BatteryStatus& status, rgb_color lit, rgb_color dim)
@@ -2218,6 +2278,36 @@ DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb
 
 
 static const uint32 kTopBarMsgToggle = 'tbtg';
+static const uint32 kTopBarMsgWeather = 'twth';
+static const uint32 kTopBarMsgWeatherRefresh = 'twrf';
+static const uint32 kTopBarMsgWeatherSettings = 'twst';
+static const uint32 kTopBarMsgWeatherForecast = 'twfc';
+static const uint32 kTopBarMsgWeatherUnits = 'twun';
+static const int32 kWeatherPulseInterval = 20;
+	// seconds between looks at the weather settings; the answer itself is fetched every
+	// refresh minutes only
+
+
+// Runs UpdateWeather() away from the window thread, because it waits for the network.
+struct WeatherJob {
+	BMessenger target;
+	bool force;
+};
+
+
+static int32
+WeatherThread(void* data)
+{
+	WeatherJob* job = static_cast<WeatherJob*>(data);
+	BString error;
+	bool changed = UpdateWeather(job->force, error);
+	BMessage done(kTopBarMsgWeather);
+	done.AddBool("changed", changed);
+	done.AddString("error", error);
+	job->target.SendMessage(&done);
+	delete job;
+	return 0;
+}
 static const uint32 kTopBarMsgWindow = 'twin';
 static const uint32 kTopBarMsgKeymap = 'tkmp';
 static const uint32 kTopBarMsgMonitor = 'tamo';
@@ -2254,6 +2344,10 @@ public:
 		fNowPlayingRect(0, 0, -1, -1),
 		fKeyboardRect(0, 0, -1, -1),
 		fMeterRect(0, 0, -1, -1),
+		fWeatherRect(0, 0, -1, -1),
+		fWeatherFetching(false),
+		fWeatherStamp(0),
+		fWeatherConfig("weather"),
 		fLastWorkspace(-1),
 		fLastWorkspaceCount(-1),
 		fPulses(0),
@@ -2279,6 +2373,8 @@ public:
 		fBattery = ReadBatteryStatus();
 		_UpdateExtras();
 		fClockText = _ClockText();
+		_LoadWeather();
+		_StartWeather(false);
 	}
 
 	virtual void
@@ -2307,6 +2403,14 @@ public:
 			changed = _UpdatePower() || changed;
 		if (fPulses % kExtrasPulseInterval == 0)
 			changed = _UpdateExtras() || changed;
+		if (fPulses % kWeatherPulseInterval == 0)
+			_StartWeather(false);
+		if (_WeatherFilesChanged()) {
+			_LoadWeather();
+			// a new city or a first fetch: look at once instead of waiting for the next check
+			_StartWeather(false);
+			changed = true;
+		}
 		if (changed)
 			Invalidate();
 	}
@@ -2315,6 +2419,12 @@ public:
 	MessageReceived(BMessage* message)
 	{
 		switch (message->what) {
+		case kTopBarMsgWeather:
+			fWeatherFetching = false;
+			message->FindString("error", &fWeatherError);
+			_LoadWeather();
+			Invalidate();
+			break;
 		case B_SOME_APP_ACTIVATED:
 			Invalidate();
 			break;
@@ -2393,8 +2503,21 @@ public:
 		float cursor = clockLeft - 14;
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
-		fMeterRect = fNowPlayingRect = none;
+		fMeterRect = fNowPlayingRect = fWeatherRect = none;
 		fWorkspacesLeft = -1000;
+
+		if (fWeatherConfig.GetBool("enabled", false) && fWeather.valid && _Shown("weather")) {
+			BString temperature
+				= WeatherTemperature(fWeather.temperature, fWeatherConfig.Get("units", "c") == "f");
+			float width = StringWidth(temperature.String());
+			float left = cursor - 24 - width;
+			DrawWeatherGlyph(this, BPoint(left, 6), WeatherKindForCode(fWeather.code),
+				fWeather.isDay, text, dim, accent);
+			SetHighColor(text);
+			DrawString(temperature.String(), BPoint(left + 24, 20));
+			fWeatherRect = BRect(left - 6, 0, left + 24 + width + 6, bounds.bottom - 1);
+			cursor = left - 14;
+		}
 
 		if (fBattery.present && _Shown("battery")) {
 			DrawBatteryGlyph(this, BPoint(cursor - 22, 7), fBattery, text, dim);
@@ -2509,6 +2632,10 @@ public:
 			_ShowClockMenu();
 			return;
 		}
+		if (fWeatherRect.Contains(where)) {
+			_ShowWeatherMenu();
+			return;
+		}
 		if (fNetworkRect.Contains(where)) {
 			_ShowNetworkMenu();
 			return;
@@ -2602,7 +2729,7 @@ private:
 		static const struct {
 			const char* key;
 			const char* label;
-		} kItems[] = {{"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
+		} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
 			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
 			{"volume", "Volume"}, {"battery", "Battery"}};
 
@@ -3023,6 +3150,117 @@ private:
 		delete menu;
 	}
 
+	// The weather files are read again when either changed, for example from Nocturne Settings.
+	bool
+	_WeatherFilesChanged()
+	{
+		time_t stamp = _FileTime("weather") + _FileTime("weather-now");
+		if (stamp == fWeatherStamp)
+			return false;
+		return true;
+	}
+
+	time_t
+	_FileTime(const char* component) const
+	{
+		Settings file(component);
+		struct stat status;
+		if (stat(file.Path(), &status) != 0)
+			return 0;
+		return status.st_mtime;
+	}
+
+	void
+	_LoadWeather()
+	{
+		fWeatherStamp = _FileTime("weather") + _FileTime("weather-now");
+		fWeatherConfig.Load();
+		LoadWeatherNow(fWeather);
+	}
+
+	void
+	_StartWeather(bool force)
+	{
+		if (fWeatherFetching || !fWeatherConfig.GetBool("enabled", false))
+			return;
+		fWeatherFetching = true;
+		WeatherJob* job = new WeatherJob;
+		job->target = BMessenger(this);
+		job->force = force;
+		thread_id thread = spawn_thread(WeatherThread, "weather", B_LOW_PRIORITY, job);
+		if (thread < 0) {
+			delete job;
+			fWeatherFetching = false;
+			return;
+		}
+		resume_thread(thread);
+	}
+
+	void
+	_ShowWeatherMenu()
+	{
+		BPopUpMenu* menu = new BPopUpMenu("weather", false, false);
+		BString summary(fWeather.place);
+		BMenuItem* place = new BMenuItem(summary.String(), NULL);
+		place->SetEnabled(false);
+		menu->AddItem(place);
+		BString conditions(WeatherKindLabel(WeatherKindForCode(fWeather.code)));
+		conditions << ", " << (fWeather.isDay ? "daytime" : "night");
+		BMenuItem* now = new BMenuItem(conditions.String(), NULL);
+		now->SetEnabled(false);
+		menu->AddItem(now);
+		if (fWeatherError.Length() > 0) {
+			BMenuItem* error = new BMenuItem(fWeatherError.String(), NULL);
+			error->SetEnabled(false);
+			menu->AddItem(error);
+		}
+		menu->AddSeparatorItem();
+		menu->AddItem(new BMenuItem("Refresh now", new BMessage(kTopBarMsgWeatherRefresh)));
+		bool fahrenheit = fWeatherConfig.Get("units", "c") == "f";
+		BMenuItem* units = new BMenuItem(
+			fahrenheit ? "Show degrees Celsius" : "Show degrees Fahrenheit",
+			new BMessage(kTopBarMsgWeatherUnits));
+		menu->AddItem(units);
+		menu->AddItem(new BMenuItem(
+			"Weather settings" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgWeatherSettings)));
+		entry_ref ref;
+		if (be_roster->FindApp(kWeatherAppSignature, &ref) == B_OK) {
+			menu->AddItem(new BMenuItem(
+				"Open the full forecast" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgWeatherForecast)));
+		}
+		menu->AddSeparatorItem();
+		BMenu* itemsMenu = new BMenu("Show in the bar");
+		_AddItemsMenu(itemsMenu);
+		menu->AddItem(itemsMenu);
+
+		BMenuItem* chosen = _Go(menu, fWeatherRect);
+		if (!_HandleToggle(chosen) && chosen != NULL && chosen->Message() != NULL) {
+			switch (chosen->Message()->what) {
+				case kTopBarMsgWeatherRefresh:
+					_StartWeather(true);
+					break;
+				case kTopBarMsgWeatherUnits:
+					fWeatherConfig.Load();
+					fWeatherConfig.Set("units", fahrenheit ? "c" : "f");
+					fWeatherConfig.Save();
+					_LoadWeather();
+					Invalidate();
+					break;
+				case kTopBarMsgWeatherSettings:
+					{
+						// opens Nocturne Settings on its Weather page
+						const char* page = "weather";
+						be_roster->Launch("application/x-vnd.Nocturne-Settings", 1, &page);
+					}
+					break;
+				case kTopBarMsgWeatherForecast:
+					be_roster->Launch(kWeatherAppSignature);
+					break;
+			}
+		}
+		delete menu;
+	}
+
 	BMenuItem*
 	_Go(BPopUpMenu* menu, BRect anchor)
 	{
@@ -3040,6 +3278,12 @@ private:
 	BRect fNowPlayingRect;
 	BRect fKeyboardRect;
 	BRect fMeterRect;
+	BRect fWeatherRect;
+	bool fWeatherFetching;
+	BString fWeatherError;
+	time_t fWeatherStamp;
+	WeatherNow fWeather;
+	Settings fWeatherConfig;
 	int32 fLastWorkspace;
 	int32 fLastWorkspaceCount;
 	int32 fPulses;

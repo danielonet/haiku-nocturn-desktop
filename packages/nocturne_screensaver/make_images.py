@@ -101,12 +101,14 @@ def credits_text(rows):
     folder = os.path.basename(PKG)
     title, package = PACKAGES.get(folder, (folder, folder))
     # Keep each license name on one line: wrap with no-break spaces, then restore them.
+    groups = list(dict.fromkeys(r["group"] for r in rows))
+    nbsp = "\u00a0"
     intro = (
-        "%d photos from Wikimedia Commons, in three groups: night sky, lighthouses "
-        "and winter forest. Each one is free to use and share under the license "
-        "named below. The license texts (%s) are in "
-        "/boot/system/documentation/packages/%s/licenses."
-    ) % (len(rows), ", ".join(l.replace(" ", " ") for l in licenses), package)
+        "%d photos from Wikimedia Commons, in %d groups: %s. Each one is free to "
+        "use and share under the license named below. The license texts (%s) are "
+        "in /boot/system/documentation/packages/%s/licenses."
+    ) % (len(rows), len(groups), ", ".join(g.lower() for g in groups),
+         ", ".join(l.replace(" ", nbsp) for l in licenses), package)
     wrapped = textwrap.wrap(intro, 72, break_on_hyphens=False, break_long_words=False)
     lines = [title, ""] + [l.replace(" ", " ") for l in wrapped] + [
         "",
@@ -146,7 +148,22 @@ def main():
                 print("removing", rel)
                 os.remove(os.path.join(root, name))
 
+    # With NOCTURNE_NEW_ONLY=1 the images already made are kept as they are, and only the
+    # rows without one are downloaded; their "Changes" lines are read from the old CREDITS.txt.
+    old_changes = {}
+    old_credits = os.path.join(OUT, "CREDITS.txt")
+    if os.environ.get("NOCTURNE_NEW_ONLY") and os.path.exists(old_credits):
+        name = None
+        for line in open(old_credits, encoding="utf-8"):
+            if line.endswith(".jpg\n") and not line.startswith(" "):
+                name = line.strip()
+            elif line.startswith("  Changes: ") and name:
+                old_changes[name] = line[len("  Changes: "):].strip()
+
     for r in rows:
+        if r["file"] in old_changes and os.path.exists(os.path.join(OUT, r["group"], r["file"])):
+            r["changes"] = old_changes[r["file"]]
+            continue
         print(r["group"], "/", r["file"])
         src = Image.open(fetch(r["source"]))
         icc = src.info.get("icc_profile")

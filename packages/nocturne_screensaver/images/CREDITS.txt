@@ -1,9 +1,9 @@
 Nocturne screen saver images
 
-36 photos from Wikimedia Commons, in three groups: night sky,
-lighthouses and winter forest. Each one is free to use and share under
-the license named below. The license texts (CC-BY 2.0, CC-BY 4.0,
-CC-BY-SA 3.0, CC-BY-SA 4.0, CC0 1.0) are in
+60 photos from Wikimedia Commons, in 5 groups: night sky, lighthouses,
+winter forest, rain, forest. Each one is free to use and share under the
+license named below. The license texts (CC-BY 2.0, CC-BY 3.0, CC-BY 4.0,
+CC-BY-SA 2.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0 1.0) are in
 /boot/system/documentation/packages/nocturne_screensaver_images/licenses.
 
 Changes made by the Nocturne project are listed with each image:
@@ -270,3 +270,177 @@ Lindulovskaya grove in winter (Aleksandr Baidukov).jpg
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:To_the_secrets_of_the_winter_forest.jpg
   Changes: saved as JPEG
+
+Rain
+====
+
+Rainy lights through a wet window (Defi22).jpg
+  Title:   Rainy lights through a wet window
+  Credit:  Defi22, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Rainy_Lights.jpg
+  Changes: scaled to 1811x1200, saved as JPEG
+
+A filling station on a rainy night near Newburgh (Daniel Case).jpg
+  Title:   A filling station on a rainy night near Newburgh
+  Credit:  Daniel Case, Wikimedia Commons
+  License: CC-BY-SA 3.0
+  Source:  https://commons.wikimedia.org/wiki/File:Speedway_station_on_a_rainy_night,_NY_300_outside_Newburgh.jpg
+  Changes: saved as JPEG
+
+Villach old town square on a rainy night (Johann Jaritz).jpg
+  Title:   Villach old town square on a rainy night
+  Credit:  Johann Jaritz, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Villach_Innenstadt_Draul%C3%A4nde_und_Lederergasse_31102008_5916.jpg
+  Changes: scaled to 1807x1200, saved as JPEG
+
+Serenity at night, Hong Kong in the rain (See-ming Lee).jpg
+  Title:   Serenity at night, Hong Kong in the rain
+  Credit:  See-ming Lee, Wikimedia Commons
+  License: CC-BY 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:%E2%80%9C%E5%A4%9C%E9%9B%A8%E9%9C%A7%E6%BF%83%E5%B1%B1%E7%84%A1%E5%BD%A2_%E6%B0%B4%E5%BD%B1%E6%98%8E%E7%85%A7%E5%BD%A9%E9%9C%9E%E5%9F%8E%E2%80%9D_%E5%A4%9C%E4%B9%8B%E5%AF%A7_Serenity_at_Night_SML.20130206.EOSM.01652.P1_(8447582461).jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Rainy weather over Toklat (NPS).jpg
+  Title:   Rainy weather over Toklat
+  Credit:  NPS Photo, Wikimedia Commons
+  License: Public domain
+  Source:  https://commons.wikimedia.org/wiki/File:Rainy_Weather_over_Toklat_(a15b6f88-5b75-435f-848a-49a1077fae7d).JPG
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Rain coming down on Yellowstone Lake (Diane Renkin).jpg
+  Title:   Rain coming down on Yellowstone Lake
+  Credit:  NPS/Diane Renkin, Wikimedia Commons
+  License: Public domain
+  Source:  https://commons.wikimedia.org/wiki/File:Rain_coming_down_on_north_end_of_Yellowstone_Lake_(24801b31-44ef-4142-92cc-b6068cd7e010).jpg
+  Changes: scaled to 1810x1200, saved as JPEG
+
+Rain on a window (Myousry6666).jpg
+  Title:   Rain on a window
+  Credit:  Myousry6666, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Rain_On_Window_(2).jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Rain on a car window (Joshua Tree NP).jpg
+  Title:   Rain on a car window
+  Credit:  Joshua Tree National Park, Wikimedia Commons
+  License: Public domain
+  Source:  https://commons.wikimedia.org/wiki/File:Rain_on_car_window_(52353733013).jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Rain on a window (Francesco Gallarotti).jpg
+  Title:   Rain on a window
+  Credit:  Francesco Gallarotti, Wikimedia Commons
+  License: CC0 1.0
+  Source:  https://commons.wikimedia.org/wiki/File:Rain_on_window_(Unsplash).jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Sleet and rain through a bus window (W. Carter).jpg
+  Title:   Sleet and rain through a bus window
+  Credit:  W. Carter, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Sleet_and_rain_through_a_bus_window_on_road_162.jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Heavy rain and storm over Schaarsbergen (Henk Monster).jpg
+  Title:   Heavy rain and storm over Schaarsbergen
+  Credit:  Henk Monster, Wikimedia Commons
+  License: CC-BY 3.0
+  Source:  https://commons.wikimedia.org/wiki/File:Heavy_rain_with_hail_and_storm_over_Schaarsbergen_at_28_July_2014._Lots_of_cellars,_boxes_etc._completely_drowned%5E_Waterdamage_all_over_Arnhem_-_panoramio.jpg
+  Changes: scaled to 1811x1200, saved as JPEG
+
+Storm clouds over the Oasis of Mara (Joshua Tree NP).jpg
+  Title:   Storm clouds over the Oasis of Mara
+  Credit:  Joshua Tree National Park, Wikimedia Commons
+  License: Public domain
+  Source:  https://commons.wikimedia.org/wiki/File:Storm_clouds_over_the_Oasis_of_Mara_(51184574738).jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Forest
+======
+
+Sunbeams through the forest canopy, Bangladesh (Mahbub Hasan Mreedul).jpg
+  Title:   Sunbeams through the forest canopy, Bangladesh
+  Credit:  Mahbub Hasan Mreedul, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Sunbeams_Filtering_Through_the_Forest_Canopy_at_National_Botanical_Garden,_Bangladesh.jpg
+  Changes: saved as JPEG
+
+Evening sunlight through the trees, Epping Forest (Roger Jones).jpg
+  Title:   Evening sunlight through the trees, Epping Forest
+  Credit:  Roger Jones, Wikimedia Commons
+  License: CC-BY-SA 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:Evening_sunlight_through_the_trees,_Epping_Forest_-_geograph.org.uk_-_7865603.jpg
+  Changes: saved as JPEG
+
+Shafts of sunlight through Macclesfield Forest (Colin Park).jpg
+  Title:   Shafts of sunlight through Macclesfield Forest
+  Credit:  Colin Park, Wikimedia Commons
+  License: CC-BY-SA 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:Shafts_of_sunlight_through_trees_above_Dimples,_Macclesfield_Forest_-_geograph.org.uk_-_6711872.jpg
+  Changes: saved as JPEG
+
+Sunlight through trees in India (Zhr Anjum).jpg
+  Title:   Sunlight through trees in India
+  Credit:  Zhr Anjum, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Sunlight_through_trees_(India,_2014).jpg
+  Changes: scaled to 1804x1200, saved as JPEG
+
+Poplars in golden light (Vitalii Bashkatov).jpg
+  Title:   Poplars in golden light
+  Credit:  Vitalii Bashkatov, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B0%D0%BD%D1%86%D1%8E%D1%8E%D1%87%D1%96_%D1%82%D0%BE%D0%BF%D0%BE%D0%BB%D1%96.jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Coming home (Hannes Flo).jpg
+  Title:   Coming home
+  Credit:  Hannes Flo, Wikimedia Commons
+  License: CC-BY 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:Coming_home_iii_-_Flickr_-_hannes-flo.jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+A misty forest (Hannes Flo).jpg
+  Title:   A misty forest
+  Credit:  Hannes Flo, Wikimedia Commons
+  License: CC-BY 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:I_don%27t_know_why_iii_-_Flickr_-_hannes-flo.jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Misty pines (Greg Zaal).jpg
+  Title:   Misty pines
+  Credit:  Greg Zaal via Poly Haven, Wikimedia Commons
+  License: CC0 1.0
+  Source:  https://commons.wikimedia.org/wiki/File:Misty_pines_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg
+  Changes: cropped to 16:9, saved as JPEG
+
+Morning mist over a forest lake, Katowice (Krzysztof Poplawski).jpg
+  Title:   Morning mist over a forest lake, Katowice
+  Credit:  Krzysztof Popławski, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Staw_Borki,_Katowice.jpg
+  Changes: saved as JPEG
+
+Light in a misty forest (Hannes Flo).jpg
+  Title:   Light in a misty forest
+  Credit:  Hannes Flo, Wikimedia Commons
+  License: CC-BY 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:What%27s_wrong%5E_(ii)_-_Flickr_-_hannes-flo.jpg
+  Changes: saved as JPEG
+
+Amazon rainforest treetops in Tena (Jay).jpg
+  Title:   Amazon rainforest treetops in Tena
+  Credit:  Jay, Wikimedia Commons
+  License: CC-BY 2.0
+  Source:  https://commons.wikimedia.org/wiki/File:Amazon_rainforest_treetops_in_Tena,_Ecuador.jpg
+  Changes: scaled to 1800x1200, saved as JPEG
+
+Towering sunlit sequoias (MichaelKirsh).jpg
+  Title:   Towering sunlit sequoias
+  Credit:  MichaelKirsh, Wikimedia Commons
+  License: CC-BY-SA 4.0
+  Source:  https://commons.wikimedia.org/wiki/File:Towering_Sunlit_Sequoias.jpg
+  Changes: scaled to 1806x1200, saved as JPEG

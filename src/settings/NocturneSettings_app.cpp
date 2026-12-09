@@ -31,6 +31,7 @@
 #include <MenuItem.h>
 #include <Message.h>
 #include <Messenger.h>
+#include <OS.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <RadioButton.h>
@@ -46,6 +47,7 @@
 #include "NocturneFonts.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
+#include "NocturneWeather.h"
 
 using namespace Nocturne;
 
@@ -65,6 +67,12 @@ enum {
 	kMsgLauncher = 'lnch',
 	kMsgDockSize = 'dksz',
 	kMsgDockHide = 'dkhd',
+	kMsgWeatherToggle = 'wtgl',
+	kMsgWeatherFind = 'wfnd',
+	kMsgWeatherOption = 'wopt',
+	kMsgWeatherRefresh = 'wrfr',
+	kMsgWeatherDone = 'wdon',
+	kMsgShowPage = 'shpg',
 	kMsgOwner = 'ownr',
 	kMsgInstall = 'inst',
 	kMsgResetDefaults = 'rdef',
@@ -150,6 +158,19 @@ public:
 				fCards->SetVisibleItem(i);
 			break;
 		}
+		case kMsgShowPage: {
+			// "NocturneSettings weather" opens on the Weather page
+			const char* name;
+			if (m->FindString("page", &name) != B_OK)
+				break;
+			for (int32 i = 0; i < fPages->CountItems(); i++) {
+				BStringItem* item = static_cast<BStringItem*>(fPages->ItemAt(i));
+				if (strcasecmp(item->Text(), name) == 0)
+					fPages->Select(i);
+			}
+			Activate();
+			break;
+		}
 		case kMsgPalette: {
 			const char* v;
 			if (m->FindString("value", &v) == B_OK)
@@ -208,6 +229,57 @@ public:
 			else if (m->what == kMsgDockHide)
 				dock.SetBool("autohide", fDockHide->Value() == B_CONTROL_ON);
 			dock.Save();
+			break;
+		}
+		case kMsgWeatherToggle: {
+			Settings weather("weather");
+			weather.Load();
+			weather.SetBool("enabled", fWeatherEnabled->Value() == B_CONTROL_ON);
+			weather.SetBool("saver", fWeatherSaver->Value() == B_CONTROL_ON);
+			weather.Save();
+			Settings bar("topbar");
+			bar.Load();
+			bar.SetBool("showweather", fWeatherBar->Value() == B_CONTROL_ON);
+			bar.Save();
+			_ShowWeatherStatus();
+			if (fWeatherEnabled->Value() == B_CONTROL_ON)
+				_FetchWeather(false);
+			break;
+		}
+		case kMsgWeatherFind: {
+			Settings weather("weather");
+			weather.Load();
+			weather.Set("city", fCity->Text());
+			weather.Set("country", fCountry->Text());
+			weather.SetBool("enabled", true);
+			weather.Save();
+			fWeatherEnabled->SetValue(B_CONTROL_ON);
+			fWeatherStatus->SetText("Looking up the place" B_UTF8_ELLIPSIS);
+			_FetchWeather(true);
+			break;
+		}
+		case kMsgWeatherRefresh:
+			fWeatherStatus->SetText("Asking the weather service" B_UTF8_ELLIPSIS);
+			_FetchWeather(true);
+			break;
+		case kMsgWeatherOption: {
+			const char* key;
+			const char* value;
+			if (m->FindString("key", &key) == B_OK && m->FindString("value", &value) == B_OK) {
+				Settings weather("weather");
+				weather.Load();
+				weather.Set(key, value);
+				weather.Save();
+				_ShowWeatherStatus();
+			}
+			break;
+		}
+		case kMsgWeatherDone: {
+			const char* error;
+			if (m->FindString("error", &error) == B_OK && error[0] != '\0')
+				fWeatherStatus->SetText(error);
+			else
+				_ShowWeatherStatus();
 			break;
 		}
 		case kMsgLauncher:
@@ -298,8 +370,8 @@ private:
 		fLauncher.SetBool("footer", fLauncherFooter->Value() == B_CONTROL_ON);
 		fLauncher.Save();
 
-		static const char* kGroups[] = {"night_sky", "lighthouses", "winter_forest"};
-		for (int32 i = 0; i < 3; i++)
+		static const char* kGroups[] = {"night_sky", "lighthouses", "winter_forest", "rain", "forest"};
+		for (int32 i = 0; i < 5; i++)
 			fSaver.SetBool(kGroups[i], fSaverGroups[i]->Value() == B_CONTROL_ON);
 		fSaver.SetInt("seconds", fInterval->Value());
 		fSaver.SetBool("fade", fFade->Value() == B_CONTROL_ON);
@@ -348,8 +420,9 @@ private:
 	_Build()
 	{
 		fPages = new BListView();
-		const char* names[] = {"Appearance", "Layout", "Launcher", "Screen saver", "Apps", "Reset"};
-		for (int32 i = 0; i < 6; i++)
+		const char* names[] = {
+			"Appearance", "Layout", "Weather", "Launcher", "Screen saver", "Apps", "Reset"};
+		for (int32 i = 0; i < 7; i++)
 			fPages->AddItem(new BStringItem(names[i]));
 		fPages->SetSelectionMessage(new BMessage(kMsgPage));
 		fPages->Select(0);
@@ -362,6 +435,7 @@ private:
 		cards->SetLayout(fCards);
 		fCards->AddView(_AppearancePage());
 		fCards->AddView(_LayoutPage());
+		fCards->AddView(_WeatherPage());
 		fCards->AddView(_LauncherPage());
 		fCards->AddView(_SaverPage());
 		fCards->AddView(_AppsPage());
@@ -473,6 +547,202 @@ private:
 		return v;
 	}
 
+	// A pop-up menu that saves its choice under a key of the weather settings.
+	BMenuField*
+	_WeatherChoice(const char* label, const char* key, const char* const* values,
+		const char* const* labels, int32 count, const char* fallback)
+	{
+		Settings weather("weather");
+		weather.Load();
+		BString current = weather.Get(key, fallback);
+		BPopUpMenu* menu = new BPopUpMenu(label);
+		for (int32 i = 0; i < count; i++) {
+			BMessage* message = new BMessage(kMsgWeatherOption);
+			message->AddString("key", key);
+			message->AddString("value", values[i]);
+			BMenuItem* item = new BMenuItem(labels[i], message);
+			item->SetMarked(current == values[i]);
+			menu->AddItem(item);
+		}
+		return new BMenuField(label, menu);
+	}
+
+	BView*
+	_WeatherPage()
+	{
+		BGroupLayout* g;
+		BView* v = _Page(g);
+		g->AddView(_Title("Weather", NULL));
+		g->AddView(new BStringView(NULL,
+			"Type your city. The weather shows in the top bar, and the screen saver and lock "
+			"screen follow it."));
+
+		Settings weather("weather");
+		weather.Load();
+		Settings bar("topbar");
+		bar.Load();
+		fWeatherEnabled = _Check("Use the weather", kMsgWeatherToggle,
+			weather.GetBool("enabled", false));
+		fWeatherEnabled->SetTarget(this);
+		g->AddView(fWeatherEnabled);
+
+		// city and country side by side, to keep the page short
+		BView* place = new BView("place", 0);
+		BGroupLayout* placeLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		placeLayout->SetInsets(0);
+		place->SetLayout(placeLayout);
+		fCity = new BTextControl("City:", weather.Get("city", "").String(),
+			new BMessage(kMsgWeatherFind));
+		fCity->SetTarget(this);
+		placeLayout->AddView(fCity);
+		fCountry = new BTextControl("Country:", weather.Get("country", "").String(),
+			new BMessage(kMsgWeatherFind));
+		fCountry->SetTarget(this);
+		placeLayout->AddView(fCountry);
+		g->AddView(place);
+		BButton* find = new BButton("Find this place and show its weather", new BMessage(kMsgWeatherFind));
+		find->SetTarget(this);
+		g->AddView(find);
+		fWeatherStatus = new BStringView(NULL, "");
+		g->AddView(fWeatherStatus);
+		fWeatherScene = new BStringView(NULL, "");
+		g->AddView(fWeatherScene);
+		g->AddView(new BSeparatorView(B_HORIZONTAL));
+
+		// two columns: what the top bar shows, and what the screen saver does
+		BView* columns = new BView("columns", 0);
+		BGroupLayout* columnsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
+		columnsLayout->SetInsets(0);
+		columns->SetLayout(columnsLayout);
+		BView* left = new BView("left", 0);
+		BGroupLayout* leftLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		leftLayout->SetInsets(0);
+		left->SetLayout(leftLayout);
+		BView* right = new BView("right", 0);
+		BGroupLayout* rightLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		rightLayout->SetInsets(0);
+		right->SetLayout(rightLayout);
+		columnsLayout->AddView(left);
+		columnsLayout->AddView(right);
+
+		leftLayout->AddView(new BStringView(NULL, "Top bar"));
+		static const char* const kUnitValues[] = {"c", "f"};
+		static const char* const kUnitLabels[] = {"Celsius", "Fahrenheit"};
+		leftLayout->AddView(_WeatherChoice("Temperature:", "units", kUnitValues, kUnitLabels, 2, "c"));
+		static const char* const kRefreshValues[] = {"5", "10", "15", "30", "60"};
+		static const char* const kRefreshLabels[] = {
+			"Every 5 minutes", "Every 10 minutes", "Every 15 minutes", "Every 30 minutes",
+			"Every hour"};
+		leftLayout->AddView(_WeatherChoice("Update:", "refresh", kRefreshValues, kRefreshLabels, 5, "15"));
+		BButton* refresh = new BButton("Update now", new BMessage(kMsgWeatherRefresh));
+		refresh->SetTarget(this);
+		leftLayout->AddView(refresh);
+		fWeatherBar = _Check("Show the weather in the top bar", kMsgWeatherToggle,
+			bar.GetBool("showweather", true));
+		fWeatherBar->SetTarget(this);
+		leftLayout->AddView(fWeatherBar);
+		leftLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+
+		rightLayout->AddView(new BStringView(NULL, "Screen saver and lock screen"));
+		fWeatherSaver = _Check("Change them with the weather",
+			kMsgWeatherToggle, weather.GetBool("saver", true));
+		fWeatherSaver->SetTarget(this);
+		rightLayout->AddView(fWeatherSaver);
+		static const char* const kSceneValues[] = {
+			"rain", "night_sky", "lighthouses", "forest", "winter_forest"};
+		static const struct {
+			const char* key;
+			const char* label;
+			const char* fallback;
+		} kSlots[] = {{"scene_day_rain", "Daytime, rain or storm:", "lighthouses"},
+			{"scene_night_rain", "Night, rain or storm:", "rain"},
+			{"scene_day_dry", "Daytime, no rain:", "forest"},
+			{"scene_night_dry", "Night, no rain:", "night_sky"},
+			{"scene_day_snow", "Daytime, snow:", "winter_forest"},
+			{"scene_night_snow", "Night, snow:", "winter_forest"}};
+		for (size_t i = 0; i < sizeof(kSlots) / sizeof(kSlots[0]); i++) {
+			rightLayout->AddView(_WeatherChoice(kSlots[i].label, kSlots[i].key, kSceneValues,
+				Nocturne::kSceneLabels, Nocturne::kSceneCount, kSlots[i].fallback));
+		}
+		static const char* const kForceValues[] = {
+			"auto", "rain", "night_sky", "lighthouses", "forest", "winter_forest"};
+		static const char* const kForceLabels[] = {
+			"Follow the weather", "Rain", "Night sky", "Lighthouses", "Forest", "Winter forest"};
+		rightLayout->AddView(_WeatherChoice("Always show:", "force", kForceValues, kForceLabels, 6, "auto"));
+		g->AddView(columns);
+		g->AddView(new BStringView(NULL, "Weather data by Open-Meteo.com (CC BY 4.0)."));
+		g->AddItem(BSpaceLayoutItem::CreateGlue());
+		_ShowWeatherStatus();
+		return v;
+	}
+
+	// What the weather is now and which scene it asks for.
+	void
+	_ShowWeatherStatus()
+	{
+		Settings weather("weather");
+		weather.Load();
+		WeatherNow now;
+		LoadWeatherNow(now);
+		if (!weather.GetBool("enabled", false)) {
+			fWeatherStatus->SetText("The weather is off.");
+			fWeatherScene->SetText("");
+			return;
+		}
+		if (!now.valid) {
+			fWeatherStatus->SetText("No weather yet. Type a city and press the button.");
+			fWeatherScene->SetText("");
+			return;
+		}
+		BString line(now.place);
+		line << ": "
+			 << Nocturne::WeatherTemperature(now.temperature, weather.Get("units", "c") == "f")
+			 << ", " << Nocturne::WeatherKindLabel(Nocturne::WeatherKindForCode(now.code)) << ", "
+			 << (now.isDay ? "daytime" : "night");
+		fWeatherStatus->SetText(line.String());
+		BString scene = Nocturne::WeatherScene(weather, now);
+		BString text("Screen saver and lock screen: ");
+		if (scene.Length() == 0)
+			text << "your groups from the Screen saver page";
+		else {
+			for (int32 i = 0; i < Nocturne::kSceneCount; i++) {
+				if (scene == Nocturne::kSceneKeys[i])
+					text << Nocturne::kSceneLabels[i];
+			}
+		}
+		fWeatherScene->SetText(text.String());
+	}
+
+	// Asks the weather service in another thread, because it waits for the network.
+	void
+	_FetchWeather(bool force)
+	{
+		struct Job {
+			BMessenger target;
+			bool force;
+		};
+		Job* job = new Job;
+		job->target = BMessenger(this);
+		job->force = force;
+		thread_id thread = spawn_thread(
+			[](void* data) -> int32 {
+				Job* job = static_cast<Job*>(data);
+				BString error;
+				Nocturne::UpdateWeather(job->force, error);
+				BMessage done(kMsgWeatherDone);
+				done.AddString("error", error.String());
+				job->target.SendMessage(&done);
+				delete job;
+				return 0;
+			},
+			"weather", B_LOW_PRIORITY, job);
+		if (thread < 0) {
+			delete job;
+			return;
+		}
+		resume_thread(thread);
+	}
+
 	BView*
 	_LauncherPage()
 	{
@@ -501,14 +771,33 @@ private:
 		BView* v = _Page(g);
 		g->AddView(_Title("Screen saver", NULL));
 		g->AddView(new BStringView(NULL, "Images, timing and the widgets around the clock."));
-		static const char* glabels[] = {"Night sky", "Lighthouses", "Winter forest"};
-		static const char* gkeys[] = {"night_sky", "lighthouses", "winter_forest"};
-		for (int32 i = 0; i < 3; i++) {
+		BView* columns = new BView("columns", 0);
+		BGroupLayout* columnsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
+		columnsLayout->SetInsets(0);
+		columns->SetLayout(columnsLayout);
+		BView* left = new BView("left", 0);
+		BGroupLayout* leftLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		leftLayout->SetInsets(0);
+		left->SetLayout(leftLayout);
+		BView* right = new BView("right", 0);
+		BGroupLayout* rightLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		rightLayout->SetInsets(0);
+		right->SetLayout(rightLayout);
+		columnsLayout->AddView(left);
+		columnsLayout->AddView(right);
+		g->AddView(columns);
+
+		leftLayout->AddView(new BStringView(NULL, "Photos (when the weather does not choose)"));
+		static const char* glabels[] = {"Night sky", "Lighthouses", "Winter forest", "Rain", "Forest"};
+		static const char* gkeys[] = {"night_sky", "lighthouses", "winter_forest", "rain", "forest"};
+		for (int32 i = 0; i < 5; i++) {
 			fSaverGroups[i] = _Check(glabels[i], kMsgSaver, fSaver.GetBool(gkeys[i], i == 0));
-			g->AddView(fSaverGroups[i]);
+			leftLayout->AddView(fSaverGroups[i]);
 		}
+		leftLayout->AddItem(BSpaceLayoutItem::CreateGlue());
 		fInterval = new BSlider(
 			"interval", "Seconds per image", new BMessage(kMsgSaverInterval), 5, 120, B_HORIZONTAL);
+		// the slider and the fade box sit under the two columns
 		fInterval->SetValue(fSaver.GetInt("seconds", 30));
 		fInterval->SetHashMarks(B_HASH_MARKS_BOTTOM);
 		fInterval->SetHashMarkCount(5);
@@ -517,6 +806,7 @@ private:
 		g->AddView(fInterval);
 		fFade = _Check("Crossfade between images", kMsgSaver, fSaver.GetBool("fade", true));
 		g->AddView(fFade);
+		rightLayout->AddView(new BStringView(NULL, "Around the clock"));
 		static const char* wlabels[] = {"Clock and date", "Moon phase with sunrise or sunset",
 			"Now playing", "Battery", "Haiku of the day", "Updates ready", "Away since",
 			"Group name and photo credit"};
@@ -524,8 +814,9 @@ private:
 			"clock", "moon", "now_playing", "battery", "haiku", "updates", "away_since", "credit"};
 		for (int32 i = 0; i < 8; i++) {
 			fWidgets[i] = _Check(wlabels[i], kMsgSaver, fSaver.GetBool(wkeys[i], true));
-			g->AddView(fWidgets[i]);
+			rightLayout->AddView(fWidgets[i]);
 		}
+		rightLayout->AddItem(BSpaceLayoutItem::CreateGlue());
 		fOwner = new BTextControl(
 			"Owner message:", fSaver.Get("owner_message", "").String(), new BMessage(kMsgOwner));
 		fOwner->SetTarget(this);
@@ -584,7 +875,14 @@ private:
 	BCheckBox* fLauncherChecks[5];
 	BCheckBox* fLauncherFooter;
 	BCheckBox* fDockHide;
-	BCheckBox* fSaverGroups[3];
+	BCheckBox* fSaverGroups[5];
+	BCheckBox* fWeatherEnabled;
+	BCheckBox* fWeatherBar;
+	BCheckBox* fWeatherSaver;
+	BTextControl* fCity;
+	BTextControl* fCountry;
+	BStringView* fWeatherStatus;
+	BStringView* fWeatherScene;
 	BCheckBox* fFade;
 	BCheckBox* fWidgets[8];
 	BSlider* fInterval;
@@ -596,15 +894,42 @@ class SettingsApp : public BApplication {
 public:
 	SettingsApp()
 		:
-		BApplication(kSignature)
+		BApplication(kSignature),
+		fWindow(NULL)
 	{
 	}
 
 	virtual void
 	ReadyToRun()
 	{
-		(new SettingsWindow())->Show();
+		fWindow = new SettingsWindow();
+		fWindow->Show();
+		if (fPage.Length() > 0)
+			_ShowPage();
 	}
+
+	virtual void
+	ArgvReceived(int32 argc, char** argv)
+	{
+		if (argc < 2)
+			return;
+		// the last argument is the page, whether or not the roster added the program name
+		fPage = argv[argc - 1];
+		if (fWindow != NULL)
+			_ShowPage();
+	}
+
+private:
+	void
+	_ShowPage()
+	{
+		BMessage message(kMsgShowPage);
+		message.AddString("page", fPage.String());
+		fWindow->PostMessage(&message);
+	}
+
+	SettingsWindow* fWindow;
+	BString fPage;
 };
 
 

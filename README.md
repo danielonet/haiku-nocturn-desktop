@@ -46,19 +46,25 @@ Nocturne keeps Haiku's own icons, so the mockups show the real ones. [`design/to
 
 ## Screen saver photos
 
-The screen saver shows photos in three groups: night sky, lighthouses and winter forest. There are 12 in each, all from Wikimedia Commons, in [`packages/nocturne_screensaver/images`](packages/nocturne_screensaver/images).
+The screen saver shows photos in five groups: night sky, lighthouses, winter forest, rain and forest. There are 12 in each, all from Wikimedia Commons, in [`packages/nocturne_screensaver/images`](packages/nocturne_screensaver/images).
 
 | Group | Photos | Licenses |
 |---|---|---|
 | Night sky | Milky Way, star trails and auroras | CC BY-SA 4.0, CC BY 4.0, CC0, public domain |
 | Lighthouses | Lighthouses at night, dusk and dawn | CC BY-SA 4.0, CC BY-SA 3.0, CC BY 2.0, CC0 |
 | Winter forest | Snowy and frosted woods | CC BY-SA 4.0, CC BY-SA 3.0, public domain |
+| Rain | Rain on windows, wet streets at night, storm clouds | CC BY-SA 4.0, CC BY-SA 3.0, CC BY 2.0, CC BY 3.0, CC0, public domain |
+| Forest | Sunbeams, misty woods, the Amazon canopy, sequoias | CC BY-SA 4.0, CC BY-SA 2.0, CC BY 2.0, CC0 |
 
 Each photo keeps its credit in its file name, its EXIF data and [`CREDITS.txt`](packages/nocturne_screensaver/images/CREDITS.txt). The license texts are in [`licenses`](packages/nocturne_screensaver/licenses). To change the set, edit [`images.tsv`](packages/nocturne_screensaver/images.tsv) and run `python3 make_images.py` (needs Pillow). The screen saver add-on is not written yet; the photos have their own packages, described below. The night sky group is the only one on by default.
 
+### Weather
+
+The top bar shows the weather, and the screen saver, which is also the lock screen, picks its photo group from it. Type a city and country on the Weather page of Nocturne Settings. The weather comes from [Open-Meteo](https://open-meteo.com) (open source, no account or key, data CC BY 4.0), fetched with `curl`. Only the city name and its coordinates are sent. By default rain at night shows the rain photos, rain by day the lighthouses, a dry night the night sky and a dry day the forest, and snow shows the winter forest. The Weather page can change each of these and can force one group. Haiku's own [Weather](https://github.com/humdingerb/Weather) app is optional: with it installed, the top bar menu can open it for the full forecast.
+
 ### Extension pack
 
-An optional extension pack adds 20 photos to each group, 60 in all (about 30 MB), so each group has 32. They are in [`packages/nocturne_screensaver_extras/images`](packages/nocturne_screensaver_extras/images), credited the same way, with their own [`CREDITS.txt`](packages/nocturne_screensaver_extras/images/CREDITS.txt) and [`licenses`](packages/nocturne_screensaver_extras/licenses).
+An optional extension pack adds 20 photos to each of the first three groups, 60 in all (about 30 MB), so each of those groups has 32. They are in [`packages/nocturne_screensaver_extras/images`](packages/nocturne_screensaver_extras/images), credited the same way, with their own [`CREDITS.txt`](packages/nocturne_screensaver_extras/images/CREDITS.txt) and [`licenses`](packages/nocturne_screensaver_extras/licenses).
 
 | Group | Photos | Licenses |
 |---|---|---|

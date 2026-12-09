@@ -30,11 +30,15 @@
 #include <View.h>
 
 #include "NocturneSettings.h"
+#include "NocturneWeather.h"
 
 using namespace Nocturne;
 
-static const char* kGroupDirs[3] = {"Night sky", "Lighthouses", "Winter forest"};
-static const char* kGroupKeys[3] = {"night_sky", "lighthouses", "winter_forest"};
+static const int32 kGroupCount = 5;
+static const char* kGroupDirs[kGroupCount]
+	= {"Night sky", "Lighthouses", "Winter forest", "Rain", "Forest"};
+static const char* kGroupKeys[kGroupCount]
+	= {"night_sky", "lighthouses", "winter_forest", "rain", "forest"};
 
 // Original haiku, written for Nocturne.
 static const char* kHaiku[] = {
@@ -248,8 +252,27 @@ private:
 		fImages.clear();
 	}
 
+	// The photos to show. When the weather settings ask for a scene, only that group is shown,
+	// whether or not it is ticked in the screen saver page; if none of its photos is installed
+	// the ticked groups are shown as usual.
 	void
 	_ScanImages()
+	{
+		Settings weather("weather");
+		weather.Load();
+		WeatherNow now;
+		LoadWeatherNow(now);
+		BString scene = WeatherScene(weather, now);
+		if (scene.Length() > 0) {
+			_ScanGroups(scene.String());
+			if (!fImages.empty())
+				return;
+		}
+		_ScanGroups(NULL);
+	}
+
+	void
+	_ScanGroups(const char* only)
 	{
 		fImages.clear();
 		directory_which roots[2] = {B_USER_NONPACKAGED_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY};
@@ -258,8 +281,9 @@ private:
 			if (find_directory(roots[r], &base) != B_OK)
 				continue;
 			base.Append("artwork/screensaver/nocturne");
-			for (int32 g = 0; g < 3; g++) {
-				if (!fSettings.GetBool(kGroupKeys[g], g == 0))
+			for (int32 g = 0; g < kGroupCount; g++) {
+				if (only != NULL ? strcmp(only, kGroupKeys[g]) != 0
+								 : !fSettings.GetBool(kGroupKeys[g], g == 0))
 					continue;
 				BPath dirPath(base);
 				dirPath.Append(kGroupDirs[g]);

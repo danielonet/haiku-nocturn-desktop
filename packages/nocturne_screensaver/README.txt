@@ -1,10 +1,12 @@
 Nocturne screen saver images
 
-The photos the Nocturne screen saver shows, in three groups, one folder each:
+The photos the Nocturne screen saver shows, in five groups, one folder each:
 
   images/Night sky        Milky Way, star trails and auroras
   images/Lighthouses      lighthouses at night, dusk and dawn
   images/Winter forest    snowy and frosted woods
+  images/Rain             rain on windows, wet streets and storm clouds
+  images/Forest           sunlit and misty woods, for dry days
 
 There are 12 photos in each group, all from Wikimedia Commons. Each one is
 free to use and share under CC0, CC-BY, CC-BY-SA or the public domain.
@@ -14,7 +16,7 @@ are in licenses/.
 
 build.sh, run on Haiku, makes two data packages from the photos:
 
-  nocturne_screensaver_images  these 36 photos
+  nocturne_screensaver_images  these 60 photos
   nocturne_screensaver_extras  the extension pack: 60 more, 20 per group
                                (see ../nocturne_screensaver_extras),
                                optional, requires nocturne_screensaver_images

@@ -1,7 +1,7 @@
 Nocturne screen saver extension pack
 
 An optional pack of 60 more photos for the screen saver: 20 for each of the
-three groups of the standard set (night sky, lighthouses and winter forest).
+three of the five groups of the standard set (night sky, lighthouses and winter forest).
 With it installed, each group has 32 photos, and Nocturne Settings lets the
 user turn single photos on or off.
 

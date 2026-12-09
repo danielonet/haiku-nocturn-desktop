@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the Nocturne screen saver image packages (.hpkg) on Haiku.
 #
-#   nocturne_screensaver_images  the 36 standard photos in images/
-#                                (12 each for night sky, lighthouses, winter forest)
+#   nocturne_screensaver_images  the 60 standard photos in images/
+#                                (12 each for night sky, lighthouses, winter forest, rain, forest)
 #   nocturne_screensaver_extras  the extension pack: the 60 photos in
 #                                ../nocturne_screensaver_extras/images (20 more per group),
 #                                requires nocturne_screensaver_images
@@ -112,7 +112,7 @@ build_images_package() {
 
 build_images_package nocturne_screensaver_images "$here" "CREDITS.txt" \
 	"Night sky, lighthouse and winter forest photos for the Nocturne screen saver" \
-	"36 photos from Wikimedia Commons, 12 for each group of the Nocturne screen saver: night sky, lighthouses and winter forest. They are installed in data/artwork/screensaver/nocturne, one folder per group, and can be used as wallpapers too. Credits are in CREDITS.txt next to them." \
+	"60 photos from Wikimedia Commons, 12 for each group of the Nocturne screen saver: night sky, lighthouses, winter forest, rain and forest. They are installed in data/artwork/screensaver/nocturne, one folder per group, and can be used as wallpapers too. Credits are in CREDITS.txt next to them." \
 	""
 
 build_images_package nocturne_screensaver_extras "$extras" "CREDITS extension pack.txt" \

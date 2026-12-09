@@ -1,7 +1,7 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: Nocturne
-Nocturne: NocturneSaver.cpp $(ROOT)/src/common/NocturneSettings.cpp
+Nocturne: NocturneSaver.cpp $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp
 	$(CXX) $(CXXFLAGS) -fPIC -shared -o $@ $^ -lbe -lscreensaver -ltranslation
 install: Nocturne
 	mkdir -p "$$HOME/config/non-packaged/add-ons/Screen Savers"
