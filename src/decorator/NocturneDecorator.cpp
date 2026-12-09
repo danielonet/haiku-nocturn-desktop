@@ -837,39 +837,43 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// A 12px box in the tab's text color with a glyph in it: an X to close, a thick top edge to
-	// zoom and a thick bottom edge to minimize. Pressed, the box is filled and the glyph takes
-	// the tab color.
-	engine->FillRect(rect, B_TRANSPARENT_COLOR);
-	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
+	// A 14px box with slightly rounded corners, filled with a mild mix of the tab's text color
+	// into the tab color, and a glyph in the text color: an X to close, a thick line along the
+	// top to zoom and one along the bottom to minimize. Pressed, the fill is stronger.
+	// The background is the tab color, not transparent, so the rounded corners blend into the tab
+	// and not into black.
+	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
+	float side = std::min(14.0f, std::min(rect.Width(), rect.Height()));
 	BRect box(0, 0, side - 1, side - 1);
 	box.OffsetTo(floorf(rect.left + (rect.Width() + 1 - side) / 2),
 		floorf(rect.top + (rect.Height() + 1 - side) / 2));
 
 	rgb_color color = colors[COLOR_BUTTON];
-	rgb_color inside = colors[COLOR_BUTTON_LIGHT];
-	if (down) {
-		engine->FillRect(box, color);
-		color = inside;
-	} else
-		engine->StrokeRect(box, color);
+	rgb_color tab = colors[COLOR_BUTTON_LIGHT];
+	float mix = down ? 0.35f : 0.16f;
+	rgb_color fill;
+	fill.red = static_cast<uint8>(tab.red + (color.red - tab.red) * mix);
+	fill.green = static_cast<uint8>(tab.green + (color.green - tab.green) * mix);
+	fill.blue = static_cast<uint8>(tab.blue + (color.blue - tab.blue) * mix);
+	fill.alpha = 255;
+	engine->SetHighColor(fill);
+	engine->DrawRoundRect(box, 3, 3, true);
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
-				BPoint(box.right - 3, box.bottom - 3), color);
-			engine->StrokeLine(BPoint(box.left + 3, box.bottom - 3),
-				BPoint(box.right - 3, box.top + 3), color);
+			engine->StrokeLine(BPoint(box.left + 4, box.top + 4),
+				BPoint(box.right - 4, box.bottom - 4), color);
+			engine->StrokeLine(BPoint(box.left + 4, box.bottom - 4),
+				BPoint(box.right - 4, box.top + 4), color);
 			break;
 
 		case GLYPH_ZOOM:
-			engine->FillRect(BRect(box.left, box.top, box.right, box.top + (down ? 3 : 2)),
-				color);
+			engine->FillRect(BRect(box.left + 3, box.top + 3, box.right - 3, box.top + 4), color);
 			break;
 
 		case GLYPH_MINIMIZE:
-			engine->FillRect(BRect(box.left, box.bottom - (down ? 3 : 2), box.right, box.bottom),
-				color);
+			engine->FillRect(
+				BRect(box.left + 3, box.bottom - 4, box.right - 3, box.bottom - 3), color);
 			break;
 	}
 }

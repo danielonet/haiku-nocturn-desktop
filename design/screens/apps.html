@@ -10,15 +10,15 @@
 body{margin:0;background:#0b0c0f}
 a{color:#f5c542}a:hover{color:#ffd970}
 .tab{display:inline-flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:#2a2e37;color:#aab2bf;font-size:12px}
-.tab .box{width:12px;height:12px;box-sizing:border-box;border:1px solid #6b7382}
-.tab .z{border-top-width:4px}
-.tab .m{border-bottom-width:4px}
-.tab .x{background:linear-gradient(45deg,transparent 44%,currentColor 44%,currentColor 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,currentColor 44%,currentColor 56%,transparent 56%);color:#6b7382}
+.tab .box{width:14px;height:14px;border-radius:3px;background:rgba(170,178,191,.16);position:relative}
+.tab .x:before,.tab .x:after{content:"";position:absolute;left:3px;right:3px;top:6px;height:1.2px;background:#8b93a1;transform:rotate(45deg)}
+.tab .x:after{transform:rotate(-45deg)}
+.tab .z:before,.tab .m:before{content:"";position:absolute;left:3px;right:3px;height:2px;background:#8b93a1}
+.tab .z:before{top:3px}
+.tab .m:before{bottom:3px}
 .tab.on{background:#f5c542;color:#1a1606;font-weight:600}
-.tab.on .box{border-color:#1a1606;border-width:1.5px}
-.tab.on .z{border-top-width:4px}
-.tab.on .m{border-bottom-width:4px}
-.tab.on .x{color:#1a1606}
+.tab.on .box{background:rgba(26,22,6,.16)}
+.tab.on .x:before,.tab.on .x:after,.tab.on .z:before,.tab.on .m:before{background:#1a1606}
 .body{background:#1b1e24;border:1px solid #2a2e37}
 .body.on{border-color:#f5c542}
 .menu{display:flex;gap:18px;height:28px;align-items:center;padding:0 12px;font-size:12px;color:#aab2bf;border-bottom:1px solid #2a2e37}

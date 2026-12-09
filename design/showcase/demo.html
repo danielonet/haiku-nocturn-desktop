@@ -45,16 +45,16 @@ body.render #stage{outline:none}
 /* windows */
 .win{position:absolute}
 .tab{display:inline-flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:var(--tab);color:var(--ink2);font-size:12px;white-space:nowrap}
-.tab .box{width:12px;height:12px;box-sizing:border-box;border:1px solid var(--ink4)}
-.tab .zoom{border-top-width:4px}
-.tab .min{border-bottom-width:4px}
-.tab .close{background:linear-gradient(45deg,transparent 44%,var(--ink4) 44%,var(--ink4) 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--ink4) 44%,var(--ink4) 56%,transparent 56%)}
-.tab .close.hov{border-color:var(--ink)}
+.tab .box{width:14px;height:14px;border-radius:3px;background:rgba(255,255,255,.1);position:relative}
+.tab .close:before,.tab .close:after{content:"";position:absolute;left:3px;right:3px;top:6px;height:1.2px;background:var(--ink4);transform:rotate(45deg)}
+.tab .close:after{transform:rotate(-45deg)}
+.tab .zoom:before,.tab .min:before{content:"";position:absolute;left:3px;right:3px;height:2px;background:var(--ink4)}
+.tab .zoom:before{top:3px}
+.tab .min:before{bottom:3px}
+.tab .close.hov{background:rgba(255,255,255,.22)}
 .win.on .tab{background:var(--acc);color:var(--accInk);font-weight:600}
-.win.on .tab .box{border-color:var(--accInk);border-width:1.5px}
-.win.on .tab .zoom{border-top-width:4px}
-.win.on .tab .min{border-bottom-width:4px}
-.win.on .tab .close{background:linear-gradient(45deg,transparent 44%,var(--accInk) 44%,var(--accInk) 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--accInk) 44%,var(--accInk) 56%,transparent 56%)}
+.win.on .tab .box{background:rgba(26,22,6,.16)}
+.win.on .tab .close:before,.win.on .tab .close:after,.win.on .tab .zoom:before,.win.on .tab .min:before{background:var(--accInk)}
 .win.on .tab .zoom{display:block}
 .frame{background:var(--win);border:1px solid var(--winline);overflow:hidden;position:relative}
 .frame::after{content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;background:var(--ink5);clip-path:polygon(100% 0,100% 100%,0 100%);pointer-events:none}
