@@ -128,6 +128,14 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM with a Tracker window (triangle, focused and unfocused) and Nocturne Settings (wedge). Not checked: actually dragging the corner. The demo and the specification page show the triangle.
 - Possible follow-up: widen the bottom-right corner of titled windows through the layout so they can also get a full triangle (needs an app_server change).
 
+### 16. Dock as the launcher
+- The dock now lists every open window, one tile per window with its app icon and the window title as the tool tip, after the pinned items. A running app with no window gets its own tile. A tile goes away when its window closes: the dock checks the window list twice a second, because Haiku sends no message when a window closes. Clicking a tile brings the window to the front; right-click has Show, Minimize or Restore, Quit, and Keep in the dock.
+- Nocturne Settings is pinned first once (the `seeded` key in the dock settings), and can still be removed. The Start tile opens the launcher.
+- The dock shows 14 tiles besides Start (fewer when a large dock would not fit the screen). With more, the mouse wheel scrolls the tiles one at a time and an accent arrow shows on the side that has more. A grip on the left is a handle: drag it to move the dock sideways, double click to center it again (`offset` key).
+- Options, from the right-click menu of the dock or Nocturne Settings > Layout: size small, medium or large (tiles of 36, 44 and 56 px, `size` key) and "hide when the mouse leaves" (`autohide` key). A hidden dock leaves a 4 px strip at the bottom edge; moving the mouse onto it slides the dock back. Nocturne Settings writes the same file, and the dock picks changes up within half a second.
+- Checked on the VM by screenshot: the window tiles, the scroll arrow, large (fits a 1024 px screen), small, hiding and showing again after writing the keys by hand. Not checked, no mouse in the VM: the wheel, the handle drag, the menus and the Settings controls.
+- Not done: the windows of one app are not grouped, a minimized window only shows a faded icon, and the demo and mockups still show the old dock.
+
 ## Leftovers (for you)
 1. Install-test the `.hpkg` files with `pkgman install` and confirm the packaged decorator and control look load.
 2. Click-test every Settings control in the GUI; add Revert/Defaults, Desktop and Widgets pages.

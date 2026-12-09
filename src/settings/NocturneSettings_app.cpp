@@ -36,6 +36,7 @@
 #include <RadioButton.h>
 #include <Roster.h>
 #include <ScrollView.h>
+#include <SeparatorView.h>
 #include <Slider.h>
 #include <StringView.h>
 #include <TextControl.h>
@@ -62,6 +63,8 @@ enum {
 	kMsgSaver = 'sver',
 	kMsgSaverInterval = 'sint',
 	kMsgLauncher = 'lnch',
+	kMsgDockSize = 'dksz',
+	kMsgDockHide = 'dkhd',
 	kMsgOwner = 'ownr',
 	kMsgInstall = 'inst',
 	kMsgResetDefaults = 'rdef',
@@ -192,6 +195,19 @@ public:
 				fLayout.Save();
 				ApplyNocturneLayout(strcmp(v, "dock") == 0);
 			}
+			break;
+		}
+		case kMsgDockSize:
+		case kMsgDockHide: {
+			// the dock keeps its pinned items in the same file, so it is read again first
+			Settings dock("dock");
+			dock.Load();
+			const char* v;
+			if (m->what == kMsgDockSize && m->FindString("value", &v) == B_OK)
+				dock.Set("size", v);
+			else if (m->what == kMsgDockHide)
+				dock.SetBool("autohide", fDockHide->Value() == B_CONTROL_ON);
+			dock.Save();
 			break;
 		}
 		case kMsgLauncher:
@@ -433,6 +449,26 @@ private:
 			mode == "deskbar"));
 		g->AddView(new BStringView(
 			NULL, "Switching starts or quits the Nocturne dock and the Deskbar right away."));
+
+		g->AddView(new BSeparatorView(B_HORIZONTAL));
+		g->AddView(new BStringView(NULL, "Dock (right-click the dock for the same options)"));
+		Settings dock("dock");
+		dock.Load();
+		BString size = dock.Get("size", "medium");
+		BPopUpMenu* sizes = new BPopUpMenu("sizes");
+		static const char* const kSizeNames[] = {"small", "medium", "large"};
+		static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
+		for (int32 i = 0; i < 3; i++) {
+			BMessage* m = new BMessage(kMsgDockSize);
+			m->AddString("value", kSizeNames[i]);
+			BMenuItem* item = new BMenuItem(kSizeLabels[i], m);
+			item->SetMarked(size == kSizeNames[i]);
+			sizes->AddItem(item);
+		}
+		g->AddView(new BMenuField("Dock size:", sizes));
+		fDockHide = _Check("Hide the dock until the mouse reaches the bottom edge", kMsgDockHide,
+			dock.GetBool("autohide", false));
+		g->AddView(fDockHide);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -547,6 +583,7 @@ private:
 	BStringView* fFontNote;
 	BCheckBox* fLauncherChecks[5];
 	BCheckBox* fLauncherFooter;
+	BCheckBox* fDockHide;
 	BCheckBox* fSaverGroups[3];
 	BCheckBox* fFade;
 	BCheckBox* fWidgets[8];

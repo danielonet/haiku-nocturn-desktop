@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 #include <vector>
@@ -72,9 +73,14 @@ using namespace Nocturne;
 // clear of the top bar. Only one of the two runs at a time.
 static const char* kSignature = kDeskbarSignature;
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
-static const float kTile = 44, kGap = 10, kIcon = 32;
+static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
+static const float kGap = 10;
 
-static const int32 kMaxTiles = 15; // the most the dock holds, with the start button
+static const int32 kMaxTiles = 15;
+	// the most the dock shows at once, with the start button; more tiles scroll with the wheel
+static const bigtime_t kWatchInterval = 500000; // how often the window list is checked
+static const float kHiddenStrip = 4; // what shows of a hidden dock, to reach it with the mouse
+static const float kHandleLeft = 8, kHandleWidth = 10, kStartLeft = 24;
 static const float kCornerRadius = 10;
 static const float kTileRadius = 8;
 
@@ -90,7 +96,11 @@ enum {
 	kDockMsgAddItem = 'dkad',
 	kDockMsgItemsChosen = 'dkrf',
 	kDockMsgMoveTile = 'dkmv',
-	kDockMsgCaptureCorners = 'dcap'
+	kDockMsgCaptureCorners = 'dcap',
+	kDockMsgWatchWindows = 'dwch',
+	kDockMsgMinimizeWindow = 'dkmn',
+	kDockMsgSetSize = 'dksz',
+	kDockMsgToggleAutoHide = 'dkah'
 };
 
 
@@ -112,6 +122,9 @@ struct Tile {
 	bool separator;
 	int32 itemIndex; // position in the pinned items, -1 for the start tile and unpinned apps
 	int32 unread;
+	int32 windowToken; // the window this tile stands for, -1 for apps, folders and start
+	bool minimized;
+	team_id team; // the team of the window, -1 otherwise
 };
 
 
@@ -155,10 +168,10 @@ DownloadsIcon()
 
 
 static BBitmap*
-IconForRef(const entry_ref& ref)
+IconForRef(const entry_ref& ref, int32 size)
 {
-	BBitmap* icon = new BBitmap(BRect(0, 0, 31, 31), B_RGBA32);
-	if (BNodeInfo::GetTrackerIcon(&ref, icon, B_LARGE_ICON) == B_OK)
+	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK)
 		return icon;
 
 	// The item may be missing or have no icon of its own: show the icon of
@@ -167,7 +180,7 @@ IconForRef(const entry_ref& ref)
 	const char* type = entry.IsDirectory() ? "application/x-vnd.Be-directory"
 										   : "application/x-vnd.Be-elfexecutable";
 	BMimeType mimeType(type);
-	if (mimeType.GetIcon(icon, B_LARGE_ICON) == B_OK)
+	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK)
 		return icon;
 	delete icon;
 	return NULL;
@@ -193,6 +206,74 @@ DrawLeaf(BView* v, BPoint at, float size, rgb_color color)
 	v->MovePenTo(B_ORIGIN);
 	v->StrokeShape(&shape);
 	v->StrokeLine(BPoint(at.x + 5 * s, at.y + 20 * s), BPoint(at.x + 15 * s, at.y + 9 * s));
+}
+
+
+struct WindowEntry {
+	int32 token;
+	team_id team;
+	BString name;
+	uint32 workspaces;
+	bool minimized;
+};
+
+
+// The titled, normal windows of other apps, as the Deskbar's window list shows them.
+static std::vector<WindowEntry>
+ListWindows(team_id ownTeam)
+{
+	std::vector<WindowEntry> windows;
+	int32 count = 0;
+	int32* tokens = get_token_list(-1, &count);
+	if (tokens == NULL)
+		return windows;
+
+	for (int32 i = 0; i < count; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		bool listed = info->team != ownTeam && info->feel == B_NORMAL_WINDOW_FEEL
+			&& (info->show_hide_level <= 0 || info->is_mini) && info->name[0] != '\0';
+		if (listed) {
+			WindowEntry entry;
+			entry.token = tokens[i];
+			entry.team = info->team;
+			entry.name = info->name;
+			entry.workspaces = info->workspaces;
+			entry.minimized = info->is_mini;
+			windows.push_back(entry);
+		}
+		free(info);
+	}
+	free(tokens);
+	return windows;
+}
+
+
+// Changes whenever a window opens, closes, is renamed or is minimized.
+static BString
+WindowSignature(const std::vector<WindowEntry>& windows)
+{
+	BString signature;
+	for (size_t i = 0; i < windows.size(); i++) {
+		signature << windows[i].token << (windows[i].minimized ? "m:" : ":") << windows[i].name
+				  << "\n";
+	}
+	return signature;
+}
+
+
+static BString
+AppNameForTeam(team_id team)
+{
+	app_info info;
+	if (be_roster->GetRunningAppInfo(team, &info) == B_OK) {
+		BEntry entry(&info.ref);
+		char name[B_FILE_NAME_LENGTH];
+		if (entry.GetName(name) == B_OK)
+			return BString(name);
+	}
+	return BString("Unknown");
 }
 
 
@@ -302,6 +383,15 @@ public:
 	float PreferredWidth() const;
 
 private:
+	void _Layout();
+	void _Place();
+	void _ScrollBy(int32 steps);
+	void _AddOptions(BMenu* menu);
+	bool _HandleOption(const BMessage* message);
+	void _WatchTick();
+	void _SlideTo(float top);
+	void _SetHidden(bool hidden);
+	time_t _SettingsTime() const;
 	BRect TileRect(int32 index) const;
 	int32 TileAt(BPoint where) const;
 	void Activate(const Tile& tile);
@@ -330,6 +420,27 @@ private:
 	BBitmap* fCorners[4];
 	bool fCornersWanted;
 	Settings fSettings;
+	std::vector<BRect> fRects;
+	// where each tile is drawn now, an invalid rect for tiles scrolled out of sight
+	int32 fScroll;
+	// the first tile after the start button that is in sight
+	bool fOverflow;
+	bool fMoreBefore;
+	bool fMoreAfter;
+	float fContentRight;
+	BRect fHandleRect;
+	bool fMovingHandle;
+	float fGrabX;
+	int32 fOffset;
+	// how far the user moved the dock from the middle of the screen
+	BString fWindowSignature;
+	BMessageRunner* fWatcher;
+	float fTile;
+	// the side of a tile: 36, 44 or 56 for the small, medium and large dock
+	bool fAutoHide;
+	bool fHidden;
+	int32 fOutsideTicks;
+	time_t fSettingsTime;
 };
 
 
@@ -342,7 +453,22 @@ DockView::DockView()
 	fDropIndex(-1),
 	fAddPanel(NULL),
 	fCornersWanted(true),
-	fSettings("dock")
+	fSettings("dock"),
+	fScroll(2),
+	fOverflow(false),
+	fMoreBefore(false),
+	fMoreAfter(false),
+	fContentRight(0),
+	fHandleRect(kHandleLeft, 14, kHandleLeft + kHandleWidth - 1, 51),
+	fMovingHandle(false),
+	fGrabX(0),
+	fOffset(0),
+	fWatcher(NULL),
+	fTile(44),
+	fAutoHide(false),
+	fHidden(false),
+	fOutsideTicks(0),
+	fSettingsTime(0)
 {
 	for (int32 i = 0; i < 4; i++)
 		fCorners[i] = NULL;
@@ -357,6 +483,7 @@ DockView::~DockView()
 	for (int32 i = 0; i < 4; i++)
 		delete fCorners[i];
 	delete fAddPanel;
+	delete fWatcher;
 }
 
 
@@ -365,6 +492,9 @@ DockView::AttachedToWindow()
 {
 	be_roster->StartWatching(BMessenger(this));
 	Rebuild();
+	// closing a window sends the dock no message, so the window list is checked now and then
+	fWatcher = new BMessageRunner(
+		BMessenger(this), new BMessage(kDockMsgWatchWindows), kWatchInterval);
 }
 
 
@@ -381,10 +511,10 @@ DockView::LoadItems()
 	BString items = fSettings.Get("items", "");
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
-			"application/x-vnd.Be-TRAK,application/x-vnd.Haiku-WebPositive,"
-			"application/x-vnd.Be-MAIL,application/x-vnd.Haiku-Terminal,"
-			"application/x-vnd.Haiku-StyledEdit,application/x-vnd.Haiku-MediaPlayer,"
-			"application/x-vnd.Nocturne-Settings");
+				"application/x-vnd.Nocturne-Settings,application/x-vnd.Be-TRAK,"
+				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
+				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
+				"application/x-vnd.Haiku-MediaPlayer");
 		BPath downloads;
 		find_directory(B_USER_DIRECTORY, &downloads);
 		downloads.Append("Downloads");
@@ -434,6 +564,39 @@ DockView::LoadItems()
 		if (item.key.Length() > 0 && static_cast<int32>(fItems.size()) < kMaxTiles - 1)
 			fItems.push_back(item);
 	}
+
+	// Nocturne Settings is part of the desktop, so it is pinned first once, and stays removable
+	if (fSettings.Get("seeded", "") != "1") {
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i].isApp && fItems[i].key == kSettingsSignature) {
+				fItems.erase(fItems.begin() + i);
+				break;
+			}
+		}
+		DockItem item;
+		item.isApp = true;
+		item.key = kSettingsSignature;
+		fItems.insert(fItems.begin(), item);
+		fSettings.Set("seeded", "1");
+		SaveItems();
+	}
+	fOffset = fSettings.GetInt("offset", 0);
+	BString size = fSettings.Get("size", "medium");
+	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
+	fAutoHide = fSettings.GetBool("autohide", false);
+	if (!fAutoHide)
+		fHidden = false;
+	fSettingsTime = _SettingsTime();
+}
+
+
+time_t
+DockView::_SettingsTime() const
+{
+	struct stat status;
+	if (stat(fSettings.Path(), &status) != 0)
+		return 0;
+	return status.st_mtime;
 }
 
 
@@ -546,6 +709,9 @@ DockView::Rebuild()
 	start.separator = false;
 	start.itemIndex = -1;
 	start.unread = 0;
+	start.windowToken = -1;
+	start.minimized = false;
+	start.team = -1;
 	fTiles.push_back(start);
 	Tile separator = start;
 	separator.isStart = false;
@@ -568,6 +734,9 @@ DockView::Rebuild()
 		tile.isStart = tile.separator = false;
 		tile.itemIndex = static_cast<int32>(i);
 		tile.unread = 0;
+		tile.windowToken = -1;
+		tile.minimized = false;
+		tile.team = -1;
 		if (fItems[i].isApp) {
 			pinnedSignatures.push_back(fItems[i].key);
 			if (be_roster->FindApp(fItems[i].key.String(), &ref) != B_OK)
@@ -586,7 +755,7 @@ DockView::Rebuild()
 			if (fItems[i].key == trash.Path())
 				tile.label = "Trash";
 		}
-		tile.icon = IconForRef(ref);
+		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 12);
 		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
 			delete tile.icon;
 			tile.icon = DownloadsIcon();
@@ -594,15 +763,38 @@ DockView::Rebuild()
 		fTiles.push_back(tile);
 	}
 
-	// running apps that are not pinned come after the pinned items, while there is room
+	// every open window comes after the pinned items, then the running apps that have none
+	std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+	fWindowSignature = WindowSignature(windows);
+	bool separated = false;
+	for (size_t i = 0; i < windows.size(); i++) {
+		if (!separated) {
+			fTiles.push_back(separator);
+			separated = true;
+		}
+		Tile tile = separator;
+		tile.separator = false;
+		tile.label = windows[i].name;
+		tile.running = true;
+		tile.windowToken = windows[i].token;
+		tile.minimized = windows[i].minimized;
+		tile.team = windows[i].team;
+		app_info info;
+		if (be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK) {
+			tile.signature = info.signature;
+			tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 12);
+			tile.active = info.team == active.team;
+		}
+		fTiles.push_back(tile);
+	}
+
 	BList teams;
 	be_roster->GetAppList(&teams);
-	std::vector<BString> running;
+	std::vector<BString> listed;
 	for (int32 i = 0; i < teams.CountItems(); i++) {
+		team_id team = static_cast<team_id>(reinterpret_cast<addr_t>(teams.ItemAt(i)));
 		app_info info;
-		if (be_roster->GetRunningAppInfo(
-				static_cast<team_id>(reinterpret_cast<addr_t>(teams.ItemAt(i))), &info)
-			!= B_OK)
+		if (be_roster->GetRunningAppInfo(team, &info) != B_OK)
 			continue;
 		if ((info.flags & B_BACKGROUND_APP) != 0)
 			continue;
@@ -610,73 +802,301 @@ DockView::Rebuild()
 		if (signature.Length() == 0 || signature == kSignature)
 			continue;
 		bool known = false;
-		for (size_t k = 0; k < running.size(); k++)
-			known = known || running[k] == signature;
+		for (size_t k = 0; k < windows.size(); k++)
+			known = known || windows[k].team == team;
+		for (size_t k = 0; k < listed.size(); k++)
+			known = known || listed[k] == signature;
 		for (size_t k = 0; k < pinnedSignatures.size(); k++)
 			known = known || pinnedSignatures[k] == signature;
-		if (!known)
-			running.push_back(signature);
-	}
-	bool separated = false;
-	for (size_t i = 0; i < running.size() && static_cast<int32>(fTiles.size()) < kMaxTiles + 1;
-		i++) {
-		entry_ref ref;
-		if (be_roster->FindApp(running[i].String(), &ref) != B_OK)
+		if (known)
 			continue;
+		listed.push_back(signature);
+
 		if (!separated) {
 			fTiles.push_back(separator);
 			separated = true;
 		}
-		Tile tile;
-		tile.label = ref.name;
-		tile.signature = running[i];
-		tile.icon = IconForRef(ref);
+		Tile tile = separator;
+		tile.separator = false;
+		tile.label = info.ref.name;
+		tile.signature = signature;
+		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 12);
 		tile.running = true;
-		tile.active = running[i] == active.signature;
-		tile.isStart = tile.separator = false;
-		tile.itemIndex = -1;
-		tile.unread = 0;
+		tile.active = team == active.team;
 		fTiles.push_back(tile);
 	}
 
-	if (Window() != NULL) {
-		float width = PreferredWidth();
-		BScreen screen;
-		BRect frame(
-			floorf((screen.Frame().Width() - width) / 2), screen.Frame().Height() - 66 - 14, 0, 0);
-		frame.right = frame.left + width - 1;
-		frame.bottom = frame.top + 65;
-		if (frame != Window()->Frame()) {
-			Window()->ResizeTo(width, 66);
-			Window()->MoveTo(frame.left, frame.top);
-			// the corners of the bar copy what is behind them, see CaptureCorners()
-			fCornersWanted = true;
-			Window()->PostMessage(kDockMsgCaptureCorners, this);
-		}
-		Invalidate();
+	_Layout();
+	_Place();
+}
+
+
+// Which tiles are in sight: the start button always, then as many of the others as the dock
+// shows at once, beginning at fScroll.
+void
+DockView::_Layout()
+{
+	int32 count = static_cast<int32>(fTiles.size());
+	// 14 tiles besides the start button, fewer when a large dock would not fit the screen
+	BScreen screen;
+	float room = screen.Frame().Width() - 32 - kStartLeft - (fTile + kGap) - (1 + kGap) - 12 - 12
+		+ kGap;
+	const int32 slots
+		= std::max<int32>(4, std::min<int32>(kMaxTiles - 1, static_cast<int32>(room / (fTile + kGap))));
+	fRects.assign(count, BRect());
+
+	int32 total = 0;
+	for (int32 i = 2; i < count; i++) {
+		if (!fTiles[i].separator)
+			total++;
 	}
+	fOverflow = total > slots;
+	if (!fOverflow)
+		fScroll = 2;
+	else {
+		// the last first tile that still fills the dock
+		int32 lastFirst = 2;
+		int32 seen = 0;
+		for (int32 i = count - 1; i >= 2; i--) {
+			if (!fTiles[i].separator)
+				seen++;
+			if (seen == slots) {
+				lastFirst = i;
+				break;
+			}
+		}
+		if (fScroll > lastFirst)
+			fScroll = lastFirst;
+		if (fScroll < 2)
+			fScroll = 2;
+		while (fScroll < lastFirst && fTiles[fScroll].separator)
+			fScroll++;
+	}
+
+	fHandleRect = BRect(kHandleLeft, 8 + floorf((fTile - 38) / 2), kHandleLeft + kHandleWidth - 1,
+		8 + floorf((fTile - 38) / 2) + 37);
+	float x = kStartLeft;
+	fRects[0] = BRect(x, 8, x + fTile - 1, 8 + fTile - 1);
+	x += fTile + kGap;
+	fRects[1] = BRect(x, 8, x, 8 + fTile - 1);
+	x += 1 + kGap;
+
+	int32 shown = 0;
+	fMoreAfter = false;
+	for (int32 i = fScroll; i < count; i++) {
+		if (fTiles[i].separator) {
+			if (shown >= slots) {
+				fMoreAfter = true;
+				break;
+			}
+			fRects[i] = BRect(x, 8, x, 8 + fTile - 1);
+			x += 1 + kGap;
+			continue;
+		}
+		if (shown >= slots) {
+			fMoreAfter = true;
+			break;
+		}
+		fRects[i] = BRect(x, 8, x + fTile - 1, 8 + fTile - 1);
+		x += fTile + kGap;
+		shown++;
+	}
+	fMoreBefore = fScroll > 2;
+	fContentRight = x - kGap;
+	if (fOverflow) {
+		// the dock keeps its width while it scrolls, as if one separator was in sight
+		fContentRight = kStartLeft + (fTile + kGap) + (1 + kGap) + slots * (fTile + kGap) - kGap
+			+ (1 + kGap);
+	}
+}
+
+
+// Puts the window of the dock where it belongs: at the bottom of the screen, in the middle
+// unless the user moved it by its handle.
+void
+DockView::_Place()
+{
+	if (Window() == NULL)
+		return;
+	float width = PreferredWidth();
+	BScreen screen;
+	float left = floorf((screen.Frame().Width() - width) / 2) + fOffset;
+	left = std::max(0.0f, std::min(left, screen.Frame().Width() - width));
+	float height = fTile + 22;
+	float top = fHidden ? screen.Frame().Height() - kHiddenStrip
+						: screen.Frame().Height() - height - 14;
+	BRect frame(left, top, 0, 0);
+	frame.right = frame.left + width - 1;
+	frame.bottom = frame.top + height - 1;
+	if (frame != Window()->Frame()) {
+		BRect old = Window()->Frame();
+		Window()->ResizeTo(width, height);
+		Window()->MoveTo(frame.left, frame.top);
+		if (old.Width() != frame.Width() || old.Height() != frame.Height()
+			|| old.left != frame.left)
+			fCornersWanted = true;
+	}
+	// the corners of the bar copy what is behind them, see CaptureCorners()
+	if (fCornersWanted && !fHidden)
+		Window()->PostMessage(kDockMsgCaptureCorners, this);
+	Invalidate();
+}
+
+
+// The options of the dock, for the menus that show on a right click.
+void
+DockView::_AddOptions(BMenu* menu)
+{
+	menu->AddSeparatorItem();
+	BMenu* sizes = new BMenu("Size");
+	static const char* const kSizeNames[] = {"small", "medium", "large"};
+	static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
+	BString current = fSettings.Get("size", "medium");
+	for (int32 i = 0; i < 3; i++) {
+		BMessage* message = new BMessage(kDockMsgSetSize);
+		message->AddString("size", kSizeNames[i]);
+		BMenuItem* item = new BMenuItem(kSizeLabels[i], message);
+		item->SetMarked(current == kSizeNames[i]);
+		sizes->AddItem(item);
+	}
+	menu->AddItem(sizes);
+	BMenuItem* hide
+		= new BMenuItem("Hide when the mouse leaves", new BMessage(kDockMsgToggleAutoHide));
+	hide->SetMarked(fAutoHide);
+	menu->AddItem(hide);
+}
+
+
+bool
+DockView::_HandleOption(const BMessage* message)
+{
+	if (message == NULL)
+		return false;
+	if (message->what == kDockMsgSetSize) {
+		BString size;
+		if (message->FindString("size", &size) != B_OK)
+			return false;
+		fSettings.Load();
+		fSettings.Set("size", size.String());
+		fSettings.Save();
+		Rebuild();
+		return true;
+	}
+	if (message->what == kDockMsgToggleAutoHide) {
+		fSettings.Load();
+		fSettings.SetBool("autohide", !fSettings.GetBool("autohide", false));
+		fSettings.Save();
+		Rebuild();
+		return true;
+	}
+	return false;
+}
+
+
+void
+DockView::_SlideTo(float top)
+{
+	BWindow* window = Window();
+	float from = window->Frame().top;
+	for (int32 step = 1; step <= 6; step++) {
+		window->MoveTo(window->Frame().left, from + (top - from) * step / 6);
+		snooze(12000);
+	}
+}
+
+
+void
+DockView::_SetHidden(bool hidden)
+{
+	if (fHidden == hidden || Window() == NULL)
+		return;
+	fHidden = hidden;
+	fOutsideTicks = 0;
+	BScreen screen;
+	_SlideTo(hidden ? screen.Frame().Height() - kHiddenStrip
+					: screen.Frame().Height() - (fTile + 22) - 14);
+	if (!hidden && fCornersWanted)
+		Window()->PostMessage(kDockMsgCaptureCorners, this);
+}
+
+
+// Runs a few times a second: picks up changes of the settings and of the window list, and
+// hides the dock when the mouse has been away from it for a while.
+void
+DockView::_WatchTick()
+{
+	if (fSettingsTime != _SettingsTime()) {
+		Rebuild();
+		return;
+	}
+	// not while a tile is pressed or the handle is dragged: the tiles would move under the mouse
+	bool busy = fPressedTile >= 0 || fMovingHandle || fDropIndex >= 0;
+	if (!busy && WindowSignature(ListWindows(be_app->Team())) != fWindowSignature)
+		Rebuild();
+
+	if (fAutoHide && !fHidden) {
+		BPoint where;
+		uint32 buttons = 0;
+		GetMouse(&where, &buttons, false);
+		bool outside = !Bounds().InsetBySelf(-8, -14).Contains(where);
+		if (outside && !busy && buttons == 0) {
+			fOutsideTicks++;
+			if (fOutsideTicks >= 2)
+				_SetHidden(true);
+		} else
+			fOutsideTicks = 0;
+	}
+}
+
+
+// The mouse wheel moves the tiles one at a time, when there are more than the dock shows.
+void
+DockView::_ScrollBy(int32 steps)
+{
+	if (!fOverflow)
+		return;
+	int32 count = static_cast<int32>(fTiles.size());
+	int32 first = fScroll;
+	while (steps > 0) {
+		int32 next = first + 1;
+		while (next < count && fTiles[next].separator)
+			next++;
+		if (next >= count)
+			break;
+		first = next;
+		steps--;
+	}
+	while (steps < 0) {
+		int32 previous = first - 1;
+		while (previous >= 2 && fTiles[previous].separator)
+			previous--;
+		if (previous < 2)
+			break;
+		first = previous;
+		steps++;
+	}
+	if (first == fScroll)
+		return;
+	fScroll = first;
+	fHover = -1;
+	_Layout();
+	_Place();
 }
 
 
 float
 DockView::PreferredWidth() const
 {
-	float w = 24;
-	for (size_t i = 0; i < fTiles.size(); i++)
-		w += (fTiles[i].separator ? 1 : kTile) + kGap;
-	return w - kGap;
+	return fContentRight + 12;
 }
 
 
 BRect
 DockView::TileRect(int32 index) const
 {
-	float x = 12;
-	for (int32 i = 0; i < index; i++)
-		x += (fTiles[i].separator ? 1 : kTile) + kGap;
-	if (fTiles[index].separator)
-		return BRect(x, 8, x, 8 + kTile - 1);
-	return BRect(x, 8, x + kTile - 1, 8 + kTile - 1);
+	if (index < 0 || index >= static_cast<int32>(fRects.size()))
+		return BRect();
+	return fRects[index];
 }
 
 
@@ -699,6 +1119,8 @@ DockView::InsertionIndexAt(BPoint where) const
 		if (fTiles[i].itemIndex < 0)
 			continue;
 		BRect rect = TileRect(i);
+		if (!rect.IsValid())
+			continue;
 		if (where.x < (rect.left + rect.right) / 2) {
 			index = fTiles[i].itemIndex;
 			break;
@@ -713,7 +1135,7 @@ DockView::InsertionX(int32 insertionIndex) const
 {
 	float x = TileRect(0).right + kGap + 1 + kGap / 2;
 	for (size_t i = 0; i < fTiles.size(); i++) {
-		if (fTiles[i].itemIndex < 0)
+		if (fTiles[i].itemIndex < 0 || !TileRect(i).IsValid())
 			continue;
 		if (fTiles[i].itemIndex == insertionIndex)
 			return TileRect(i).left - kGap / 2;
@@ -783,9 +1205,19 @@ DockView::Draw(BRect)
 	SetHighColor(line);
 	StrokeRoundRect(bar, kCornerRadius, kCornerRadius);
 
+	// the handle: two columns of dots, to drag the dock sideways
+	SetHighColor(fHover == -2 || fMovingHandle ? accent : mark);
+	for (int32 row = 0; row < 5; row++) {
+		float y = fHandleRect.top + 8 + row * 6;
+		FillRect(BRect(fHandleRect.left + 1, y, fHandleRect.left + 2, y + 1));
+		FillRect(BRect(fHandleRect.left + 6, y, fHandleRect.left + 7, y + 1));
+	}
+
 	for (size_t i = 0; i < fTiles.size(); i++) {
 		const Tile& t = fTiles[i];
 		BRect r = TileRect(i);
+		if (!r.IsValid())
+			continue;
 		if (t.separator) {
 			SetHighColor(line);
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
@@ -795,36 +1227,65 @@ DockView::Draw(BRect)
 		FillRoundRect(r, kTileRadius, kTileRadius);
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart)
-			DrawLeaf(this, BPoint(r.left + 8, r.top + 8), 28, accent);
+			{
+			float leaf = floorf(fTile * 28 / 44);
+			DrawLeaf(this, BPoint(r.left + floorf((fTile - leaf) / 2), r.top + floorf((fTile - leaf) / 2)),
+				leaf, accent);
+		}
 		else if (t.icon != NULL) {
 			SetDrawingMode(B_OP_ALPHA);
-			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-			DrawBitmap(t.icon, BPoint(r.left + 6, r.top + 6));
+			if (t.minimized) {
+				// a minimized window shows a faded icon
+				SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+				SetHighColor(0, 0, 0, 110);
+			} else
+				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			DrawBitmap(t.icon, t.icon->Bounds(),
+				BRect(r.left + 6, r.top + 6, r.right - 6, r.bottom - 6));
 			SetDrawingMode(B_OP_COPY);
 		} else {
 			// letter tile for apps without an icon
 			SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 			BFont f(be_bold_font);
-			f.SetSize(20);
+			f.SetSize(floorf(fTile * 20 / 44));
 			SetFont(&f);
 			BString letter;
 			letter << t.label.ByteAt(0);
 			letter.ToUpper();
-			DrawString(letter.String(), BPoint(r.left + 15, r.top + 29));
+			DrawString(letter.String(),
+				BPoint(r.left + floorf((fTile - StringWidth(letter.String())) / 2),
+					r.top + floorf(fTile * 29 / 44)));
 		}
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 		if (t.running) {
 			SetHighColor(t.active ? accent : mark);
-			FillRoundRect(BRect(r.left + 13, r.bottom + 4, r.left + 30, r.bottom + 6), 1, 1);
+			{
+				float left = r.left + floorf((fTile - 18) / 2);
+				FillRoundRect(BRect(left, r.bottom + 4, left + 17, r.bottom + 6), 1, 1);
+			}
 		}
+	}
+
+	// more tiles than the dock shows: an arrow on the side where they are
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	SetHighColor(accent);
+	float middle = 8 + fTile / 2;
+	if (fMoreBefore) {
+		float edge = TileRect(fScroll).left - 3;
+		FillTriangle(BPoint(edge, middle - 4), BPoint(edge, middle + 4), BPoint(edge - 4, middle));
+	}
+	if (fMoreAfter) {
+		float edge = fContentRight + 3;
+		FillTriangle(BPoint(edge, middle - 4), BPoint(edge, middle + 4), BPoint(edge + 4, middle));
 	}
 
 	// where a dragged item would land
 	if (fDropIndex >= 0) {
 		float x = InsertionX(fDropIndex);
 		SetHighColor(accent);
-		FillRoundRect(BRect(x - 1, 8, x + 1, 8 + kTile - 1), 1.5f, 1.5f);
+		FillRoundRect(BRect(x - 1, 8, x + 1, 8 + fTile - 1), 1.5f, 1.5f);
 	}
 	SetDrawingMode(B_OP_COPY);
 }
@@ -833,6 +1294,19 @@ DockView::Draw(BRect)
 void
 DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 {
+	if (fHidden) {
+		_SetHidden(false);
+		return;
+	}
+	if (fMovingHandle) {
+		BScreen screen;
+		float width = Window()->Frame().Width() + 1;
+		float left = ConvertToScreen(where).x - fGrabX;
+		left = std::max(0.0f, std::min(left, screen.Frame().Width() - width));
+		Window()->MoveTo(left, Window()->Frame().top);
+		return;
+	}
+
 	bool dropTarget = dragMessage != NULL
 		&& (dragMessage->what == kDockMsgMoveTile || dragMessage->what == B_SIMPLE_DATA);
 	if (dropTarget && transit != B_EXITED_VIEW && transit != B_OUTSIDE_VIEW) {
@@ -849,7 +1323,7 @@ DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 	}
 
 	// a pressed tile that moves further than a few pixels starts a drag
-	if (!fDragging && fPressedTile >= 0
+	if (!fDragging && fPressedTile >= 0 && fPressedTile < static_cast<int32>(fTiles.size())
 		&& (fTiles[fPressedTile].itemIndex >= 0 || fTiles[fPressedTile].signature.Length() > 0)) {
 		if (fabsf(where.x - fPressPoint.x) + fabsf(where.y - fPressPoint.y) > 5) {
 			fDragging = true;
@@ -859,11 +1333,15 @@ DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 	}
 
 	int32 h = TileAt(where);
+	if (h < 0 && fHandleRect.Contains(where))
+		h = -2;
 	if (h != fHover) {
 		fHover = h;
 		Invalidate();
 		if (h >= 0)
 			SetToolTip(fTiles[h].label.String());
+		else if (h == -2)
+			SetToolTip("Drag to move the dock, double click to center it");
 		else
 			SetToolTip(static_cast<const char*>(NULL));
 	}
@@ -896,6 +1374,11 @@ DockView::Activate(const Tile& tile)
 			launcher.SendMessage('togl');
 		else
 			be_roster->Launch(kLauncherSignature);
+		return;
+	}
+	if (tile.windowToken >= 0) {
+		do_window_action(tile.windowToken, B_BRING_TO_FRONT, BRect(), false);
+		be_roster->ActivateApp(tile.team);
 		return;
 	}
 	if (tile.signature.Length() > 0) {
@@ -937,6 +1420,10 @@ DockView::ShowTileMenu(int32 tileIndex, BPoint where)
 	bool isApp = tile.signature.Length() > 0;
 
 	menu->AddItem(new BMenuItem(tile.running ? "Show" : "Open", new BMessage(kDockMsgOpenItem)));
+	if (tile.windowToken >= 0) {
+		menu->AddItem(new BMenuItem(tile.minimized ? "Restore" : "Minimize",
+			new BMessage(kDockMsgMinimizeWindow)));
+	}
 	if (isApp && tile.running)
 		menu->AddItem(new BMenuItem("Quit", new BMessage(kDockMsgQuitApp)));
 	menu->AddSeparatorItem();
@@ -953,13 +1440,21 @@ DockView::ShowTileMenu(int32 tileIndex, BPoint where)
 		menu->AddItem(new BMenuItem("Keep in the dock", new BMessage(kDockMsgPinItem)));
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem("Add to the dock" B_UTF8_ELLIPSIS, new BMessage(kDockMsgAddItem)));
+	_AddOptions(menu);
 
 	BPoint screenPoint = ConvertToScreen(where);
 	BMenuItem* chosen = menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
 	if (chosen != NULL && chosen->Message() != NULL) {
+		if (_HandleOption(chosen->Message())) {
+			delete menu;
+			return;
+		}
 		switch (chosen->Message()->what) {
 		case kDockMsgOpenItem:
 			Activate(tile);
+			break;
+		case kDockMsgMinimizeWindow:
+			do_window_action(tile.windowToken, B_MINIMIZE_WINDOW, BRect(), false);
 			break;
 		case kDockMsgQuitApp:
 			BMessenger(tile.signature.String()).SendMessage(B_QUIT_REQUESTED);
@@ -998,15 +1493,33 @@ DockView::MouseDown(BPoint where)
 	current->FindInt32("buttons", &buttons);
 	bool secondary = (buttons & B_SECONDARY_MOUSE_BUTTON) != 0;
 
+	if (!secondary && fHandleRect.Contains(where)) {
+		int32 clicks = 1;
+		current->FindInt32("clicks", &clicks);
+		if (clicks >= 2) {
+			fOffset = 0;
+			fSettings.SetInt("offset", 0);
+			fSettings.Save();
+			fCornersWanted = true;
+			_Place();
+			return;
+		}
+		fMovingHandle = true;
+		fGrabX = where.x;
+		SetMouseEventMask(B_POINTER_EVENTS, B_NO_POINTER_HISTORY);
+		return;
+	}
+
 	if (i < 0) {
 		if (secondary) {
 			BPopUpMenu* menu = new BPopUpMenu("dock", false, false);
 			menu->AddItem(
 				new BMenuItem("Add to the dock" B_UTF8_ELLIPSIS, new BMessage(kDockMsgAddItem)));
+			_AddOptions(menu);
 			BPoint screenPoint = ConvertToScreen(where);
 			BMenuItem* chosen =
 				menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
-			if (chosen != NULL)
+			if (chosen != NULL && !_HandleOption(chosen->Message()))
 				ShowAddPanel();
 			delete menu;
 		}
@@ -1016,13 +1529,14 @@ DockView::MouseDown(BPoint where)
 	if (secondary) {
 		if (fTiles[i].isStart) {
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
+			_AddOptions(menu);
 			BPoint screenPoint = ConvertToScreen(BPoint(TileRect(i).left, 0));
 			BMenuItem* chosen =
 				menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
 			if (chosen != NULL) {
 				if (chosen->Message() != NULL && chosen->Message()->what == kDockMsgAddItem)
 					ShowAddPanel();
-				else
+				else if (!_HandleOption(chosen->Message()))
 					HandleMenuResult(chosen->Message());
 			}
 			delete menu;
@@ -1042,11 +1556,26 @@ DockView::MouseDown(BPoint where)
 void
 DockView::MouseUp(BPoint where)
 {
+	if (fMovingHandle) {
+		fMovingHandle = false;
+		BScreen screen;
+		BRect frame = Window()->Frame();
+		fOffset = static_cast<int32>(
+			frame.left - floorf((screen.Frame().Width() - (frame.Width() + 1)) / 2));
+		fSettings.SetInt("offset", fOffset);
+		fSettings.Save();
+		fCornersWanted = true;
+		Window()->PostMessage(kDockMsgCaptureCorners, this);
+		Invalidate();
+		return;
+	}
+
 	int32 pressed = fPressedTile;
 	bool dragged = fDragging;
 	fPressedTile = -1;
 	fDragging = false;
-	if (pressed >= 0 && !dragged && TileAt(where) == pressed)
+	if (pressed >= 0 && pressed < static_cast<int32>(fTiles.size()) && !dragged
+		&& TileAt(where) == pressed)
 		Activate(fTiles[pressed]);
 }
 
@@ -1060,6 +1589,17 @@ DockView::MessageReceived(BMessage* m)
 	case B_SOME_APP_ACTIVATED:
 		Rebuild();
 		break;
+	case kDockMsgWatchWindows:
+		_WatchTick();
+		break;
+	case B_MOUSE_WHEEL_CHANGED: {
+		float delta = 0;
+		if (m->FindFloat("be:wheel_delta_y", &delta) != B_OK || delta == 0)
+			m->FindFloat("be:wheel_delta_x", &delta);
+		if (delta != 0)
+			_ScrollBy(delta > 0 ? 1 : -1);
+		break;
+	}
 	case kDockMsgCaptureCorners:
 		if (fCornersWanted)
 			CaptureCorners();
@@ -1514,61 +2054,6 @@ private:
 	BSlider* fSlider;
 	BCheckBox* fMute;
 };
-
-
-struct WindowEntry {
-	int32 token;
-	team_id team;
-	BString name;
-	uint32 workspaces;
-	bool minimized;
-};
-
-
-// The titled, normal windows of other apps, as the Deskbar's window list shows them.
-static std::vector<WindowEntry>
-ListWindows(team_id ownTeam)
-{
-	std::vector<WindowEntry> windows;
-	int32 count = 0;
-	int32* tokens = get_token_list(-1, &count);
-	if (tokens == NULL)
-		return windows;
-
-	for (int32 i = 0; i < count; i++) {
-		client_window_info* info = get_window_info(tokens[i]);
-		if (info == NULL)
-			continue;
-		bool listed = info->team != ownTeam && info->feel == B_NORMAL_WINDOW_FEEL
-			&& (info->show_hide_level <= 0 || info->is_mini) && info->name[0] != '\0';
-		if (listed) {
-			WindowEntry entry;
-			entry.token = tokens[i];
-			entry.team = info->team;
-			entry.name = info->name;
-			entry.workspaces = info->workspaces;
-			entry.minimized = info->is_mini;
-			windows.push_back(entry);
-		}
-		free(info);
-	}
-	free(tokens);
-	return windows;
-}
-
-
-static BString
-AppNameForTeam(team_id team)
-{
-	app_info info;
-	if (be_roster->GetRunningAppInfo(team, &info) == B_OK) {
-		BEntry entry(&info.ref);
-		char name[B_FILE_NAME_LENGTH];
-		if (entry.GetName(name) == B_OK)
-			return BString(name);
-	}
-	return BString("Unknown");
-}
 
 
 // The key maps Haiku ships and the user added, as paths.
