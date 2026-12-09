@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nocturne dock launcher</title>
+<meta name="viewport" content="width=1440">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0f}
+a{color:#f5c542}
+.sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#e6e8ec}
+.sheet h1{position:absolute;left:48px;top:30px;margin:0;font-size:24px;font-weight:600}
+.sheet .lede{position:absolute;left:48px;top:68px;margin:0;font-size:14px;color:#aab2bf;width:1100px;line-height:1.5}
+.card{position:absolute;background:#1b1e24;border:1px solid #2a2e37;border-radius:10px}
+.card h3{margin:0;padding:16px 20px 2px;font-size:15px;font-weight:600}
+.card p{margin:0;padding:0 20px;font-size:12px;color:#8b93a1;line-height:1.5}
+.strip{position:absolute;left:20px;right:20px;top:100px;height:30px;display:flex;align-items:center;padding:0 6px;background:#1d2027;border:1px solid #2c313b;border-radius:6px;font-size:13px;color:#aab2bf;gap:14px}
+.strip .sp{margin-left:auto}
+.strip .on{background:#2f3440;color:#e6e8ec;border-radius:6px;padding:3px 8px}
+.mn{position:absolute;background:#1d2027;border:1px solid #3a3f4b;border-radius:8px;padding:4px 0;font-size:13px;color:#e6e8ec;white-space:nowrap}
+.mn div{height:24px;display:flex;align-items:center;padding:0 14px;gap:8px}
+.mn div.dim{color:#8b93a1}
+.mn div.sep{height:1px;padding:0;background:#2c313b;margin:4px 0}
+.mn .ck{width:12px;color:#f5c542}
+.dock{position:absolute;display:flex;align-items:center;gap:10px;padding:8px 10px;background:#1d2027;border:1px solid #2c313b;border-radius:14px}
+.t{position:relative;width:44px;height:44px;border-radius:10px;background:#262a33;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#aab2bf;flex:none}
+.t i{position:absolute;left:12px;right:12px;bottom:-5px;height:3px;border-radius:2px;background:#6b7382}
+.t i.a{background:#f5c542}
+.t.m{opacity:.45}
+.dv{width:1px;height:30px;background:#2c313b;flex:none}
+.foot{position:absolute;left:48px;bottom:22px;font-size:12px;color:#8b93a1;width:1340px;line-height:1.6}
+.row{display:flex;align-items:center;justify-content:space-between;height:34px;font-size:13px}
+.row b{font-weight:500;color:#e6e8ec}
+.pill{border:1px solid #3a3f4b;border-radius:6px;padding:4px 12px;color:#e6e8ec;background:#22252d}
+.cb{display:inline-block;width:14px;height:14px;border:1px solid #6b7382;border-radius:3px;vertical-align:-3px;margin-right:8px}
+.cb.on{background:#f5c542;border-color:#f5c542}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Dock as the launcher</h1>
+<p class="lede">The Nocturne apps are pinned first. Every open window gets a tile and loses it when it closes. The dock shows up to 15 items; the mouse wheel scrolls the rest. A handle at the left edge drags the dock. Right-click for size and hiding.</p>
+<div class="card" style="left:48px;top:130px;width:1344px;height:250px"><h3>Pinned apps, then open windows</h3><p>A divider separates them. The active window has a yellow marker, a minimized one is faded.</p>
+<div class="dock" style="left:200px;top:110px"><span style="color:#4a505c;letter-spacing:-2px;font-size:16px;margin-right:2px">&#8942;&#8942;</span><div class="t" style="color:#f5c542">&#10086;</div><div class="dv"></div><div class="t">Tr<i></i></div><div class="t">Mm</div><div class="t">St</div><div class="dv"></div><div class="t">Tm<i class="a"></i></div><div class="t">Tm<i></i></div><div class="t">Ed<i></i></div><div class="t m">Wb<i></i></div><div class="t">Pl<i></i></div><span style="color:#aab2bf;font-size:18px;margin-left:2px">&#8250;</span></div></div>
+<div class="card" style="left:48px;top:410px;width:420px;height:340px"><h3>Right-click menu</h3><p>The same choices are in Nocturne Settings, Layout.</p><div class="mn" style="left:20px;top:80px;width:240px"><div class="dim">Dock</div><div><span class="ck">&#10003;</span>Always visible</div><div><span class="ck"></span>Show on mouse hover</div><div class="sep"></div><div><span class="ck"></span>Small</div><div><span class="ck">&#10003;</span>Medium</div><div><span class="ck"></span>Large</div><div class="sep"></div><div>Nocturne Settings&hellip;</div></div></div>
+<div class="card" style="left:504px;top:410px;width:420px;height:340px"><h3>Sizes</h3><p>Small, medium and large tiles. The dock never grows wider than the screen.</p>
+<div class="dock" style="left:20px;top:90px;padding:6px 8px;gap:8px"><div class="t" style="width:32px;height:32px">Tr</div><div class="t" style="width:32px;height:32px">Tm</div><div class="t" style="width:32px;height:32px">Ed</div></div>
+<div class="dock" style="left:20px;top:150px"><div class="t">Tr</div><div class="t">Tm</div><div class="t">Ed</div></div>
+<div class="dock" style="left:20px;top:225px;padding:10px 12px;gap:12px"><div class="t" style="width:60px;height:60px">Tr</div><div class="t" style="width:60px;height:60px">Tm</div><div class="t" style="width:60px;height:60px">Ed</div></div></div>
+<div class="card" style="left:960px;top:410px;width:432px;height:340px"><h3>Hide on hover</h3><p>When hiding is on, the dock slides down to a thin strip at the screen edge. Moving the pointer to the strip brings it back, and it hides again after the pointer leaves.</p>
+<div style="position:absolute;left:20px;right:20px;top:140px;height:150px;background:#14161b;border:1px solid #2c313b;border-radius:6px"><div style="position:absolute;left:0;right:0;bottom:0;height:4px;background:#f5c542;opacity:.7"></div><div style="position:absolute;left:0;right:0;top:0;height:14px;background:#1d2027"></div></div></div>
+<div class="foot">More than 15 items: the wheel scrolls left and right and an arrow shows at the edge that has more. Windows of one app each get their own tile.</div>
+</div></body></html>
