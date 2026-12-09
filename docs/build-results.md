@@ -168,3 +168,9 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - The Nocturne apps had no icon, so the dock showed Haiku's generic cubes. `design/tools/make_app_icons.py` draws one vector icon (HVIF) per app: Settings (three sliders), Launcher (magnifier) and Dock (the leaf), on a dark rounded tile in the palette's yellow and gray. It writes them into the `.rdef` files between marker comments and a preview to `design/icons/nocturne-apps.png`.
 - Checked on the VM: a fresh dock shows both new icons on their tiles. The VM has several old copies of the apps on disk (`nocturne-repo`, the cache), and the roster picked one of them until the new build was copied over them; a real install has one copy. The icons are dark on the dark tile, so they read through their yellow shapes and the thin rim.
 
+## 19. HaikuDepot builds unmodified
+
+- `depot/` builds Haiku's own HaikuDepot (master at hrev59866+79, commit 6f4f427c) outside the Jam build: `depot/build.sh` sparse-clones the source on Haiku, generates the JSON models with HaikuDepot's Python scripts and runs `depot/Makefile`. It takes a few minutes on the VM and gives a 2.9 MB `HaikuDepot` that starts, loads and draws in the Nocturne look (checked by screenshot: menu bar, category menu, Featured and All packages tabs).
+- Four things bit on the way: `src/servers/package` holds `Job.h`, `Package.h`, `ProblemWindow.cpp` and `ResultWindow.cpp`, so it must be an `-iquote` path, never `-I` (it would shadow the system `<Job.h>`), and its two window sources are compiled in; the source subfolders are also `-iquote` (`packagemodel/Language.h` shadowed `<Language.h>`); `ColumnTypes.cpp` is needed next to `ColumnListView.cpp`; `util/StringUtils.cpp` is listed after other lines in the Jamfile and is easy to miss.
+- Not done: the Nocturne changes themselves, the maintainers' answer, a check of install and update flows in this build.
+
