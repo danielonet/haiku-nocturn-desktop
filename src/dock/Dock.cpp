@@ -76,6 +76,7 @@ static const char* kSignature = kDeskbarSignature;
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const char* kWeatherAppSignature = "application/x-vnd.przemub.Weather";
 static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
+static const char* kDepotSignature = "application/x-vnd.Haiku-HaikuDepot";
 static const float kGap = 10;
 
 static const int32 kMaxTiles = 15;
@@ -514,7 +515,7 @@ DockView::LoadItems()
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
 				"application/x-vnd.Nocturne-Settings,application/x-vnd.Nocturne-Launcher,"
-				"application/x-vnd.Be-TRAK,"
+				"application/x-vnd.Haiku-HaikuDepot,application/x-vnd.Be-TRAK,"
 				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
 				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
 				"application/x-vnd.Haiku-MediaPlayer");
@@ -568,39 +569,53 @@ DockView::LoadItems()
 			fItems.push_back(item);
 	}
 
-	// The Nocturne apps are part of the desktop, so they are pinned first once, and stay
-	// removable. "seeded" is 1 for docks that were seeded with Settings only.
-	BString seeded = fSettings.Get("seeded", "");
-	if (seeded != "2") {
-		bool seedSettings = seeded != "1";
+	// The desktop's own apps are pinned first once, and stay removable. "seeded" says how far the
+	// list got: 1 had Settings, 2 added the Launcher, 3 added HaikuDepot. A dock that is behind
+	// gets only the apps it has not seen, right after the ones it already has.
+	struct SeededApp {
+		const char* signature;
+		int32 level;
+	};
+	static const SeededApp kSeededApps[] = {
+		{ kSettingsSignature, 1 },
+		{ kLauncherSignature, 2 },
+		{ kDepotSignature, 3 }
+	};
+	static const int32 kSeededLevel = 3;
+
+	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
+	if (seededLevel < kSeededLevel) {
+		size_t position = 0;
 		for (size_t i = 0; i < fItems.size(); i++) {
-			bool ours = fItems[i].isApp
-				&& (fItems[i].key == kLauncherSignature
-					|| (seedSettings && fItems[i].key == kSettingsSignature));
-			if (ours) {
-				fItems.erase(fItems.begin() + i);
-				i--;
+			for (size_t app = 0; app < sizeof(kSeededApps) / sizeof(kSeededApps[0]); app++) {
+				if (fItems[i].isApp && fItems[i].key == kSeededApps[app].signature
+					&& kSeededApps[app].level <= seededLevel) {
+					position = i + 1;
+				}
 			}
 		}
-		size_t position = 0;
-		for (size_t i = 0; i < fItems.size() && !seedSettings; i++) {
-			if (fItems[i].isApp && fItems[i].key == kSettingsSignature)
-				position = i + 1;
-		}
-		if (seedSettings) {
+		for (size_t app = 0; app < sizeof(kSeededApps) / sizeof(kSeededApps[0]); app++) {
+			if (kSeededApps[app].level <= seededLevel)
+				continue;
+			for (size_t i = 0; i < fItems.size(); i++) {
+				if (fItems[i].isApp && fItems[i].key == kSeededApps[app].signature) {
+					fItems.erase(fItems.begin() + i);
+					if (i < position)
+						position--;
+					break;
+				}
+			}
 			DockItem item;
 			item.isApp = true;
-			item.key = kSettingsSignature;
-			fItems.insert(fItems.begin(), item);
-			position = 1;
+			item.key = kSeededApps[app].signature;
+			fItems.insert(fItems.begin() + position, item);
+			position++;
 		}
-		DockItem launcher;
-		launcher.isApp = true;
-		launcher.key = kLauncherSignature;
-		fItems.insert(fItems.begin() + position, launcher);
 		while (static_cast<int32>(fItems.size()) > kMaxTiles - 1)
 			fItems.pop_back();
-		fSettings.Set("seeded", "2");
+		BString level;
+		level << kSeededLevel;
+		fSettings.Set("seeded", level.String());
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);

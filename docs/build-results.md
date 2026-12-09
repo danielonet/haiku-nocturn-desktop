@@ -181,3 +181,8 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM with real data (4,576 packages): the window opens on Featured with the hero (2048, four and a half stars) and the first row of cards. Not checked: scrolling to the lower cards, clicks, wide windows, card icons (they were still loading in the shots), keyboard moves.
 - Next: the list area is short because HaikuDepot keeps the info pane under it; the mockup uses the whole window and shows details on a separate page. The hero is the first package by HaikuDepot's own prominence order, not a chosen one. The sidebar of categories and the Nocturne bundle entry, the second and third rows ("Recently updated"), the search field in the header and the Updates tab are not done.
 
+## 21. HaikuDepot pinned by default
+
+- The default dock is now Settings, Launcher, HaikuDepot, Tracker, WebPositive, Mail, Terminal, StyledEdit, MediaPlayer, Downloads, Trash. `seeded` in the dock settings is now a level (1 Settings, 2 Launcher, 3 HaikuDepot): a dock that is behind gets only the missing apps, placed after the ones it has, and a tile the user removed at an older level is not brought back. Checked on the VM with an old dock (HaikuDepot appeared after the Launcher) and with no settings file (the order above).
+- It pins the stock signature `application/x-vnd.Haiku-HaikuDepot`, so the tile shows the Nocturne build of HaikuDepot once that replaces the system one.
+
