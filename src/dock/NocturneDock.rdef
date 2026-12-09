@@ -11,3 +11,18 @@ resource app_version {
 	short_info = "Nocturne Dock",
 	long_info = "Nocturne Dock, part of the Nocturne desktop"
 };
+
+// begin icon (made by design/tools/make_app_icons.py)
+resource vector_icon {
+	$"6e63696603033a3f4b031d202703f5c542040a1c5122c7ddb3f9c91db47eca30"
+	$"b550cb02b663cb87b7a35e2f5e51cb87c7ddcb02c91dca30ca30c91dcb02c7dd"
+	$"cb87515e2f5eb7a3cb87b663cb02b550ca30b47ec91db3f9c7dd2251222fb3f9"
+	$"b7a3b47eb663b550b550b663b47eb7a3b3f92f220a1c5123c7c3b45c57b4d6c9"
+	$"e7b599caaa29cb24b7bd5d2f5d51cb24c7c3caaa57c9e7c9e757caaac7c3cb24"
+	$"515d2f5db7bdcb2429caaab599c9e7b4d657b45cc7c32351232fb45cb7bdb4d6"
+	$"29b599b59929b4d6b7bdb45c2f230a10ba5f4dba94c27cbb30c045bc2bbe4dbd"
+	$"7ebc9abf24bb30c114ba12c348b9474fb8d1c545bb43c47cbd7ac366bf72c209"
+	$"c125c06dc290be98c3adbc91c4790a04bae5c606c343bcdcc29dbc44ba3fc56e"
+	$"040a000100000a010101000a020102000a01010300"
+};
+// end icon

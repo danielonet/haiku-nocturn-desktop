@@ -161,3 +161,10 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 13. Dock: click-test right-click menus, drag reorder, drag in from Tracker and the add panel with a real mouse.
 14. Top bar: click-test the clock, network, battery and volume menus and the volume panel, and wheel switching; test Wi-Fi and the real battery on a laptop; the charging bolt is hard to read at this size; find the cause of the one crash seen at first start.
 15. Top bar extras: click-test the window list, key map menu and meter menu; play a file in MediaPlayer to check now playing; click-test the "Show in the bar" menu and add a Nocturne Settings page for it.
+
+## 18. Default pinned apps and app icons
+
+- A fresh dock pins Nocturne Settings and Nocturne Launcher first, then Tracker, WebPositive, Mail, Terminal, StyledEdit, MediaPlayer, Downloads and Trash. The start button also opens the launcher, so the Launcher tile is a second way in. Docks that were seeded with Settings only get the Launcher added after it once (`seeded=2`); both stay removable.
+- The Nocturne apps had no icon, so the dock showed Haiku's generic cubes. `design/tools/make_app_icons.py` draws one vector icon (HVIF) per app: Settings (three sliders), Launcher (magnifier) and Dock (the leaf), on a dark rounded tile in the palette's yellow and gray. It writes them into the `.rdef` files between marker comments and a preview to `design/icons/nocturne-apps.png`.
+- Checked on the VM: a fresh dock shows both new icons on their tiles. The VM has several old copies of the apps on disk (`nocturne-repo`, the cache), and the roster picked one of them until the new build was copied over them; a real install has one copy. The icons are dark on the dark tile, so they read through their yellow shapes and the thin rim.
+

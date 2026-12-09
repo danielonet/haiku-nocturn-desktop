@@ -513,7 +513,8 @@ DockView::LoadItems()
 	BString items = fSettings.Get("items", "");
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
-				"application/x-vnd.Nocturne-Settings,application/x-vnd.Be-TRAK,"
+				"application/x-vnd.Nocturne-Settings,application/x-vnd.Nocturne-Launcher,"
+				"application/x-vnd.Be-TRAK,"
 				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
 				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
 				"application/x-vnd.Haiku-MediaPlayer");
@@ -567,19 +568,39 @@ DockView::LoadItems()
 			fItems.push_back(item);
 	}
 
-	// Nocturne Settings is part of the desktop, so it is pinned first once, and stays removable
-	if (fSettings.Get("seeded", "") != "1") {
+	// The Nocturne apps are part of the desktop, so they are pinned first once, and stay
+	// removable. "seeded" is 1 for docks that were seeded with Settings only.
+	BString seeded = fSettings.Get("seeded", "");
+	if (seeded != "2") {
+		bool seedSettings = seeded != "1";
 		for (size_t i = 0; i < fItems.size(); i++) {
-			if (fItems[i].isApp && fItems[i].key == kSettingsSignature) {
+			bool ours = fItems[i].isApp
+				&& (fItems[i].key == kLauncherSignature
+					|| (seedSettings && fItems[i].key == kSettingsSignature));
+			if (ours) {
 				fItems.erase(fItems.begin() + i);
-				break;
+				i--;
 			}
 		}
-		DockItem item;
-		item.isApp = true;
-		item.key = kSettingsSignature;
-		fItems.insert(fItems.begin(), item);
-		fSettings.Set("seeded", "1");
+		size_t position = 0;
+		for (size_t i = 0; i < fItems.size() && !seedSettings; i++) {
+			if (fItems[i].isApp && fItems[i].key == kSettingsSignature)
+				position = i + 1;
+		}
+		if (seedSettings) {
+			DockItem item;
+			item.isApp = true;
+			item.key = kSettingsSignature;
+			fItems.insert(fItems.begin(), item);
+			position = 1;
+		}
+		DockItem launcher;
+		launcher.isApp = true;
+		launcher.key = kLauncherSignature;
+		fItems.insert(fItems.begin() + position, launcher);
+		while (static_cast<int32>(fItems.size()) > kMaxTiles - 1)
+			fItems.pop_back();
+		fSettings.Set("seeded", "2");
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);

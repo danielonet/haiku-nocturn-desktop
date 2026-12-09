@@ -11,3 +11,21 @@ resource app_version {
 	short_info = "Nocturne Launcher",
 	long_info = "Nocturne Launcher, part of the Nocturne desktop"
 };
+
+// begin icon (made by design/tools/make_app_icons.py)
+resource vector_icon {
+	$"6e63696603033a3f4b031d202703f5c542050a1c5122c7ddb3f9c91db47eca30"
+	$"b550cb02b663cb87b7a35e2f5e51cb87c7ddcb02c91dca30ca30c91dcb02c7dd"
+	$"cb87515e2f5eb7a3cb87b663cb02b550ca30b47ec91db3f9c7dd2251222fb3f9"
+	$"b7a3b47eb663b550b550b663b47eb7a3b3f92f220a1c5123c7c3b45c57b4d6c9"
+	$"e7b599caaa29cb24b7bd5d2f5d51cb24c7c3caaa57c9e7c9e757caaac7c3cb24"
+	$"515d2f5db7bdcb2429caaab599c9e7b4d657b45cc7c32351232fb45cb7bdb4d6"
+	$"29b599b59929b4d6b7bdb45c2f230a144a3cc376bfe1c2abc16fc16fc2abbfe1"
+	$"c3763c4abc6fc376bae1c2abb9a5c16fb8dabfe12e3cb8dabc6fb9a5bae1bae1"
+	$"b9a5bc6fb8da3c2ebfe1b8dac16fb9a5c2abbae1c376bc6f0a14453cc191bf44"
+	$"c10fc044c044c10fbf44c1913c45bd0cc191bc0cc10fbb41c044babfbf44333c"
+	$"babfbd0cbb41bc0cbc0cbb41bd0cbabf3c33bf44babfc044bb41c10fbc0cc191"
+	$"bd0c0a04c14cc2fcc614c7c4c7c4c614c2fcc14c050a000100000a010101000a"
+	$"020102000a010103000a02010400"
+};
+// end icon
