@@ -881,8 +881,14 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	engine->SetHighColor(fill);
 	engine->DrawRoundRect(box, 3, 3, true);
 
-	// a very thin enclosure in the tab's text color, which is near black on the active tab
-	engine->SetHighColor(color);
+	// a very thin enclosure: the text color mixed 55% into the tab color, so it is not as black
+	rgb_color tab = colors[COLOR_BUTTON_LIGHT];
+	rgb_color outline;
+	outline.red = static_cast<uint8>(tab.red + (color.red - tab.red) * 0.55f);
+	outline.green = static_cast<uint8>(tab.green + (color.green - tab.green) * 0.55f);
+	outline.blue = static_cast<uint8>(tab.blue + (color.blue - tab.blue) * 0.55f);
+	outline.alpha = 255;
+	engine->SetHighColor(outline);
 	engine->DrawRoundRect(box, 3, 3, false);
 
 	switch (glyph) {
