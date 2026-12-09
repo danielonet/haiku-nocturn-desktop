@@ -849,7 +849,8 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 {
 	// A 14px box with slightly rounded corners, filled with a mild red (close), green (zoom) or
 	// blue (minimize), and a glyph in the text color: an X, a thick line
-	// along the top and one along the bottom. Pressed, the fill is stronger.
+	// along the top and one along the bottom, in a 1px outline of the stronger hue. Pressed, the fill is
+	// stronger.
 	// The background is the tab color, not transparent, so the rounded corners blend into the tab
 	// and not into black.
 	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
@@ -876,6 +877,10 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	fill.alpha = 255;
 	engine->SetHighColor(fill);
 	engine->DrawRoundRect(box, 3, 3, true);
+
+	// a very thin enclosure in the stronger hue
+	engine->SetHighColor(hue);
+	engine->DrawRoundRect(box, 3, 3, false);
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
