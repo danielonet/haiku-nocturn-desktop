@@ -859,10 +859,12 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
-				BPoint(box.right - 3, box.bottom - 3), mark);
-			engine->StrokeLine(BPoint(box.left + 3, box.bottom - 3),
-				BPoint(box.right - 3, box.top + 3), mark);
+			// Whole pixels, so the X stays crisp: each diagonal is two pixels wide.
+			for (int32 i = 0; i < 6; i++) {
+				float x = box.left + 2 + i;
+				engine->FillRect(BRect(x, box.top + 3 + i, x + 1, box.top + 3 + i), mark);
+				engine->FillRect(BRect(x, box.bottom - 3 - i, x + 1, box.bottom - 3 - i), mark);
+			}
 			break;
 
 		case GLYPH_ZOOM:
@@ -873,6 +875,13 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 			engine->FillRect(BRect(box.left, box.bottom - 2, box.right, box.bottom), mark);
 			break;
 	}
+
+	// slightly rounded corners: the corner pixels take the tab color again
+	rgb_color background = colors[COLOR_BUTTON_LIGHT];
+	engine->FillRect(BRect(box.left, box.top, box.left, box.top), background);
+	engine->FillRect(BRect(box.right, box.top, box.right, box.top), background);
+	engine->FillRect(BRect(box.left, box.bottom, box.left, box.bottom), background);
+	engine->FillRect(BRect(box.right, box.bottom, box.right, box.bottom), background);
 }
 
 
