@@ -3320,15 +3320,30 @@ static const float kTopBarHeight = 30;
 static const bigtime_t kGuardInterval = 400000;
 static const uint32 kMsgGuardWindows = 'guwd';
 
-// Windows that open or are dragged with their tab under the top bar are moved down below it.
-// Nothing in Haiku lets a window ask for a reserved edge, so the dock looks at the window list.
+// Windows that open or are dragged with their tab under the top bar, or with their lower edge
+// under the dock, are moved clear of them. Nothing in Haiku lets a window ask for a reserved
+// edge, so the dock looks at the window list. A window too tall for the room between the two
+// bars is moved up only as far as the top bar allows.
 static void
-KeepWindowsBelowTopBar(team_id ownTeam)
+KeepWindowsClearOfBars(team_id ownTeam)
 {
 	int32 count = 0;
 	int32* tokens = get_token_list(-1, &count);
 	if (tokens == NULL)
 		return;
+
+	// the dock's own frame, as the window server has it, also when the dock is hidden
+	BRect dockFrame;
+	for (int32 i = 0; i < count; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		if (info->team == ownTeam && strcmp(info->name, "Nocturne Dock") == 0 && !info->is_mini) {
+			dockFrame.Set(
+				info->window_left, info->window_top, info->window_right, info->window_bottom);
+		}
+		free(info);
+	}
 
 	for (int32 i = 0; i < count; i++) {
 		client_window_info* info = get_window_info(tokens[i]);
@@ -3336,12 +3351,30 @@ KeepWindowsBelowTopBar(team_id ownTeam)
 			continue;
 		bool movable = (info->flags & B_NOT_MOVABLE) == 0;
 		bool visible = info->show_hide_level <= 0 && !info->is_mini;
-		bool hasTab = info->tab_height > 0;
-		float tabTop = info->window_top - info->border_size - info->tab_height;
-		if (info->team != ownTeam && movable && visible && hasTab && tabTop < kTopBarHeight) {
-			BRect frame(
-				info->window_left, info->window_top, info->window_right, info->window_bottom);
-			frame.OffsetBy(0, kTopBarHeight - tabTop);
+		bool ours = info->team == ownTeam || info->feel == B_FLOATING_ALL_WINDOW_FEEL;
+		if (!movable || !visible || ours) {
+			free(info);
+			continue;
+		}
+
+		float tabHeight = info->tab_height > 0 ? info->tab_height : 0;
+		BRect frame(info->window_left, info->window_top, info->window_right, info->window_bottom);
+		float tabTop = frame.top - info->border_size - tabHeight;
+		float bottom = frame.bottom + info->border_size;
+		float offset = 0;
+
+		if (dockFrame.IsValid() && bottom > dockFrame.top
+			&& frame.left - info->border_size < dockFrame.right
+			&& frame.right + info->border_size > dockFrame.left) {
+			offset = dockFrame.top - bottom;
+		}
+		// the top bar wins when both cannot be satisfied; windows without a tab are left to
+		// their application
+		if (tabHeight > 0 && tabTop + offset < kTopBarHeight)
+			offset = kTopBarHeight - tabTop;
+
+		if (offset != 0) {
+			frame.OffsetBy(0, offset);
 
 			// the same message as "hey <app> set Frame of Window <name> to <rect>"
 			BMessage move(B_SET_PROPERTY);
@@ -3398,7 +3431,7 @@ public:
 		BMessage reply(B_REPLY);
 		switch (message->what) {
 		case kMsgGuardWindows:
-			KeepWindowsBelowTopBar(Team());
+			KeepWindowsClearOfBars(Team());
 			return;
 		case kMsgLocation:
 			reply.AddInt32("location", B_DESKBAR_TOP);
