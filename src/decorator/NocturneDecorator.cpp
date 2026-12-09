@@ -784,11 +784,14 @@ NocturneDecorator::_PlaceButtonsLeft(Decorator::Tab* tab)
 	bool minimizable = (tab->flags & B_NOT_MINIMIZABLE) == 0;
 	bool stackMode = fTabList.CountItems() > 1;
 
+	// the buttons sit closer to each other than Haiku's own spacing
+	float gap = floorf(offset / 2);
+
 	// close, zoom and minimize, left to right. A hidden button has an invalid rectangle, as in
 	// Haiku's layout.
 	if (closable) {
 		tab->closeRect.Set(left, top, left + size, top + size);
-		left += size + offset;
+		left += size + gap;
 	} else
 		tab->closeRect.Set(left, top, left - 1, top - 1);
 
@@ -796,13 +799,13 @@ NocturneDecorator::_PlaceButtonsLeft(Decorator::Tab* tab)
 		tab->zoomRect.Set(0, 0, 0, 0);
 	else if (zoomable) {
 		tab->zoomRect.Set(left, top, left + size, top + size);
-		left += size + offset;
+		left += size + gap;
 	} else
 		tab->zoomRect.Set(left, top, left - 1, top - 1);
 
 	if (minimizable && !(stackMode && !IsFocus(tab))) {
 		tab->minimizeRect.Set(left, top, left + size, top + size);
-		left += size + offset;
+		left += size + gap;
 	} else
 		tab->minimizeRect.Set(left, top, left - 1, top - 1);
 
