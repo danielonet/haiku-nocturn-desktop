@@ -148,7 +148,8 @@ NocturneDecorator::GetComponentColors(Component component, uint8 highlight,
 
 		case COMPONENT_CLOSE_BUTTON:
 		case COMPONENT_ZOOM_BUTTON:
-			// The boxes are drawn in the tab's text color.
+			// The boxes are drawn in the tab's text color, with the tab color inside when
+			// pressed.
 			_colors[COLOR_BUTTON] = textColor;
 			_colors[COLOR_BUTTON_LIGHT] = tabColor;
 			break;
@@ -529,8 +530,15 @@ NocturneDecorator::_DrawTitle(Decorator::Tab* _tab, BRect rect)
 
 	BPoint titlePos;
 	if (tab->look != kLeftTitledWindowLook) {
-		titlePos.x = closeRect.IsValid() ? closeRect.right + tab->textOffset
-			: tabRect.left + tab->textOffset;
+		// after the last button, which are both on the left
+		float buttonsRight = tabRect.left;
+		if (closeRect.IsValid())
+			buttonsRight = closeRect.right;
+		if (zoomRect.IsValid() && zoomRect.right > buttonsRight && zoomRect.left > tabRect.left)
+			buttonsRight = zoomRect.right;
+		if (tab->minimizeRect.IsValid() && tab->minimizeRect.right > buttonsRight)
+			buttonsRight = tab->minimizeRect.right;
+		titlePos.x = buttonsRight + tab->textOffset;
 		titlePos.y = floorf(((tabRect.top + 2.0) + tabRect.bottom
 			+ fontHeight.ascent + fontHeight.descent) / 2.0
 			- fontHeight.descent + 0.5);
@@ -569,7 +577,7 @@ NocturneDecorator::_DrawClose(Decorator::Tab* _tab, bool direct, BRect rect)
 	int32 index = (tab->buttonFocus ? 0 : 1) + (tab->closePressed ? 0 : 2);
 	ServerBitmap* bitmap = tab->closeBitmaps[index];
 	if (bitmap == NULL) {
-		bitmap = _GetBitmapForButton(tab, COMPONENT_CLOSE_BUTTON,
+		bitmap = _GetBitmapForButton(tab, GLYPH_CLOSE,
 			tab->closePressed, rect.IntegerWidth(), rect.IntegerHeight());
 		tab->closeBitmaps[index] = bitmap;
 	}
@@ -600,7 +608,7 @@ NocturneDecorator::_DrawZoom(Decorator::Tab* _tab, bool direct, BRect rect)
 	int32 index = (tab->buttonFocus ? 0 : 1) + (tab->zoomPressed ? 0 : 2);
 	ServerBitmap* bitmap = tab->zoomBitmaps[index];
 	if (bitmap == NULL) {
-		bitmap = _GetBitmapForButton(tab, COMPONENT_ZOOM_BUTTON,
+		bitmap = _GetBitmapForButton(tab, GLYPH_ZOOM,
 			tab->zoomPressed, rect.IntegerWidth(), rect.IntegerHeight());
 		tab->zoomBitmaps[index] = bitmap;
 	}
@@ -610,9 +618,192 @@ NocturneDecorator::_DrawZoom(Decorator::Tab* _tab, bool direct, BRect rect)
 
 
 void
-NocturneDecorator::_DrawMinimize(Decorator::Tab* tab, bool direct, BRect rect)
+NocturneDecorator::_DrawMinimize(Decorator::Tab* _tab, bool direct, BRect rect)
 {
-	// This decorator doesn't have this button
+	if (rect.IntegerWidth() < 1)
+		return;
+
+	Decorator::Tab* tab = static_cast<Decorator::Tab*>(_tab);
+	int32 index = (tab->buttonFocus ? 0 : 1) + (tab->minimizePressed ? 0 : 2);
+	ServerBitmap* bitmap = tab->minimizeBitmaps[index];
+	if (bitmap == NULL) {
+		bitmap = _GetBitmapForButton(tab, GLYPH_MINIMIZE, tab->minimizePressed,
+			rect.IntegerWidth(), rect.IntegerHeight());
+		tab->minimizeBitmaps[index] = bitmap;
+	}
+
+	_DrawButtonBitmap(bitmap, direct, rect);
+}
+
+
+// The base class draws the close and zoom buttons only.
+void
+NocturneDecorator::_DrawButtons(Decorator::Tab* tab, const BRect& invalid)
+{
+	TabDecorator::_DrawButtons(tab, invalid);
+	if ((tab->flags & B_NOT_MINIMIZABLE) == 0 && invalid.Intersects(tab->minimizeRect))
+		_DrawMinimize(tab, false, tab->minimizeRect);
+}
+
+
+// The base class does not know the minimize button's rectangle.
+Decorator::Region
+NocturneDecorator::RegionAt(BPoint where, int32& tab) const
+{
+	AutoReadLocker locker(fLocker);
+
+	for (int32 i = 0; i < fTabList.CountItems(); i++) {
+		Decorator::Tab* candidate = fTabList.ItemAt(i);
+		if (candidate->minimizeRect.IsValid() && candidate->minimizeRect.Contains(where)
+			&& (candidate->flags & B_NOT_MINIMIZABLE) == 0) {
+			tab = i;
+			return REGION_MINIMIZE_BUTTON;
+		}
+	}
+
+	locker.Unlock();
+	return TabDecorator::RegionAt(where, tab);
+}
+
+
+// #pragma mark - Buttons on the left
+
+
+// Haiku sizes a tab for two buttons. The extra inset makes room for the third, so a title that
+// fits in a tab is not cut because of it.
+void
+NocturneDecorator::_GetButtonSizeAndOffset(const BRect& tabRect, float* offset, float* size,
+	float* inset) const
+{
+	TabDecorator::_GetButtonSizeAndOffset(tabRect, offset, size, inset);
+	*inset += (*offset + *size) / 2;
+}
+
+
+// Haiku's TabDecorator puts the zoom button at the right end of the tab and lays the tab out in a
+// private method that cannot be overridden. So after every step that lays tabs out, the zoom
+// button is moved next to the close button and the title is cut to the room that is left.
+void
+NocturneDecorator::_DoLayout()
+{
+	TabDecorator::_DoLayout();
+	_PlaceButtonsLeft();
+}
+
+
+void
+NocturneDecorator::_DoTabLayout()
+{
+	TabDecorator::_DoTabLayout();
+	_PlaceButtonsLeft();
+}
+
+
+void
+NocturneDecorator::_SetFocus(Decorator::Tab* tab)
+{
+	TabDecorator::_SetFocus(tab);
+	_PlaceButtonsLeft();
+}
+
+
+bool
+NocturneDecorator::_SetTabLocation(Decorator::Tab* tab, float location, bool isShifting,
+	BRegion* updateRegion)
+{
+	bool result = TabDecorator::_SetTabLocation(tab, location, isShifting, updateRegion);
+	_PlaceButtonsLeft();
+	return result;
+}
+
+
+// Haiku moves the close and zoom rectangles with the window, but does not know the minimize one.
+void
+NocturneDecorator::_MoveBy(BPoint offset)
+{
+	TabDecorator::_MoveBy(offset);
+	for (int32 i = 0; i < fTabList.CountItems(); i++)
+		fTabList.ItemAt(i)->minimizeRect.OffsetBy(offset);
+}
+
+
+void
+NocturneDecorator::_ResizeBy(BPoint offset, BRegion* dirty)
+{
+	TabDecorator::_ResizeBy(offset, dirty);
+	_PlaceButtonsLeft();
+}
+
+
+bool
+NocturneDecorator::_MoveTab(int32 from, int32 to, bool isMoving, BRegion* updateRegion)
+{
+	bool result = TabDecorator::_MoveTab(from, to, isMoving, updateRegion);
+	_PlaceButtonsLeft();
+	return result;
+}
+
+
+void
+NocturneDecorator::_PlaceButtonsLeft()
+{
+	for (int32 i = 0; i < fTabList.CountItems(); i++) {
+		Decorator::Tab* tab = fTabList.ItemAt(i);
+		if (tab != NULL && tab->tabRect.IsValid())
+			_PlaceButtonsLeft(tab);
+	}
+}
+
+
+void
+NocturneDecorator::_PlaceButtonsLeft(Decorator::Tab* tab)
+{
+	if (tab->look == kLeftTitledWindowLook)
+		return;
+
+	const BRect& tabRect = tab->tabRect;
+	float offset;
+	float size;
+	float inset;
+	_GetButtonSizeAndOffset(tabRect, &offset, &size, &inset);
+
+	float top = tabRect.top + offset;
+	float left = tabRect.left + offset;
+	bool closable = (tab->flags & B_NOT_CLOSABLE) == 0;
+	bool zoomable = (tab->flags & B_NOT_ZOOMABLE) == 0;
+	bool minimizable = (tab->flags & B_NOT_MINIMIZABLE) == 0;
+	bool stackMode = fTabList.CountItems() > 1;
+
+	// close, zoom and minimize, left to right. A hidden button has an invalid rectangle, as in
+	// Haiku's layout.
+	if (closable) {
+		tab->closeRect.Set(left, top, left + size, top + size);
+		left += size + offset;
+	} else
+		tab->closeRect.Set(left, top, left - 1, top - 1);
+
+	if (stackMode && !IsFocus(tab))
+		tab->zoomRect.Set(0, 0, 0, 0);
+	else if (zoomable) {
+		tab->zoomRect.Set(left, top, left + size, top + size);
+		left += size + offset;
+	} else
+		tab->zoomRect.Set(left, top, left - 1, top - 1);
+
+	if (minimizable && !(stackMode && !IsFocus(tab))) {
+		tab->minimizeRect.Set(left, top, left + size, top + size);
+		left += size + offset;
+	} else
+		tab->minimizeRect.Set(left, top, left - 1, top - 1);
+
+	// the title gets what is right of the buttons
+	float room = (tabRect.right - left) - tab->textOffset;
+	uint8 truncateMode = B_TRUNCATE_MIDDLE;
+	if (stackMode && tabRect.Width() < 100)
+		truncateMode = B_TRUNCATE_END;
+	tab->truncatedTitle = Title(tab);
+	fDrawState.Font().TruncateString(&tab->truncatedTitle, truncateMode, room);
+	tab->truncatedTitleLength = tab->truncatedTitle.Length();
 }
 
 
@@ -644,30 +835,53 @@ NocturneDecorator::_DrawButtonBitmap(ServerBitmap* bitmap, bool direct,
 */
 void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
-	bool down, const ComponentColors& colors)
+	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// An outlined square, filled when pressed. Box size is at most 10px.
+	// A 12px box in the tab's text color with a glyph in it: an X to close, a thick top edge to
+	// zoom and a thick bottom edge to minimize. Pressed, the box is filled and the glyph takes
+	// the tab color.
 	engine->FillRect(rect, B_TRANSPARENT_COLOR);
-	float side = std::min(10.0f, std::min(rect.Width(), rect.Height()));
+	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
 	BRect box(0, 0, side - 1, side - 1);
 	box.OffsetTo(floorf(rect.left + (rect.Width() + 1 - side) / 2),
 		floorf(rect.top + (rect.Height() + 1 - side) / 2));
-	if (down)
-		engine->FillRect(box, colors[COLOR_BUTTON]);
-	else {
-		engine->StrokeRect(box, colors[COLOR_BUTTON]);
-		engine->StrokeRect(box.InsetByCopy(1, 1), colors[COLOR_BUTTON]);
+
+	rgb_color color = colors[COLOR_BUTTON];
+	rgb_color inside = colors[COLOR_BUTTON_LIGHT];
+	if (down) {
+		engine->FillRect(box, color);
+		color = inside;
+	} else
+		engine->StrokeRect(box, color);
+
+	switch (glyph) {
+		case GLYPH_CLOSE:
+			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
+				BPoint(box.right - 3, box.bottom - 3), color);
+			engine->StrokeLine(BPoint(box.left + 3, box.bottom - 3),
+				BPoint(box.right - 3, box.top + 3), color);
+			break;
+
+		case GLYPH_ZOOM:
+			engine->FillRect(BRect(box.left, box.top, box.right, box.top + (down ? 3 : 2)),
+				color);
+			break;
+
+		case GLYPH_MINIMIZE:
+			engine->FillRect(BRect(box.left, box.bottom - (down ? 3 : 2), box.right, box.bottom),
+				color);
+			break;
 	}
 }
 
 
 ServerBitmap*
-NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Component item,
+NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 	bool down, int32 width, int32 height)
 {
 	// TODO: the list of shared bitmaps is never freed
 	struct decorator_bitmap {
-		Component			item;
+		Glyph				glyph;
 		bool				down;
 		int32				width;
 		int32				height;
@@ -681,7 +895,8 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Component item,
 	static decorator_bitmap* sBitmapList = NULL;
 
 	ComponentColors colors;
-	_GetComponentColors(item, colors, tab);
+	_GetComponentColors(glyph == GLYPH_CLOSE ? COMPONENT_CLOSE_BUTTON : COMPONENT_ZOOM_BUTTON,
+		colors, tab);
 
 	BAutolock locker(sBitmapListLock);
 
@@ -689,7 +904,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Component item,
 	// TODO: use a hash map instead?
 	decorator_bitmap* current = sBitmapList;
 	while (current) {
-		if (current->item == item && current->down == down
+		if (current->glyph == glyph && current->down == down
 			&& current->width == width && current->height == height
 			&& current->baseColor == colors[COLOR_BUTTON]
 			&& current->lightColor == colors[COLOR_BUTTON_LIGHT]) {
@@ -710,26 +925,9 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Component item,
 
 	BRect rect(0, 0, width - 1, height - 1);
 
-	STRACE(("NocturneDecorator creating bitmap for %s %s at size %ldx%ld\n",
-		item == COMPONENT_CLOSE_BUTTON ? "close" : "zoom",
-		down ? "down" : "up", width, height));
-	switch (item) {
-		case COMPONENT_CLOSE_BUTTON:
-			_DrawBlendedRect(sBitmapDrawingEngine, rect, down, colors);
-			break;
-
-		case COMPONENT_ZOOM_BUTTON:
-		{
-			sBitmapDrawingEngine->FillRect(rect, B_TRANSPARENT_COLOR);
-				// init the background
-
-			_DrawBlendedRect(sBitmapDrawingEngine, rect, down, colors);
-			break;
-		}
-
-		default:
-			break;
-	}
+	STRACE(("NocturneDecorator creating bitmap for glyph %d %s at size %ldx%ld\n",
+		static_cast<int>(glyph), down ? "down" : "up", width, height));
+	_DrawBlendedRect(sBitmapDrawingEngine, rect, down, colors, glyph);
 
 	UtilityBitmap* bitmap = sBitmapDrawingEngine->ExportToBitmap(width, height,
 		B_RGB32);
@@ -743,7 +941,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Component item,
 		return NULL;
 	}
 
-	entry->item = item;
+	entry->glyph = glyph;
 	entry->down = down;
 	entry->width = width;
 	entry->height = height;

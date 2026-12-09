@@ -45,11 +45,16 @@ body.render #stage{outline:none}
 /* windows */
 .win{position:absolute}
 .tab{display:inline-flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:var(--tab);color:var(--ink2);font-size:12px;white-space:nowrap}
-.tab .box{width:10px;height:10px;border:1px solid var(--ink4)}
-.tab .zoom{margin-left:18px;display:none}
+.tab .box{width:12px;height:12px;box-sizing:border-box;border:1px solid var(--ink4)}
+.tab .zoom{border-top-width:4px}
+.tab .min{border-bottom-width:4px}
+.tab .close{background:linear-gradient(45deg,transparent 44%,var(--ink4) 44%,var(--ink4) 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--ink4) 44%,var(--ink4) 56%,transparent 56%)}
 .tab .close.hov{border-color:var(--ink)}
 .win.on .tab{background:var(--acc);color:var(--accInk);font-weight:600}
-.win.on .tab .box{border:1.5px solid var(--accInk)}
+.win.on .tab .box{border-color:var(--accInk);border-width:1.5px}
+.win.on .tab .zoom{border-top-width:4px}
+.win.on .tab .min{border-bottom-width:4px}
+.win.on .tab .close{background:linear-gradient(45deg,transparent 44%,var(--accInk) 44%,var(--accInk) 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--accInk) 44%,var(--accInk) 56%,transparent 56%)}
 .win.on .tab .zoom{display:block}
 .frame{background:var(--win);border:1px solid var(--winline);overflow:hidden;position:relative}
 .frame::after{content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;background:var(--ink5);clip-path:polygon(100% 0,100% 100%,0 100%);pointer-events:none}
@@ -539,7 +544,7 @@ function makeWin(app, title, x, y, w, html, opts = {}) {
   const e = document.createElement("div");
   e.className = "win";
   e.dataset.app = app;
-  e.innerHTML = `<div class="tab" data-h><span class="box close" data-h></span><span class="ttl"></span><span class="box zoom"></span></div><div class="frame">${html}</div>`;
+  e.innerHTML = `<div class="tab" data-h><span class="box close" data-h></span><span class="box zoom"></span><span class="box min"></span><span class="ttl"></span></div><div class="frame">${html}</div>`;
   e.querySelector(".ttl").textContent = title;
   win.el = e;
   e.addEventListener("mousedown", ev => { if (live(ev)) focusWin(win); }, true);

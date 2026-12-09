@@ -30,7 +30,7 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 ### 1. Look: decorator, control look, palettes (built and running on the VM)
 - **Palettes** (`src/common/NocturnePalette.*`): dark and sepia color sets from the spec, mapped to 38 Haiku color roles and applied live with `set_ui_colors`.
   Seven accent colors. `nocturne_apply dark|sepia [accent]|stock` applies and saves. Verified on the VM screen: every running app changes at once, and app_server keeps the colors across a reboot.
-- **Decorator** (`src/decorator/NocturneDecorator.*`): derived from Haiku's `FlatDecorator`. Flat tab fill in the accent, no bevel or gradient, outlined close and zoom boxes,
+- **Decorator** (`src/decorator/NocturneDecorator.*`): derived from Haiku's `FlatDecorator`. Flat tab fill in the accent, no bevel or gradient, outlined close, zoom and minimize boxes on the left,
   window border drawn as a 1px frame (Haiku's 5px resize border is kept for hit-testing, painted in the window body color). Compiled against Haiku master headers and loads on the VM's hrev59866+79. Verified on screen.
 - **Control look** (`src/controllook/NocturneControlLook.*`): derived from Haiku's `FlatControlLook`. Square corners (radius 0), single-color fills, focus frame in `B_CONTROL_HIGHLIGHT_COLOR`.
   Verified on screen in Appearance: flat buttons, flat popups, hairline borders.
@@ -185,4 +185,12 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 
 - The default dock is now Settings, Launcher, HaikuDepot, Tracker, WebPositive, Mail, Terminal, StyledEdit, MediaPlayer, Downloads, Trash. `seeded` in the dock settings is now a level (1 Settings, 2 Launcher, 3 HaikuDepot): a dock that is behind gets only the missing apps, placed after the ones it has, and a tile the user removed at an older level is not brought back. Checked on the VM with an old dock (HaikuDepot appeared after the Launcher) and with no settings file (the order above).
 - It pins the stock signature `application/x-vnd.Haiku-HaikuDepot`, so the tile shows the Nocturne build of HaikuDepot once that replaces the system one.
+
+## 22. Decorator: three buttons on the left
+
+- The tab now has close, zoom and minimize on the left, in that order, then the title. Each is a 12px outlined box in the tab's text color: an X for close, a thick top edge for zoom, a thick bottom edge for minimize; pressed, the box fills and the glyph takes the tab color. Minimize is Haiku's own window minimize, so the dock keeps the window as a faded tile and a click on the tile restores it.
+- Haiku's `TabDecorator` puts zoom at the right end and lays the tab out in a private, non-virtual method (`_LayoutTabItems`), and it has no minimize button in `Decorator::RegionAt` or `TabDecorator::_DrawButtons`. So `NocturneDecorator` calls the base class and then moves the zoom button next to close and places the minimize rectangle (`_DoLayout`, `_DoTabLayout`, `_SetFocus`, `_SetTabLocation`, `_MoveTab`, `_ResizeBy`, and `_MoveBy` for the minimize rectangle, which Haiku does not know). It also overrides `RegionAt` and `_DrawButtons` for minimize, and `_GetButtonSizeAndOffset` adds room for the third button so a title that fits is not cut. This is fragile against changes in app_server's decorator code, and is the reason the layout is in one block ("Buttons on the left").
+- Checked on the VM with StyledEdit: three buttons, full title, still right after the window is moved. Not checked (no mouse in the VM): clicking each button, the pressed look, a not-minimizable or not-zoomable window, stacked tabs, floating windows, tiny windows (the buttons can run past the tab).
+- An earlier try with a red close disc and a green zoom disc was dropped.
+- The mockups and the demo show the same three buttons; `design/index.html` has the spec.
 

@@ -44,7 +44,23 @@ public:
 
 	virtual void				UpdateColors(DesktopSettings& settings);
 
+	virtual	Region				RegionAt(BPoint where, int32& tab) const;
+
 protected:
+	virtual	void				_GetButtonSizeAndOffset(const BRect& tabRect,
+									float* offset, float* size,
+									float* inset) const;
+	virtual	void				_DoLayout();
+	virtual	void				_DoTabLayout();
+	virtual	void				_SetFocus(Decorator::Tab* tab);
+	virtual	bool				_SetTabLocation(Decorator::Tab* tab,
+									float location, bool isShifting,
+									BRegion* updateRegion = NULL);
+	virtual	void				_MoveBy(BPoint offset);
+	virtual	void				_ResizeBy(BPoint offset, BRegion* dirty);
+	virtual	bool				_MoveTab(int32 from, int32 to, bool isMoving,
+									BRegion* updateRegion = NULL);
+
 	virtual	void				_DrawFrame(BRect rect);
 
 	virtual	void				_DrawTab(Decorator::Tab* tab, BRect r);
@@ -55,17 +71,29 @@ protected:
 									BRect rect);
 	virtual	void				_DrawMinimize(Decorator::Tab* tab, bool direct,
 									BRect rect);
+	virtual	void				_DrawButtons(Decorator::Tab* tab,
+									const BRect& invalid);
 
 private:
+			enum Glyph {
+				GLYPH_CLOSE,
+				GLYPH_ZOOM,
+				GLYPH_MINIMIZE
+			};
+
 			rgb_color			fBodyColor;
+
+			void				_PlaceButtonsLeft();
+			void				_PlaceButtonsLeft(Decorator::Tab* tab);
 
  			void				_DrawButtonBitmap(ServerBitmap* bitmap,
  									bool direct, BRect rect);
 			void				_DrawBlendedRect(DrawingEngine *engine,
 									const BRect rect, bool down,
-									const ComponentColors& colors);
+									const ComponentColors& colors,
+									Glyph glyph);
 			ServerBitmap*		_GetBitmapForButton(Decorator::Tab* tab,
-									Component item, bool down, int32 width,
+									Glyph glyph, bool down, int32 width,
 									int32 height);
 
 			void				_GetComponentColors(Component component,
