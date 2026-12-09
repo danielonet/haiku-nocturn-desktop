@@ -840,7 +840,7 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// A 12px outlined square in the tab's text color with a mark in it: an X to close, a thick top
+	// A 12px outlined square in the tab's text color with a mark in it: a square to close, a thick top
 	// edge to zoom and a thick bottom edge to minimize. Pressed, the square is filled and the
 	// mark takes the tab color. The background is the tab color, not transparent.
 	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
@@ -859,27 +859,8 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			{
-				// A 6 by 6 pixel X, two pixels wide, mirrored in both directions so that it sits
-				// in the middle of the square with room around it. Whole pixels keep it crisp.
-				static const char* const kCross[6] = {
-					"XX..XX",
-					".XXXX.",
-					"..XX..",
-					"..XX..",
-					".XXXX.",
-					"XX..XX"
-				};
-				for (int32 row = 0; row < 6; row++) {
-					for (int32 column = 0; column < 6; column++) {
-						if (kCross[row][column] != 'X')
-							continue;
-						float x = box.left + 3 + column;
-						float y = box.top + 3 + row;
-						engine->FillRect(BRect(x, y, x, y), mark);
-					}
-				}
-			}
+			// a 6px square, centered with room around it
+			engine->FillRect(BRect(box.left + 3, box.top + 3, box.left + 8, box.top + 8), mark);
 			break;
 
 		case GLYPH_ZOOM:
