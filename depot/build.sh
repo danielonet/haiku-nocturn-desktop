@@ -26,6 +26,14 @@ for name in dumpexportrepository dumpexportpkg dumpexportreference; do
 		--jsonschemafile $d/server/schema/$name.json --outputdirectory gen/$name
 done
 
+# The Nocturne changes: new files, and small patches on top of HaikuDepot's own files
+cp "$here"/nocturne/*.cpp "$here"/nocturne/*.h $d/ui/
+for patch in "$here"/nocturne/*.patch; do
+	if ( cd haiku && git apply --check "$patch" 2>/dev/null ); then
+		( cd haiku && git apply "$patch" )
+	fi
+done
+
 cp "$here/Makefile" "$here/sources.txt" .
 make -j2
 rc -o HaikuDepot.rsrc $d/HaikuDepot.rdef

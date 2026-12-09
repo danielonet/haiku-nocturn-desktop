@@ -1,0 +1,28 @@
+diff --git a/src/apps/haikudepot/ui/MainWindow.cpp b/src/apps/haikudepot/ui/MainWindow.cpp
+index 7b013b92..603ce7ab 100644
+--- a/src/apps/haikudepot/ui/MainWindow.cpp
++++ b/src/apps/haikudepot/ui/MainWindow.cpp
+@@ -115,6 +115,9 @@ static const char* const kKeyColumnSettings = "column settings";
+ 
+ const bigtime_t kIncrementViewCounterDelayMicros = 3 * 1000 * 1000;
+ 
++// set once the window has switched to the Discover view by itself
++static bool sDiscoverShown = false;
++
+ #define TAB_PROMINENT_PACKAGES	0
+ #define TAB_ALL_PACKAGES		1
+ 
+@@ -883,6 +886,13 @@ MainWindow::_HandlePackagesChanged(const BMessage* message)
+ 	bool isFeaturedTabEnabled
+ 		= !fSinglePackageMode && fListTabs->TabAt(TAB_PROMINENT_PACKAGES)->IsEnabled();
+ 
++	// The featured packages can arrive after the window is up, with the tab left on the list of
++	// all packages. The window opens on the Discover view the first time there is one.
++	if (isFeaturedTabEnabled && !sDiscoverShown) {
++		sDiscoverShown = true;
++		fListTabs->Select(TAB_PROMINENT_PACKAGES);
++	}
++
+ 	HDTRACE("window processing %" B_PRIi32 " package changes", packageEvents.CountEvents());
+ 
+ 	// Transfer the package change events into package *info* change events so

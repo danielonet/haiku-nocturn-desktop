@@ -132,3 +132,4 @@ util/PackageKitUtils.cpp
 util/PackageUtils.cpp
 util/StorageUtils.cpp
 util/StringUtils.cpp
+ui/DiscoverPackagesView.cpp

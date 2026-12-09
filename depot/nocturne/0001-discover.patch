@@ -1,0 +1,43 @@
+diff --git a/src/apps/haikudepot/ui/FeaturedPackagesView.cpp b/src/apps/haikudepot/ui/FeaturedPackagesView.cpp
+index 182c4f90..dc415850 100644
+--- a/src/apps/haikudepot/ui/FeaturedPackagesView.cpp
++++ b/src/apps/haikudepot/ui/FeaturedPackagesView.cpp
+@@ -24,6 +24,7 @@
+ 
+ #include "BitmapView.h"
+ #include "Cursor.h"
++#include "DiscoverPackagesView.h"
+ #include "HaikuDepotConstants.h"
+ #include "InterfaceDefs.h"
+ #include "LocaleUtils.h"
+@@ -950,7 +951,7 @@ FeaturedPackagesView::FeaturedPackagesView(Model& model)
+ 	fModel(model),
+ 	fIsLoadingAndNoData(false)
+ {
+-	fPackagesView = new StackedFeaturedPackagesView(fModel);
++	fPackagesView = new DiscoverPackagesView(fModel);
+ 
+ 	fScrollView = new BScrollView("featured packages scroll view", fPackagesView, 0, false, true,
+ 		B_FANCY_BORDER);
+diff --git a/src/apps/haikudepot/ui/FeaturedPackagesView.h b/src/apps/haikudepot/ui/FeaturedPackagesView.h
+index 38d1a283..cae5d7a5 100644
+--- a/src/apps/haikudepot/ui/FeaturedPackagesView.h
++++ b/src/apps/haikudepot/ui/FeaturedPackagesView.h
+@@ -19,7 +19,7 @@
+ #include "TextDocumentView.h"
+ 
+ 
+-class StackedFeaturedPackagesView;
++class DiscoverPackagesView;
+ 
+ 
+ class FeaturedPackagesView : public BView {
+@@ -53,7 +53,7 @@ private:
+ private:
+ 			Model&				fModel;
+ 			BScrollView*		fScrollView;
+-			StackedFeaturedPackagesView*
++			DiscoverPackagesView*
+ 								fPackagesView;
+ 			BCardLayout*		fFeaturedCardLayout;
+ 			TextDocumentView*	fNoResultsView;
