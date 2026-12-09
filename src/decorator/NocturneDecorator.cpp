@@ -859,11 +859,14 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			// Whole pixels, so the X stays crisp: each diagonal is two pixels wide.
+			// Whole pixels, so the X stays crisp: each diagonal is two pixels wide. The second
+			// one mirrors the first, which centers the X in the square.
 			for (int32 i = 0; i < 6; i++) {
-				float x = box.left + 2 + i;
-				engine->FillRect(BRect(x, box.top + 3 + i, x + 1, box.top + 3 + i), mark);
-				engine->FillRect(BRect(x, box.bottom - 3 - i, x + 1, box.bottom - 3 - i), mark);
+				float y = box.top + 3 + i;
+				float left = box.left + 2 + i;
+				float right = box.left + 8 - i;
+				engine->FillRect(BRect(left, y, left + 1, y), mark);
+				engine->FillRect(BRect(right, y, right + 1, y), mark);
 			}
 			break;
 
