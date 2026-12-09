@@ -881,8 +881,8 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	engine->SetHighColor(fill);
 	engine->DrawRoundRect(box, 3, 3, true);
 
-	// a very thin enclosure in the stronger hue
-	engine->SetHighColor(hue);
+	// a very thin enclosure in the tab's text color, which is near black on the active tab
+	engine->SetHighColor(color);
 	engine->DrawRoundRect(box, 3, 3, false);
 
 	switch (glyph) {
