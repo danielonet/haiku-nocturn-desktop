@@ -56,16 +56,6 @@
 
 static const float kBorderResizeLength = 22.0;
 
-// The fills of the window buttons, mild red, green and blue, and the stronger hues they take when
-// pressed (see "Window tab" in design/index.html). Mixing a hue into the yellow tab gave olive
-// and khaki, so the mild colors are fixed.
-static const rgb_color kCloseMild = { 0xf4, 0xa3, 0xa0, 255 };
-static const rgb_color kZoomMild = { 0xa3, 0xdc, 0xae, 255 };
-static const rgb_color kMinimizeMild = { 0xa8, 0xc9, 0xf2, 255 };
-static const rgb_color kCloseHue = { 0xe5, 0x53, 0x4b, 255 };
-static const rgb_color kZoomHue = { 0x3f, 0xae, 0x5a, 255 };
-static const rgb_color kMinimizeHue = { 0x4a, 0x8f, 0xe0, 255 };
-
 
 NocturneDecorAddOn::NocturneDecorAddOn(image_id id, const char* name)
 	:
@@ -850,62 +840,37 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// A 14px box with slightly rounded corners, filled with a mild red (close), green (zoom) or
-	// blue (minimize), and a glyph in the text color: an X, a thick line
-	// along the top and one along the bottom, in a 1px outline of the stronger hue. Pressed, the fill is
-	// stronger.
-	// The background is the tab color, not transparent, so the rounded corners blend into the tab
-	// and not into black.
+	// A 12px outlined square in the tab's text color with a mark in it: an X to close, a thick top
+	// edge to zoom and a thick bottom edge to minimize. Pressed, the square is filled and the
+	// mark takes the tab color. The background is the tab color, not transparent.
 	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
-	float side = std::min(14.0f, std::min(rect.Width(), rect.Height()));
+	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
 	BRect box(0, 0, side - 1, side - 1);
 	box.OffsetTo(floorf(rect.left + (rect.Width() + 1 - side) / 2),
 		floorf(rect.top + (rect.Height() + 1 - side) / 2));
 
 	rgb_color color = colors[COLOR_BUTTON];
-	rgb_color mild = kMinimizeMild;
-	rgb_color hue = kMinimizeHue;
-	if (glyph == GLYPH_CLOSE) {
-		mild = kCloseMild;
-		hue = kCloseHue;
-	} else if (glyph == GLYPH_ZOOM) {
-		mild = kZoomMild;
-		hue = kZoomHue;
-	}
-	float mix = down ? 0.45f : 0.0f;
-	rgb_color fill;
-	fill.red = static_cast<uint8>(mild.red + (hue.red - mild.red) * mix);
-	fill.green = static_cast<uint8>(mild.green + (hue.green - mild.green) * mix);
-	fill.blue = static_cast<uint8>(mild.blue + (hue.blue - mild.blue) * mix);
-	fill.alpha = 255;
-	engine->SetHighColor(fill);
-	engine->DrawRoundRect(box, 3, 3, true);
-
-	// a very thin enclosure: the text color mixed 55% into the tab color, so it is not as black
-	rgb_color tab = colors[COLOR_BUTTON_LIGHT];
-	rgb_color outline;
-	outline.red = static_cast<uint8>(tab.red + (color.red - tab.red) * 0.55f);
-	outline.green = static_cast<uint8>(tab.green + (color.green - tab.green) * 0.55f);
-	outline.blue = static_cast<uint8>(tab.blue + (color.blue - tab.blue) * 0.55f);
-	outline.alpha = 255;
-	engine->SetHighColor(outline);
-	engine->DrawRoundRect(box, 3, 3, false);
+	rgb_color mark = color;
+	if (down) {
+		engine->FillRect(box, color);
+		mark = colors[COLOR_BUTTON_LIGHT];
+	} else
+		engine->StrokeRect(box, color);
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			engine->StrokeLine(BPoint(box.left + 4, box.top + 4),
-				BPoint(box.right - 4, box.bottom - 4), color);
-			engine->StrokeLine(BPoint(box.left + 4, box.bottom - 4),
-				BPoint(box.right - 4, box.top + 4), color);
+			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
+				BPoint(box.right - 3, box.bottom - 3), mark);
+			engine->StrokeLine(BPoint(box.left + 3, box.bottom - 3),
+				BPoint(box.right - 3, box.top + 3), mark);
 			break;
 
 		case GLYPH_ZOOM:
-			engine->FillRect(BRect(box.left + 3, box.top + 3, box.right - 3, box.top + 4), color);
+			engine->FillRect(BRect(box.left, box.top, box.right, box.top + 2), mark);
 			break;
 
 		case GLYPH_MINIMIZE:
-			engine->FillRect(
-				BRect(box.left + 3, box.bottom - 4, box.right - 3, box.bottom - 3), color);
+			engine->FillRect(BRect(box.left, box.bottom - 2, box.right, box.bottom), mark);
 			break;
 	}
 }
