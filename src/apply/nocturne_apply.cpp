@@ -33,7 +33,7 @@ main(int argc, char** argv)
 	s.Load();
 
 	if (argc > 1 && strcmp(argv[1], "stock") == 0) {
-		set_ui_colors(NULL);
+		ApplyStockColors();
 		s.Set("palette", "stock");
 		s.Save();
 		puts("Stock Haiku colors restored.");
@@ -57,7 +57,7 @@ main(int argc, char** argv)
 	}
 	BString palette = s.Get("palette", "dark");
 	if (palette == "stock") {
-		set_ui_colors(NULL);
+		ApplyStockColors();
 		puts("Stock Haiku colors restored.");
 		return 0;
 	}

@@ -339,19 +339,19 @@ InstallPackages(void* data)
 // An application's icon, a little larger than the text, for the rows of a list of options.
 class IconView : public BView {
 public:
-	IconView(const entry_ref& ref)
+	IconView(const entry_ref& ref, int32 size = 24)
 		:
 		BView("icon", B_WILL_DRAW),
 		fIcon(NULL)
 	{
-		BBitmap* icon = new BBitmap(BRect(0, 0, kIconSize - 1, kIconSize - 1), B_RGBA32);
-		if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(kIconSize)) == B_OK)
+		BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+		if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK)
 			fIcon = icon;
 		else
 			delete icon;
-		SetExplicitMinSize(BSize(kIconSize, kIconSize));
-		SetExplicitMaxSize(BSize(kIconSize, kIconSize));
-		SetExplicitPreferredSize(BSize(kIconSize, kIconSize));
+		SetExplicitMinSize(BSize(size, size));
+		SetExplicitMaxSize(BSize(size, size));
+		SetExplicitPreferredSize(BSize(size, size));
 	}
 
 	virtual ~IconView()
@@ -372,8 +372,7 @@ public:
 	}
 
 private:
-	static const int32	kIconSize = 24;
-	BBitmap*			fIcon;
+	BBitmap*	fIcon;
 };
 
 
@@ -730,7 +729,7 @@ private:
 		fAppearance.Set("palette", value);
 		fAppearance.Save();
 		if (strcmp(value, "stock") == 0) {
-			set_ui_colors(NULL);
+			Nocturne::ApplyStockColors();
 			ApplyNocturneLook(false);
 			fLookBox->SetValue(B_CONTROL_OFF);
 		} else
@@ -773,7 +772,7 @@ private:
 	_Reset(bool stock)
 	{
 		if (stock) {
-			set_ui_colors(NULL);
+			Nocturne::ApplyStockColors();
 			ApplyNocturneLook(false);
 			Nocturne::ApplyFontSet(3, 12);
 			ApplyNocturneWallpaper(false);
@@ -1351,6 +1350,36 @@ private:
 		}
 	}
 
+	// One side of the Reset page: an icon, a title, what the reset does and its button.
+	BView*
+	_ResetCard(const entry_ref& iconRef, const char* title, const char* const* lines,
+		int32 lineCount, const char* button, uint32 what)
+	{
+		BBox* card = new BBox("card");
+		BGroupLayout* layout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		layout->SetInsets(B_USE_BIG_INSETS);
+		card->SetLayout(layout);
+
+		BView* header = new BView("header", 0);
+		BGroupLayout* headerLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		headerLayout->SetInsets(0);
+		header->SetLayout(headerLayout);
+		headerLayout->AddView(new IconView(iconRef, 48));
+		BStringView* name = new BStringView(NULL, title);
+		BFont big(be_bold_font);
+		big.SetSize(big.Size() * 1.3f);
+		name->SetFont(&big);
+		headerLayout->AddView(name);
+		headerLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		layout->AddView(header);
+
+		for (int32 i = 0; i < lineCount; i++)
+			layout->AddView(new BStringView(NULL, lines[i]));
+		layout->AddItem(BSpaceLayoutItem::CreateGlue());
+		layout->AddView(new BButton(button, new BMessage(what)));
+		return card;
+	}
+
 	BView*
 	_ResetPage()
 	{
@@ -1358,8 +1387,32 @@ private:
 		BView* v = _Page(g);
 		g->AddView(_Title("Reset", NULL));
 		g->AddView(new BStringView(NULL, "Go back to Nocturne's defaults, or to stock Haiku."));
-		g->AddView(new BButton("Nocturne defaults", new BMessage(kMsgResetDefaults)));
-		g->AddView(new BButton("Stock Haiku", new BMessage(kMsgResetStock)));
+
+		// the icon of this app stands for Nocturne; Haiku's own logo is the About app's icon
+		app_info info;
+		be_app->GetAppInfo(&info);
+		entry_ref haikuRef;
+		BPath haikuPath;
+		find_directory(B_SYSTEM_APPS_DIRECTORY, &haikuPath);
+		haikuPath.Append("AboutSystem");
+		get_ref_for_path(haikuPath.Path(), &haikuRef);
+
+		static const char* const kNocturneLines[] = {"Dark palette and yellow accent,",
+			"Inter fonts, the top bar and dock,", "and the Nocturne wallpaper."};
+		static const char* const kHaikuLines[] = {"Haiku's own colors and windows,",
+			"fonts, Deskbar and start menu,", "and its blue wallpaper."};
+
+		BView* cards = new BView("cards", 0);
+		BGroupLayout* cardsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
+		cardsLayout->SetInsets(0);
+		cards->SetLayout(cardsLayout);
+		cardsLayout->AddView(_ResetCard(info.ref, "Nocturne", kNocturneLines, 3,
+			"Nocturne defaults", kMsgResetDefaults));
+		cardsLayout->AddView(_ResetCard(haikuRef, "Stock Haiku", kHaikuLines, 3, "Stock Haiku",
+			kMsgResetStock));
+		g->AddView(cards);
+		g->AddView(new BStringView(NULL,
+			"Your settings are kept. Apps that are open change when you reopen them."));
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}

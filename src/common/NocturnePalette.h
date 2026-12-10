@@ -41,6 +41,9 @@ void BuildUIColors(const Palette& p, BMessage* into);
 // Applies a palette to the running system (app_server), live.
 status_t ApplyPalette(PaletteKind kind, int32 accentIndex);
 
+// Puts Haiku's own colors back, live.
+status_t ApplyStockColors();
+
 PaletteKind KindFromName(const char* name);
 const char* NameForKind(PaletteKind kind);
 

@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include <DefaultColors.h>
 #include <Message.h>
 
 namespace Nocturne {
@@ -181,6 +182,31 @@ ApplyPalette(PaletteKind kind, int32 accentIndex)
 {
 	BMessage colors;
 	BuildUIColors(PaletteFor(kind, accentIndex), &colors);
+	set_ui_colors(&colors);
+	return B_OK;
+}
+
+status_t
+ApplyStockColors()
+{
+	// set_ui_colors(NULL) does not bring the colors back, so Haiku's own values are sent for every
+	// color Nocturne changes.
+	static const color_which kWhich[] = {B_PANEL_BACKGROUND_COLOR, B_PANEL_TEXT_COLOR,
+		B_DOCUMENT_BACKGROUND_COLOR, B_DOCUMENT_TEXT_COLOR, B_CONTROL_BACKGROUND_COLOR,
+		B_CONTROL_TEXT_COLOR, B_CONTROL_BORDER_COLOR, B_CONTROL_HIGHLIGHT_COLOR,
+		B_CONTROL_MARK_COLOR, B_NAVIGATION_BASE_COLOR, B_NAVIGATION_PULSE_COLOR, B_SHINE_COLOR,
+		B_SHADOW_COLOR, B_LINK_TEXT_COLOR, B_LINK_HOVER_COLOR, B_LINK_VISITED_COLOR,
+		B_LINK_ACTIVE_COLOR, B_MENU_BACKGROUND_COLOR, B_MENU_SELECTED_BACKGROUND_COLOR,
+		B_MENU_ITEM_TEXT_COLOR, B_MENU_SELECTED_ITEM_TEXT_COLOR, B_MENU_SELECTED_BORDER_COLOR,
+		B_LIST_BACKGROUND_COLOR, B_LIST_SELECTED_BACKGROUND_COLOR, B_LIST_ITEM_TEXT_COLOR,
+		B_LIST_SELECTED_ITEM_TEXT_COLOR, B_SCROLL_BAR_THUMB_COLOR, B_TOOL_TIP_BACKGROUND_COLOR,
+		B_TOOL_TIP_TEXT_COLOR, B_STATUS_BAR_COLOR, B_SUCCESS_COLOR, B_FAILURE_COLOR,
+		B_WINDOW_TAB_COLOR, B_WINDOW_TEXT_COLOR, B_WINDOW_INACTIVE_TAB_COLOR,
+		B_WINDOW_INACTIVE_TEXT_COLOR, B_WINDOW_BORDER_COLOR, B_WINDOW_INACTIVE_BORDER_COLOR};
+
+	BMessage colors;
+	for (size_t i = 0; i < sizeof(kWhich) / sizeof(kWhich[0]); i++)
+		colors.AddColor(ui_color_name(kWhich[i]), BPrivate::GetSystemColor(kWhich[i], false));
 	set_ui_colors(&colors);
 	return B_OK;
 }
