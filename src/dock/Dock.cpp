@@ -14,6 +14,7 @@
 #include <device/power_managment.h>
 #include <fcntl.h>
 #include <net/if.h>
+#include <set>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -3356,10 +3357,12 @@ static const float kTopBarHeight = 30;
 static const bigtime_t kGuardInterval = 400000;
 static const uint32 kMsgGuardWindows = 'guwd';
 
-// Windows that open or are dragged with their tab under the top bar, or with their lower edge
-// under the dock, are moved clear of them. Nothing in Haiku lets a window ask for a reserved
-// edge, so the dock looks at the window list. A window too tall for the room between the two
-// bars is moved up only as far as the top bar allows.
+// Windows that open with their lower edge under the dock are moved clear of it, and windows
+// whose tab is under the top bar are moved down at any time. After it has opened, a window may
+// be dragged or resized down behind the dock: moving it back there fought the user's drag and
+// made the resize handle unusable. Nothing in Haiku lets a window ask for a reserved edge, so
+// the dock looks at the window list. A window too tall for the room between the two bars is
+// moved up only as far as the top bar allows.
 static void
 KeepWindowsClearOfBars(team_id ownTeam)
 {
@@ -3367,6 +3370,10 @@ KeepWindowsClearOfBars(team_id ownTeam)
 	int32* tokens = get_token_list(-1, &count);
 	if (tokens == NULL)
 		return;
+
+	// the windows seen by the previous pass; tokens of closed windows drop out
+	static std::set<int32> sKnownTokens;
+	std::set<int32> currentTokens(tokens, tokens + count);
 
 	// the dock's own frame, as the window server has it, also when the dock is hidden
 	BRect dockFrame;
@@ -3399,7 +3406,9 @@ KeepWindowsClearOfBars(team_id ownTeam)
 		float bottom = frame.bottom + info->border_size;
 		float offset = 0;
 
-		if (dockFrame.IsValid() && bottom > dockFrame.top
+		bool opened = sKnownTokens.find(tokens[i]) == sKnownTokens.end();
+
+		if (opened && dockFrame.IsValid() && bottom > dockFrame.top
 			&& frame.left - info->border_size < dockFrame.right
 			&& frame.right + info->border_size > dockFrame.left) {
 			offset = dockFrame.top - bottom;
@@ -3421,6 +3430,7 @@ KeepWindowsClearOfBars(team_id ownTeam)
 		}
 		free(info);
 	}
+	sKnownTokens.swap(currentTokens);
 	free(tokens);
 }
 
