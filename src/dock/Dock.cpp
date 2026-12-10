@@ -807,6 +807,17 @@ DockView::Rebuild()
 	fWindowSignature = WindowSignature(windows);
 	bool separated = false;
 	for (size_t i = 0; i < windows.size(); i++) {
+		app_info info;
+		bool hasInfo = be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK;
+
+		// A pinned app that is running already shows it on its own tile, as the line under it. Its
+		// windows get no tile of their own, except a minimized one: that tile is the way back.
+		bool pinned = false;
+		for (size_t k = 0; hasInfo && k < pinnedSignatures.size(); k++)
+			pinned = pinned || pinnedSignatures[k] == info.signature;
+		if (pinned && !windows[i].minimized)
+			continue;
+
 		if (!separated) {
 			fTiles.push_back(separator);
 			separated = true;
@@ -818,8 +829,7 @@ DockView::Rebuild()
 		tile.windowToken = windows[i].token;
 		tile.minimized = windows[i].minimized;
 		tile.team = windows[i].team;
-		app_info info;
-		if (be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK) {
+		if (hasInfo) {
 			tile.signature = info.signature;
 			tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 12);
 			tile.active = info.team == active.team;
