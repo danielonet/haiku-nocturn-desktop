@@ -138,6 +138,7 @@ fi
 if [ "$activate" = 1 ]; then
 	log "Switching the desktop to Nocturne (dark)"
 	"$np/bin/nocturne_apply" dark
+	"$np/bin/nocturne_apply" fonts 0 || true
 	"$np/bin/nocturne_look" nocturne
 	if [ "$wallpaper" = 1 ]; then
 		"$np/bin/nocturne_wallpaper" "$np/data/artwork/wallpaper/nocturne/Milky Way (Brett Ritchie).jpg" || true

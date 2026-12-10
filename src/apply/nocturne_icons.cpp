@@ -11,14 +11,18 @@
 // (its open folder windows close).
 //   nocturne_icons               arrange and restart Tracker
 //   nocturne_icons --no-restart  only write the positions (Tracker shows them after its next start)
+//   nocturne_icons --restore     put the positions back that the first arrangement replaced
 //
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <vector>
 
 #include <Application.h>
+#include <fs_attr.h>
+#include <File.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <FindDirectory.h>
@@ -65,6 +69,75 @@ SetPosition(BNode& node, const char* attribute, ssize_t size, ssize_t offset, BP
 }
 
 
+// The positions before Nocturne's first arrangement, kept so that "stock" can bring them back.
+// The key of an entry is the path of the item, a newline and the name of the attribute.
+static BString
+BackupPath()
+{
+	BPath path;
+	find_directory(B_USER_SETTINGS_DIRECTORY, &path);
+	path.Append("Nocturne/icons-backup");
+	return BString(path.Path());
+}
+
+
+static void
+KeepOriginal(BMessage& backup, const char* path, const char* attribute)
+{
+	BString key(path);
+	key << "\n" << attribute;
+	BNode node(path);
+	attr_info info;
+	if (node.GetAttrInfo(attribute, &info) != B_OK) {
+		backup.AddBool(BString(key) << "\nnone", true);
+		return;
+	}
+	char buffer[kExtendedPoseInfoSize];
+	if (info.size > static_cast<off_t>(sizeof(buffer)))
+		return;
+	if (node.ReadAttr(attribute, B_RAW_TYPE, 0, buffer, info.size) == info.size)
+		backup.AddData(key.String(), B_RAW_TYPE, buffer, info.size);
+}
+
+
+static void
+RestoreOriginals()
+{
+	BFile file(BackupPath().String(), B_READ_ONLY);
+	BMessage backup;
+	if (file.InitCheck() != B_OK || backup.Unflatten(&file) != B_OK) {
+		printf("no saved icon positions\n");
+		return;
+	}
+	char* name;
+	type_code type;
+	for (int32 i = 0; backup.GetInfo(B_ANY_TYPE, i, &name, &type) == B_OK; i++) {
+		BString key(name);
+		bool none = key.IFindLast("\nnone") == key.Length() - 5;
+		if (none)
+			key.Truncate(key.Length() - 5);
+		int32 split = key.FindFirst('\n');
+		if (split < 0)
+			continue;
+		BString path, attribute;
+		key.CopyInto(path, 0, split);
+		key.CopyInto(attribute, split + 1, key.Length() - split - 1);
+		BNode node(path.String());
+		if (node.InitCheck() != B_OK)
+			continue;
+		if (none) {
+			node.RemoveAttr(attribute.String());
+			continue;
+		}
+		const void* data;
+		ssize_t size;
+		if (backup.FindData(name, B_RAW_TYPE, &data, &size) == B_OK)
+			node.WriteAttr(attribute.String(), B_RAW_TYPE, 0, data, size);
+	}
+	unlink(BackupPath().String());
+}
+
+
 static BRect
 DockFrame()
 {
@@ -94,6 +167,13 @@ main(int argc, char** argv)
 {
 	BApplication application("application/x-vnd.Nocturne-Icons");
 	bool restart = !(argc > 1 && strcmp(argv[1], "--no-restart") == 0);
+	if (argc > 1 && strcmp(argv[1], "--restore") == 0) {
+		// Tracker keeps the positions in memory and saves them when it quits
+		StopTracker();
+		RestoreOriginals();
+		system("launch_roster start x-vnd.Be-TRAK");
+		return 0;
+	}
 
 	BRect screen = BScreen().Frame();
 	BRect dock = DockFrame();
@@ -134,6 +214,20 @@ main(int argc, char** argv)
 	for (size_t i = 0; i < names.size(); i++) {
 		BPath itemPath(desktopPath.Path(), names[i].String());
 		items.push_back({itemPath.Path(), "_trk/pinfo_le", "_trk/xtpinfo_le"});
+	}
+
+	// the first arrangement keeps what was there
+	BMessage backup;
+	bool keepBackup = !BEntry(BackupPath().String()).Exists();
+	if (keepBackup) {
+		for (size_t i = 0; i < items.size(); i++) {
+			KeepOriginal(backup, items[i].path.String(), items[i].attribute);
+			if (items[i].extendedAttribute != NULL)
+				KeepOriginal(backup, items[i].path.String(), items[i].extendedAttribute);
+		}
+		BFile file(BackupPath().String(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+		if (file.InitCheck() == B_OK)
+			backup.Flatten(&file);
 	}
 
 	float x = kMargin;

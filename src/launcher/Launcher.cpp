@@ -991,6 +991,14 @@ public:
 	{
 	}
 
+	// The window only hides when it is closed. A quit request for the application itself, from
+	// Nocturne Settings or the uninstaller, really quits it.
+	virtual bool
+	QuitRequested()
+	{
+		return true;
+	}
+
 	virtual void
 	ArgvReceived(int argc, char** argv)
 	{

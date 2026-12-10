@@ -67,6 +67,7 @@ using namespace Nocturne;
 static const char* kSignature = "application/x-vnd.Nocturne-Settings";
 // the dock runs under the Deskbar's signature (see Dock.cpp), so it is started by path
 static const char* kDockSignature = "application/x-vnd.Be-TSKB";
+static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 
 static const int32 kInstallRows = 5;
 
@@ -162,6 +163,32 @@ ApplyNocturneWallpaper(bool nocturne)
 		command << "'" << photo.Path() << "'";
 	} else
 		command << "stock";
+	system(command.String());
+}
+
+
+// Runs one of the tools the installer put in non-packaged/bin.
+static void
+RunNocturneTool(const char* tool, const char* arguments = "")
+{
+	BPath folder;
+	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BString command("'");
+	command << folder.Path() << "/bin/" << tool << "' " << arguments;
+	system(command.String());
+}
+
+
+// The launcher waits in the background for its shortcut, as nocturne_start starts it at login.
+static void
+StartLauncher()
+{
+	if (be_roster->IsRunning(kLauncherSignature))
+		return;
+	BPath folder;
+	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BString command("'");
+	command << folder.Path() << "/apps/Nocturne/NocturneLauncher' --hidden &";
 	system(command.String());
 }
 
@@ -777,6 +804,8 @@ private:
 			Nocturne::ApplyFontSet(3, 12);
 			ApplyNocturneWallpaper(false);
 			ApplyNocturneLayout(false);
+			QuitApp(kLauncherSignature);
+			RunNocturneTool("nocturne_icons", "--restore");
 			fAppearance.Set("palette", "stock");
 			fAppearance.Set("look", "stock");
 			fAppearance.Set("fontset", "3");
@@ -792,6 +821,8 @@ private:
 			Nocturne::ApplyFontSet(0, 12);
 			ApplyNocturneWallpaper(true);
 			ApplyNocturneLayout(true);
+			StartLauncher();
+			RunNocturneTool("nocturne_icons");
 		}
 		fAppearance.Save();
 		fLayout.Save();

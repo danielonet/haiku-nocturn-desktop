@@ -15,7 +15,8 @@ set -x
 setting() { [ -f "$cfg/$1" ] && sed -n "s/^$2=//p" "$cfg/$1" | head -1; }
 
 "$bin/nocturne_apply" 
-"$apps/NocturneLauncher" --hidden  &
+# the launcher is part of the Nocturne look: Stock Haiku in Nocturne Settings leaves it off
+[ "$(setting appearance look)" != "stock" ] && "$apps/NocturneLauncher" --hidden &
 
 mode="$(setting layout mode)"
 if [ "$mode" != "deskbar" ]; then
