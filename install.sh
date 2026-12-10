@@ -61,6 +61,10 @@ if [ -z "$prebuilt" ]; then
 			&& git fetch -q --depth 1 --filter=blob:none origin master && git checkout -q FETCH_HEAD )
 	fi
 
+	# an app that is running while its file is rebuilt and replaced can crash
+	hey application/x-vnd.Nocturne-Settings quit >/dev/null 2>&1 || true
+	hey application/x-vnd.Nocturne-Launcher quit >/dev/null 2>&1 || true
+
 	log "Building"
 	R="$here"
 	( cd "$R/src/apply" && ROOT="$R" make -s )
