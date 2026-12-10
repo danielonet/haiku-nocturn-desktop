@@ -37,7 +37,7 @@ The components are stacked in build order, from the base layer up.
 - [x] Check on Haiku that the plain, bold and fixed font menus list Inter, Inter SemiBold and JetBrains Mono once the packages are installed (not checked in the font menus) (not started)
 - [x] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders, in both palettes. The [stock apps table](../design/index.html) lists what the source suggests (not started)
 - [v] Write a dark and a sepia Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
-- [x] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders) (not started)
+- [x] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders) (ActivityMonitor and People done as local commits, not yet sent; SoundRecorder open)
 - [x] Package the add-ons and both color sets as `nocturne_theme` and add it to `nocturne_desktop`'s requires (not started)
 
 **Done when** the Nocturne decorator and control look can be picked in Appearance, either palette can be picked in Nocturne Settings, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) and [`apps.html`](../design/screens/apps.html) in both palettes with no app showing text too close in color to its background.
@@ -62,7 +62,7 @@ The components are stacked in build order, from the base layer up.
 - [x] Work out how the updates widget counts updates. SoftwareUpdater's check does it with the Package Kit's private `BPackageManager` (not started)
 - [x] Notification count: Haiku's notification server keeps no history, and the "count messages" scripting property it lists has no handler, so the widget has nothing to count. Propose a notification history upstream, or drop the widget. It is off by default (not started)
 - [x] With a password on, widgets show counts only, never mail senders, subjects or notification text (not started)
-- [x] At the password prompt, show a Caps Lock warning, the keymap in use and the owner message. Haiku's `screen_blanker` draws that prompt (`src/bin/screen_blanker/PasswordWindow.cpp`), so the Caps Lock warning and keymap are a small patch to send upstream. Until it merges, the saver shows the owner message only (not started)
+- [x] At the password prompt, show a Caps Lock warning, the keymap in use and the owner message. Haiku's `screen_blanker` draws that prompt (`src/bin/screen_blanker/PasswordWindow.cpp`), so the Caps Lock warning and keymap are a small patch to send upstream. Until it merges, the saver shows the owner message only (Caps Lock warning written as a local patch, not yet sent; keymap name and owner message open)
 - [v] Check where Haiku keeps the name of the active keymap: in the `keymap:name` attribute of `~/config/settings/Key_map`, which the Keymap preferences write
 - [x] Let people add a folder of their own photos as a fourth group (not started)
 - [x] Keep CPU use low: decode the next image ahead of time and redraw only during the fade (not started)
