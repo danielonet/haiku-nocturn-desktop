@@ -40,6 +40,7 @@
 #include <MenuItem.h>
 #include <Message.h>
 #include <Messenger.h>
+#include <NodeInfo.h>
 #include <OS.h>
 #include <Path.h>
 #include <PopUpMenu.h>
@@ -258,6 +259,47 @@ InstallPackages(void* data)
 	delete job;
 	return 0;
 }
+
+
+// An application's icon, a little larger than the text, for the rows of a list of options.
+class IconView : public BView {
+public:
+	IconView(const entry_ref& ref)
+		:
+		BView("icon", B_WILL_DRAW),
+		fIcon(NULL)
+	{
+		BBitmap* icon = new BBitmap(BRect(0, 0, kIconSize - 1, kIconSize - 1), B_RGBA32);
+		if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(kIconSize)) == B_OK)
+			fIcon = icon;
+		else
+			delete icon;
+		SetExplicitMinSize(BSize(kIconSize, kIconSize));
+		SetExplicitMaxSize(BSize(kIconSize, kIconSize));
+		SetExplicitPreferredSize(BSize(kIconSize, kIconSize));
+	}
+
+	virtual ~IconView()
+	{
+		delete fIcon;
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		SetHighUIColor(B_PANEL_BACKGROUND_COLOR);
+		FillRect(Bounds());
+		if (fIcon != NULL) {
+			SetDrawingMode(B_OP_ALPHA);
+			DrawBitmap(fIcon, BPoint(0, 0));
+			SetDrawingMode(B_OP_COPY);
+		}
+	}
+
+private:
+	static const int32	kIconSize = 24;
+	BBitmap*			fIcon;
+};
 
 
 // The flag of a country, small, for the place on the Weather page.
@@ -1057,11 +1099,36 @@ private:
 		g->AddView(_Title("Launcher", NULL));
 		g->AddView(
 			new BStringView(NULL, "Shortcut: Alt + Space (set in the Shortcuts preferences)."));
-		static const char* labels[] = {"Apps", "Mail", "People", "Files", "Actions"};
-		static const char* keys[] = {"apps", "mail", "people", "files", "actions"};
+		// each group with the icon of the app it stands for
+		static const struct {
+			const char* label;
+			const char* key;
+			const char* signature;
+			const char* path;
+		} kGroups[] = {{"Apps", "apps", NULL, "/boot/system/apps"},
+			{"Mail", "mail", "application/x-vnd.Haiku-Mail", NULL},
+			{"People", "people", NULL, "/boot/system/apps/People"},
+			{"Files", "files", "application/x-vnd.Be-TRAK", NULL},
+			{"Actions", "actions", "application/x-vnd.Nocturne-Launcher", NULL}};
 		for (int32 i = 0; i < 5; i++) {
-			fLauncherChecks[i] = _Check(labels[i], kMsgLauncher, fLauncher.GetBool(keys[i], true));
-			g->AddView(fLauncherChecks[i]);
+			entry_ref ref;
+			bool found = kGroups[i].path != NULL
+				? get_ref_for_path(kGroups[i].path, &ref) == B_OK
+				: be_roster->FindApp(kGroups[i].signature, &ref) == B_OK;
+
+			fLauncherChecks[i] = _Check(kGroups[i].label, kMsgLauncher,
+				fLauncher.GetBool(kGroups[i].key, true));
+			BView* row = new BView("row", 0);
+			BGroupLayout* rowLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+			rowLayout->SetInsets(0);
+			row->SetLayout(rowLayout);
+			if (found)
+				rowLayout->AddView(new IconView(ref));
+			else
+				rowLayout->AddItem(BSpaceLayoutItem::CreateHorizontalStrut(24));
+			rowLayout->AddView(fLauncherChecks[i]);
+			rowLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+			g->AddView(row);
 		}
 		fLauncherFooter = _Check(
 			"Show the BFS query in the footer", kMsgLauncher, fLauncher.GetBool("footer", true));
