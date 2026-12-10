@@ -268,9 +268,9 @@ public:
 		BView("flag", B_WILL_DRAW),
 		fFlag(NULL)
 	{
-		SetExplicitMinSize(BSize(24, 16));
-		SetExplicitMaxSize(BSize(24, 16));
-		SetExplicitPreferredSize(BSize(24, 16));
+		SetExplicitMinSize(BSize(18, 18));
+		SetExplicitMaxSize(BSize(18, 18));
+		SetExplicitPreferredSize(BSize(18, 18));
 	}
 
 	virtual ~FlagView()
@@ -284,7 +284,7 @@ public:
 		delete fFlag;
 		fFlag = NULL;
 		if (code[0] != '\0') {
-			BBitmap* flag = new BBitmap(BRect(0, 0, 21, 13), B_RGBA32);
+			BBitmap* flag = new BBitmap(BRect(0, 0, 15, 15), B_RGBA32);
 			if (BLocaleRoster::Default()->GetFlagIconForCountry(flag, code) == B_OK)
 				fFlag = flag;
 			else

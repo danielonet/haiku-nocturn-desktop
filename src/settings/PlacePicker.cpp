@@ -35,8 +35,8 @@ static const uint32 kMsgCityEdited = 'pced';
 static const uint32 kMsgChoose = 'pcho';
 
 
-static const float kFlagWidth = 22;
-static const float kFlagHeight = 14;
+// Haiku draws its flag icons into a square, so a square bitmap shows the whole flag.
+static const float kFlagSize = 16;
 
 
 // A country with its flag. The flag is made the first time the row is drawn, so the list opens
@@ -68,7 +68,7 @@ public:
 		font_height height;
 		font->GetHeight(&height);
 		SetHeight(std::max(ceilf(height.ascent + height.descent + height.leading) + 4,
-			kFlagHeight + 4));
+			kFlagSize + 4));
 		fBaseline = height.ascent;
 	}
 
@@ -87,7 +87,7 @@ public:
 
 		if (!fFlagTried) {
 			fFlagTried = true;
-			BBitmap* flag = new BBitmap(BRect(0, 0, kFlagWidth - 1, kFlagHeight - 1), B_RGBA32);
+			BBitmap* flag = new BBitmap(BRect(0, 0, kFlagSize - 1, kFlagSize - 1), B_RGBA32);
 			if (BLocaleRoster::Default()->GetFlagIconForCountry(flag, fCode.String()) == B_OK)
 				fFlag = flag;
 			else
@@ -96,10 +96,10 @@ public:
 		float left = frame.left + 6;
 		if (fFlag != NULL) {
 			owner->SetDrawingMode(B_OP_ALPHA);
-			owner->DrawBitmap(fFlag, BPoint(left, frame.top + floorf((frame.Height() - kFlagHeight) / 2)));
+			owner->DrawBitmap(fFlag, BPoint(left, frame.top + floorf((frame.Height() - kFlagSize) / 2)));
 			owner->SetDrawingMode(B_OP_COPY);
 		}
-		owner->MovePenTo(left + kFlagWidth + 8, frame.top + 2 + fBaseline);
+		owner->MovePenTo(left + kFlagSize + 8, frame.top + 2 + fBaseline);
 		owner->DrawString(fName.String());
 	}
 
