@@ -18,6 +18,12 @@
 
   Everything runs on the page's own clock, so ?render turns off the controls and
   waits for window.renderAt(seconds) calls, for recording it frame by frame.
+  tools/record_demo.mjs does that and writes the frames. In ?render the caption shows as a
+  subtitle over the desktop.
+
+  Chapters: window buttons, launcher, start menu, Settings, dock, dock items, the top bar,
+  then the management app page by page (look, layout, launcher, weather, apps, reset), and the
+  screen saver.
 -->
 <style>
 :root{color-scheme:dark}
@@ -29,7 +35,9 @@ body{background:#08090b;color:#e6e8ec;font:14px/1.45 Inter,system-ui,sans-serif;
 #stage img{display:block}
 #stage [hidden]{display:none!important}
 body.render{background:#000}
-body.render #bar{display:none}
+body.render #bar{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);max-width:1120px;width:max-content;padding:10px 22px;background:rgba(8,9,11,.84);border:1px solid #2c313b;border-radius:10px;z-index:9000;font-size:16px}
+body.render #bar:has(#cap:empty){display:none}
+body.render #chaps,body.render #play{display:none}
 body.render #stage{outline:none}
 
 /* desktop */
@@ -46,8 +54,9 @@ body.render #stage{outline:none}
 .win{position:absolute}
 .tab{display:inline-flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:var(--tab);color:var(--ink2);font-size:12px;white-space:nowrap}
 .tab .box{width:12px;height:12px;box-sizing:border-box;border:1px solid var(--ink4);position:relative}
-.tab .close:before,.tab .close:after{content:"";position:absolute;left:2px;right:2px;top:4.5px;height:1.2px;background:var(--ink4);transform:rotate(45deg)}
-.tab .close:after{transform:rotate(-45deg)}
+.tab .box{border-radius:2px}
+.tab .close:before{content:"";position:absolute;left:2px;right:2px;top:2px;bottom:2px;background:var(--ink4)}
+.tab .close:after{content:none}
 .tab .zoom,.tab .min{margin-left:-4px}
 .tab .zoom:before,.tab .min:before{content:"";position:absolute;left:0;right:0;height:3px;background:var(--ink4)}
 .tab .zoom:before{top:0}
@@ -329,6 +338,56 @@ body.render #stage{outline:none}
 #bar button:focus-visible{outline:2px solid #f5c542;outline-offset:1px}
 #bar button.on{border-color:#f5c542;color:#f3f4f6}
 #bar #play{background:#f5c542;color:#1a1606;border-color:#f5c542;font-weight:600}
+
+/* window buttons, dock states, and the new Settings pages */
+.tab .box.hov{border-color:var(--ink)}
+.win.on .tab .box.hov{border-color:var(--accInk);background:rgba(0,0,0,.12)}
+.win .frame{overflow:hidden}
+#dock.away{transform:translate(-50%,140%)}
+.tile.dim .sq{opacity:.42}
+.fl{display:inline-block;width:16px;height:12px;border:1px solid var(--line2);flex-shrink:0}
+.wtabs{display:flex;margin:16px 0 0;border-bottom:1px solid var(--winline)}
+.wt{padding:8px 16px;font-size:13px;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.wt.hov{color:var(--ink)}
+.wt.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:500}
+.lists{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.lists h4{margin:0 0 6px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink3);font-weight:500}
+.lbox{border:1px solid var(--line);height:156px;overflow:hidden}
+.li{display:flex;align-items:center;gap:8px;padding:0 10px;height:26px;font-size:13px}
+.li.hov{background:var(--ws)}
+.li.on{background:var(--sel);color:var(--ink)}
+.li.hint{color:var(--ink4);font-size:12px}
+.pst{margin-top:10px;min-height:22px;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.pst b{color:var(--ink);font-weight:500}
+.btnrow{display:flex;gap:10px;margin-top:6px}
+.btn2.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.btn2.off{opacity:.4}
+.arow{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--winline);font-size:13px}
+.arow b{display:block;font-weight:500}
+.arow small{color:var(--ink3);font-size:11px}
+.arow .ai2{width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:var(--panel2);flex-shrink:0}
+.arow .st2{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:12px;min-width:270px;justify-content:flex-end}
+.pbar{width:140px;height:6px;background:var(--ws);position:relative}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0}
+.lrow{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--winline);font-size:13px}
+.lrow.hov{background:var(--ws)}
+.lrow small{color:var(--ink3);font-size:11px;margin-left:auto}
+.lrow .ck{margin-left:4px}
+.lrow.on .ck{border-color:var(--acc)}
+.lrow.on .ck::after{content:"";width:6px;height:6px;background:var(--acc)}
+.fsets{display:flex;gap:8px}
+.fset{border:1px solid var(--line);padding:7px 12px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.fset.hov{border-color:var(--ink4)}
+.fset.on{border-color:var(--acc);color:var(--ink)}
+.rcard{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line)}
+.rcard.hov{border-color:var(--ink4)}
+.rcard .rh{display:flex;align-items:center;gap:14px}
+.rcard .rh b{font-size:15px;font-weight:600;display:block}
+.rcard .rh small{color:var(--ink2);font-size:12px}
+.rcard ul{margin:0;padding-left:18px;color:var(--ink2);font-size:12px;line-height:1.7}
+.rcard .btn2{align-self:flex-start;margin-top:4px}
+.rico{width:56px;height:56px;display:flex;align-items:center;justify-content:center;background:var(--panel2);flex-shrink:0}
+.wxc{display:flex;align-items:center;gap:6px;color:var(--ink2)}
 @media (max-width:640px){#cap{flex-basis:100%}}
 </style>
 </head>
@@ -404,6 +463,7 @@ const PAGE_ICONS = {
   saver: '<path d="M19 14A7 7 0 1 1 10 5a5.5 5.5 0 0 0 9 9z"/>',
   apps: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
   reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+  weather: '<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A4.5 4.5 0 0 1 17 18z"/>',
 };
 
 // ---------- apps ----------
@@ -464,7 +524,7 @@ function closeAlert() { S.alert = false; $("#alert").hidden = true; $("#alert").
 // ---------- state of the top bar items ----------
 const barOn = k => S.bar[k] !== false;
 const BAR_ITEMS = [["nowPlaying", "Now playing"], ["meter", "CPU and memory"], ["workspaces", "Workspaces"], ["keyboard", "Keyboard layout"],
-  ["network", "Network"], ["volume", "Volume"], ["battery", "Battery"]];
+  ["network", "Network"], ["volume", "Volume"], ["battery", "Battery"], ["weather", "Weather"]];
 const KEYMAPS = [["US", "US-International"], ["DE", "German"], ["FR", "French"], ["SE", "Swedish"], ["BR", "Brazilian"]];
 const cpuNow = () => Math.round(Math.max(3, Math.min(97, 16 + 12 * Math.sin(S.now / 1300) + 6 * Math.sin(S.now / 370))));
 const MEM_PCT = 41;
@@ -519,7 +579,10 @@ function fresh() {
     auto: null, caption: "", fadeAt: null,
     items: ["tracker", "webpositive", "mail", "terminal", "stylededit", "mediaplayer", "settings", "@downloads", "@trash"],
     wsCount: 4, bar: {}, clock24: true, clockDate: false, clockSeconds: false, vol: 62, muted: false, bat: 84, kbd: "US",
-    dd: null, swallow: false, alert: false};
+    dd: null, swallow: false, alert: false,
+    wx: {tab: "place", city: "Stockholm", state: "Stockholm", country: "Sweden", pick: null},
+    installed: new Set(["firefox", "inter", "jetbrains"]), install: null, fonts: "inter",
+    launch: {apps: true, mail: true, people: true, files: true, actions: true}};
 }
 
 // ---------- layer setup ----------
@@ -546,16 +609,18 @@ function makeWin(app, title, x, y, w, html, opts = {}) {
   const e = document.createElement("div");
   e.className = "win";
   e.dataset.app = app;
-  e.innerHTML = `<div class="tab" data-h><span class="box close" data-h></span><span class="box zoom"></span><span class="box min"></span><span class="ttl"></span></div><div class="frame">${html}</div>`;
+  e.innerHTML = `<div class="tab" data-h><span class="box close" data-h></span><span class="box zoom" data-h></span><span class="box min" data-h></span><span class="ttl"></span></div><div class="frame">${html}</div>`;
   e.querySelector(".ttl").textContent = title;
   win.el = e;
   e.addEventListener("mousedown", ev => { if (live(ev)) focusWin(win); }, true);
   e.querySelector(".tab").addEventListener("mousedown", ev => {
-    if (!live(ev) || ev.target.closest(".close")) return;
+    if (!live(ev) || ev.target.closest(".box")) return;
     const [sx, sy] = toStage(ev.clientX, ev.clientY);
     S.drag = {win, dx: sx - win.x, dy: sy - win.y};
   });
   e.querySelector(".close").addEventListener("click", ev => { if (live(ev)) closeWin(win); });
+  e.querySelector(".min").addEventListener("click", ev => { if (live(ev)) minimizeWin(win); });
+  e.querySelector(".zoom").addEventListener("click", ev => { if (live(ev)) zoomWin(win); });
   $("#wins").append(e);
   S.wins.push(win);
   if (!S.running.includes(app)) S.running.push(app);
@@ -566,9 +631,22 @@ function makeWin(app, title, x, y, w, html, opts = {}) {
 }
 function place(win) { win.el.style.left = win.x + "px"; win.el.style.top = win.y + "px"; win.el.style.width = win.w + "px"; }
 function setTitle(win, t) { win.title = t; win.el.querySelector(".ttl").textContent = t; }
+function minimizeWin(win) {
+  win.hidden = true; win.min = true;
+  S.active = topWin();
+  refresh();
+}
+// Zoom fills the screen under the top bar. The dock steps aside while a window covers it.
+function zoomWin(win) {
+  const fr = win.el.querySelector(".frame");
+  if (win.zoomed) { Object.assign(win, win.zoomed); win.zoomed = null; fr.style.height = ""; }
+  else { win.zoomed = {x: win.x, y: win.y, w: win.w}; win.x = 0; win.y = 30; win.w = W; fr.style.height = (H - 30 - 26) + "px"; }
+  place(win);
+  refresh();
+}
 function focusWin(win) {
   if (win.ws !== S.ws) S.ws = win.ws;
-  win.hidden = false;
+  win.hidden = false; win.min = false;
   win.el.style.zIndex = ++S.z;
   S.active = win;
   refresh();
@@ -709,7 +787,73 @@ function renderMedia(win) {
 // Nocturne Settings
 const PAGES = [["appearance", "Appearance", "Look, palette, accent, fonts"], ["desktop", "Desktop", "Wallpaper and icons"],
   ["layout", "Layout", "Dock and top bar, or the Deskbar"], ["launcher", "Launcher", "Shortcut and results"],
-  ["saver", "Screen saver", "Images, timing, password"], ["apps", "Apps", "Starter and optional apps"], ["reset", "Reset", "Defaults or stock Haiku"]];
+  ["weather", "Weather", "Place, top bar, screen saver"], ["saver", "Screen saver", "Images, timing, password"],
+  ["apps", "Apps", "Starter and optional apps"], ["reset", "Reset", "Defaults or stock Haiku"]];
+const WX_ICON = '<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A4.5 4.5 0 0 1 17 18z"/>';
+const FLAGS = {
+  DE: "linear-gradient(#000 33%,#d00 33% 66%,#fc0 66%)",
+  FR: "linear-gradient(90deg,#0055a4 33%,#fff 33% 66%,#ef4135 66%)",
+  SE: "linear-gradient(90deg,transparent 28%,#fecc00 28% 44%,transparent 44%),linear-gradient(0deg,transparent 38%,#fecc00 38% 62%,transparent 62%),#006aa7",
+  FI: "linear-gradient(90deg,transparent 28%,#003580 28% 44%,transparent 44%),linear-gradient(0deg,transparent 38%,#003580 38% 62%,transparent 62%),#fff",
+  BR: "linear-gradient(135deg,#009c3b 34%,#ffdf00 34% 66%,#009c3b 66%)",
+  US: "linear-gradient(#3c3b6e,#3c3b6e) 0 0/45% 55% no-repeat,repeating-linear-gradient(#b22234 0 1.7px,#fff 1.7px 3.4px)",
+};
+const flag = cc => `<i class="fl" style="background:${FLAGS[cc]}"></i>`;
+const PLACES = {
+  Brazil: {cc: "BR", states: {"São Paulo": ["São Paulo", "Campinas"], "Rio de Janeiro": ["Rio de Janeiro", "Niterói"]}},
+  Finland: {cc: "FI", states: {Uusimaa: ["Helsinki", "Espoo"], Lapland: ["Rovaniemi"]}},
+  France: {cc: "FR", states: {"Île-de-France": ["Paris"], Occitanie: ["Toulouse", "Montpellier"]}},
+  Germany: {cc: "DE", states: {Berlin: ["Berlin"], Bavaria: ["München", "Nürnberg"], Hesse: ["Frankfurt"]}},
+  Sweden: {cc: "SE", states: {Skåne: ["Malmö", "Lund", "Helsingborg"], Stockholm: ["Stockholm", "Södertälje"], "Västra Götaland": ["Göteborg", "Borås"]}},
+  "United States": {cc: "US", states: {California: ["San Francisco", "Los Angeles"], Washington: ["Seattle"], "New York": ["New York"]}},
+};
+const TEMPS = {Stockholm: 4, Malmö: 7, Lund: 7, Helsingborg: 6, Göteborg: 6, Helsinki: 2, Paris: 9, Berlin: 5, "São Paulo": 27, Seattle: 8, "San Francisco": 14};
+const FONT_SETS = [["inter", "Inter + JetBrains", "with JetBrains Mono"], ["plex", "IBM Plex", "with IBM Plex Mono"], ["dejavu", "DejaVu", "with DejaVu Sans Mono"], ["noto", "Haiku default", "Noto Sans"]];
+const OPTIONAL = [["firefox", "Firefox", "Starter app", ["32", "firefox"]], ["libreoffice", "LibreOffice", "Optional app", ["32", "libreoffice"]],
+  ["inter", "Inter", "Font, plain and bold", ["32", "package"]], ["jetbrains", "JetBrains Mono", "Font, fixed", ["32", "package"]],
+  ["plex", "IBM Plex", "Font set", ["32", "package"]], ["dejavu", "DejaVu", "Font set", ["32", "package"]]];
+const LAUNCH_ROWS = [["apps", "Applications", ["32", "generic-app"], "Found by name"], ["mail", "Mail", ["40", "mail"], "Live query on the mail attributes"],
+  ["people", "People", ["32", "generic-app"], "Live query on the contact attributes"], ["files", "Files", ["32", "tracker"], "By name, in a live query"],
+  ["actions", "Actions", ["32", "preferences-folder"], "Preferences, restart, shut down"]];
+
+function weatherPage() {
+  const w = S.wx, pk = w.pick;
+  const tabs = [["place", "Place"], ["bar", "Top bar"], ["saver", "Screen saver"]];
+  let html = `<div class="sub">Where you are, and where the weather shows.</div><div class="wtabs">${tabs.map(([id, t]) => `<span class="wt${w.tab === id ? " on" : ""}" data-h data-wtab="${id}">${t}</span>`).join("")}</div>`;
+  const kv = rows => rows.map(([k, v]) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`).join("");
+  if (w.tab === "bar") return html + kv([["Show in the top bar", "On"], ["Unit", "Celsius"], ["Update", "Every 30 minutes"], ["Click it for", "The place and the change button"]]);
+  if (w.tab === "saver") return html + kv([["Show on the screen saver", "Off, it needs a network service"], ["Place", `${w.city}, ${w.country}`]]);
+  if (!pk) return html + kv([["Place", `${w.city}, ${w.state}, ${w.country}`], ["Now", `${TEMPS[w.city] || 12} °C, partly cloudy`], ["Updated", "A minute ago"]]) +
+    `<div class="btnrow"><span class="btn2" data-h data-find>Find a place…</span></div>`;
+  const c = pk.country && PLACES[pk.country];
+  const list = (items, kind, cur, hint) => items.length ? items.map(([n, cc]) => `<div class="li${n === cur ? " on" : ""}" data-h data-pick="${kind}:${esc(n)}">${cc ? flag(cc) : ""}${esc(n)}</div>`).join("") : `<div class="li hint">${hint}</div>`;
+  html += `<div class="lists"><div><h4>Country</h4><div class="lbox">${list(Object.keys(PLACES).map(n => [n, PLACES[n].cc]), "c", pk.country, "")}</div></div>
+    <div><h4>State</h4><div class="lbox">${list(c ? Object.keys(c.states).map(n => [n]) : [], "s", pk.state, "Pick a country first")}</div></div>
+    <div><h4>City</h4><div class="lbox">${list(c && pk.state ? c.states[pk.state].map(n => [n]) : [], "t", pk.city, "Pick a state first")}</div></div></div>
+    <div class="pst">${pk.city ? `<span class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--green)"></span><span>Found <b>${esc(pk.city)}</b>, ${esc(pk.state)}, ${esc(pk.country)}</span>` : pk.country ? "Pick a state, then a city. The place is checked before it is saved." : "Start with a country."}</div>
+    <div class="btnrow"><span class="btn2" data-h data-wcancel>Cancel</span><span class="btn2 pri${pk.city ? "" : " off"}" data-h data-wuse>Use this place</span></div>`;
+  return html;
+}
+function appsPage() {
+  const row = ([id, name, sub, ic]) => {
+    const I = S.install && S.install.id === id, done = S.installed.has(id);
+    const right = I ? `<span data-inst-txt>Looking up the package…</span><span class="pbar"><i data-inst-bar></i></span>` :
+      done ? `<span>Installed</span>` : `<span class="btn2" data-h data-install="${id}">Install</span>`;
+    return `<div class="arow"><span class="ai2">${img(ic[0], ic[1], 22)}</span><div><b>${name}</b><small>${sub}</small></div><div class="st2">${right}</div></div>`;
+  };
+  return `<div class="sub">Starter and optional apps, and the font sets. Installing runs in this window, with a progress bar.</div><div class="lbl">Apps and fonts</div>${OPTIONAL.map(row).join("")}`;
+}
+function launcherPage() {
+  const rows = LAUNCH_ROWS.map(([id, name, ic, note]) => `<div class="lrow${S.launch[id] ? " on" : ""}" data-h data-lchk="${id}"><span class="ck"></span>${img(ic[0], ic[1], 24)}<span>${name}</span><small>${note}</small></div>`).join("");
+  return `<div class="sub">What the launcher searches. Shortcut: ⌘ Space.</div><div class="lbl">Results</div>${rows}
+    <div class="lbl" style="margin-top:18px">Window</div><div class="kv"><span>Query footer</span><span>On, shows the query to copy into Tracker</span></div>`;
+}
+function resetPage() {
+  const card = (kind, ico, name, sub, items, btn) => `<div class="rcard" data-h data-reset="${kind}"><div class="rh"><span class="rico">${ico}</span><div><b>${name}</b><small>${sub}</small></div></div><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul><span class="btn2" data-h>${btn}</span></div>`;
+  return `<div class="sub">Two ways back. Neither one touches your files.</div><div class="lbl">Reset</div><div class="cards two">${
+    card("stock", img("32", "boot-volume", 40), "Stock Haiku", "The look it came with", ["Stock colors, decorator and fonts", "The wallpaper, Deskbar and start menu", "Icon positions, the Terminal theme"], "Go back to Haiku")}${
+    card("nocturne", LEAF("var(--acc)", 1.8, 36), "Nocturne defaults", "Every page, as shipped", ["Night colors, Inter and JetBrains Mono", "The Milky Way wallpaper", "Top bar, dock and launcher"], "Reset Nocturne")}</div><div class="note">${esc(S.note)}</div>`;
+}
 function openSettings(page) {
   let win = winOf("settings");
   if (!win) {
@@ -722,7 +866,24 @@ function openSettings(page) {
       if (look) { if (look.dataset.look === "haiku") S.note = "The stock look is not part of this demo. Reset brings it back on Haiku."; else { S.palette = look.dataset.look; S.note = ""; applyTheme(); } }
       if (lay) S.layout = lay.dataset.layout;
       if (acc) { S.accent = +acc.dataset.acc; applyTheme(); }
-      if (p || look || lay || acc) { renderSettings(win); refresh(); }
+      const wt = t.closest("[data-wtab]"), pk = t.closest("[data-pick]"), fi = t.closest("[data-find]"), wc = t.closest("[data-wcancel]"), wu = t.closest("[data-wuse]");
+      const ins = t.closest("[data-install]"), lc = t.closest("[data-lchk]"), fo = t.closest("[data-font]"), rs = t.closest("[data-reset]");
+      const wx = S.wx;
+      if (wt) wx.tab = wt.dataset.wtab;
+      if (fi) wx.pick = {country: null, state: null, city: null};
+      if (wc) wx.pick = null;
+      if (pk && wx.pick) {
+        const [kind, name] = [pk.dataset.pick.slice(0, 1), pk.dataset.pick.slice(2)], q = wx.pick;
+        if (kind === "c") { q.country = name; q.state = null; q.city = null; }
+        if (kind === "s") { q.state = name; q.city = null; }
+        if (kind === "t") q.city = name;
+      }
+      if (wu && wx.pick && wx.pick.city) { Object.assign(wx, {city: wx.pick.city, state: wx.pick.state, country: wx.pick.country, pick: null}); }
+      if (ins && !S.install) S.install = {id: ins.dataset.install, t0: S.now};
+      if (lc) S.launch[lc.dataset.lchk] = !S.launch[lc.dataset.lchk];
+      if (fo) S.fonts = fo.dataset.font;
+      if (rs) S.note = rs.dataset.reset === "stock" ? "On Haiku this puts the stock look back. The demo keeps the night colors." : "On Haiku this restores the shipped defaults.";
+      if (p || look || lay || acc || wt || pk || fi || wc || wu || ins || lc || fo || rs) { renderSettings(win); refresh(); }
     });
   } else focusWin(win);
   if (page) { win.data.page = page; renderSettings(win); }
@@ -751,10 +912,14 @@ function renderSettings(win) {
     <div class="lbl">Look and palette</div><div class="cards">${card("look", "dark", S.palette === "dark", "Nocturne Dark", "Night colors, yellow tab")}${card("look", "sepia", S.palette === "sepia", "Nocturne Sepia", "Warm paper, brown ink")}${card("look", "haiku", false, "Haiku", "The stock look")}</div>
     <div class="note">${esc(S.note)}</div>
     <div class="lbl" style="margin-top:8px">Accent color</div><div class="sw">${ACCENTS.map((a, i) => `<div class="swi${i === S.accent ? " on" : ""}" data-h data-acc="${i}"><i style="background:${a[S.palette === "sepia" ? 2 : 1]}"></i>${a[0]}</div>`).join("")}</div>
-    <div class="lbl">Fonts</div>${kv([["Font set", "Inter with JetBrains Mono (Nocturne default)"]])}`;
+    <div class="lbl">Fonts</div><div class="fsets">${FONT_SETS.map(([id, n, sub]) => `<div class="fset${S.fonts === id ? " on" : ""}" data-h data-font="${id}" title="${sub}">${n}</div>`).join("")}</div>`;
   else if (pg === "layout") body = `<div class="sub">Where the app list, the clock and the status icons live.</div>
     <div class="lbl">Layout</div><div class="cards two">${card("layout", "deskbar", S.layout === "deskbar", "Deskbar", "Haiku's own, in the top-right corner")}${card("layout", "dock", S.layout === "dock", "Top bar and dock", "App menus on top, apps at the bottom")}</div>
     <div class="lbl">Dock</div>${kv([["Size", "Medium, 44px tiles"], ["Hide", "When a window overlaps it"], ["Clock", "24-hour, with the day"]])}`;
+  else if (pg === "weather") body = weatherPage();
+  else if (pg === "apps") body = appsPage();
+  else if (pg === "launcher") body = launcherPage();
+  else if (pg === "reset") body = resetPage();
   else body = `<div class="sub">${title[2]}.</div><div class="lbl">Settings</div>` + kv({
     desktop: [["Wallpaper", "Plain night color"], ["Image sets", "nocturne_wallpapers, 12 images"], ["Desktop icons", "On"]],
     launcher: [["Shortcut", "⌘ Space"], ["Results", "Apps, mail, people, files, actions"], ["Query footer", "On"]],
@@ -806,19 +971,29 @@ function renderTopbar() {
   const it = (k, extra, html, tip) => `<span class="it ${extra || ""}" data-h data-bar="${k}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${html}</span>`;
   t.innerHTML = `<span class="lf${S.menu && S.menu.from === "topbar" ? " open" : ""}" data-h data-menu="topbar">${LEAF("var(--acc)", 1.8, 17)}</span>
     <span class="an" data-h data-bar="windows">${a ? APPS[a].name : "Tracker"}</span>${np ? `<span class="np" data-h data-app="mediaplayer">♪ Nightfall.ogg</span>` : ""}
-    <div class="rt">${barOn("meter") ? it("meter", "meter", '<i><b data-cpu></b></i><i><b data-mem></b></i>') : ""}${barOn("workspaces") ? `<div class="wss">${Array.from({length: S.wsCount}, (_, i) => i + 1).map(n => `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}"></span>`).join("")}</div>` : ""}${barOn("keyboard") ? it("kbd", "", `<span class="kb">${S.kbd}</span>`) : ""}${barOn("network") ? it("net", "", wifiSvg(3)) : ""}${barOn("volume") ? it("vol", "", volSvg(S.vol, S.muted)) : ""}${barOn("battery") ? it("bat", "", batSvg(S.bat, true)) : ""}${it("clock", "clk", "")}</div>`;
+    <div class="rt">${barOn("meter") ? it("meter", "meter", '<i><b data-cpu></b></i><i><b data-mem></b></i>') : ""}${barOn("workspaces") ? `<div class="wss">${Array.from({length: S.wsCount}, (_, i) => i + 1).map(n => `<span class="${n === S.ws ? "cur" : ""}" data-h data-ws="${n}"></span>`).join("")}</div>` : ""}${barOn("weather") ? it("wx", "wxc", `${SVG('<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A4.5 4.5 0 0 1 17 18z"/>', 16, "0 0 24 24", 1.6)}${TEMPS[S.wx.city] || 12} °C`, S.wx.city + ", " + S.wx.country) : ""}${barOn("keyboard") ? it("kbd", "", `<span class="kb">${S.kbd}</span>`) : ""}${barOn("network") ? it("net", "", wifiSvg(3)) : ""}${barOn("volume") ? it("vol", "", volSvg(S.vol, S.muted)) : ""}${barOn("battery") ? it("bat", "", batSvg(S.bat, true)) : ""}${it("clock", "clk", "")}</div>`;
 }
 function renderDock() {
   const d = $("#dock");
   d.hidden = S.layout !== "dock";
   if (d.hidden) { $("#tip").hidden = true; return; }
-  const tile = (key, icon, mk, badge) => `<div class="tile" data-h ${key}><span class="sq">${icon}</span><span class="mk ${mk}"></span>${badge || ""}</div>`;
+  const minimized = a => S.wins.some(w => w.app === a && w.min) && !visibleCount(a);
+  const tile = (key, icon, mk, badge, dim) => `<div class="tile${dim ? " dim" : ""}" data-h ${key}><span class="sq">${icon}</span><span class="mk ${mk}"></span>${badge || ""}</div>`;
   const mark = a => a === activeApp() ? "act" : S.running.includes(a) ? "run" : "";
   const pinned = S.items.map(id => tile(`data-item="${id}"${id[0] === "@" ? "" : ` data-app="${id}"`} data-tip="${esc(itemName(id))}"`, itemIcon(id, 32), id[0] === "@" ? "" : mark(id),
-    id === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "")).join("");
+    id === "mail" && S.unread.size ? `<span class="bd">${S.unread.size}</span>` : "", id[0] !== "@" && minimized(id))).join("");
   const loose = S.running.filter(a => !S.items.includes(a));
   d.innerHTML = tile(`data-start data-tip="Start (right-click for the Haiku menu)"`, LEAF("var(--acc)", 1.8, 28), S.launcher ? "act" : "") + `<span class="dsep"></span>` + pinned +
-    (loose.length ? `<span class="dsep"></span>` + loose.map(a => tile(`data-run="${a}" data-app="${a}" data-tip="${esc(APPS[a].name)}"`, appIcon(a, 32), mark(a))).join("") : "");
+    (loose.length ? `<span class="dsep"></span>` + loose.map(a => tile(`data-run="${a}" data-app="${a}" data-tip="${esc(APPS[a].name)}"`, appIcon(a, 32), mark(a), "", minimized(a))).join("") : "");
+  dockAway();
+}
+
+// The dock steps aside when a window reaches it. Push the pointer to the bottom edge to bring it back.
+const DOCK_TOP = 808;
+function dockAway() {
+  const d = $("#dock");
+  const covered = S.layout === "dock" && shown().some(w => w.y + w.el.offsetHeight > DOCK_TOP);
+  d.classList.toggle("away", covered && S.cursor.y < H - 6 && !S.dd);
 }
 
 // ---------- popup menus for the dock and the top bar ----------
@@ -1110,6 +1285,7 @@ function barClick(el) {
   if (k === "net") return popupBelow(el, [["Wi-Fi: Nocturne-5G", null, dis], ["Address: 192.168.1.24", null, dis], "-", ["Network preferences…"]], "bar");
   if (k === "bat") return popupBelow(el, [[`Battery ${S.bat}%, charging`, null, dis], "-", ["Open PowerStatus…"]], "bar");
   if (k === "meter") return popupBelow(el, [[`CPU ${cpuNow()}%`, null, dis], [`Memory ${MEM_PCT}%, 1.6 GB of 4 GB`, null, dis], "-", ["Open ActivityMonitor…", () => {}]], "bar");
+  if (k === "wx") return popupBelow(el, [[`${S.wx.city}, ${S.wx.country}`, null, dis], [`${TEMPS[S.wx.city] || 12} °C, partly cloudy`, null, dis], "-", ["Change the place…", () => openSettings("weather")]], "bar");
   if (k === "vol") return openVolume(el);
 }
 function onClick(ev) {
@@ -1198,6 +1374,7 @@ function onMove(ev) {
   d.win.x = Math.round(clamp(sx - d.dx, -d.win.w + 80, W - 80));
   d.win.y = Math.round(clamp(sy - d.dy, S.layout === "dock" ? 30 : 0, H - 40));
   place(d.win);
+  dockAway();
   if (S.layout === "deskbar") renderWs();
 }
 function onUp(ev) {
@@ -1249,6 +1426,7 @@ function setHover() {
   chain.forEach(e => e.classList.add("hov"));
   S.hover = chain;
   menuHover(chain);
+  dockAway();
   const tile = chain.find(e => e.classList.contains("tile") || e.hasAttribute("data-ws") || e.dataset.tip), tip = $("#tip");
   if (tile && S.layout === "dock" && !S.menu && !S.dd && !S.alert) {
     const r = tile.getBoundingClientRect(), top = !!tile.closest("#topbar"), [x, y] = toStage(r.left + r.width / 2, top ? r.bottom : r.top);
@@ -1299,6 +1477,33 @@ function script() {
   s.down(); s.move(by(250, 100), 1000); s.up();
   s.wait(700);
 
+  s.chapter("Window buttons");
+  s.say("Three square buttons sit at the left of every tab: close, zoom and minimize.");
+  s.move('.win[data-app=stylededit] .close', 1000);
+  s.wait(600);
+  s.move('.win[data-app=stylededit] .zoom', 450);
+  s.wait(600);
+  s.move('.win[data-app=stylededit] .min', 450);
+  s.wait(500);
+  s.say("Minimize hides the window. Its dock tile fades, and keeps its running line.");
+  s.click();
+  s.wait(1600);
+  s.move('#dock [data-item="stylededit"]', 1000);
+  s.wait(700);
+  s.say("Click the faded tile to bring the window back.");
+  s.click();
+  s.wait(1200);
+  s.say("Zoom fills the screen under the top bar, so the tab never hides behind it. The dock steps aside.");
+  s.move('.win[data-app=stylededit] .zoom', 1000);
+  s.click();
+  s.wait(1800);
+  s.say("Push the pointer into the bottom edge and the dock slides back.");
+  s.move([720, 899], 1000);
+  s.wait(1700);
+  s.move('.win[data-app=stylededit] .zoom', 1000);
+  s.click();
+  s.wait(1100);
+
   s.chapter("Launcher");
   s.say("⌘ Space opens the launcher. Results come from live queries as you type.");
   s.key(" ", {alt: true}, "⌘ Space");
@@ -1342,7 +1547,7 @@ function script() {
   s.wait(1300);
   s.key("Escape", {}, "Esc");
   s.wait(500);
-  s.say("The dock names each app. Running apps are marked, the active one in yellow.");
+  s.say("The dock names each app. A running app shows a line under its tile, yellow for the active one. A pinned app never gets a second tile.");
   s.move('#dock [data-app="tracker"]', 1100);
   s.move('#dock [data-app="mediaplayer"]', 1600);
   s.wait(300);
@@ -1352,6 +1557,12 @@ function script() {
   s.move('#dock [data-app="webpositive"]', 700);
   s.click();
   s.wait(1100);
+  s.say("Right-click the start button for the Haiku menu: applications, recent items, Preferences and shut down.");
+  s.move('#dock [data-start]', 900);
+  s.rclick();
+  s.wait(1500);
+  s.key("Escape", {}, "Esc");
+  s.wait(400);
   s.say("Workspaces sit in the top bar.");
   s.move('#topbar [data-ws="2"]', 1100);
   s.click();
@@ -1457,6 +1668,12 @@ function script() {
   s.move('.menu [data-label="German"]', 600);
   s.click();
   s.wait(900);
+  s.say("The weather follows the place chosen in Nocturne Settings. Click it to change the place.");
+  s.move('#topbar [data-bar="wx"]', 900);
+  s.click();
+  s.wait(1400);
+  s.key("Escape", {}, "Esc");
+  s.wait(300);
   s.say("Click the app name for a list of windows, with the other apps one level down.");
   s.move('#topbar .an', 900);
   s.click();
@@ -1477,6 +1694,94 @@ function script() {
   s.move('.menu [data-label="Keyboard layout"]', 600);
   s.click();
   s.wait(1200);
+
+  s.chapter("Manage: look");
+  s.say("Nocturne Settings is the one place that manages the desktop. Every page applies right away.");
+  s.move('#dock [data-app="settings"]', 1100);
+  s.click();
+  s.wait(700);
+  s.move('[data-page="appearance"]', 700);
+  s.click();
+  s.wait(500);
+  s.say("Pick an accent color and the tabs, focus rings and dock marks follow.");
+  s.move('[data-acc="4"]', 900);
+  s.click();
+  s.wait(1100);
+  s.move('[data-acc="0"]', 700);
+  s.click();
+  s.wait(800);
+  s.say("A font set fills the plain, bold and fixed fonts, and the Terminal follows it.");
+  s.move('[data-font="plex"]', 800);
+  s.click();
+  s.wait(1000);
+  s.move('[data-font="inter"]', 600);
+  s.click();
+  s.wait(900);
+
+  s.chapter("Manage: layout");
+  s.say("Layout switches between the top bar and dock, and Haiku's own Deskbar.");
+  s.move('[data-page="layout"]', 800);
+  s.click();
+  s.wait(900);
+  s.move('[data-layout="deskbar"]', 900);
+  s.click();
+  s.wait(1700);
+  s.say("Switching back brings the bars and the dock back, and keeps your pinned apps.");
+  s.move('[data-layout="dock"]', 900);
+  s.click();
+  s.wait(1600);
+
+  s.chapter("Manage: launcher");
+  s.say("The launcher page shows each source with its icon. Turn one off and it drops out of the results.");
+  s.move('[data-page="launcher"]', 800);
+  s.click();
+  s.wait(900);
+  s.move('[data-lchk="people"]', 800);
+  s.click();
+  s.wait(1000);
+  s.click();
+  s.wait(800);
+
+  s.chapter("Manage: weather");
+  s.say("The weather page has three tabs. Find a place starts from a list of countries with their flags.");
+  s.move('[data-page="weather"]', 800);
+  s.click();
+  s.wait(900);
+  s.move('[data-find]', 800);
+  s.click();
+  s.wait(800);
+  s.move('[data-pick="c:Sweden"]', 900);
+  s.click();
+  s.wait(800);
+  s.say("Then the state, then the city. The place is checked, and it says so when it cannot find one.");
+  s.move('[data-pick="s:Skåne"]', 800);
+  s.click();
+  s.wait(800);
+  s.move('[data-pick="t:Malmö"]', 700);
+  s.click();
+  s.wait(1200);
+  s.move('[data-wuse]', 800);
+  s.click();
+  s.wait(1500);
+
+  s.chapter("Manage: apps");
+  s.say("Optional apps and fonts install inside the window, with a progress bar. No terminal opens.");
+  s.move('[data-page="apps"]', 800);
+  s.click();
+  s.wait(800);
+  s.move('[data-install="plex"]', 900);
+  s.click();
+  s.wait(4600);
+
+  s.chapter("Manage: reset");
+  s.say("Reset has two ways back: stock Haiku, or the Nocturne defaults. Neither one touches your files.");
+  s.move('[data-page="reset"]', 800);
+  s.click();
+  s.wait(1000);
+  s.move('[data-reset="stock"] .btn2', 1000);
+  s.wait(500);
+  s.click();
+  s.wait(1800);
 
   s.chapter("Screen saver");
   s.say("Push the pointer into the bottom-left corner to start the screen saver.");
@@ -1562,6 +1867,14 @@ function draw() {
     hud.style.opacity = 1 - smooth((S.now - S.hud.t - 1000) / 300);
   } else hud.style.opacity = 0;
   $$(".clk").forEach(e => { const t = S.layout === "dock" ? barClock() : clockStr(); if (e.textContent !== t) e.textContent = t; });
+  if (S.install) {
+    const n = S.install, p = clamp((S.now - n.t0) / 3800), bar = $("[data-inst-bar]"), nm = OPTIONAL.find(o => o[0] === n.id)[1];
+    if (bar) {
+      bar.style.width = (p * 100) + "%";
+      $("[data-inst-txt]").textContent = p < 0.12 ? "Looking up the package…" : p < 0.86 ? `Downloading ${nm}, ${Math.round(p * 100)}%` : "Installing…";
+    }
+    if (p >= 1) { S.installed.add(n.id); S.install = null; const sw = winOf("settings"); if (sw) renderSettings(sw); }
+  }
   const cpu = cpuNow();
   $$("[data-cpu]").forEach(e => { e.style.height = cpu + "%"; });
   $$("[data-mem]").forEach(e => { e.style.height = MEM_PCT + "%"; });

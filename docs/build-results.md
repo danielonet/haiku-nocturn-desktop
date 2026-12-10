@@ -217,3 +217,10 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - The installer quits Settings and the launcher before building, applies the Nocturne fonts, and mentions Terminal. The uninstaller reverts fonts and icons and starts the Deskbar if it is not running.
 - Not reverted: the screen saver selection (the installer does not select it) and the Nocturne settings files. Open apps change when reopened.
 
+
+## 26. The demo shows the bars and the management app
+
+- `design/showcase/demo.html` now runs 177 seconds in 15 chapters. New: window buttons (hover, minimize with a faded dock tile, zoom under the top bar with the dock stepping aside), the dock's running line on pinned apps, the start button's right-click menu, the weather item in the top bar, and Nocturne Settings page by page: look (accent, font sets), layout (a live swap to the Deskbar and back), launcher (icons and checkboxes), weather (tabs, then country with flags, state, city, "Use this place", which changes the top bar), apps (an install with a progress bar) and reset (two cards).
+- The close button is the 6px square with slightly rounded corners, like the decorator.
+- `design/tools/record_demo.mjs` writes the demo as numbered PNG frames at any frame rate, using `?render` and the page's own clock, then an `ffmpeg` line makes the movie. In `?render` the caption shows as a subtitle over the desktop.
+- The demo is a mockup: the stock look, the real installs and the weather lookup are not run, and the pages that were not extended (Desktop, Screen saver) keep their short rows.
