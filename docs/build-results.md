@@ -130,7 +130,7 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Possible follow-up: widen the bottom-right corner of titled windows through the layout so they can also get a full triangle (needs an app_server change).
 
 ### 16. Dock as the launcher
-- The dock now lists every open window, one tile per window with its app icon and the window title as the tool tip, after the pinned items. A running app with no window gets its own tile. A tile goes away when its window closes: the dock checks the window list twice a second, because Haiku sends no message when a window closes. Clicking a tile brings the window to the front; right-click has Show, Minimize or Restore, Quit, and Keep in the dock.
+- The dock lists open windows, one tile per window with its app icon and the window title as the tool tip, after the pinned items. A pinned app that is running shows only its running line under its pinned tile (section 23). A running app with no window gets its own tile. A tile goes away when its window closes: the dock checks the window list twice a second, because Haiku sends no message when a window closes. Clicking a tile brings the window to the front; right-click has Show, Minimize or Restore, Quit, and Keep in the dock.
 - Nocturne Settings is pinned first once (the `seeded` key in the dock settings), and can still be removed. The Start tile opens the launcher.
 - The dock shows 14 tiles besides Start (fewer when a large dock would not fit the screen). With more, the mouse wheel scrolls the tiles one at a time and an accent arrow shows on the side that has more. A grip on the left is a handle: drag it to move the dock sideways, double click to center it again (`offset` key).
 - Options, from the right-click menu of the dock or Nocturne Settings > Layout: size small, medium or large (tiles of 36, 44 and 56 px, `size` key) and "hide when the mouse leaves" (`autohide` key). A hidden dock leaves a 4 px strip at the bottom edge; moving the mouse onto it slides the dock back. Nocturne Settings writes the same file, and the dock picks changes up within half a second.
@@ -193,4 +193,27 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - Checked on the VM with StyledEdit: three buttons, full title, still right after the window is moved. Not checked (no mouse in the VM): clicking each button, the pressed look, a not-minimizable or not-zoomable window, stacked tabs, floating windows, tiny windows (the buttons can run past the tab).
 - Earlier tries were dropped: red and green discs, boxes with a mild gray fill, and boxes with pale red, green and blue fills and an outline (the 8-variation page shows these).
 - The mockups and the demo show the same three buttons; `design/index.html` has the spec.
+
+## 23. Dock, windows and decorator fixes
+
+- The close button is a centered 6px black square in a 12px outlined box with slightly rounded corners. Earlier X marks looked thin or off center; the options page is `design/screens/window-buttons-x.html`.
+- The dock's window guard acts only when a window opens, so windows can be dragged to the bottom of the screen and the bottom-right resize handle works.
+- The decorator adds the old and new resize wedge to the dirty region, so no residue pixels remain after a resize.
+- A pinned app that is running shows only the running line under its pinned tile; it no longer adds a tile at the end. Minimized windows keep their faded tile.
+- The dock app uses the Deskbar's signature, and Settings waits for the dock and the Deskbar to swap, so the layout switch brings the bars back. If `launch_roster start` leaves the Deskbar idle, Settings starts `/boot/system/Deskbar` by path.
+
+## 24. Settings pages
+
+- Apps: installs the optional fonts with `pkgman` inside the window, with a progress bar and a status line, and no terminal.
+- Weather: tabs for Place, Top bar and Screen saver. The place picker (`PlacePicker.cpp`) lists countries with 16px flags, then states, then cities, and checks the place through a geocoding lookup. It reports when nothing is found. State and city lists come from a third-party service.
+- Launcher: each row shows the app's icon next to its checkbox.
+- Reset: two cards, Haiku (stock) and Nocturne, each with its icon.
+
+## 25. Stock look is a full revert
+
+- Stock restores the real stock colors (`GetSystemColor`, because `set_ui_colors(NULL)` does nothing), the stock decorator and control look, Noto fonts, the stock wallpaper, the Deskbar and its start menu, Tracker icon positions (`nocturne_icons --restore`) and the Terminal theme. It quits the launcher.
+- Nocturne restores the palette, look, fonts, the Milky Way wallpaper (or a random Nocturne wallpaper if that image is missing), the dock layout, the launcher and the icons.
+- Terminal follows the palette and the font set (`NocturneTerminal.cpp`); stock puts the user's own Terminal settings back.
+- The installer quits Settings and the launcher before building, applies the Nocturne fonts, and mentions Terminal. The uninstaller reverts fonts and icons and starts the Deskbar if it is not running.
+- Not reverted: the screen saver selection (the installer does not select it) and the Nocturne settings files. Open apps change when reopened.
 

@@ -1,8 +1,8 @@
 # Nocturne work plan
 
-Status key: `[v]` done and checked on the Haiku VM, `[x]` started but still has open issues (partly built, or built but not tested), `[ ]` not started. Details in [build-results.md](build-results.md).
+Status key: `[v]` done and checked on the Haiku VM, `[x]` not complete (not started, partly built, or built but not tested). Details in [build-results.md](build-results.md).
 
-Last updated December 7, 2026.
+Last updated December 10, 2026.
 
 ## Overview
 
@@ -34,11 +34,11 @@ The components are stacked in build order, from the base layer up.
 - [x] Fonts: Inter with JetBrains Mono by default. Offer IBM Plex Sans with IBM Plex Mono, and DejaVu Sans with DejaVu Sans Mono, and keep Haiku's own Noto Sans with Noto Sans Mono as the Haiku default. Each set fills Haiku's plain, bold and fixed fonts (4 sets built; IBM Plex and DejaVu untested)
 - [v] Check which fonts HaikuDepot has. HaikuPorts packages all four sets (`inter` 4.0, `jetbrains_mono` 2.304, `ibm_plex` 5.1.3, `dejavu` 2.37), so Nocturne packages no fonts of its own. A standard Haiku install has only Noto (`noto`, `noto_sans_cjk_jp`): DejaVu is not installed by default
 - [v] Install the default set with Nocturne: `nocturne_desktop` requires `inter` and `jetbrains_mono`, listed in [`fonts.txt`](../packages/nocturne_desktop/fonts.txt)
-- [ ] Check on Haiku that the plain, bold and fixed font menus list Inter, Inter SemiBold and JetBrains Mono once the packages are installed (not checked in the font menus)
-- [ ] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders, in both palettes. The [stock apps table](../design/index.html) lists what the source suggests
+- [x] Check on Haiku that the plain, bold and fixed font menus list Inter, Inter SemiBold and JetBrains Mono once the packages are installed (not checked in the font menus) (not started)
+- [x] Check Tracker, Deskbar, StyledEdit, Mail, every preference app and the stock apps for unreadable text or missing borders, in both palettes. The [stock apps table](../design/index.html) lists what the source suggests (not started)
 - [v] Write a dark and a sepia Nocturne Terminal theme with the desktop mockup's colors, installed to `data/Terminal/Themes` (Terminal reads its themes from there, so no Terminal code change)
-- [ ] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders)
-- [ ] Package the add-ons and both color sets as `nocturne_theme` and add it to `nocturne_desktop`'s requires
+- [x] Send small dark-mode patches upstream: ActivityMonitor (fixed cream graph background, dark line colors), People (white photo well), SoundRecorder (light gray sliders) (not started)
+- [x] Package the add-ons and both color sets as `nocturne_theme` and add it to `nocturne_desktop`'s requires (not started)
 
 **Done when** the Nocturne decorator and control look can be picked in Appearance, either palette can be picked in Nocturne Settings, Haiku can be switched back to the stock look, and the desktop matches [`desktop.html`](../design/screens/desktop.html) and [`apps.html`](../design/screens/apps.html) in both palettes with no app showing text too close in color to its background.
 
@@ -51,25 +51,25 @@ The components are stacked in build order, from the base layer up.
 **Today.** It is drawn in [`screensaver.html`](../design/screens/screensaver.html), with its password prompt in [`screensaver-unlock.html`](../design/screens/screensaver-unlock.html), and its settings in [`settings-saver.html`](../design/screens/settings-saver.html) and [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html). The photos are chosen: 12 per group from Wikimedia Commons, listed with their authors, licenses and sources in [`packages/nocturne_screensaver`](../packages/nocturne_screensaver), and the mockups show them with the widgets. The extension pack's 60 photos, 20 per group, are built in [`packages/nocturne_screensaver_extras`](../packages/nocturne_screensaver_extras), and [`build.sh`](../packages/nocturne_screensaver/build.sh) makes both image packages. It was checked with a stand-in for Haiku's `package` tool but has not run on Haiku. Haiku loads screen savers as add-ons picked in the ScreenSaver preferences, and its own Slide Show saver already shows images from a folder.
 
 - [v] Collect 12 to 20 images per group whose license allows sharing and changes (CC0, CC BY, CC BY-SA or the Unsplash License). Keep each credit the way `nocturne_wallpapers` does: in the file name, the EXIF data and `CREDITS.txt`
-- [ ] Reuse the Milky Way and space images from `nocturne_wallpapers` in the night sky group where they fit
+- [x] Reuse the Milky Way and space images from `nocturne_wallpapers` in the night sky group where they fit (not started)
 - [v] Scale and compress them for 1920×1080 and larger screens, keeping the image package to a reasonable download
 - [v] Write the screen saver add-on: one folder per group, images loaded through the Translation Kit
 - [v] Change image every 30 seconds by default, with a crossfade drawn inside the saver's own view
 - [x] Turn the screen saver on by default with the night sky group only. Lighthouses and winter forest stay installed and can be turned on in Nocturne Settings (saver built; not tested through the ScreenSaver preferences)
-- [ ] Settings in the ScreenSaver preferences panel: which groups are on, time per image, transition and order, widgets
+- [x] Settings in the ScreenSaver preferences panel: which groups are on, time per image, transition and order, widgets (not started)
 - [x] Widgets, each one on or off, around the clock and in the corners. On by default: clock and date, moon phase with the next sunrise or sunset (worked out on the machine from the date and the time zone's city), now playing from MediaPlayer, battery (only on machines with one), haiku of the day (a short poem from a list shipped with the saver), updates ready, away since (when the saver started, such as "Away since 23:36"), group name and photo credit. An owner message, such as "If found, please call…", shows once someone writes one. Off by default: weather (needs a network service), unread mail count, notification count and system load (built: clock, moon, haiku, away since, credit, owner message; missing: now playing, battery, updates, sunrise/sunset)
 - [v] Check what MediaPlayer's scripting tells about the playing track: Title, Author, Album, Duration and IsPlaying, enough for the now playing widget
-- [ ] Work out how the updates widget counts updates. SoftwareUpdater's check does it with the Package Kit's private `BPackageManager`
-- [ ] Notification count: Haiku's notification server keeps no history, and the "count messages" scripting property it lists has no handler, so the widget has nothing to count. Propose a notification history upstream, or drop the widget. It is off by default
-- [ ] With a password on, widgets show counts only, never mail senders, subjects or notification text
-- [ ] At the password prompt, show a Caps Lock warning, the keymap in use and the owner message. Haiku's `screen_blanker` draws that prompt (`src/bin/screen_blanker/PasswordWindow.cpp`), so the Caps Lock warning and keymap are a small patch to send upstream. Until it merges, the saver shows the owner message only
+- [x] Work out how the updates widget counts updates. SoftwareUpdater's check does it with the Package Kit's private `BPackageManager` (not started)
+- [x] Notification count: Haiku's notification server keeps no history, and the "count messages" scripting property it lists has no handler, so the widget has nothing to count. Propose a notification history upstream, or drop the widget. It is off by default (not started)
+- [x] With a password on, widgets show counts only, never mail senders, subjects or notification text (not started)
+- [x] At the password prompt, show a Caps Lock warning, the keymap in use and the owner message. Haiku's `screen_blanker` draws that prompt (`src/bin/screen_blanker/PasswordWindow.cpp`), so the Caps Lock warning and keymap are a small patch to send upstream. Until it merges, the saver shows the owner message only (not started)
 - [v] Check where Haiku keeps the name of the active keymap: in the `keymap:name` attribute of `~/config/settings/Key_map`, which the Keymap preferences write
-- [ ] Let people add a folder of their own photos as a fourth group
-- [ ] Keep CPU use low: decode the next image ahead of time and redraw only during the fade
+- [x] Let people add a folder of their own photos as a fourth group (not started)
+- [x] Keep CPU use low: decode the next image ahead of time and redraw only during the fade (not started)
 - [v] Build the extension pack `nocturne_screensaver_extras`: 20 more photos per group (60 in all, about 30 MB), so each group has 32. It installs into the same group folders as the standard photos and requires `nocturne_screensaver_images`
 - [v] Write `build.sh` for the two image packages, `nocturne_screensaver_images` and `nocturne_screensaver_extras`. Both install to `data/artwork/screensaver/nocturne`, one folder per group
-- [ ] Package the add-on as `nocturne_screensaver` (add-on is installed by install.sh; no hpkg)
-- [ ] Nocturne Settings: show whether the extension pack is installed, install or remove it from the Screen saver page, and turn single photos on or off, as drawn in [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html). The saver keeps a list of the photos turned off
+- [x] Package the add-on as `nocturne_screensaver` (add-on is installed by install.sh; no hpkg) (not started)
+- [x] Nocturne Settings: show whether the extension pack is installed, install or remove it from the Screen saver page, and turn single photos on or off, as drawn in [`settings-saver-photos.html`](../design/screens/settings-saver-photos.html). The saver keeps a list of the photos turned off (not started)
 
 **Done when** the saver runs in the preferences preview and full screen, rotates through the groups that are on, and every image has a recorded source and license.
 
@@ -87,7 +87,7 @@ The components are stacked in build order, from the base layer up.
 - [x] Show each app with its own icon on a neutral tile, and a letter tile for apps without an icon, using the same tile code as the dock. Files and actions keep their Tracker icon
 - [v] Run live BQuery searches for mail (MAIL attributes), people (META attributes) and files by name
 - [v] Add a short list of built-in actions, such as opening a preference app, restarting and shutting down
-- [ ] Show the BFS query expression in the footer, so people can copy it into a Tracker query (not drawn)
+- [x] Show the BFS query expression in the footer, so people can copy it into a Tracker query (not drawn) (not started)
 - [v] Keyboard control: arrow keys move, Enter opens, Tab switches group, Esc closes
 - [v] Decide on the dimmed backdrop: a darkened screenshot behind the box, or no dim
 - [v] Take colors from the system colors, so the launcher also fits the stock look
@@ -111,9 +111,9 @@ The components are stacked in build order, from the base layer up.
 - [v] Top bar: leaf menu, active app name, workspaces, clock
 - [x] Status icons: find a way to show the Deskbar's tray icons in the top bar, or keep the Deskbar running in a corner (static glyphs only; Deskbar replicants gone)
 - [v] A switch in the app to turn the layout on and off, bringing the Deskbar back when it is off
-- [ ] Zoomed windows: `BWindow::Zoom` leaves room only for the Deskbar (`src/kits/interface/Window.cpp`), and Haiku has no public way to reserve an edge of the screen. A zoomed window's tab goes under the top bar and its bottom under the dock. Propose a small upstream patch so zoom also leaves room for other reserved areas. Until it merges, the dock hides when a window overlaps it (zoomed windows still cover the dock and bar)
-- [ ] Try registering the top bar under the Deskbar's app signature, so it answers the Deskbar's frame and location requests and zoomed windows stay below it. This covers the top edge only
-- [ ] Window list and per-window actions: use the private calls in `WindowInfo.h` (`get_token_list`, `get_window_info`, `do_window_action`), as the Deskbar does. Running apps alone come from BRoster's public calls. Build against the private headers in `haiku_devel` and test again on each Haiku release
+- [x] Zoomed windows: `BWindow::Zoom` leaves room only for the Deskbar (`src/kits/interface/Window.cpp`), and Haiku has no public way to reserve an edge of the screen. A zoomed window's tab goes under the top bar and its bottom under the dock. Propose a small upstream patch so zoom also leaves room for other reserved areas. Until it merges, the dock hides when a window overlaps it (zoomed windows still cover the dock and bar) (not started)
+- [v] Try registering the top bar under the Deskbar's app signature, so it answers the Deskbar's frame and location requests and zoomed windows stay below it. This covers the top edge only (the dock app uses the Deskbar signature, so `BWindow::Zoom` uses the top bar frame; checked on the VM)
+- [v] Window list and per-window actions: use the private calls in `WindowInfo.h` (`get_token_list`, `get_window_info`, `do_window_action`), as the Deskbar does. Running apps alone come from BRoster's public calls. Build against the private headers in `haiku_devel` and test again on each Haiku release (the dock reads windows through `get_token_list` and `get_window_info`; checked on the VM)
 - [v] Leave the global menu bar out: it needs app_server and Interface Kit work, so it stays an idea in the mockup
 
 **Done when** the dock and top bar can be turned on and off without logging out. Running apps and tray icons stay correct across launches, quits and workspace changes. A zoomed window leaves the top bar and dock visible.
@@ -137,16 +137,16 @@ The components are stacked in build order, from the base layer up.
 | Reset | Back to Nocturne defaults, or back to stock Haiku |
 
 - [v] Define one settings file per component under `~/config/settings/Nocturne`, with defaults that match the design spec
-- [ ] Make the look, screen saver, launcher and dock watch their files and apply changes live (not done; Settings writes files, running parts do not watch them)
+- [x] Make the look, screen saver, launcher and dock watch their files and apply changes live (not done; Settings writes files, running parts do not watch them) (not started)
 - [x] Build the window: page list on the left, the selected page on the right, Revert and Defaults at the bottom (window built; no Revert or Defaults)
 - [v] Appearance page: pick Nocturne Dark, Nocturne Sepia or the stock look, set the accent color, pick a font set. Dark and Sepia use the same decorator and control look and swap only the color set. A font set fills in the plain, bold and fixed fonts, and each can still be changed; Haiku default restores Noto Sans and Noto Sans Mono
-- [ ] Picking IBM Plex or DejaVu installs `ibm_plex` or `dejavu` from HaikuDepot first and shows the download's progress. If the install fails, the current fonts stay. The Package Kit's install class is private API, so check whether Settings should use it, as HaikuDepot does, or run `pkgman install`
+- [x] Picking IBM Plex or DejaVu installs `ibm_plex` or `dejavu` from HaikuDepot first and shows the download's progress. If the install fails, the current fonts stay. The Package Kit's install class is private API, so check whether Settings should use it, as HaikuDepot does, or run `pkgman install` (not started)
 - [v] Check which Appearance settings need private Haiku calls. Three do: the window decorator (`set_decorator` in `DecoratorPrivate.h`), the control look (`set_control_look` in `InterfacePrivate.h`) and the system fonts (`_set_system_font_`, which is in no header, so Appearance declares it itself). Colors use the public `set_ui_colors`. Haiku's `haiku_devel` package includes the private headers, so Settings calls them directly. If one breaks in a later Haiku, Settings opens Appearance instead
-- [ ] After a switch between Nocturne and the stock look, offer to restart Tracker and Deskbar so they pick up the new control look. Appearance itself says a control look change has "No effect on running applications", so other apps change when reopened. A switch between Dark and Sepia changes only colors, so it applies at once
-- [ ] Desktop page: set the wallpaper the same way the Backgrounds preferences does
+- [x] After a switch between Nocturne and the stock look, offer to restart Tracker and Deskbar so they pick up the new control look. Appearance itself says a control look change has "No effect on running applications", so other apps change when reopened. A switch between Dark and Sepia changes only colors, so it applies at once (not started)
+- [x] Desktop page: set the wallpaper the same way the Backgrounds preferences does (not started)
 - [x] Screen saver page: edit the Nocturne saver's options and widgets, keeping the start delay and password in step with the ScreenSaver preferences (page exists; not click-tested)
-- [ ] Widgets page: turn each widget on or off, drag it to one of five places (the four corners and bottom center, up to four widgets each), and set its options, such as the clock format, the owner message text (up to 80 characters) and the Caps Lock and keymap warning, as drawn in [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html)
-- [ ] Apps page: install and remove the optional apps through the Package Kit
+- [x] Widgets page: turn each widget on or off, drag it to one of five places (the four corners and bottom center, up to four widgets each), and set its options, such as the clock format, the owner message text (up to 80 characters) and the Caps Lock and keymap warning, as drawn in [`settings-saver-widgets.html`](../design/screens/settings-saver-widgets.html) (not started)
+- [v] Apps page: install and remove the optional apps through the Package Kit (built with `pkgman` in a progress window, not the Package Kit; checked on the VM)
 - [v] Start with the Appearance page, and add each component's page as that component ships
 
 **Done when** every setting in the mockup can be changed from the app and applies without logging out (a new control look reaches other running apps when they are reopened), and Reset brings back stock Haiku.
@@ -159,14 +159,14 @@ The components are stacked in build order, from the base layer up.
 
 **Today.** Both screens are drawn in [`depot-home.html`](../design/screens/depot-home.html) and [`depot-app.html`](../design/screens/depot-app.html). All the data they show is already served by the depot server, so most of the work is new layout.
 
-- [ ] Ask HaikuDepot's maintainers on the forum or mailing list whether they want this upstream, and agree on scope before writing code
-- [ ] Build HaikuDepot from the Haiku source tree and find where its views are laid out
-- [ ] Discover view: featured hero and category rows over the existing featured list and categories
-- [ ] Icons on tiles: 32px icons on 48px tiles in cards, an 80px icon on a 104px tile on the app page, from the icons HaikuDepot already caches
-- [ ] App page: screenshot strip, ratings histogram, what's new box
-- [ ] Updates tab: use the same Package Kit solver as SoftwareUpdater, or open SoftwareUpdater
-- [ ] Nocturne bundle in the sidebar: read `nocturne_desktop`'s requires and show those apps with their install state. Generalize it as "bundles" if it goes upstream
-- [ ] Send the changes for review through Haiku's code review in small, separate patches
+- [x] Ask HaikuDepot's maintainers on the forum or mailing list whether they want this upstream, and agree on scope before writing code (not started)
+- [v] Build HaikuDepot from the Haiku source tree and find where its views are laid out
+- [v] Discover view: featured hero and category rows over the existing featured list and categories (built; see build-results section 20)
+- [x] Icons on tiles: 32px icons on 48px tiles in cards, an 80px icon on a 104px tile on the app page, from the icons HaikuDepot already caches (not started)
+- [x] App page: screenshot strip, ratings histogram, what's new box (not started)
+- [x] Updates tab: use the same Package Kit solver as SoftwareUpdater, or open SoftwareUpdater (not started)
+- [x] Nocturne bundle in the sidebar: read `nocturne_desktop`'s requires and show those apps with their install state. Generalize it as "bundles" if it goes upstream (not started)
+- [x] Send the changes for review through Haiku's code review in small, separate patches (not started)
 
 **Done when** the changes are merged into Haiku, or ship as a Nocturne build of HaikuDepot if upstream says no.
 
@@ -178,12 +178,12 @@ The components are stacked in build order, from the base layer up.
 
 **Today.** The screen is drawn in [`updater.html`](../design/screens/updater.html). Every piece builds on something Haiku already has: the depot server's changelogs, pkgman's updates of named packages, and the restart flag the updater already reads.
 
-- [ ] Raise it in the same conversation as HaikuDepot, since both touch package UI
-- [ ] Real app icons on 44px tiles: take the icon from HaikuDepot's cache or the installed app's file. Fall back to the generic package icon for packages that are not apps, such as Haiku itself
-- [ ] Changelog: fetch it from the depot server with the same call HaikuDepot makes, and show the package summary when offline
-- [ ] Checkboxes: pass the selected package names to the existing update job
-- [ ] Groups: system updates that need a restart, then apps. Mark apps that are running, found through BRoster
-- [ ] Send each change for review as its own patch, so one can merge without the others
+- [x] Raise it in the same conversation as HaikuDepot, since both touch package UI (not started)
+- [x] Real app icons on 44px tiles: take the icon from HaikuDepot's cache or the installed app's file. Fall back to the generic package icon for packages that are not apps, such as Haiku itself (not started)
+- [x] Changelog: fetch it from the depot server with the same call HaikuDepot makes, and show the package summary when offline (not started)
+- [x] Checkboxes: pass the selected package names to the existing update job (not started)
+- [x] Groups: system updates that need a restart, then apps. Mark apps that are running, found through BRoster (not started)
+- [x] Send each change for review as its own patch, so one can merge without the others (not started)
 
 **Done when** a system update and an app update show in their own groups with icons and changelogs, and installing only the app update leaves the system update waiting.
 
@@ -198,11 +198,11 @@ The components are stacked in build order, from the base layer up.
 - [x] Run `build.sh` on Haiku x86_64 and install the packages with pkgman (built on the VM; pkgman install not tested)
 - [x] Run the screen saver's `build.sh` on Haiku, install both image packages, and check that removing the extension pack leaves the standard photos in place (images and extras packages built; install not tested)
 - [x] Check that the wallpapers show up in Backgrounds under Image > Other… > wallpaper > nocturne, and that each one fills a 16:9 and a 16:10 screen when set to "Scale to fit"
-- [ ] Check that pkgman pulls in Firefox, LibreOffice, Inter and JetBrains Mono, and that removing a Nocturne package leaves them installed
-- [ ] Install on a fresh Haiku to make sure nothing depends on a developer setup
-- [ ] Add `nocturne_theme`, the screen saver, the launcher, the dock and Nocturne Settings to `nocturne_desktop`'s requires as each one ships
-- [ ] Choose where to publish: a recipe in HaikuPorts, or a Nocturne repository that people add with `pkgman add-repo`
-- [ ] Publish 1.0 and write install steps in the README
+- [x] Check that pkgman pulls in Firefox, LibreOffice, Inter and JetBrains Mono, and that removing a Nocturne package leaves them installed (not started)
+- [x] Install on a fresh Haiku to make sure nothing depends on a developer setup (not started)
+- [x] Add `nocturne_theme`, the screen saver, the launcher, the dock and Nocturne Settings to `nocturne_desktop`'s requires as each one ships (not started)
+- [x] Choose where to publish: a recipe in HaikuPorts, or a Nocturne repository that people add with `pkgman add-repo` (not started)
+- [x] Publish 1.0 and write install steps in the README (not started)
 
 **Done when** a fresh Haiku install gets the full Nocturne desktop from HaikuDepot or a single pkgman command.
 
