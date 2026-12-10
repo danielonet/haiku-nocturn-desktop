@@ -224,3 +224,8 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - The close button is the 6px square with slightly rounded corners, like the decorator.
 - `design/tools/record_demo.mjs` writes the demo as numbered PNG frames at any frame rate, using `?render` and the page's own clock, then an `ffmpeg` line makes the movie. In `?render` the caption shows as a subtitle over the desktop.
 - The demo is a mockup: the stock look, the real installs and the weather lookup are not run, and the pages that were not extended (Desktop, Screen saver) keep their short rows.
+
+## 27. The Nocturne app icon
+
+- Nocturne Settings, the app people think of as Nocturne, has the lighthouse lantern icon (option 8 of `design/screens/app-icon-options.html`). It is redrawn as a vector icon from flat shapes by `design/tools/make_app_icons.py`, so it stays sharp at 16 to 128 px. The launcher and the dock keep their own icons.
+- The picture itself (`design/assets/app-icon/icon-3b.png`, `image-1.jpg` to `image-3.jpg`) is kept for the banner and the About box. The app image is not chosen yet. Not checked on the VM: the icon in the dock and in Tracker, after the next build.
