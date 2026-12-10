@@ -2,9 +2,14 @@
 # Nocturne login script: applies the saved palette, starts the launcher in the
 # background and, when the layout is "dock", swaps the Deskbar for the dock and
 # top bar. Called from ~/config/settings/boot/UserBootscript by install.sh.
+#
+# At login the Deskbar and Tracker are still starting, so this waits for them
+# first. Stopping the Deskbar before it runs leaves the desktop with no bar at all,
+# and the dock, which uses the Deskbar's signature, is refused while it starts.
 bin="$HOME/config/non-packaged/bin"
 apps="$HOME/config/non-packaged/apps/Nocturne"
 cfg="$HOME/config/settings/Nocturne"
+deskbar=application/x-vnd.Be-TSKB
 
 log="$cfg/start.log"
 mkdir -p "$cfg"
@@ -14,12 +19,43 @@ set -x
 
 setting() { [ -f "$cfg/$1" ] && sed -n "s/^$2=//p" "$cfg/$1" | head -1; }
 
-"$bin/nocturne_apply" 
+# running <signature>: true when the application answers
+running() { hey "$1" COUNT Window >/dev/null 2>&1; }
+
+wait_for() {
+	n=0
+	while [ $n -lt 90 ]; do
+		running "$1" && return 0
+		sleep 1
+		n=$((n + 1))
+	done
+	return 1
+}
+
+wait_for application/x-vnd.Be-TRAK
+wait_for $deskbar
+# give the Deskbar time to fill its tray before it is replaced
+sleep 3
+
+"$bin/nocturne_apply"
 # the launcher is part of the Nocturne look: Stock Haiku in Nocturne Settings leaves it off
-[ "$(setting appearance look)" != "stock" ] && "$apps/NocturneLauncher" --hidden &
+if [ "$(setting appearance look)" != "stock" ]; then
+	"$apps/NocturneLauncher" --hidden &
+fi
 
 mode="$(setting layout mode)"
 if [ "$mode" != "deskbar" ]; then
-	launch_roster stop x-vnd.Be-TSKB 
-	"$apps/NocturneDock"  &
+	launch_roster stop x-vnd.Be-TSKB
+	tries=0
+	while [ $tries -lt 4 ]; do
+		sleep 2
+		"$apps/NocturneDock" &
+		sleep 4
+		ps | grep -q '[N]octurneDock' && break
+		tries=$((tries + 1))
+	done
+	# never leave the desktop without a bar
+	if ! ps | grep -q '[N]octurneDock'; then
+		running $deskbar || /boot/system/Deskbar &
+	fi
 fi
