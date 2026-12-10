@@ -18,6 +18,7 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Bitmap.h>
 #include <Box.h>
 #include <Button.h>
 #include <CardLayout.h>
@@ -27,11 +28,13 @@
 #include <Directory.h>
 #include <Entry.h>
 #include <Font.h>
+#include <InterfacePrivate.h>
+#include <GridLayout.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
-#include <InterfacePrivate.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <LocaleRoster.h>
 #include <Menu.h>
 #include <MenuField.h>
 #include <MenuItem.h>
@@ -46,6 +49,7 @@
 #include <SeparatorView.h>
 #include <Slider.h>
 #include <StringView.h>
+#include <TabView.h>
 #include <TextControl.h>
 #include <View.h>
 #include <Window.h>
@@ -54,6 +58,7 @@
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
+#include "PlacePicker.h"
 
 using namespace Nocturne;
 
@@ -255,6 +260,56 @@ InstallPackages(void* data)
 }
 
 
+// The flag of a country, small, for the place on the Weather page.
+class FlagView : public BView {
+public:
+	FlagView()
+		:
+		BView("flag", B_WILL_DRAW),
+		fFlag(NULL)
+	{
+		SetExplicitMinSize(BSize(24, 16));
+		SetExplicitMaxSize(BSize(24, 16));
+		SetExplicitPreferredSize(BSize(24, 16));
+	}
+
+	virtual ~FlagView()
+	{
+		delete fFlag;
+	}
+
+	void
+	SetCountry(const char* code)
+	{
+		delete fFlag;
+		fFlag = NULL;
+		if (code[0] != '\0') {
+			BBitmap* flag = new BBitmap(BRect(0, 0, 21, 13), B_RGBA32);
+			if (BLocaleRoster::Default()->GetFlagIconForCountry(flag, code) == B_OK)
+				fFlag = flag;
+			else
+				delete flag;
+		}
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		SetHighUIColor(B_PANEL_BACKGROUND_COLOR);
+		FillRect(Bounds());
+		if (fFlag != NULL) {
+			SetDrawingMode(B_OP_ALPHA);
+			DrawBitmap(fFlag, BPoint(1, 1));
+			SetDrawingMode(B_OP_COPY);
+		}
+	}
+
+private:
+	BBitmap*	fFlag;
+};
+
+
 // A flat progress bar in the palette's colors; BStatusBar draws its own light bar.
 class ProgressBar : public BView {
 public:
@@ -412,14 +467,27 @@ public:
 			break;
 		}
 		case kMsgWeatherFind: {
+			// the place picker, or the place saved by an earlier version
 			Settings weather("weather");
 			weather.Load();
-			weather.Set("city", fCity->Text());
-			weather.Set("country", fCountry->Text());
+			PlacePicker* picker = new PlacePicker(BMessenger(this),
+				weather.Get("city", "").String(), weather.Get("state", "").String(),
+				weather.Get("country_code", weather.Get("country", "").String()).String());
+			picker->Show();
+			break;
+		}
+		case kMsgPlaceChosen: {
+			Settings weather("weather");
+			weather.Load();
+			weather.Set("city", m->GetString("city", ""));
+			weather.Set("state", m->GetString("state", ""));
+			weather.Set("country", m->GetString("country", ""));
+			weather.Set("country_code", m->GetString("country_code", ""));
 			weather.SetBool("enabled", true);
 			weather.Save();
 			fWeatherEnabled->SetValue(B_CONTROL_ON);
-			fWeatherStatus->SetText("Looking up the place" B_UTF8_ELLIPSIS);
+			_ShowPlace();
+			fWeatherStatus->SetText("Asking the weather service" B_UTF8_ELLIPSIS);
 			_FetchWeather(true);
 			break;
 		}
@@ -775,8 +843,7 @@ private:
 		BView* v = _Page(g);
 		g->AddView(_Title("Weather", NULL));
 		g->AddView(new BStringView(NULL,
-			"Type your city. The weather shows in the top bar, and the screen saver and lock "
-			"screen follow it."));
+			"The weather shows in the top bar, and the screen saver and lock screen follow it."));
 
 		Settings weather("weather");
 		weather.Load();
@@ -787,94 +854,132 @@ private:
 		fWeatherEnabled->SetTarget(this);
 		g->AddView(fWeatherEnabled);
 
-		// city and country side by side, to keep the page short
-		BView* place = new BView("place", 0);
-		BGroupLayout* placeLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
-		placeLayout->SetInsets(0);
-		place->SetLayout(placeLayout);
-		fCity = new BTextControl("City:", weather.Get("city", "").String(),
-			new BMessage(kMsgWeatherFind));
-		fCity->SetTarget(this);
-		placeLayout->AddView(fCity);
-		fCountry = new BTextControl("Country:", weather.Get("country", "").String(),
-			new BMessage(kMsgWeatherFind));
-		fCountry->SetTarget(this);
-		placeLayout->AddView(fCountry);
-		g->AddView(place);
-		BButton* find = new BButton("Find this place and show its weather", new BMessage(kMsgWeatherFind));
-		find->SetTarget(this);
-		g->AddView(find);
+		// three small tabs instead of one long page of controls
+		BTabView* tabs = new BTabView("weather tabs", B_WIDTH_FROM_LABEL);
+
+		BGroupLayout* place;
+		BView* placeView = _Page(place);
+		place->SetInsets(B_USE_DEFAULT_SPACING);
+		BView* placeRow = new BView("place", 0);
+		BGroupLayout* placeRowLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		placeRowLayout->SetInsets(0);
+		placeRow->SetLayout(placeRowLayout);
+		fPlaceFlag = new FlagView();
+		placeRowLayout->AddView(fPlaceFlag);
+		fPlaceLabel = new BStringView(NULL, "");
+		BFont bold(be_bold_font);
+		fPlaceLabel->SetFont(&bold);
+		fPlaceLabel->SetAlignment(B_ALIGN_LEFT);
+		fPlaceLabel->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+		placeRowLayout->AddView(fPlaceLabel, 1.0f);
+		BButton* choose = new BButton("Choose place" B_UTF8_ELLIPSIS, new BMessage(kMsgWeatherFind));
+		choose->SetTarget(this);
+		placeRowLayout->AddView(choose);
+		place->AddView(placeRow);
 		fWeatherStatus = new BStringView(NULL, "");
-		g->AddView(fWeatherStatus);
+		place->AddView(fWeatherStatus);
 		fWeatherScene = new BStringView(NULL, "");
-		g->AddView(fWeatherScene);
-		g->AddView(new BSeparatorView(B_HORIZONTAL));
+		place->AddView(fWeatherScene);
+		place->AddItem(BSpaceLayoutItem::CreateGlue());
+		placeView->SetName("Place");
+		tabs->AddTab(placeView);
 
-		// two columns: what the top bar shows, and what the screen saver does
-		BView* columns = new BView("columns", 0);
-		BGroupLayout* columnsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
-		columnsLayout->SetInsets(0);
-		columns->SetLayout(columnsLayout);
-		BView* left = new BView("left", 0);
-		BGroupLayout* leftLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
-		leftLayout->SetInsets(0);
-		left->SetLayout(leftLayout);
-		BView* right = new BView("right", 0);
-		BGroupLayout* rightLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
-		rightLayout->SetInsets(0);
-		right->SetLayout(rightLayout);
-		columnsLayout->AddView(left);
-		columnsLayout->AddView(right);
-
-		leftLayout->AddView(new BStringView(NULL, "Top bar"));
+		BGroupLayout* top;
+		BView* topView = _Page(top);
+		top->SetInsets(B_USE_DEFAULT_SPACING);
 		static const char* const kUnitValues[] = {"c", "f"};
 		static const char* const kUnitLabels[] = {"Celsius", "Fahrenheit"};
-		leftLayout->AddView(_WeatherChoice("Temperature:", "units", kUnitValues, kUnitLabels, 2, "c"));
+		top->AddView(_WeatherChoice("Temperature:", "units", kUnitValues, kUnitLabels, 2, "c"));
 		static const char* const kRefreshValues[] = {"5", "10", "15", "30", "60"};
 		static const char* const kRefreshLabels[] = {
 			"Every 5 minutes", "Every 10 minutes", "Every 15 minutes", "Every 30 minutes",
 			"Every hour"};
-		leftLayout->AddView(_WeatherChoice("Update:", "refresh", kRefreshValues, kRefreshLabels, 5, "15"));
-		BButton* refresh = new BButton("Update now", new BMessage(kMsgWeatherRefresh));
-		refresh->SetTarget(this);
-		leftLayout->AddView(refresh);
+		top->AddView(_WeatherChoice("Update:", "refresh", kRefreshValues, kRefreshLabels, 5, "15"));
 		fWeatherBar = _Check("Show the weather in the top bar", kMsgWeatherToggle,
 			bar.GetBool("showweather", true));
 		fWeatherBar->SetTarget(this);
-		leftLayout->AddView(fWeatherBar);
-		leftLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		top->AddView(fWeatherBar);
+		BButton* refresh = new BButton("Update now", new BMessage(kMsgWeatherRefresh));
+		refresh->SetTarget(this);
+		BView* refreshRow = new BView("refresh", 0);
+		BGroupLayout* refreshLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		refreshLayout->SetInsets(0);
+		refreshRow->SetLayout(refreshLayout);
+		refreshLayout->AddView(refresh);
+		refreshLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		top->AddView(refreshRow);
+		top->AddItem(BSpaceLayoutItem::CreateGlue());
+		topView->SetName("Top bar");
+		tabs->AddTab(topView);
 
-		rightLayout->AddView(new BStringView(NULL, "Screen saver and lock screen"));
-		fWeatherSaver = _Check("Change them with the weather",
+		BGroupLayout* saver;
+		BView* saverView = _Page(saver);
+		saver->SetInsets(B_USE_DEFAULT_SPACING);
+		fWeatherSaver = _Check("Change the screen saver and lock screen with the weather",
 			kMsgWeatherToggle, weather.GetBool("saver", true));
 		fWeatherSaver->SetTarget(this);
-		rightLayout->AddView(fWeatherSaver);
+		saver->AddView(fWeatherSaver);
 		static const char* const kSceneValues[] = {
 			"rain", "night_sky", "lighthouses", "forest", "winter_forest"};
 		static const struct {
 			const char* key;
 			const char* label;
 			const char* fallback;
-		} kSlots[] = {{"scene_day_rain", "Daytime, rain or storm:", "lighthouses"},
+		} kSlots[] = {{"scene_day_rain", "Day, rain or storm:", "lighthouses"},
 			{"scene_night_rain", "Night, rain or storm:", "rain"},
-			{"scene_day_dry", "Daytime, no rain:", "forest"},
+			{"scene_day_dry", "Day, no rain:", "forest"},
 			{"scene_night_dry", "Night, no rain:", "night_sky"},
-			{"scene_day_snow", "Daytime, snow:", "winter_forest"},
+			{"scene_day_snow", "Day, snow:", "winter_forest"},
 			{"scene_night_snow", "Night, snow:", "winter_forest"}};
-		for (size_t i = 0; i < sizeof(kSlots) / sizeof(kSlots[0]); i++) {
-			rightLayout->AddView(_WeatherChoice(kSlots[i].label, kSlots[i].key, kSceneValues,
-				Nocturne::kSceneLabels, Nocturne::kSceneCount, kSlots[i].fallback));
+		// day on the left, night on the right
+		BView* scenes = new BView("scenes", 0);
+		BGridLayout* grid = new BGridLayout(B_USE_BIG_SPACING, B_USE_HALF_ITEM_SPACING);
+		grid->SetInsets(0);
+		scenes->SetLayout(grid);
+		for (int32 i = 0; i < 6; i++) {
+			BMenuField* field = _WeatherChoice(kSlots[i].label, kSlots[i].key, kSceneValues,
+				Nocturne::kSceneLabels, Nocturne::kSceneCount, kSlots[i].fallback);
+			grid->AddItem(field->CreateLabelLayoutItem(), (i % 2) * 2, i / 2);
+			grid->AddItem(field->CreateMenuBarLayoutItem(), (i % 2) * 2 + 1, i / 2);
 		}
+		saver->AddView(scenes);
 		static const char* const kForceValues[] = {
 			"auto", "rain", "night_sky", "lighthouses", "forest", "winter_forest"};
 		static const char* const kForceLabels[] = {
 			"Follow the weather", "Rain", "Night sky", "Lighthouses", "Forest", "Winter forest"};
-		rightLayout->AddView(_WeatherChoice("Always show:", "force", kForceValues, kForceLabels, 6, "auto"));
-		g->AddView(columns);
+		saver->AddView(_WeatherChoice("Always show:", "force", kForceValues, kForceLabels, 6, "auto"));
+		saver->AddItem(BSpaceLayoutItem::CreateGlue());
+		saverView->SetName("Screen saver");
+		tabs->AddTab(saverView);
+
+		g->AddView(tabs);
 		g->AddView(new BStringView(NULL, "Weather data by Open-Meteo.com (CC BY 4.0)."));
-		g->AddItem(BSpaceLayoutItem::CreateGlue());
+		_ShowPlace();
 		_ShowWeatherStatus();
 		return v;
+	}
+
+	// The saved place with its flag.
+	void
+	_ShowPlace()
+	{
+		Settings weather("weather");
+		weather.Load();
+		BString city = weather.Get("city", "");
+		if (city.Length() == 0) {
+			fPlaceLabel->SetText("No place chosen yet");
+			fPlaceFlag->SetCountry("");
+			return;
+		}
+		BString text(city);
+		BString state = weather.Get("state", "");
+		if (state.Length() > 0)
+			text << ", " << state;
+		BString country = weather.Get("country", "");
+		if (country.Length() > 0)
+			text << ", " << country;
+		fPlaceLabel->SetText(text.String());
+		fPlaceFlag->SetCountry(weather.Get("country_code", "").String());
 	}
 
 	// What the weather is now and which scene it asks for.
@@ -891,7 +996,7 @@ private:
 			return;
 		}
 		if (!now.valid) {
-			fWeatherStatus->SetText("No weather yet. Type a city and press the button.");
+			fWeatherStatus->SetText("No weather yet. Choose a place.");
 			fWeatherScene->SetText("");
 			return;
 		}
@@ -1126,8 +1231,8 @@ private:
 	BCheckBox* fWeatherEnabled;
 	BCheckBox* fWeatherBar;
 	BCheckBox* fWeatherSaver;
-	BTextControl* fCity;
-	BTextControl* fCountry;
+	BStringView* fPlaceLabel;
+	FlagView* fPlaceFlag;
 	BStringView* fWeatherStatus;
 	BStringView* fWeatherScene;
 	BCheckBox* fFade;
