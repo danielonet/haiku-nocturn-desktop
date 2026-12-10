@@ -111,6 +111,16 @@ QuitApp(const char* signature)
 }
 
 
+// Waits until the application with this signature runs or has quit. The dock and the Deskbar
+// share a signature, so starting one right after stopping the other would look at the old one.
+static void
+WaitForApplication(const char* signature, bool running)
+{
+	for (int32 i = 0; i < 50 && be_roster->IsRunning(signature) != running; i++)
+		snooze(100000);
+}
+
+
 // The Deskbar is a launch_daemon service, so quitting it only makes the daemon
 // start it again. launch_roster stop/start keeps it stopped or brings it back.
 static void
@@ -118,16 +128,16 @@ ApplyNocturneLayout(bool dock)
 {
 	if (dock) {
 		system("launch_roster stop x-vnd.Be-TSKB");
-		if (!be_roster->IsRunning(kDockSignature)) {
-			BPath dockPath;
-			find_directory(B_USER_NONPACKAGED_DIRECTORY, &dockPath);
-			dockPath.Append("apps/Nocturne/NocturneDock");
-			entry_ref dockRef;
-			if (get_ref_for_path(dockPath.Path(), &dockRef) == B_OK)
-				be_roster->Launch(&dockRef);
-		}
+		WaitForApplication(kDockSignature, false);
+		BPath dockPath;
+		find_directory(B_USER_NONPACKAGED_DIRECTORY, &dockPath);
+		dockPath.Append("apps/Nocturne/NocturneDock");
+		entry_ref dockRef;
+		if (get_ref_for_path(dockPath.Path(), &dockRef) == B_OK)
+			be_roster->Launch(&dockRef);
 	} else {
 		QuitApp(kDockSignature);
+		WaitForApplication(kDockSignature, false);
 		system("launch_roster start x-vnd.Be-TSKB");
 	}
 }
