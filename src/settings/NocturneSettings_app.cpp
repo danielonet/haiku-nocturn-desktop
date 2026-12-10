@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <vector>
 
 #include <Alert.h>
 #include <Application.h>
@@ -110,6 +111,61 @@ ApplyNocturneLook(bool nocturne)
 }
 
 
+// The Nocturne wallpaper folder's Milky Way photo, or a random photo of that folder when the
+// Milky Way is not in it. Returns false when the folder has no photo at all.
+static bool
+NocturneWallpaperPath(BPath& photo)
+{
+	BPath folder;
+	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	folder.Append("data/artwork/wallpaper/nocturne");
+	photo = folder;
+	photo.Append("Milky Way (Brett Ritchie).jpg");
+	if (BEntry(photo.Path()).Exists())
+		return true;
+
+	std::vector<BString> photos;
+	BDirectory directory(folder.Path());
+	BEntry entry;
+	char name[B_FILE_NAME_LENGTH];
+	while (directory.GetNextEntry(&entry) == B_OK) {
+		BString text;
+		if (entry.GetName(name) == B_OK) {
+			text = name;
+			if (text.IFindLast(".jpg") == text.Length() - 4
+				|| text.IFindLast(".png") == text.Length() - 4)
+				photos.push_back(text);
+		}
+	}
+	if (photos.empty())
+		return false;
+	photo = folder;
+	srand(static_cast<unsigned int>(system_time()));
+	photo.Append(photos[rand() % photos.size()].String());
+	return true;
+}
+
+
+// Haiku's own logo on blue, or a Nocturne photo. The work is done by nocturne_wallpaper, which
+// writes the Desktop folder's background attribute like Backgrounds.
+static void
+ApplyNocturneWallpaper(bool nocturne)
+{
+	BPath folder;
+	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BString command("'");
+	command << folder.Path() << "/bin/nocturne_wallpaper' ";
+	if (nocturne) {
+		BPath photo;
+		if (!NocturneWallpaperPath(photo))
+			return;
+		command << "'" << photo.Path() << "'";
+	} else
+		command << "stock";
+	system(command.String());
+}
+
+
 static void
 QuitApp(const char* signature)
 {
@@ -120,9 +176,9 @@ QuitApp(const char* signature)
 // Waits until the application with this signature runs or has quit. The dock and the Deskbar
 // share a signature, so starting one right after stopping the other would look at the old one.
 static void
-WaitForApplication(const char* signature, bool running)
+WaitForApplication(const char* signature, bool running, int32 tenthsOfSeconds = 50)
 {
-	for (int32 i = 0; i < 50 && be_roster->IsRunning(signature) != running; i++)
+	for (int32 i = 0; i < tenthsOfSeconds && be_roster->IsRunning(signature) != running; i++)
 		snooze(100000);
 }
 
@@ -134,7 +190,14 @@ ApplyNocturneLayout(bool dock)
 {
 	if (dock) {
 		system("launch_roster stop x-vnd.Be-TSKB");
-		WaitForApplication(kDockSignature, false);
+		WaitForApplication(kDockSignature, false, 20);
+
+		// A Deskbar that was started by hand is not the service's job, so stopping the job
+		// leaves it running. It is asked to quit instead.
+		if (be_roster->IsRunning(kDockSignature)) {
+			QuitApp(kDockSignature);
+			WaitForApplication(kDockSignature, false);
+		}
 		BPath dockPath;
 		find_directory(B_USER_NONPACKAGED_DIRECTORY, &dockPath);
 		dockPath.Append("apps/Nocturne/NocturneDock");
@@ -145,6 +208,18 @@ ApplyNocturneLayout(bool dock)
 		QuitApp(kDockSignature);
 		WaitForApplication(kDockSignature, false);
 		system("launch_roster start x-vnd.Be-TSKB");
+		WaitForApplication(kDockSignature, true, 20);
+
+		// After "launch_roster stop" the service can stay idle and not start again: then the
+		// Deskbar is started like any application, so the stock menu always comes back.
+		if (!be_roster->IsRunning(kDockSignature)) {
+			BPath deskbarPath;
+			find_directory(B_SYSTEM_DIRECTORY, &deskbarPath);
+			deskbarPath.Append("Deskbar");
+			entry_ref deskbarRef;
+			if (get_ref_for_path(deskbarPath.Path(), &deskbarRef) == B_OK)
+				be_roster->Launch(&deskbarRef);
+		}
 	}
 }
 
@@ -701,6 +776,7 @@ private:
 			set_ui_colors(NULL);
 			ApplyNocturneLook(false);
 			Nocturne::ApplyFontSet(3, 12);
+			ApplyNocturneWallpaper(false);
 			ApplyNocturneLayout(false);
 			fAppearance.Set("palette", "stock");
 			fAppearance.Set("look", "stock");
@@ -715,6 +791,8 @@ private:
 			_ApplyColors();
 			ApplyNocturneLook(true);
 			Nocturne::ApplyFontSet(0, 12);
+			ApplyNocturneWallpaper(true);
+			ApplyNocturneLayout(true);
 		}
 		fAppearance.Save();
 		fLayout.Save();
