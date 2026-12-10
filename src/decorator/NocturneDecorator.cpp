@@ -727,11 +727,27 @@ NocturneDecorator::_MoveBy(BPoint offset)
 }
 
 
+// The wedge in the bottom right corner lies inside the two borders, which Haiku redraws only where
+// they are new. Without the old wedge in the dirty region, a resize leaves a trail of wedge pixels
+// along the border.
 void
 NocturneDecorator::_ResizeBy(BPoint offset, BRegion* dirty)
 {
+	BRect oldBottom = fBottomBorder;
+	BRect oldRight = fRightBorder;
 	TabDecorator::_ResizeBy(offset, dirty);
 	_PlaceButtonsLeft();
+
+	if (dirty == NULL)
+		return;
+	dirty->Include(BRect(oldBottom.right - kBorderResizeLength, oldBottom.top, oldBottom.right,
+		oldBottom.bottom));
+	dirty->Include(BRect(oldRight.left, oldRight.bottom - kBorderResizeLength, oldRight.right,
+		oldRight.bottom));
+	dirty->Include(BRect(fBottomBorder.right - kBorderResizeLength, fBottomBorder.top,
+		fBottomBorder.right, fBottomBorder.bottom));
+	dirty->Include(BRect(fRightBorder.left, fRightBorder.bottom - kBorderResizeLength,
+		fRightBorder.right, fRightBorder.bottom));
 }
 
 
