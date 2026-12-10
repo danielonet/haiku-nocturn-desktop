@@ -154,6 +154,6 @@ Nocturne is installed.
   Settings:  $np/apps/Nocturne/NocturneSettings
   Launcher:  run $np/apps/Nocturne/NocturneLauncher (bind it to Alt+Space in Shortcuts)
   Screen saver: pick "Nocturne" in the ScreenSaver preferences
-  Terminal themes: "Nocturne Dark" and "Nocturne Sepia" in Terminal > Settings
+  Terminal: follows the palette and the font set (new Terminal windows); the themes "Nocturne Dark" and "Nocturne Sepia" are also in Terminal > Settings
   Back to stock Haiku: ./uninstall.sh   (or Nocturne Settings > Reset > Stock Haiku)
 DONE

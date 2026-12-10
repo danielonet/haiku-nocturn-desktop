@@ -10,6 +10,8 @@
 
 #include <Font.h>
 
+#include "NocturneTerminal.h"
+
 // private font call, declared by Appearance the same way
 extern void _set_system_font_(const char* which, font_family family, font_style style, float size);
 
@@ -66,6 +68,7 @@ ApplyFontSet(int32 index, float size)
 		"fixed", const_cast<char*>(s.fixedFamily), const_cast<char*>(s.fixedStyle), size);
 	_set_system_font_(
 		"menu", const_cast<char*>(s.plainFamily), const_cast<char*>(s.plainStyle), size);
+	ApplyTerminalFont(index);
 	return true;
 }
 

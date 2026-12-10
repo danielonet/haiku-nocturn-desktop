@@ -6,6 +6,8 @@
 
 #include "NocturnePalette.h"
 
+#include "NocturneTerminal.h"
+
 #include <string.h>
 
 #include <DefaultColors.h>
@@ -183,8 +185,10 @@ ApplyPalette(PaletteKind kind, int32 accentIndex)
 	BMessage colors;
 	BuildUIColors(PaletteFor(kind, accentIndex), &colors);
 	set_ui_colors(&colors);
+	ApplyTerminalLook(kind, accentIndex);
 	return B_OK;
 }
+
 
 status_t
 ApplyStockColors()
@@ -208,6 +212,7 @@ ApplyStockColors()
 	for (size_t i = 0; i < sizeof(kWhich) / sizeof(kWhich[0]); i++)
 		colors.AddColor(ui_color_name(kWhich[i]), BPrivate::GetSystemColor(kWhich[i], false));
 	set_ui_colors(&colors);
+	RestoreTerminalLook();
 	return B_OK;
 }
 
