@@ -9,9 +9,12 @@
 // right away. Settings live in ~/config/settings/Nocturne, one file per
 // component, watched by the component that reads it.
 
+#include <algorithm>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 
 #include <Alert.h>
 #include <Application.h>
@@ -21,8 +24,11 @@
 #include <CheckBox.h>
 #include <DecoratorPrivate.h>
 #include <FindDirectory.h>
+#include <Directory.h>
+#include <Entry.h>
 #include <Font.h>
 #include <GroupLayout.h>
+#include <GroupView.h>
 #include <InterfacePrivate.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
@@ -55,6 +61,9 @@ static const char* kSignature = "application/x-vnd.Nocturne-Settings";
 // the dock runs under the Deskbar's signature (see Dock.cpp), so it is started by path
 static const char* kDockSignature = "application/x-vnd.Be-TSKB";
 
+static const int32 kInstallRows = 5;
+
+
 enum {
 	kMsgPage = 'page',
 	kMsgPalette = 'palt',
@@ -75,6 +84,8 @@ enum {
 	kMsgShowPage = 'shpg',
 	kMsgOwner = 'ownr',
 	kMsgInstall = 'inst',
+	kMsgInstallProgress = 'ipro',
+	kMsgInstallDone = 'idon',
 	kMsgResetDefaults = 'rdef',
 	kMsgResetStock = 'rstk'
 };
@@ -122,12 +133,155 @@ ApplyNocturneLayout(bool dock)
 }
 
 
-static void
-RunInTerminal(const char* title, const char* command)
+// True when every package of the space separated list is installed, in the system or the user's
+// packages folder.
+static bool
+PackagesInstalled(const char* packages)
 {
-	const char* args[] = {"-t", title, "/bin/sh", "-c", command, NULL};
-	be_roster->Launch("application/x-vnd.Haiku-Terminal", 5, args);
+	BString list(packages);
+	int32 start = 0;
+	while (start < list.Length()) {
+		int32 end = list.FindFirst(' ', start);
+		if (end < 0)
+			end = list.Length();
+		BString prefix;
+		list.CopyInto(prefix, start, end - start);
+		prefix << "-";
+		start = end + 1;
+
+		bool found = false;
+		directory_which folders[] = {B_SYSTEM_PACKAGES_DIRECTORY, B_USER_PACKAGES_DIRECTORY};
+		for (int32 i = 0; i < 2 && !found; i++) {
+			BPath path;
+			if (find_directory(folders[i], &path) != B_OK)
+				continue;
+			BDirectory directory(path.Path());
+			BEntry entry;
+			char name[B_FILE_NAME_LENGTH];
+			while (!found && directory.GetNextEntry(&entry) == B_OK) {
+				if (entry.GetName(name) == B_OK
+					&& strncmp(name, prefix.String(), prefix.Length()) == 0) {
+					found = true;
+				}
+			}
+		}
+		if (!found)
+			return false;
+	}
+	return true;
 }
+
+
+// Runs pkgman without a terminal and reports what it prints to the window: each finished line
+// as the status text and, when the line has a percentage, the progress. pkgman redraws its
+// progress with carriage returns, so those end a line too.
+struct InstallJob {
+	BMessenger	target;
+	BString		packages;
+};
+
+
+static int32
+InstallPackages(void* data)
+{
+	InstallJob* job = static_cast<InstallJob*>(data);
+
+	BString command("pkgman install -y ");
+	command << job->packages << " 2>&1";
+	FILE* output = popen(command.String(), "r");
+	if (output == NULL) {
+		BMessage done(kMsgInstallDone);
+		done.AddInt32("status", -1);
+		done.AddString("text", "Could not start pkgman.");
+		job->target.SendMessage(&done);
+		delete job;
+		return 0;
+	}
+
+	BString line, lastText;
+	// 0: plain text, 1: after ESC, 2: inside a [ sequence up to its final letter
+	int32 escape = 0;
+	for (;;) {
+		int character = fgetc(output);
+		bool finished = character == EOF || character == '\n' || character == '\r';
+		if (!finished) {
+			// drop the color and cursor sequences pkgman may print
+			if (escape == 0 && character == 27)
+				escape = 1;
+			else if (escape == 1)
+				escape = character == '[' ? 2 : 0;
+			else if (escape == 2)
+				escape = isalpha(character) ? 0 : 2;
+			else
+				line << static_cast<char>(character);
+		}
+		if (finished && line.Trim().Length() > 0) {
+			line.Trim();
+			BMessage progress(kMsgInstallProgress);
+			progress.AddString("text", line.String());
+			int32 percent = line.FindFirst('%');
+			if (percent > 0) {
+				int32 begin = percent;
+				while (begin > 0 && isdigit(line.ByteAt(begin - 1)))
+					begin--;
+				if (begin < percent)
+					progress.AddFloat("percent", atof(line.String() + begin));
+			}
+			job->target.SendMessage(&progress);
+			lastText = line;
+			line = "";
+		}
+		if (character == EOF)
+			break;
+	}
+
+	int result = pclose(output);
+	BMessage done(kMsgInstallDone);
+	done.AddInt32("status", WIFEXITED(result) ? WEXITSTATUS(result) : -1);
+	done.AddString("text", lastText.String());
+	job->target.SendMessage(&done);
+	delete job;
+	return 0;
+}
+
+
+// A flat progress bar in the palette's colors; BStatusBar draws its own light bar.
+class ProgressBar : public BView {
+public:
+	ProgressBar()
+		:
+		BView("progress", B_WILL_DRAW),
+		fPercent(0)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+		SetExplicitMinSize(BSize(B_SIZE_UNSET, 10));
+		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 10));
+		SetExplicitPreferredSize(BSize(B_SIZE_UNSET, 10));
+	}
+
+	void
+	SetTo(float percent)
+	{
+		fPercent = std::max(0.0f, std::min(100.0f, percent));
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		BRect bounds = Bounds();
+		SetHighUIColor(B_CONTROL_BACKGROUND_COLOR);
+		FillRect(bounds);
+		SetHighUIColor(B_CONTROL_HIGHLIGHT_COLOR);
+		BRect fill = bounds;
+		fill.right = fill.left + floorf(bounds.Width() * fPercent / 100);
+		if (fPercent > 0)
+			FillRect(fill);
+	}
+
+private:
+	float	fPercent;
+};
 
 
 class SettingsWindow : public BWindow {
@@ -139,7 +293,8 @@ public:
 		fAppearance("appearance"),
 		fLayout("layout"),
 		fLauncher("launcher"),
-		fSaver("screensaver")
+		fSaver("screensaver"),
+		fInstalling(false)
 	{
 		fAppearance.Load();
 		fLayout.Load();
@@ -289,11 +444,47 @@ public:
 			_SaveComponentPages();
 			break;
 		case kMsgInstall: {
-			const char* pkgs;
-			if (m->FindString("packages", &pkgs) == B_OK) {
-				BString cmd("pkgman install -y ");
-				cmd << pkgs << "; echo; echo Done. You can close this window.; read x";
-				RunInTerminal("Nocturne: install", cmd.String());
+			const char* packages;
+			if (fInstalling || m->FindString("packages", &packages) != B_OK)
+				break;
+			InstallJob* job = new InstallJob;
+			job->target = BMessenger(this);
+			job->packages = packages;
+			thread_id thread = spawn_thread(InstallPackages, "install", B_NORMAL_PRIORITY, job);
+			if (thread < 0) {
+				delete job;
+				fInstallStatus->SetText("Could not start the installation.");
+				break;
+			}
+			fInstalling = true;
+			_UpdateInstallRows();
+			fInstallBar->SetTo(0);
+			fInstallStatus->SetText("Starting...");
+			resume_thread(thread);
+			break;
+		}
+		case kMsgInstallProgress: {
+			const char* text;
+			if (m->FindString("text", &text) == B_OK)
+				fInstallStatus->SetText(text);
+			float percent;
+			if (m->FindFloat("percent", &percent) == B_OK)
+				fInstallBar->SetTo(percent);
+			break;
+		}
+		case kMsgInstallDone: {
+			int32 status = m->GetInt32("status", -1);
+			fInstalling = false;
+			_UpdateInstallRows();
+			if (status == 0) {
+				fInstallBar->SetTo(100);
+				fInstallStatus->SetText("Done.");
+			} else {
+				BString text("Failed");
+				const char* last = m->GetString("text", "");
+				if (last[0] != '\0')
+					text << ": " << last;
+				fInstallStatus->SetText(text.String());
 			}
 			break;
 		}
@@ -834,24 +1025,70 @@ private:
 		g->AddView(
 			new BStringView(NULL, "Install the Nocturne fonts, starter apps and optional apps."));
 
-		struct {
-			const char* label;
+		static const struct {
+			const char* name;
+			const char* note;
 			const char* packages;
-		} rows[] = {
-			{"Install Inter and JetBrains Mono", "inter jetbrains_mono"},
-			{"Install IBM Plex", "ibm_plex"},
-			{"Install DejaVu", "dejavu"},
-			{"Install the Nocturne starter apps", "nocturne_desktop"},
-			{"Install the optional apps (LibreOffice)", "nocturne_desktop_extras"},
+		} rows[kInstallRows] = {
+			{"Inter and JetBrains Mono", "The Nocturne fonts", "inter jetbrains_mono"},
+			{"IBM Plex", "Another font family", "ibm_plex"},
+			{"DejaVu", "A font family with wide language coverage", "dejavu"},
+			{"Nocturne starter apps", "Mail, media and other everyday apps", "nocturne_desktop"},
+			{"Optional apps", "LibreOffice", "nocturne_desktop_extras"},
 		};
 
-		for (int32 i = 0; i < 5; i++) {
-			BMessage* m = new BMessage(kMsgInstall);
-			m->AddString("packages", rows[i].packages);
-			g->AddView(new BButton(rows[i].label, m));
+		for (int32 i = 0; i < kInstallRows; i++) {
+			fInstallPackages[i] = rows[i].packages;
+			BStringView* name = new BStringView(NULL, rows[i].name);
+			BFont bold(be_bold_font);
+			name->SetFont(&bold);
+			BStringView* note = new BStringView(NULL, rows[i].note);
+			note->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
+			fInstallStates[i] = new BStringView(NULL, "");
+			float stateWidth = be_plain_font->StringWidth("Not installed") + 24;
+			fInstallStates[i]->SetExplicitMinSize(BSize(stateWidth, B_SIZE_UNSET));
+			fInstallStates[i]->SetExplicitMaxSize(BSize(stateWidth, B_SIZE_UNSET));
+
+			BMessage* message = new BMessage(kMsgInstall);
+			message->AddString("packages", rows[i].packages);
+			fInstallButtons[i] = new BButton("Install", message);
+			float buttonWidth = be_plain_font->StringWidth("Reinstall") + 40;
+			fInstallButtons[i]->SetExplicitMinSize(BSize(buttonWidth, B_SIZE_UNSET));
+			fInstallButtons[i]->SetExplicitMaxSize(BSize(buttonWidth, B_SIZE_UNSET));
+
+			BGroupView* row = new BGroupView(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+			BGroupLayout* text = new BGroupLayout(B_VERTICAL, 0);
+			BView* textView = new BView(NULL, 0);
+			textView->SetLayout(text);
+			textView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+			text->AddView(name);
+			text->AddView(note);
+			row->GroupLayout()->AddView(textView, 100.0f);
+			row->GroupLayout()->AddView(fInstallStates[i], 0.0f);
+			row->GroupLayout()->AddView(fInstallButtons[i], 0.0f);
+			g->AddView(row);
+			g->AddView(new BSeparatorView(B_HORIZONTAL));
 		}
+
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
+		fInstallStatus = new BStringView(NULL, "");
+		g->AddView(fInstallStatus);
+		fInstallBar = new ProgressBar();
+		g->AddView(fInstallBar);
+		_UpdateInstallRows();
 		return v;
+	}
+
+	// Shows which row is installed and keeps the buttons off while pkgman runs.
+	void
+	_UpdateInstallRows()
+	{
+		for (int32 i = 0; i < kInstallRows; i++) {
+			bool installed = PackagesInstalled(fInstallPackages[i]);
+			fInstallStates[i]->SetText(installed ? "Installed" : "Not installed");
+			fInstallButtons[i]->SetLabel(installed ? "Reinstall" : "Install");
+			fInstallButtons[i]->SetEnabled(!fInstalling);
+		}
 	}
 
 	BView*
@@ -887,6 +1124,12 @@ private:
 	BCheckBox* fWidgets[8];
 	BSlider* fInterval;
 	BTextControl* fOwner;
+	const char* fInstallPackages[kInstallRows];
+	BStringView* fInstallStates[kInstallRows];
+	BButton* fInstallButtons[kInstallRows];
+	BStringView* fInstallStatus;
+	ProgressBar* fInstallBar;
+	bool fInstalling;
 };
 
 
