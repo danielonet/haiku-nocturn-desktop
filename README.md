@@ -3,6 +3,20 @@ reconceptualizing Haiku desktop design and usability
 
 ## Install
 
+### From a release (no compiler needed)
+
+Download `nocturne-0.3-x86_64.tar.gz` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest), then in Terminal:
+
+```
+tar xzf nocturne-0.3-x86_64.tar.gz
+cd nocturne-0.3-x86_64
+./install.sh
+```
+
+The download holds the built programs, the screen saver photos (and the extension pack, with `./install.sh --extras`) and the wallpapers. It installs for your user only, and only the fonts need the network.
+
+### From the source
+
 On Haiku (x86_64), open Terminal and run:
 
 ```
