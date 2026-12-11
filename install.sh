@@ -98,6 +98,11 @@ chmod +x "$np/bin/nocturne_start"
 for app in NocturneSettings NocturneLauncher NocturneDock; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
+# a copy that went through tar has lost its attributes (icon, signature); the dock must not
+# be mimeset, it shares the Deskbar's signature
+for app in NocturneSettings NocturneLauncher; do
+	mimeset -f "$np/apps/Nocturne/$app" >/dev/null 2>&1 || true
+done
 
 log "Installing the decorator, control look and screen saver"
 # Never overwrite an add-on app_server has loaded: switch away first, replace, switch back.
