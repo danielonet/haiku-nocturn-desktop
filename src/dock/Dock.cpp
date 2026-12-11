@@ -620,7 +620,7 @@ DockView::LoadItems()
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);
-	BString size = fSettings.Get("size", "medium");
+	BString size = fSettings.Get("size", "small");
 	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
 	fAutoHide = fSettings.GetBool("autohide", false);
 	if (!fAutoHide)
@@ -1000,7 +1000,7 @@ DockView::_AddOptions(BMenu* menu)
 	BMenu* sizes = new BMenu("Size");
 	static const char* const kSizeNames[] = {"small", "medium", "large"};
 	static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
-	BString current = fSettings.Get("size", "medium");
+	BString current = fSettings.Get("size", "small");
 	for (int32 i = 0; i < 3; i++) {
 		BMessage* message = new BMessage(kDockMsgSetSize);
 		message->AddString("size", kSizeNames[i]);
