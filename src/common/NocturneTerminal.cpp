@@ -157,8 +157,12 @@ ApplyTerminalLook(PaletteKind kind, int32 accentIndex)
 	// the colors come from the theme files the installer put in Terminal's Themes folder
 	BPath theme;
 	find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &theme);
-	theme.Append(kind == kSepia ? "Terminal/Themes/Nocturne Sepia"
-									   : "Terminal/Themes/Nocturne Dark");
+	if (kind == kSepia)
+		theme.Append("Terminal/Themes/Nocturne Sepia");
+	else if (kind == kDracula)
+		theme.Append("Terminal/Themes/Nocturne Dracula");
+	else
+		theme.Append("Terminal/Themes/Nocturne Dark");
 	TerminalEntries colors;
 	ReadEntries(theme.Path(), colors);
 

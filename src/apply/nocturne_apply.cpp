@@ -7,7 +7,7 @@
 // nocturne_apply: reads ~/config/settings/Nocturne/appearance and applies the
 // palette and accent to the running system. Run at login (see user_launch).
 //   nocturne_apply            apply the saved settings
-//   nocturne_apply dark|sepia [accent]   apply and save
+//   nocturne_apply dark|sepia|dracula [accent]   apply and save
 //   nocturne_apply stock      apply Haiku's default colors
 //   nocturne_apply fonts N    apply font set N (0 Inter, 1 IBM Plex, 2 DejaVu, 3 Noto)
 

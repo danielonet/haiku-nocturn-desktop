@@ -16,7 +16,7 @@
 
 namespace Nocturne {
 
-// Writes the colors of the Nocturne Dark or Nocturne Sepia theme, the accent as cursor and
+// Writes the colors of the Nocturne Dark, Sepia or Dracula theme, the accent as cursor and
 // selection, and the fixed font of the saved font set.
 status_t ApplyTerminalLook(PaletteKind kind, int32 accentIndex);
 

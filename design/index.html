@@ -45,7 +45,7 @@ li{margin:4px 0}
 <body>
 <main>
 <h1>Nocturne</h1>
-<p class="lede">A flat desktop for Haiku in two palettes, dark and sepia, that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
+<p class="lede">A flat desktop for Haiku in three palettes, dark, sepia and dracula, that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
 <p>Every screen is drawn in the dark palette. Use the Palette switch in the bottom-right corner, here or on any screen, to see it in sepia. The choice carries over to the screens you open from this page.</p>
 <p>To see it working, open <a href="showcase/demo.html">the live demo</a>: a pointer clicks, types and drags across the desktop while the top bar (clock, workspaces, network, volume, window list), the dock (drag, add, remove, 15 item limit), windows, launcher and screen saver react. Click the desktop to take over with your own mouse.</p>
 
@@ -131,26 +131,26 @@ li{margin:4px 0}
 </table></div>
 
 <h2>Color</h2>
-<p>Nocturne has two palettes for the same window tab and controls. Dark is the default. Sepia swaps the night colors for warm paper and brown ink, for daylight and for people who find light text on dark hard to read. Each palette is one color set, picked in Nocturne Settings.</p>
+<p>Nocturne has three palettes for the same window tab and controls. Dark is the default. Dracula is a lighter night, built from the Dracula theme's colors: a gray-violet window body, light text and the purple, pink, green and cyan accents. Sepia swaps the night colors for warm paper and brown ink, for daylight and for people who find light text on dark hard to read. Each palette is one color set, picked in Nocturne Settings.</p>
 <div class="wrap" data-palette-keep><table class="pal">
-<tr><th>Role</th><th>Dark</th><th>Sepia</th></tr>
-<tr><td>Desktop</td><td><span class="chip" style="background:#14161b"></span><code>#14161b</code></td><td><span class="chip" style="background:#e9dfc8"></span><code>#e9dfc8</code></td></tr>
-<tr><td>Terminal, inputs</td><td><span class="chip" style="background:#101216"></span><code>#101216</code></td><td><span class="chip" style="background:#fbf7ee"></span><code>#fbf7ee</code></td></tr>
-<tr><td>Window body</td><td><span class="chip" style="background:#1b1e24"></span><code>#1b1e24</code></td><td><span class="chip" style="background:#f6f0e2"></span><code>#f6f0e2</code></td></tr>
-<tr><td>Deskbar, dock, panels</td><td><span class="chip" style="background:#1d2027"></span><code>#1d2027</code></td><td><span class="chip" style="background:#f2ead8"></span><code>#f2ead8</code></td></tr>
-<tr><td>Column headers, status</td><td><span class="chip" style="background:#20232a"></span><code>#20232a</code></td><td><span class="chip" style="background:#ece2cc"></span><code>#ece2cc</code></td></tr>
-<tr><td>Raised, Deskbar header</td><td><span class="chip" style="background:#262a33"></span><code>#262a33</code></td><td><span class="chip" style="background:#e5d9bf"></span><code>#e5d9bf</code></td></tr>
-<tr><td>Inactive tab</td><td><span class="chip" style="background:#2a2e37"></span><code>#2a2e37</code></td><td><span class="chip" style="background:#ddd0b2"></span><code>#ddd0b2</code></td></tr>
-<tr><td>Hover, active row</td><td><span class="chip" style="background:#2f3440"></span><code>#2f3440</code></td><td><span class="chip" style="background:#e6d6b2"></span><code>#e6d6b2</code></td></tr>
-<tr><td>Hairlines</td><td><span class="chip" style="background:#2c313b"></span><code>#2c313b</code></td><td><span class="chip" style="background:#d3c4a4"></span><code>#d3c4a4</code></td></tr>
-<tr><td>Active tab, focus, checked</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#c98a1e"></span><code>#c98a1e</code></td></tr>
-<tr><td>Accent as text or icon</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#93600f"></span><code>#93600f</code></td></tr>
-<tr><td>Text on the tab</td><td><span class="chip" style="background:#1a1606"></span><code>#1a1606</code></td><td><span class="chip" style="background:#1e1406"></span><code>#1e1406</code></td></tr>
-<tr><td>Selection</td><td><span class="chip" style="background:#3a3420"></span><code>#3a3420</code></td><td><span class="chip" style="background:#ecd8a4"></span><code>#ecd8a4</code></td></tr>
-<tr><td>Primary text</td><td><span class="chip" style="background:#e6e8ec"></span><code>#e6e8ec</code></td><td><span class="chip" style="background:#33261a"></span><code>#33261a</code></td></tr>
-<tr><td>Secondary text</td><td><span class="chip" style="background:#aab2bf"></span><code>#aab2bf</code></td><td><span class="chip" style="background:#5f4a33"></span><code>#5f4a33</code></td></tr>
-<tr><td>Tertiary text</td><td><span class="chip" style="background:#8b93a1"></span><code>#8b93a1</code></td><td><span class="chip" style="background:#7a6347"></span><code>#7a6347</code></td></tr>
-<tr><td>Success, live</td><td><span class="chip" style="background:#59b48a"></span><code>#59b48a</code></td><td><span class="chip" style="background:#3f7d55"></span><code>#3f7d55</code></td></tr>
+<tr><th>Role</th><th>Dark</th><th>Sepia</th><th>Dracula</th></tr>
+<tr><td>Desktop</td><td><span class="chip" style="background:#14161b"></span><code>#14161b</code></td><td><span class="chip" style="background:#e9dfc8"></span><code>#e9dfc8</code></td><td><span class="chip" style="background:#21222c"></span><code>#21222c</code></td></tr>
+<tr><td>Terminal, inputs</td><td><span class="chip" style="background:#101216"></span><code>#101216</code></td><td><span class="chip" style="background:#fbf7ee"></span><code>#fbf7ee</code></td><td><span class="chip" style="background:#21222c"></span><code>#21222c</code></td></tr>
+<tr><td>Window body</td><td><span class="chip" style="background:#1b1e24"></span><code>#1b1e24</code></td><td><span class="chip" style="background:#f6f0e2"></span><code>#f6f0e2</code></td><td><span class="chip" style="background:#282a36"></span><code>#282a36</code></td></tr>
+<tr><td>Deskbar, dock, panels</td><td><span class="chip" style="background:#1d2027"></span><code>#1d2027</code></td><td><span class="chip" style="background:#f2ead8"></span><code>#f2ead8</code></td><td><span class="chip" style="background:#2c2e3c"></span><code>#2c2e3c</code></td></tr>
+<tr><td>Column headers, status</td><td><span class="chip" style="background:#20232a"></span><code>#20232a</code></td><td><span class="chip" style="background:#ece2cc"></span><code>#ece2cc</code></td><td><span class="chip" style="background:#303243"></span><code>#303243</code></td></tr>
+<tr><td>Raised, Deskbar header</td><td><span class="chip" style="background:#262a33"></span><code>#262a33</code></td><td><span class="chip" style="background:#e5d9bf"></span><code>#e5d9bf</code></td><td><span class="chip" style="background:#343746"></span><code>#343746</code></td></tr>
+<tr><td>Inactive tab</td><td><span class="chip" style="background:#2a2e37"></span><code>#2a2e37</code></td><td><span class="chip" style="background:#ddd0b2"></span><code>#ddd0b2</code></td><td><span class="chip" style="background:#3a3d4f"></span><code>#3a3d4f</code></td></tr>
+<tr><td>Hover, active row</td><td><span class="chip" style="background:#2f3440"></span><code>#2f3440</code></td><td><span class="chip" style="background:#e6d6b2"></span><code>#e6d6b2</code></td><td><span class="chip" style="background:#44475a"></span><code>#44475a</code></td></tr>
+<tr><td>Hairlines</td><td><span class="chip" style="background:#2c313b"></span><code>#2c313b</code></td><td><span class="chip" style="background:#d3c4a4"></span><code>#d3c4a4</code></td><td><span class="chip" style="background:#3d4052"></span><code>#3d4052</code></td></tr>
+<tr><td>Active tab, focus, checked</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#c98a1e"></span><code>#c98a1e</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
+<tr><td>Accent as text or icon</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#93600f"></span><code>#93600f</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
+<tr><td>Text on the tab</td><td><span class="chip" style="background:#1a1606"></span><code>#1a1606</code></td><td><span class="chip" style="background:#1e1406"></span><code>#1e1406</code></td><td><span class="chip" style="background:#282a36"></span><code>#282a36</code></td></tr>
+<tr><td>Selection</td><td><span class="chip" style="background:#3a3420"></span><code>#3a3420</code></td><td><span class="chip" style="background:#ecd8a4"></span><code>#ecd8a4</code></td><td><span class="chip" style="background:#44475a"></span><code>#44475a</code></td></tr>
+<tr><td>Primary text</td><td><span class="chip" style="background:#e6e8ec"></span><code>#e6e8ec</code></td><td><span class="chip" style="background:#33261a"></span><code>#33261a</code></td><td><span class="chip" style="background:#f8f8f2"></span><code>#f8f8f2</code></td></tr>
+<tr><td>Secondary text</td><td><span class="chip" style="background:#aab2bf"></span><code>#aab2bf</code></td><td><span class="chip" style="background:#5f4a33"></span><code>#5f4a33</code></td><td><span class="chip" style="background:#c8cad6"></span><code>#c8cad6</code></td></tr>
+<tr><td>Tertiary text</td><td><span class="chip" style="background:#8b93a1"></span><code>#8b93a1</code></td><td><span class="chip" style="background:#7a6347"></span><code>#7a6347</code></td><td><span class="chip" style="background:#8f98c0"></span><code>#8f98c0</code></td></tr>
+<tr><td>Success, live</td><td><span class="chip" style="background:#59b48a"></span><code>#59b48a</code></td><td><span class="chip" style="background:#3f7d55"></span><code>#3f7d55</code></td><td><span class="chip" style="background:#50fa7b"></span><code>#50fa7b</code></td></tr>
 </table></div>
 <p style="margin-top:12px">In sepia the accent comes in two strengths: a lighter amber for fills such as the active tab, and a darker one for text and icons, so both stay readable on paper. Primary text on the window body has a contrast of 12.9:1, secondary text 7.4:1 and tertiary text 5.0:1. The accent choices (orange, red, green, blue, violet, gray) each have a darker partner in sepia too.</p>
 

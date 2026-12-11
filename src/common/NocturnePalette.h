@@ -6,7 +6,7 @@
 #define NOCTURNE_PALETTE_H
 
 
-// Nocturne palettes: the dark and sepia color sets from design/index.html,
+// Nocturne palettes: the dark, sepia and dracula color sets from design/index.html,
 // mapped to Haiku's system color roles.
 
 #include <InterfaceDefs.h>
@@ -18,7 +18,8 @@ namespace Nocturne {
 
 enum PaletteKind {
 	kDark = 0,
-	kSepia = 1
+	kSepia = 1,
+	kDracula = 2
 };
 
 

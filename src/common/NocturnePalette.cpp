@@ -19,6 +19,10 @@ const char* const kAccentNames[7] = {"Yellow", "Orange", "Red", "Green", "Blue",
 
 static const uint32 kDarkAccents[7] = {
 	0xf5c542, 0xe8955a, 0xe06c62, 0x59b48a, 0x6aa4e8, 0xa38be0, 0x9aa3b2};
+// Dracula's own colors (draculatheme.com): yellow, orange, red, green, cyan, purple and a
+// light gray taken from its comment color.
+static const uint32 kDraculaAccents[7] = {
+	0xf1fa8c, 0xffb86c, 0xff5555, 0x50fa7b, 0x8be9fd, 0xbd93f9, 0x8f98c0};
 static const uint32 kSepiaAccents[7] = {
 	0xc98a1e, 0xc4622a, 0xb3392f, 0x4a8a5e, 0x3b6ea8, 0x6f55a8, 0x7d7566};
 
@@ -57,14 +61,20 @@ AccentIndexFor(const char* name)
 PaletteKind
 KindFromName(const char* name)
 {
-	return name != NULL && strcasecmp(name, "sepia") == 0 ? kSepia : kDark;
+	if (name != NULL && strcasecmp(name, "sepia") == 0)
+		return kSepia;
+	if (name != NULL && strcasecmp(name, "dracula") == 0)
+		return kDracula;
+	return kDark;
 }
 
 
 const char*
 NameForKind(PaletteKind kind)
 {
-	return kind == kSepia ? "sepia" : "dark";
+	if (kind == kSepia)
+		return "sepia";
+	return kind == kDracula ? "dracula" : "dark";
 }
 
 
@@ -95,6 +105,27 @@ PaletteFor(PaletteKind kind, int32 accentIndex)
 		p.text3 = Hex(0x7a6347);
 		p.success = Hex(0x3f7d55);
 		p.failure = Hex(0xb3392f);
+	} else if (kind == kDracula) {
+		// a lighter night: Dracula's background is the window body, its darker
+		// background the desktop and the inputs
+		p.desktop = Hex(0x21222c);
+		p.input = Hex(0x21222c);
+		p.body = Hex(0x282a36);
+		p.panel = Hex(0x2c2e3c);
+		p.header = Hex(0x303243);
+		p.raised = Hex(0x343746);
+		p.inactiveTab = Hex(0x3a3d4f);
+		p.hover = Hex(0x44475a);
+		p.hairline = Hex(0x3d4052);
+		p.accent = Hex(kDraculaAccents[accentIndex]);
+		p.accentText = p.accent;
+		p.onTab = Hex(0x282a36);
+		p.selection = Hex(0x44475a);
+		p.text = Hex(0xf8f8f2);
+		p.text2 = Hex(0xc8cad6);
+		p.text3 = Hex(0x8f98c0);
+		p.success = Hex(0x50fa7b);
+		p.failure = Hex(0xff5555);
 	} else {
 		p.desktop = Hex(0x14161b);
 		p.input = Hex(0x101216);

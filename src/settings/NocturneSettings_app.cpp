@@ -1078,6 +1078,9 @@ private:
 			_Radio("Nocturne Dark: night colors, yellow tab", kMsgPalette, "dark", pal == "dark"));
 		g->AddView(
 			_Radio("Nocturne Sepia: warm paper, brown ink", kMsgPalette, "sepia", pal == "sepia"));
+		g->AddView(_Radio(
+			"Nocturne Dracula: a lighter night, purple and pink", kMsgPalette, "dracula",
+			pal == "dracula"));
 		g->AddView(_Radio("Haiku: the stock look", kMsgPalette, "stock", pal == "stock"));
 
 		BPopUpMenu* accent = new BPopUpMenu("accent");
@@ -1135,7 +1138,7 @@ private:
 		g->AddView(new BStringView(NULL, "Dock (right-click the dock for the same options)"));
 		Settings dock("dock");
 		dock.Load();
-		BString size = dock.Get("size", "medium");
+		BString size = dock.Get("size", "small");
 		BPopUpMenu* sizes = new BPopUpMenu("sizes");
 		static const char* const kSizeNames[] = {"small", "medium", "large"};
 		static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
