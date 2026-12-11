@@ -39,8 +39,9 @@ sleep 3
 
 "$bin/nocturne_apply"
 # app_server does not always keep the decorator and the control look across a restart, so they
-# are set again here. Stock Haiku in Nocturne Settings leaves them alone.
-if [ "$(setting appearance look)" = "nocturne" ]; then
+# are set again here. Only an explicit "stock" in Nocturne Settings leaves them alone, so a
+# damaged settings file does not leave the desktop half done.
+if [ "$(setting appearance look)" != "stock" ]; then
 	"$bin/nocturne_look" nocturne
 fi
 # the launcher is part of the Nocturne look: Stock Haiku in Nocturne Settings leaves it off

@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <Directory.h>
 #include <File.h>
@@ -48,6 +49,9 @@ Settings::Load()
 		fValues.RemoveName(line);
 		fValues.AddString(line, value);
 	}
+	// flushed, so a reset right after a change does not leave a damaged file
+	fflush(f);
+	fsync(fileno(f));
 	fclose(f);
 	return B_OK;
 }
