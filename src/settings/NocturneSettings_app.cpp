@@ -1492,6 +1492,7 @@ private:
 		g->AddView(fOwner);
 		BButton* test = new BButton("Test screen saver", new BMessage(kMsgSaverTest));
 		test->SetTarget(this);
+		test->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 		g->AddView(test);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
@@ -1598,7 +1599,9 @@ private:
 		for (int32 i = 0; i < lineCount; i++)
 			layout->AddView(new BStringView(NULL, lines[i]));
 		layout->AddItem(BSpaceLayoutItem::CreateGlue());
-		layout->AddView(new BButton(button, new BMessage(what)));
+		BButton* action = new BButton(button, new BMessage(what));
+		action->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		layout->AddView(action);
 		return card;
 	}
 
