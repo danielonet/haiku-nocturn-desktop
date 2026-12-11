@@ -38,6 +38,11 @@ wait_for $deskbar
 sleep 3
 
 "$bin/nocturne_apply"
+# app_server does not always keep the decorator and the control look across a restart, so they
+# are set again here. Stock Haiku in Nocturne Settings leaves them alone.
+if [ "$(setting appearance look)" = "nocturne" ]; then
+	"$bin/nocturne_look" nocturne
+fi
 # the launcher is part of the Nocturne look: Stock Haiku in Nocturne Settings leaves it off
 if [ "$(setting appearance look)" != "stock" ]; then
 	"$apps/NocturneLauncher" --hidden &
