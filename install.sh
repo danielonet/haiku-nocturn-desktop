@@ -128,7 +128,7 @@ cp -R "$here/packages/nocturne_screensaver/images/." "$sd/"
 
 log "Installing wallpapers"
 mkdir -p "$np/data/artwork/nocturne"
-cp "$here/packages/nocturne_desktop/app-image.jpg" "$np/data/artwork/nocturne/"
+cp "$here/packages/nocturne_desktop/app-image.jpg" "$here/design/assets/splash.png" "$np/data/artwork/nocturne/"
 mkdir -p "$np/data/artwork/wallpaper/nocturne"
 cp "$here/packages/nocturne_desktop/wallpapers/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 

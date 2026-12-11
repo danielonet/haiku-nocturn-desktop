@@ -6,8 +6,11 @@
 # At login the Deskbar and Tracker are still starting, so this waits for them
 # first. Stopping the Deskbar before it runs leaves the desktop with no bar at all,
 # and the dock, which uses the Deskbar's signature, is refused while it starts.
-bin="$HOME/config/non-packaged/bin"
-apps="$HOME/config/non-packaged/apps/Nocturne"
+# the files are in the non-packaged folder (install.sh) or in /boot/system (the package)
+np="$HOME/config/non-packaged"
+[ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
+bin="$root/bin"
+apps="$root/apps/Nocturne"
 cfg="$HOME/config/settings/Nocturne"
 deskbar=application/x-vnd.Be-TSKB
 

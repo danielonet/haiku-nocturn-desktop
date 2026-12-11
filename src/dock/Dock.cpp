@@ -358,7 +358,7 @@ HandleMenuResult(BMessage* m)
 		break;
 	case 'icns':
 		// restarts Tracker, so open folder windows close
-		system("$HOME/config/non-packaged/bin/nocturne_icons &");
+		system("nocturne_icons &");
 		break;
 	}
 }

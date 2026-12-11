@@ -5,6 +5,14 @@ reconceptualizing Haiku desktop design and usability
 
 ![Nocturne](design/assets/splash.png)
 
+### As a package (like any Haiku app)
+
+Download `nocturne-0.4-1-x86_64.hpkg` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest) and open it. HaikuDepot shows the package and installs it into `/boot/system` (it also fetches the Inter and JetBrains Mono fonts). Then open **Nocturne Settings** from the Deskbar's Applications menu. Its welcome window shows the Nocturne splash and a **Turn on Nocturne** button, which switches the desktop to the dark palette, the window look, the dock and top bar, and starts Nocturne at login.
+
+The package does not switch anything on by itself, so installing it changes nothing until you press the button. To go back, use Nocturne Settings > Reset > Stock Haiku, then remove the package in HaikuDepot (or `pkgman uninstall nocturne`). HaikuDepot's screenshot box stays empty for a package opened from a file: screenshots are served by the HaikuDepot server for packages in a repository, so the splash is shown by Nocturne's own welcome window instead. The package leaves out the 60-photo extension pack; use the release download or `install.sh --extras` for it.
+
+Build it yourself on Haiku with `sh packages/nocturne/build.sh`.
+
 ### From a release (no compiler needed)
 
 Download `nocturne-0.3-x86_64.tar.gz` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest), then in Terminal:

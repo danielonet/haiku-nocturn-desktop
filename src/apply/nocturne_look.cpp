@@ -19,6 +19,7 @@
 #include <Path.h>
 #include <String.h>
 
+#include "NocturnePaths.h"
 #include "NocturneSettings.h"
 
 // A decorator is named by its full path; "Default" is Haiku's built-in one.
@@ -27,11 +28,11 @@ SetDecorator(const char* name)
 {
 	BString path(name);
 	if (path.FindFirst('/') < 0 && path != "Default") {
-		BPath dir;
-		find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &dir);
-		dir.Append("decorators");
-		dir.Append(name);
-		path = dir.Path();
+		BString relative("add-ons/decorators/");
+		relative << name;
+		BPath file;
+		Nocturne::FindNocturneFile(relative.String(), file);
+		path = file.Path();
 	}
 	status_t status = BPrivate::set_decorator(path);
 	printf("decorator %s: %s\n", name, strerror(status));
@@ -62,8 +63,7 @@ main(int argc, char** argv)
 	if (strcmp(argv[1], "nocturne") == 0 || strcmp(argv[1], "stock") == 0) {
 		bool nocturne = strcmp(argv[1], "nocturne") == 0;
 		BPath path;
-		find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &path);
-		path.Append("control_look/NocturneControlLook");
+		Nocturne::FindNocturneFile("add-ons/control_look/NocturneControlLook", path);
 		SetDecorator(nocturne ? "Nocturne" : "Default");
 		SetControlLook(nocturne ? path.Path() : "");
 		s.Set("look", argv[1]);

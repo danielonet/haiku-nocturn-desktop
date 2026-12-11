@@ -1,0 +1,80 @@
+#!/bin/sh
+# Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
+# look into /boot/system. Run it on Haiku (x86_64), from any folder:
+#
+#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.4-1)
+#
+# The package is written to packages/nocturne/build. Open it, or run
+# `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
+# Settings: its welcome window turns Nocturne on. The package holds the same tree that
+# install.sh puts in ~/config/non-packaged, so the programs find their files in either place.
+set -e
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root"
+version="${1:-0.4-1}"
+arch=$(getarch)
+out="$root/packages/nocturne/build"
+mkdir -p "$out"
+
+built=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-built.XXXXXX")
+staging=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-package.XXXXXX")
+trap 'rm -rf "$built" "$staging"' EXIT
+
+sh install.sh --build-only "$built"
+
+mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
+	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" \
+	"$staging/data/Terminal/Themes" "$staging/data/artwork/nocturne" \
+	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
+	"$staging/data/deskbar/menu/Applications"
+
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$staging/apps/Nocturne/"
+cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
+	"$built/nocturne_icons" scripts/nocturne_start scripts/nocturne_activate "$staging/bin/"
+cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
+cp "$built/NocturneControlLook" "$staging/add-ons/control_look/NocturneControlLook"
+cp "$built/Nocturne" "$staging/add-ons/Screen Savers/Nocturne"
+cp packages/nocturne_theme/terminal/* "$staging/data/Terminal/Themes/"
+cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/data/artwork/nocturne/"
+cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
+cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
+ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
+chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"*
+
+cat > "$staging/.PackageInfo" <<INFO
+name			nocturne
+version			$version
+architecture		$arch
+summary			"A night look and layout for Haiku"
+description		"Nocturne is a desktop look for Haiku: flat window tabs and controls, \
+the Dark, Sepia and Dracula palettes, a launcher, a dock and top bar, a weather screen saver \
+and one app, Nocturne Settings, for all of it. After installing, open Nocturne Settings and \
+press Turn on Nocturne. Stock Haiku comes back from Settings > Reset."
+packager		"Daniel Dreichlinger"
+vendor			"Nocturne"
+copyrights {
+	"2026 Nocturne contributors"
+}
+licenses {
+	"MIT"
+}
+urls {
+	"https://github.com/danielonet/haiku-nocturn-desktop"
+}
+provides {
+	nocturne = $version
+	app:NocturneSettings = $version
+}
+requires {
+	haiku
+	inter
+	jetbrains_mono
+}
+INFO
+
+package="$out/nocturne-$version-$arch.hpkg"
+rm -f "$package"
+package create -C "$staging" "$package"
+package list "$package" > /dev/null
+echo "Built $package"

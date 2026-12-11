@@ -1,0 +1,47 @@
+#!/bin/sh
+# Turns Nocturne on for this user: the dark palette, the fonts, the window look, the wallpaper,
+# the dock and top bar, and the start at login. install.sh does the same at its end; the Nocturne
+# package leaves it to this script, which Nocturne Settings runs when you press "Turn on Nocturne".
+#
+#   nocturne_activate [--keep-deskbar] [--no-wallpaper]
+np="$HOME/config/non-packaged"
+[ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
+bin="$root/bin"
+conf="$HOME/config"
+
+keep_deskbar=0; wallpaper=1
+for option in "$@"; do
+	case "$option" in
+		--keep-deskbar) keep_deskbar=1 ;;
+		--no-wallpaper) wallpaper=0 ;;
+	esac
+done
+
+mkdir -p "$conf/settings/boot" "$conf/settings/Nocturne"
+ub="$conf/settings/boot/UserBootscript"
+touch "$ub"
+if ! grep -q '# >>> nocturne' "$ub"; then
+	{ echo; echo '# >>> nocturne (added by nocturne_activate)'
+	  echo "\"$bin/nocturne_start\" &"
+	  echo '# <<< nocturne'; } >> "$ub"
+fi
+layout="$conf/settings/Nocturne/layout"
+if [ "$keep_deskbar" = 1 ]; then
+	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=deskbar\n' > "$layout"
+elif [ ! -f "$layout" ]; then
+	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=dock\n' > "$layout"
+fi
+
+"$bin/nocturne_apply" dark
+"$bin/nocturne_apply" fonts 0 || true
+"$bin/nocturne_look" nocturne
+if [ "$wallpaper" = 1 ]; then
+	for folder in "$np" /boot/system; do
+		photo="$folder/data/artwork/wallpaper/nocturne/Milky Way (Brett Ritchie).jpg"
+		[ -f "$photo" ] && { "$bin/nocturne_wallpaper" "$photo" || true; break; }
+	done
+fi
+"$bin/nocturne_start"
+# the icons go clear of the top bar and the dock, so the dock has to be running
+sleep 3
+"$bin/nocturne_icons" || true

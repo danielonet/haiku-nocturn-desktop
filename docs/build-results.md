@@ -235,3 +235,13 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - The app image is the Headland light picture (option C, `design/assets/app-icon/image-3.jpg`, kept as `packages/nocturne_desktop/app-image.jpg`). `install.sh` copies it to `data/artwork/nocturne/app-image.jpg` and `uninstall.sh` removes it.
 - Nocturne Settings shows it as a banner at the top of the page list, filled and cropped to 190 by 104 px, with "Nocturne" on a dark strip. Without the file the banner is just the panel color.
 - Not built or checked on Haiku yet: the VM refused the SSH key, so this was written without a compile. Build it first when the VM is reachable.
+
+## 29. Package, Dracula palette, small dock
+
+- **Dracula palette** (`kDracula`): Dracula's colors on a window body lighter than Dark's, a Terminal theme, a radio on the Appearance page and a column in design/index.html. Accents use Dracula's own colors.
+- **Dock default size** is small (36 px tiles) when no size is saved.
+- **Package** `packages/nocturne/build.sh` builds `nocturne-VERSION-x86_64.hpkg`: the same tree install.sh puts in `~/config/non-packaged`, in `/boot/system` (apps/Nocturne, bin, add-ons, data/Terminal, data/artwork). `src/common/NocturnePaths.h` (`FindNocturneFile`) finds a file in the non-packaged folder first, then in `/boot/system`, so both installs work and a hand build overrides the package. `nocturne_start` does the same in shell.
+- **Turning it on**: the package changes nothing on its own. The first time Nocturne Settings runs without a saved `look`, a welcome window shows `splash.png` and a Turn on Nocturne button that runs `scripts/nocturne_activate` (palette, fonts, look, wallpaper, login hook, dock). Tested on the VM: installed with pkgman, the packaged Settings showed the welcome, the button set `look=nocturne` and the login hook.
+- **HaikuDepot screenshot box**: a local package cannot carry one. HaikuDepot loads screenshots from the HaikuDepot server by package name, for packages in a repository, so the splash lives in the welcome window.
+- **Not done**: no update-while-active test (a package upgrade while app_server has the decorator loaded), no user_launch job, the 60-photo pack is not in the package.
+

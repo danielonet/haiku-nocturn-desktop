@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "NocturneFonts.h"
+#include "NocturnePaths.h"
 #include "NocturneSettings.h"
 
 namespace Nocturne {
@@ -155,14 +156,15 @@ ApplyTerminalLook(PaletteKind kind, int32 accentIndex)
 	ReadEntries(path.Path(), entries);
 
 	// the colors come from the theme files the installer put in Terminal's Themes folder
-	BPath theme;
-	find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &theme);
+	const char* themeName = "Nocturne Dark";
 	if (kind == kSepia)
-		theme.Append("Terminal/Themes/Nocturne Sepia");
+		themeName = "Nocturne Sepia";
 	else if (kind == kDracula)
-		theme.Append("Terminal/Themes/Nocturne Dracula");
-	else
-		theme.Append("Terminal/Themes/Nocturne Dark");
+		themeName = "Nocturne Dracula";
+	BString relative("data/Terminal/Themes/");
+	relative << themeName;
+	BPath theme;
+	FindNocturneFile(relative.String(), theme);
 	TerminalEntries colors;
 	ReadEntries(theme.Path(), colors);
 

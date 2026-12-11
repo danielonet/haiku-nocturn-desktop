@@ -61,6 +61,7 @@
 #include <Window.h>
 
 #include "NocturneFonts.h"
+#include "NocturnePaths.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
@@ -96,6 +97,7 @@ enum {
 	kMsgShowPage = 'shpg',
 	kMsgOwner = 'ownr',
 	kMsgSaverTest = 'stst',
+	kMsgTurnOn = 'tnon',
 	kMsgInstall = 'inst',
 	kMsgInstallProgress = 'ipro',
 	kMsgInstallDone = 'idon',
@@ -107,11 +109,9 @@ enum {
 static void
 ApplyNocturneLook(bool nocturne)
 {
-	BPath path;
-	find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &path);
-	BPath decor(path), look(path);
-	decor.Append("decorators/Nocturne");
-	look.Append("control_look/NocturneControlLook");
+	BPath decor, look;
+	FindNocturneFile("add-ons/decorators/Nocturne", decor);
+	FindNocturneFile("add-ons/control_look/NocturneControlLook", look);
 	BPrivate::set_decorator(BString(nocturne ? decor.Path() : "Default"));
 	BPrivate::set_control_look(BString(nocturne ? look.Path() : ""));
 }
@@ -123,8 +123,7 @@ static bool
 NocturneWallpaperPath(BPath& photo)
 {
 	BPath folder;
-	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
-	folder.Append("data/artwork/wallpaper/nocturne");
+	FindNocturneFile("data/artwork/wallpaper/nocturne", folder);
 	photo = folder;
 	photo.Append("Milky Way (Brett Ritchie).jpg");
 	if (BEntry(photo.Path()).Exists())
@@ -157,10 +156,10 @@ NocturneWallpaperPath(BPath& photo)
 static void
 ApplyNocturneWallpaper(bool nocturne)
 {
-	BPath folder;
-	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BPath tool;
+	FindNocturneFile("bin/nocturne_wallpaper", tool);
 	BString command("'");
-	command << folder.Path() << "/bin/nocturne_wallpaper' ";
+	command << tool.Path() << "' ";
 	if (nocturne) {
 		BPath photo;
 		if (!NocturneWallpaperPath(photo))
@@ -176,10 +175,12 @@ ApplyNocturneWallpaper(bool nocturne)
 static void
 RunNocturneTool(const char* tool, const char* arguments = "")
 {
-	BPath folder;
-	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BString relative("bin/");
+	relative << tool;
+	BPath path;
+	FindNocturneFile(relative.String(), path);
 	BString command("'");
-	command << folder.Path() << "/bin/" << tool << "' " << arguments;
+	command << path.Path() << "' " << arguments;
 	system(command.String());
 }
 
@@ -190,10 +191,10 @@ StartLauncher()
 {
 	if (be_roster->IsRunning(kLauncherSignature))
 		return;
-	BPath folder;
-	find_directory(B_USER_NONPACKAGED_DIRECTORY, &folder);
+	BPath path;
+	FindNocturneFile("apps/Nocturne/NocturneLauncher", path);
 	BString command("'");
-	command << folder.Path() << "/apps/Nocturne/NocturneLauncher' --hidden &";
+	command << path.Path() << "' --hidden &";
 	system(command.String());
 }
 
@@ -231,8 +232,7 @@ ApplyNocturneLayout(bool dock)
 			WaitForApplication(kDockSignature, false);
 		}
 		BPath dockPath;
-		find_directory(B_USER_NONPACKAGED_DIRECTORY, &dockPath);
-		dockPath.Append("apps/Nocturne/NocturneDock");
+		FindNocturneFile("apps/Nocturne/NocturneDock", dockPath);
 		entry_ref dockRef;
 		if (get_ref_for_path(dockPath.Path(), &dockRef) == B_OK)
 			be_roster->Launch(&dockRef);
@@ -377,10 +377,8 @@ public:
 		fPicture(NULL)
 	{
 		BPath path;
-		if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK
-			&& path.Append("artwork/nocturne/app-image.jpg") == B_OK) {
+		if (FindNocturneFile("data/artwork/nocturne/app-image.jpg", path))
 			fPicture = BTranslationUtils::GetBitmap(path.Path());
-		}
 		SetExplicitMinSize(BSize(190, 104));
 		SetExplicitMaxSize(BSize(190, 104));
 		SetExplicitPreferredSize(BSize(190, 104));
@@ -639,9 +637,8 @@ public:
 	Create()
 	{
 		BPath path;
-		if (find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &path) != B_OK)
+		if (!FindNocturneFile("add-ons/Screen Savers/Nocturne", path))
 			return NULL;
-		path.Append("Screen Savers/Nocturne");
 		image_id image = load_add_on(path.Path());
 		if (image < 0)
 			return NULL;
@@ -658,6 +655,90 @@ public:
 private:
 	BScreenSaver*	fSaver;
 	image_id		fImage;
+};
+
+
+// The first time Nocturne Settings runs without Nocturne switched on, as after installing the
+// package: the splash picture and a button that turns Nocturne on.
+class SplashView : public BView {
+public:
+	SplashView(BBitmap* picture)
+		:
+		BView("splash", B_WILL_DRAW),
+		fPicture(picture)
+	{
+		SetExplicitMinSize(BSize(560, 315));
+		SetExplicitMaxSize(BSize(560, 315));
+		SetExplicitPreferredSize(BSize(560, 315));
+	}
+
+	virtual
+	~SplashView()
+	{
+		delete fPicture;
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		SetHighColor(8, 10, 22);
+		FillRect(Bounds());
+		if (fPicture != NULL)
+			DrawBitmap(fPicture, fPicture->Bounds(), Bounds(), B_FILTER_BITMAP_BILINEAR);
+	}
+
+private:
+	BBitmap*	fPicture;
+};
+
+
+class WelcomeWindow : public BWindow {
+public:
+	WelcomeWindow(BMessenger target)
+		:
+		BWindow(BRect(0, 0, 10, 10), "Welcome to Nocturne", B_TITLED_WINDOW,
+			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS),
+		fTarget(target)
+	{
+		BPath path;
+		BBitmap* picture = NULL;
+		if (FindNocturneFile("data/artwork/nocturne/splash.png", path))
+			picture = BTranslationUtils::GetBitmap(path.Path());
+
+		BButton* later = new BButton("Not now", new BMessage(B_QUIT_REQUESTED));
+		BButton* turnOn = new BButton("Turn on Nocturne", new BMessage(kMsgTurnOn));
+		turnOn->MakeDefault(true);
+
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
+			.Add(new SplashView(picture))
+			.AddGroup(B_VERTICAL, B_USE_DEFAULT_SPACING)
+				.SetInsets(B_USE_WINDOW_SPACING)
+				.Add(new BStringView(NULL,
+					"Nocturne is installed. Turn it on to switch this desktop to the Nocturne look."))
+				.Add(new BStringView(NULL,
+					"You can go back to stock Haiku any time: Settings > Reset."))
+				.AddGroup(B_HORIZONTAL)
+					.AddGlue()
+					.Add(later)
+					.Add(turnOn)
+				.End()
+			.End();
+		CenterOnScreen();
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		if (message->what == kMsgTurnOn) {
+			fTarget.SendMessage(kMsgTurnOn);
+			PostMessage(B_QUIT_REQUESTED);
+			return;
+		}
+		BWindow::MessageReceived(message);
+	}
+
+private:
+	BMessenger	fTarget;
 };
 
 
@@ -1690,6 +1771,22 @@ public:
 		fWindow->Show();
 		if (fPage.Length() > 0)
 			_ShowPage();
+
+		// Nocturne is not switched on yet: show the welcome
+		Nocturne::Settings appearance("appearance");
+		appearance.Load();
+		if (appearance.Get("look", "").Length() == 0)
+			(new WelcomeWindow(BMessenger(this)))->Show();
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		if (message->what == kMsgTurnOn) {
+			RunNocturneTool("nocturne_activate", ">/dev/null 2>&1 &");
+			return;
+		}
+		BApplication::MessageReceived(message);
 	}
 
 	virtual void
