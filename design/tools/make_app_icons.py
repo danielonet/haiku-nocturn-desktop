@@ -25,6 +25,7 @@ TILE = (0x1d, 0x20, 0x27)
 RIM = (0x3a, 0x3f, 0x4b)
 YELLOW = (0xf5, 0xc5, 0x42)
 GRAY = (0xaa, 0xb2, 0xbf)
+AMBER = (0xff, 0xdf, 0x8a)
 BEGIN = "// begin icon (made by design/tools/make_app_icons.py)"
 END = "// end icon"
 
@@ -92,7 +93,7 @@ def hvif(layers):
     out = bytearray(b"ncif")
     out.append(len(colors))
     for color in colors:
-        out += bytes([3]) + bytes(color)
+        out += bytes([3 if len(color) == 3 else 1]) + bytes(color)
     out.append(len(layers))
     for _, points in layers:
         out += bytes([2 | 8, len(points)])
@@ -131,29 +132,99 @@ def dock_icon():
     return layers
 
 
+def clip_y(points, low, high):
+    """Clip a polygon to the band low <= y <= high (Sutherland-Hodgman)."""
+    def clip(points, inside, cross):
+        out = []
+        for i, current in enumerate(points):
+            previous = points[i - 1]
+            if inside(current):
+                if not inside(previous):
+                    out.append(cross(previous, current))
+                out.append(current)
+            elif inside(previous):
+                out.append(cross(previous, current))
+        return out
+
+    def at(y):
+        return lambda a, b: (a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y)
+
+    points = clip(points, lambda p: p[1] >= low, at(low))
+    return clip(points, lambda p: p[1] <= high, at(high)) if points else points
+
+
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def crescent(cx, cy, radius, cut_x, cut_y, cut_radius, steps=40):
+    """The moon circle minus a second circle, as one polygon."""
+    moon = [(cx + radius * math.cos(2 * math.pi * i / steps),
+             cy + radius * math.sin(2 * math.pi * i / steps)) for i in range(steps)]
+    outside = [math.hypot(x - cut_x, y - cut_y) >= cut_radius for x, y in moon]
+    start = next(i for i in range(steps) if outside[i] and not outside[i - 1])
+    arc = []
+    for k in range(steps):
+        i = (start + k) % steps
+        if not outside[i]:
+            break
+        arc.append(moon[i])
+    cut = [(cut_x + cut_radius * math.cos(2 * math.pi * i / 60),
+            cut_y + cut_radius * math.sin(2 * math.pi * i / 60)) for i in range(60)]
+    inside = [p for p in cut if math.hypot(p[0] - cx, p[1] - cy) < radius]
+    # the inner arc runs back from the end of the outer arc to its start
+    if math.hypot(inside[0][0] - arc[-1][0], inside[0][1] - arc[-1][1]) > \
+            math.hypot(inside[-1][0] - arc[-1][0], inside[-1][1] - arc[-1][1]):
+        inside.reverse()
+    return arc + inside
+
+
+def streak(x, y, length, angle, width, parts=4):
+    """A shooting star: bright head at (x, y), the tail fades out behind it."""
+    a = math.radians(angle)
+    dx, dy = math.cos(a), math.sin(a)
+    layers = []
+    for i in range(parts):
+        near, far = length * i / parts, length * (i + 1) / parts
+        w0 = width * (1 - i / parts) / 2
+        w1 = width * (1 - (i + 1) / parts) / 2 * 0.4
+        nx, ny = -dy, dx
+        points = [(x - dx * near + nx * w0, y - dy * near + ny * w0),
+                  (x - dx * far + nx * w1, y - dy * far + ny * w1),
+                  (x - dx * far - nx * w1, y - dy * far - ny * w1),
+                  (x - dx * near - nx * w0, y - dy * near - ny * w0)]
+        layers.append(((0xe8, 0xee, 0xff, int(235 - 190 * i / parts)), points))
+    layers.append(((0xff, 0xff, 0xff, 255), circle(x, y, width * 0.62, 12)))
+    return layers
+
+
 def lighthouse_icon():
-    """Nocturne's own icon: the lantern close up, picked from the lighthouse options
-    (number 8 in design/screens/app-icon-options.html), redrawn in flat shapes so it
-    stays sharp from 16 to 128 px."""
-    glow, light, cream, shade, dark = (0x4d, 0x56, 0x78), YELLOW, (0xe8, 0xe2, 0xd0), (0xc9, 0xc0, 0xa6), (0x2b, 0x23, 0x18)
-    layers = [((0x34, 0x49, 0x8f), rounded(2, 2, 62, 62, 13)), ((0x16, 0x21, 0x5a), rounded(3, 3, 61, 61, 12))]
-    layers.append(((0x1f, 0x2f, 0x72), circle(32, 29, 23, 28)))
-    for sign in (-1, 1):
-        layers.append(((0x6a, 0x66, 0x58), [(32, 27), (32 + sign * 28, 17), (32 + sign * 28, 40), (32, 32)]))
-        layers.append(((0xa8, 0x94, 0x5c), [(32, 28), (32 + sign * 28, 22), (32 + sign * 28, 35), (32, 31)]))
-    layers.append(((0x3a, 0x45, 0x78), circle(32, 29, 16, 24)))
-    layers.append(((0x8a, 0x73, 0x48), circle(32, 29, 11.5, 20)))
-    layers.append(((0xc9, 0x9a, 0x3a), circle(32, 29, 8.5, 18)))
-    for x, y in ((10, 11), (51, 9), (17, 19), (54, 23), (46, 14), (11, 41), (53, 44), (22, 8)):
-        layers.append(((0xcf, 0xd8, 0xff), rect(x, y, x + 1.6, y + 1.6)))
-    layers.append((cream, [(27, 37), (37, 37), (41, 61), (23, 61)]))
-    layers.append((shade, [(32, 37), (37, 37), (41, 61), (32, 61)]))
-    layers.append((light, rect(26, 23, 38, 34)))
-    layers.append(((0x8a, 0x5e, 0x14), rect(31.4, 23, 32.6, 34)))
-    layers.append((dark, [(24, 23), (40, 23), (36, 17.5), (28, 17.5)]))
-    layers.append((dark, rect(31.2, 13.5, 32.8, 17.5)))
-    layers.append((dark, rect(22, 34, 42, 37)))
-    layers.append((light, rect(30.2, 44, 33.8, 50)))
+    """Nocturne's own icon: option 4 (Crescent) of design/screens/lighthouse-options.html,
+    the simple drawing: a violet night sky, a crescent moon, a shooting star, and the
+    lighthouse with its beam. The sky is a gradient made of sixteen bands, the glow and the
+    beam are see-through shapes."""
+    top, bottom = (0x15, 0x0f, 0x3a), (0x2a, 0x3f, 0x86)
+    tile = rounded(3, 3, 61, 61, 12)
+    layers = [((0x5a, 0x4f, 0xae), rounded(2, 2, 62, 62, 13))]
+    bands = 16
+    for i in range(bands):
+        low, high = 3 + 58.0 * i / bands, 3 + 58.0 * (i + 1) / bands
+        layers.append((mix(top, bottom, (i + 0.5) / bands), clip_y(tile, low - 0.05, high)))
+    layers.append(((0xf4, 0xe7, 0xb0), crescent(52, 15, 8, 54.6, 13.4, 7.2)))
+    layers += streak(35, 14, 24, 22, 2.6)
+    for x, y in ((11, 10), (21, 17), (8, 27), (37, 9)):
+        layers.append(((0xdb, 0xe4, 0xff), rect(x, y, x + 1.3, y + 1.3)))
+    for radius, alpha in ((16, 12), (14.5, 14), (13, 16), (11.5, 18), (10, 20), (8.5, 24), (7, 30), (5.5, 40)):
+        layers.append((AMBER + (alpha,), circle(25, 31, radius, 24)))
+    layers.append((AMBER + (70,), [(25, 30), (63, 24.5), (63, 35), (25, 32.5)]))
+    layers.append((AMBER + (60,), [(25, 30.5), (63, 29), (63, 33), (25, 32)]))
+    layers.append(((0x0d, 0x12, 0x40), clip_y(tile, 54.5, 61)))
+    layers.append(((0xef, 0xe8, 0xd4), [(21.9, 36.5), (28.1, 36.5), (30.6, 58), (19.4, 58)]))
+    layers.append(((0xc9, 0xbf, 0x9f), [(25.5, 36.5), (28.1, 36.5), (30.6, 58), (25.6, 58)]))
+    layers.append(((0x14, 0x16, 0x1d), rect(20, 34.8, 30, 36.5)))
+    layers.append((YELLOW, rect(22, 27.8, 28, 34.8)))
+    layers.append((AMBER, rect(23.1, 28.6, 26.9, 34)))
+    layers.append(((0x14, 0x16, 0x1d), [(21.3, 27.8), (28.7, 27.8), (26.5, 23.9), (23.5, 23.9)]))
     return layers
 
 
@@ -197,13 +268,15 @@ def preview(drawn):
         for size in sizes:
             scale = 8
             canvas = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
-            draw = ImageDraw.Draw(canvas)
             for shape in shapes:
+                layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+                draw = ImageDraw.Draw(layer)
                 color = styles[shape["style"]]["color"]
                 for index in shape["paths"]:
                     points = [(p[0][0] * size * scale / 64, p[0][1] * size * scale / 64)
                               for p in paths[index]["points"]]
-                    draw.polygon(points, fill=color)
+                    draw.polygon(points, fill=tuple(color) if len(color) == 4 else tuple(color) + (255,))
+                canvas = Image.alpha_composite(canvas, layer)
             canvas = canvas.resize((size, size), Image.LANCZOS)
             sheet.paste(canvas, (x, 20 if size == 64 else (90 if size == 32 else 125)), canvas)
     sheet.save(os.path.join(ROOT, "design", "icons", "nocturne-apps.png"))
