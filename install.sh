@@ -9,6 +9,9 @@
 #   ./install.sh --no-activate    install, but do not switch the desktop to Nocturne yet
 #   ./install.sh --no-wallpaper   do not change the desktop background
 #
+# In the release download (nocturne-<version>-x86_64.tar.gz) the binaries are already built
+# in ./prebuilt, so ./install.sh needs no compiler.
+#
 # It installs, for the current user only, into ~/config/non-packaged: the window
 # decorator, the control look, the screen saver, the apps (Nocturne Settings,
 # Launcher, Dock) and tools, plus Terminal themes, wallpapers and screen saver
@@ -35,6 +38,9 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
+
+# the release download carries the binaries in a prebuilt folder next to this script
+[ -z "$prebuilt" ] && [ -z "$build_only" ] && [ -d "$here/prebuilt" ] && prebuilt="$here/prebuilt"
 
 [ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku only." >&2; exit 1; }
 [ "$(uname -m)" = "x86_64" ] || echo "warning: only x86_64 has been tested" >&2
