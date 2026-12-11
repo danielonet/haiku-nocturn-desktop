@@ -1,6 +1,18 @@
 # haiku-nocturn-desktop
 reconceptualizing Haiku desktop design and usability 
 
+## Install
+
+On Haiku (x86_64), open Terminal and run:
+
+```
+curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/get-nocturne.sh | sh
+```
+
+This fetches the repository to `~/nocturne`, builds Nocturne and installs it for your user only (into `~/config/non-packaged`; nothing under `/boot/system` is touched). The first run takes a few minutes: it installs the build tools and the Inter and JetBrains Mono fonts with `pkgman`. Run it again to update. Options go after `--`, for example `sh -s -- --extras` for the extra screen saver photos. To go back to stock Haiku, run `~/nocturne/uninstall.sh` or use Nocturne Settings > Reset.
+
+To install from a clone you made yourself: `git clone https://github.com/danielonet/haiku-nocturn-desktop && cd haiku-nocturn-desktop && ./install.sh`.
+
 ## Design
 
 Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the BeOS yellow window tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting.
