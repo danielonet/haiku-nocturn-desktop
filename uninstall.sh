@@ -16,7 +16,7 @@ ps | grep -q '[/]Deskbar' || /boot/system/Deskbar >/dev/null 2>&1 &
 sleep 1
 rm -f "$np/add-ons/decorators/Nocturne" "$np/add-ons/control_look/NocturneControlLook" \
 	"$np/add-ons/Screen Savers/Nocturne"
-rm -rf "$np/apps/Nocturne" "$np/data/artwork/screensaver/nocturne" "$np/data/artwork/wallpaper/nocturne"
+rm -rf "$np/apps/Nocturne" "$np/data/artwork/screensaver/nocturne" "$np/data/artwork/wallpaper/nocturne" "$np/data/artwork/nocturne"
 rm -f "$np/bin/nocturne_apply" "$np/bin/nocturne_look" "$np/bin/nocturne_wallpaper" "$np/bin/nocturne_icons" "$np/bin/nocturne_start"
 rm -f "$np/data/Terminal/Themes/Nocturne Dark" "$np/data/Terminal/Themes/Nocturne Sepia"
 ub="$HOME/config/settings/boot/UserBootscript"

@@ -53,6 +53,7 @@
 #include <StringView.h>
 #include <TabView.h>
 #include <TextControl.h>
+#include <TranslationUtils.h>
 #include <View.h>
 #include <Window.h>
 
@@ -361,6 +362,65 @@ InstallPackages(void* data)
 	delete job;
 	return 0;
 }
+
+
+// The Nocturne picture at the top of the page list, with the name under it.
+class BannerView : public BView {
+public:
+	BannerView()
+		:
+		BView("banner", B_WILL_DRAW),
+		fPicture(NULL)
+	{
+		BPath path;
+		if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK
+			&& path.Append("artwork/nocturne/app-image.jpg") == B_OK) {
+			fPicture = BTranslationUtils::GetBitmap(path.Path());
+		}
+		SetExplicitMinSize(BSize(190, 104));
+		SetExplicitMaxSize(BSize(190, 104));
+		SetExplicitPreferredSize(BSize(190, 104));
+	}
+
+	virtual ~BannerView()
+	{
+		delete fPicture;
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		BRect bounds = Bounds();
+		SetHighUIColor(B_PANEL_BACKGROUND_COLOR);
+		FillRect(bounds);
+		if (fPicture != NULL) {
+			// fill the banner and crop what does not fit, keeping the proportions
+			BRect source = fPicture->Bounds();
+			float scale = std::max(bounds.Width() / source.Width(),
+				bounds.Height() / source.Height());
+			float width = bounds.Width() / scale;
+			float height = bounds.Height() / scale;
+			float left = source.left + (source.Width() - width) / 2;
+			float top = source.top + (source.Height() - height) / 4;
+			DrawBitmap(fPicture, BRect(left, top, left + width, top + height), bounds,
+				B_FILTER_BITMAP_BILINEAR);
+		}
+
+		SetDrawingMode(B_OP_ALPHA);
+		SetHighColor(0, 0, 0, 150);
+		BRect strip(bounds.left, bounds.bottom - 28, bounds.right, bounds.bottom);
+		FillRect(strip);
+		SetDrawingMode(B_OP_COPY);
+
+		SetHighColor(255, 255, 255);
+		BFont font(be_bold_font);
+		SetFont(&font);
+		DrawString("Nocturne", BPoint(10, strip.top + 19));
+	}
+
+private:
+	BBitmap*	fPicture;
+};
 
 
 // An application's icon, a little larger than the text, for the rows of a list of options.
@@ -860,9 +920,16 @@ private:
 		fCards->AddView(_AppsPage());
 		fCards->AddView(_ResetPage());
 
+		BView* side = new BView("side", 0);
+		BLayoutBuilder::Group<>(side, B_VERTICAL, 0)
+			.SetInsets(0)
+			.Add(new BannerView())
+			.Add(pages)
+			.End();
+
 		BLayoutBuilder::Group<>(this, B_HORIZONTAL, B_USE_DEFAULT_SPACING)
 			.SetInsets(0)
-			.Add(pages)
+			.Add(side)
 			.Add(cards, 3.0f)
 			.End();
 	}
