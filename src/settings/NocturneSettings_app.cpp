@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <ctype.h>
+#include <image.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,6 +48,8 @@
 #include <PopUpMenu.h>
 #include <RadioButton.h>
 #include <Roster.h>
+#include <Screen.h>
+#include <ScreenSaver.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <Slider.h>
@@ -92,6 +95,7 @@ enum {
 	kMsgWeatherDone = 'wdon',
 	kMsgShowPage = 'shpg',
 	kMsgOwner = 'ownr',
+	kMsgSaverTest = 'stst',
 	kMsgInstall = 'inst',
 	kMsgInstallProgress = 'ipro',
 	kMsgInstallDone = 'idon',
@@ -552,6 +556,111 @@ private:
 };
 
 
+// Shows the Nocturne screen saver on the whole screen, with the settings as they are now, the
+// way the screen blanker would. A key or a click ends it.
+class SaverTestView : public BView {
+public:
+	SaverTestView(BRect frame, BScreenSaver* saver)
+		:
+		BView(frame, "saver test", B_FOLLOW_ALL, B_WILL_DRAW | B_PULSE_NEEDED),
+		fSaver(saver),
+		fFrame(0)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual void
+	AttachedToWindow()
+	{
+		MakeFocus(true);
+		Window()->SetPulseRate(fSaver->TickSize());
+		fSaver->StartSaver(this, false);
+	}
+
+	virtual void
+	DetachedFromWindow()
+	{
+		fSaver->StopSaver();
+	}
+
+	virtual void
+	Pulse()
+	{
+		fSaver->Draw(this, fFrame++);
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		fSaver->Draw(this, fFrame++);
+	}
+
+	virtual void
+	KeyDown(const char*, int32)
+	{
+		Window()->PostMessage(B_QUIT_REQUESTED);
+	}
+
+	virtual void
+	MouseDown(BPoint)
+	{
+		Window()->PostMessage(B_QUIT_REQUESTED);
+	}
+
+private:
+	BScreenSaver*	fSaver;
+	int32			fFrame;
+};
+
+
+class SaverTestWindow : public BWindow {
+public:
+	SaverTestWindow(BScreenSaver* saver, image_id image)
+		:
+		BWindow(BScreen().Frame(), "Nocturne screen saver", B_NO_BORDER_WINDOW_LOOK,
+			B_MODAL_ALL_WINDOW_FEEL, B_NOT_RESIZABLE | B_NOT_MOVABLE | B_NOT_ZOOMABLE),
+		fSaver(saver),
+		fImage(image)
+	{
+		AddChild(new SaverTestView(Bounds(), saver));
+		be_app->HideCursor();
+	}
+
+	virtual
+	~SaverTestWindow()
+	{
+		be_app->ShowCursor();
+		delete fSaver;
+		unload_add_on(fImage);
+	}
+
+	// Loads the installed saver add-on. Returns NULL when it is not installed.
+	static SaverTestWindow*
+	Create()
+	{
+		BPath path;
+		if (find_directory(B_USER_NONPACKAGED_ADDONS_DIRECTORY, &path) != B_OK)
+			return NULL;
+		path.Append("Screen Savers/Nocturne");
+		image_id image = load_add_on(path.Path());
+		if (image < 0)
+			return NULL;
+
+		BScreenSaver* (*instantiate)(BMessage*, image_id);
+		if (get_image_symbol(image, "instantiate_screen_saver", B_SYMBOL_TYPE_TEXT,
+				(void**)&instantiate) != B_OK) {
+			unload_add_on(image);
+			return NULL;
+		}
+		return new SaverTestWindow(instantiate(NULL, image), image);
+	}
+
+private:
+	BScreenSaver*	fSaver;
+	image_id		fImage;
+};
+
+
 class SettingsWindow : public BWindow {
 public:
 	SettingsWindow()
@@ -716,6 +825,18 @@ public:
 				fWeatherStatus->SetText(error);
 			else
 				_ShowWeatherStatus();
+			break;
+		}
+		case kMsgSaverTest: {
+			_SaveComponentPages();
+			SaverTestWindow* window = SaverTestWindow::Create();
+			if (window == NULL) {
+				BAlert* alert = new BAlert("Screen saver",
+					"The Nocturne screen saver is not installed.", "OK");
+				alert->Go(NULL);
+				break;
+			}
+			window->Show();
 			break;
 		}
 		case kMsgLauncher:
@@ -1369,6 +1490,9 @@ private:
 			"Owner message:", fSaver.Get("owner_message", "").String(), new BMessage(kMsgOwner));
 		fOwner->SetTarget(this);
 		g->AddView(fOwner);
+		BButton* test = new BButton("Test screen saver", new BMessage(kMsgSaverTest));
+		test->SetTarget(this);
+		g->AddView(test);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
