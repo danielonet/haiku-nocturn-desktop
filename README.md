@@ -3,6 +3,8 @@ reconceptualizing Haiku desktop design and usability
 
 ## Install
 
+![Nocturne](design/assets/splash.png)
+
 ### From a release (no compiler needed)
 
 Download `nocturne-0.3-x86_64.tar.gz` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest), then in Terminal:

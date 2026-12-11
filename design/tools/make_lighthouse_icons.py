@@ -161,7 +161,9 @@ def c_silhouette(simple):
 def d_crescent(simple):
     t = 'd' + ('s' if simple else 'f')
     s = tile(t, '#150f3a', '#2a3f86', '#5a4fae') + f'<g clip-path="url(#{t}clip)">'
-    moon = f'<circle cx="390" cy="120" r="{54 if not simple else 62}" fill="#f4e7b0"/><circle cx="{412 if not simple else 418}" cy="106" r="{50 if not simple else 56}" fill="#1a1c4a"/>'
+    mr, cx, cr = (54, 412, 50) if not simple else (62, 418, 56)
+    moon = (f'<mask id="{t}moon"><rect width="512" height="512" fill="#fff"/><circle cx="{cx}" cy="106" r="{cr}" fill="#000"/></mask>'
+            f'<circle cx="390" cy="120" r="{mr}" fill="#f4e7b0" mask="url(#{t}moon)"/>')
     s += moon
     if not simple:
         for x, y, r in ((90, 80, 8), (170, 140, 5), (60, 220, 6), (300, 70, 5), (450, 250, 5)):
