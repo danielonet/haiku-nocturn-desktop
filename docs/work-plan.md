@@ -2,7 +2,7 @@
 
 Status key: `[v]` done and checked on the Haiku VM, `[x]` not complete (not started, partly built, or built but not tested). Details in [build-results.md](build-results.md).
 
-Last updated December 12, 2026 (items 3 and 4 of the new round built and checked on the VM).
+Last updated December 12, 2026 (items 3 and 4 of the new round built and checked on the VM; the dock redesign below is also done).
 
 ## Overview
 
@@ -103,7 +103,7 @@ The components are stacked in build order, from the base layer up.
 **Today.** The layout is drawn in [`dock.html`](../design/screens/dock.html). It is a new app. Borderless floating windows and BRoster's launch and quit notices make the dock and top bar possible without core changes, but zoomed windows cover them (see the zoom task below).
 
 - [v] Dock window: borderless, floating above all windows, on every workspace, centered at the bottom
-- [v] Tiles: 44px neutral tiles (#262a33) with the app's own icon at 32px and a 10px gap. Read the icon from the app's file with BAppFileInfo, as Deskbar does. Pinned favorites come from links in a settings folder, running apps from BRoster
+- [v] Tiles: no tile behind each icon (changed December 12): the icon sits straight on one flat bar at the tile size minus 4 (32 px on the small dock), with a 10px gap. Only the hovered icon is lit. Read the icon from the app's file with BAppFileInfo, as Deskbar does. Pinned favorites come from links in a settings folder, running apps from BRoster
 - [v] Start button: the first tile, a yellow leaf on the same neutral tile, followed by a divider. A click opens the launcher. A right-click opens a `BPopUpMenu` with the entries of the Deskbar leaf menu (applications, recent items, Preferences, Mount, restart, shut down), read from the same settings and BRoster data. The leaf in the top bar opens the same menu
 - [v] Letter tile for apps without an icon: the first letter of the app's name on the same tile, in place of Haiku's generic app icon
 - [v] Running marker: 3px line under each running app, yellow under the active one
@@ -211,6 +211,13 @@ The components are stacked in build order, from the base layer up.
 ### 9. Next round: wallpapers, system monitor, screenshots, dock hiding, cursor, package image
 
 Six requests from December 12. Nothing here is started. The inspiration pictures are in [`design/inserpation`](../design/inserpation): Ubuntu 22.04's low-poly jellyfish wallpaper, its dock, and its screenshot tool.
+
+**Dock redesign from this round (done, checked on the VM).** Beyond the six requests, the dock itself changed:
+- [v] Flat bar: no tile behind each icon, icons at 32 px on the small dock (design: [`dock-flat.html`](../design/screens/dock-flat.html))
+- [v] Transparency: the bar is drawn over a copy of the desktop taken behind it, with a Dock transparency slider (0 to 80 percent, 25 by default). app_server has no alpha between windows, so the copy is taken when the dock is placed, moved or resized and goes stale if the wallpaper changes
+- [v] Livelier icons (option C of [`dock-effects.html`](../design/screens/dock-effects.html)): more color and light at load time, a halo on the hovered icon, and an accent glow under running apps, with an Icon brightness slider (50 by default)
+- [x] Redraw the Launcher icon without the dark square built into it, and update the demo and mockups to the flat dock (not started)
+
 
 **1. Wallpapers: a list of quiet lighthouse pictures, one for all desktops or one for each**
 

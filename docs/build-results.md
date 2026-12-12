@@ -245,3 +245,14 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - **HaikuDepot screenshot box**: a local package cannot carry one. HaikuDepot loads screenshots from the HaikuDepot server by package name, for packages in a repository, so the splash lives in the welcome window.
 - **Not done**: no update-while-active test (a package upgrade while app_server has the decorator loaded), no user_launch job, the 60-photo pack is not in the package.
 
+## 30. Dock round: hiding, screenshot button, flat bar, transparency, livelier icons
+
+- **Hide when covered** (`coverhide`, on by default): `WindowCovers()` lists the windows of other apps on the current workspace (the same list as the window list) and checks them against the rectangle the dock fills when shown. The dock slides away while one overlaps it, comes back when none does or when the mouse reaches the 4 px strip, and hides again when the mouse leaves. Checked on the VM by moving a StyledEdit window over the dock and away; the hover part reuses the old autohide code and was not clicked. A saved `autohide=on` still means "always hide".
+- **Screenshot button**: a camera in the top bar. A click runs Haiku's Screenshot app, a right click offers `-a` (selection), `-d 1` (whole screen), `-w -d 3` (active window) and `-c -d 1` (clipboard). "Screenshot" is in the Show menu. The stock Screenshot window has unreadable labels in the Nocturne palette (needs an upstream patch).
+- **Flat dock**: no tile behind each icon; icons are drawn at the tile size minus 4.
+- **Transparency** (`transparency`, 0 to 80, default 25): the dock reads the screen behind it into `fBackdrop` in `CaptureCorners()` (the window is hidden for 100 ms while it does) and draws the bar with alpha over the copy. The Layout page has the slider.
+- **Livelier icons** (`iconboost`, 0 to 100, default 50): `BoostBitmap()` raises saturation by up to 50% and brightness by up to 20% when an icon is loaded; the hovered icon is drawn from a brighter copy inside a halo; running apps get a faint accent glow. The hover halo was not clicked on the VM (no mouse).
+- **Pointer** (research only): app_server's `CursorManager::SetCursorSet` exists but nothing calls it, and there is no message in `ServerProtocol.h`, so a system-wide arrow needs an app_server patch. Not done.
+- **Package** `nocturne-0.4-4-x86_64.hpkg` was built and installed on the VM from this state. The GitHub release v0.4 still carries 0.4-1.
+- **Not done**: the demo and mockups still show tiles and a solid bar; the Launcher icon still has its own dark square.
+
