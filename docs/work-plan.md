@@ -248,7 +248,7 @@ Six requests from December 12. Nothing here is started. The inspiration pictures
 
 **Goal.** A capture button in the top bar, as Ubuntu has one, that starts a screenshot.
 
-**Today.** Haiku has the Screenshot app in `/boot/system/apps/Screenshot`, signature `application/x-vnd.haiku-screenshot`. It captures the screen, a window or a selection, can delay, and saves to a folder or the clipboard (the Print Screen key starts it). It needs no install. The dock already pins HaikuDepot; this round adds Screenshot to the dock's default list (a first edit is in the working tree, not committed).
+**Today.** Haiku has the Screenshot app in `/boot/system/apps/Screenshot`, signature `application/x-vnd.haiku-screenshot`. It captures the screen, a window or a selection, can delay, and saves to a folder or the clipboard (the Print Screen key starts it). It needs no install. The dock pins HaikuDepot already; this round adds Screenshot to its default list.
 
 - [x] Top bar button: a camera glyph that launches Screenshot, with a right-click menu for Whole screen, A window, A selection and Delay. Check the app's command-line options and message codes first, so the menu skips its own window when it can
 - [x] Look: match the Ubuntu tool in `design/inserpation/screenshot-tool.png`: selection, screen, window and a shutter button. Haiku's own window is used until a small Nocturne capture window is worth building
