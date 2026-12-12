@@ -445,6 +445,8 @@ private:
 	// where a dragged item would go, -1 when nothing is dragged over the dock
 	BFilePanel* fAddPanel;
 	BBitmap* fCorners[4];
+	BBitmap* fBackdrop;
+	int32 fTransparency;
 	bool fCornersWanted;
 	Settings fSettings;
 	std::vector<BRect> fRects;
@@ -481,6 +483,8 @@ DockView::DockView()
 	fDropIndex(-1),
 	fAddPanel(NULL),
 	fCornersWanted(true),
+	fBackdrop(NULL),
+	fTransparency(0),
 	fSettings("dock"),
 	fScroll(2),
 	fOverflow(false),
@@ -511,6 +515,7 @@ DockView::~DockView()
 		delete fTiles[i].icon;
 	for (int32 i = 0; i < 4; i++)
 		delete fCorners[i];
+	delete fBackdrop;
 	delete fAddPanel;
 	delete fWatcher;
 }
@@ -649,6 +654,13 @@ DockView::LoadItems()
 	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
+	// how much of what is behind the bar shows through, in percent; app_server has no alpha
+	// between windows, so the bar is drawn over a copy of the desktop taken behind it
+	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 25)));
+	if (transparency != fTransparency) {
+		fTransparency = transparency;
+		fCornersWanted = true;
+	}
 	if (!fAutoHide && !fCoverHide)
 		fHidden = false;
 	fSettingsTime = _SettingsTime();
@@ -1257,6 +1269,15 @@ DockView::CaptureCorners()
 
 	const float size = kCornerRadius + 2;
 	BScreen screen;
+	delete fBackdrop;
+	fBackdrop = NULL;
+	if (fTransparency > 0) {
+		BBitmap* backdrop = new BBitmap(BRect(0, 0, frame.Width(), frame.Height()), B_RGB32);
+		if (screen.ReadBitmap(backdrop, false, &frame) == B_OK)
+			fBackdrop = backdrop;
+		else
+			delete backdrop;
+	}
 	for (int32 i = 0; i < 4; i++) {
 		BPoint corner((i % 2 == 0) ? frame.left : frame.right - size + 1,
 			(i / 2 == 0) ? frame.top : frame.bottom - size + 1);
@@ -1293,9 +1314,13 @@ DockView::Draw(BRect)
 		if (fCorners[i] != NULL)
 			DrawBitmap(fCorners[i], at);
 	}
+	if (fBackdrop != NULL)
+		DrawBitmap(fBackdrop, bounds);
 	SetDrawingMode(B_OP_ALPHA);
 	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 	BRect bar = bounds;
+	if (fBackdrop != NULL)
+		panel.alpha = static_cast<uint8>(255 * (100 - fTransparency) / 100);
 	SetHighColor(panel);
 	FillRoundRect(bar, kCornerRadius, kCornerRadius);
 	bar.InsetBy(0.5f, 0.5f);

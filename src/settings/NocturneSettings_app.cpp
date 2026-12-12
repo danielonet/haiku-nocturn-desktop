@@ -98,6 +98,7 @@ enum {
 	kMsgOwner = 'ownr',
 	kMsgSaverTest = 'stst',
 	kMsgTurnOn = 'tnon',
+	kMsgDockTransparency = 'dktr',
 	kMsgInstall = 'inst',
 	kMsgInstallProgress = 'ipro',
 	kMsgInstallDone = 'idon',
@@ -831,6 +832,13 @@ public:
 			}
 			break;
 		}
+		case kMsgDockTransparency: {
+			Settings dock("dock");
+			dock.Load();
+			dock.SetInt("transparency", fDockTransparency->Value());
+			dock.Save();
+			break;
+		}
 		case kMsgDockSize:
 		case kMsgDockHide: {
 			// the dock keeps its pinned items in the same file, so it is read again first
@@ -1239,6 +1247,14 @@ private:
 		fDockCover = _Check("Hide the dock while a window covers it", kMsgDockHide,
 			dock.GetBool("coverhide", true));
 		g->AddView(fDockCover);
+		fDockTransparency = new BSlider("transparency", "Dock transparency",
+			new BMessage(kMsgDockTransparency), 0, 80, B_HORIZONTAL);
+		fDockTransparency->SetValue(dock.GetInt("transparency", 25));
+		fDockTransparency->SetHashMarks(B_HASH_MARKS_BOTTOM);
+		fDockTransparency->SetHashMarkCount(5);
+		fDockTransparency->SetLimitLabels("Solid", "80%");
+		fDockTransparency->SetTarget(this);
+		g->AddView(fDockTransparency);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -1740,6 +1756,7 @@ private:
 	BCheckBox* fLauncherFooter;
 	BCheckBox* fDockHide;
 	BCheckBox* fDockCover;
+	BSlider* fDockTransparency;
 	BCheckBox* fSaverGroups[5];
 	BCheckBox* fWeatherEnabled;
 	BCheckBox* fWeatherBar;
