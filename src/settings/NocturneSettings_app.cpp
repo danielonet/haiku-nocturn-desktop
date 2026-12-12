@@ -839,8 +839,10 @@ public:
 			const char* v;
 			if (m->what == kMsgDockSize && m->FindString("value", &v) == B_OK)
 				dock.Set("size", v);
-			else if (m->what == kMsgDockHide)
+			else if (m->what == kMsgDockHide) {
 				dock.SetBool("autohide", fDockHide->Value() == B_CONTROL_ON);
+				dock.SetBool("coverhide", fDockCover->Value() == B_CONTROL_ON);
+			}
 			dock.Save();
 			break;
 		}
@@ -1234,6 +1236,9 @@ private:
 		fDockHide = _Check("Hide the dock until the mouse reaches the bottom edge", kMsgDockHide,
 			dock.GetBool("autohide", false));
 		g->AddView(fDockHide);
+		fDockCover = _Check("Hide the dock while a window covers it", kMsgDockHide,
+			dock.GetBool("coverhide", true));
+		g->AddView(fDockCover);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -1734,6 +1739,7 @@ private:
 	BCheckBox* fLauncherChecks[5];
 	BCheckBox* fLauncherFooter;
 	BCheckBox* fDockHide;
+	BCheckBox* fDockCover;
 	BCheckBox* fSaverGroups[5];
 	BCheckBox* fWeatherEnabled;
 	BCheckBox* fWeatherBar;

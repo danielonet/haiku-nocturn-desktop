@@ -104,7 +104,8 @@ enum {
 	kDockMsgWatchWindows = 'dwch',
 	kDockMsgMinimizeWindow = 'dkmn',
 	kDockMsgSetSize = 'dksz',
-	kDockMsgToggleAutoHide = 'dkah'
+	kDockMsgToggleAutoHide = 'dkah',
+	kDockMsgToggleCoverHide = 'dkch'
 };
 
 
@@ -219,6 +220,7 @@ struct WindowEntry {
 	BString name;
 	uint32 workspaces;
 	bool minimized;
+	BRect frame;
 };
 
 
@@ -245,6 +247,9 @@ ListWindows(team_id ownTeam)
 			entry.name = info->name;
 			entry.workspaces = info->workspaces;
 			entry.minimized = info->is_mini;
+			float border = info->border_size;
+			entry.frame.Set(info->window_left - border, info->window_top - border,
+				info->window_right + border, info->window_bottom + border);
 			windows.push_back(entry);
 		}
 		free(info);
@@ -264,6 +269,24 @@ WindowSignature(const std::vector<WindowEntry>& windows)
 				  << "\n";
 	}
 	return signature;
+}
+
+
+// True when a window of another app that is on screen now reaches into the rectangle where the
+// dock sits while it is shown.
+static bool
+WindowCovers(team_id ownTeam, BRect dockRect)
+{
+	std::vector<WindowEntry> windows = ListWindows(ownTeam);
+	uint32 workspace = 1UL << current_workspace();
+	for (size_t i = 0; i < windows.size(); i++) {
+		const WindowEntry& window = windows[i];
+		if (window.minimized || (window.workspaces & workspace) == 0)
+			continue;
+		if (window.frame.Intersects(dockRect))
+			return true;
+	}
+	return false;
 }
 
 
@@ -442,6 +465,7 @@ private:
 	float fTile;
 	// the side of a tile: 36, 44 or 56 for the small, medium and large dock
 	bool fAutoHide;
+	bool fCoverHide;
 	bool fHidden;
 	int32 fOutsideTicks;
 	time_t fSettingsTime;
@@ -470,6 +494,7 @@ DockView::DockView()
 	fWatcher(NULL),
 	fTile(44),
 	fAutoHide(false),
+	fCoverHide(true),
 	fHidden(false),
 	fOutsideTicks(0),
 	fSettingsTime(0)
@@ -623,7 +648,8 @@ DockView::LoadItems()
 	BString size = fSettings.Get("size", "small");
 	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
 	fAutoHide = fSettings.GetBool("autohide", false);
-	if (!fAutoHide)
+	fCoverHide = fSettings.GetBool("coverhide", true);
+	if (!fAutoHide && !fCoverHide)
 		fHidden = false;
 	fSettingsTime = _SettingsTime();
 }
@@ -1013,6 +1039,10 @@ DockView::_AddOptions(BMenu* menu)
 		= new BMenuItem("Hide when the mouse leaves", new BMessage(kDockMsgToggleAutoHide));
 	hide->SetMarked(fAutoHide);
 	menu->AddItem(hide);
+	BMenuItem* cover
+		= new BMenuItem("Hide when a window covers it", new BMessage(kDockMsgToggleCoverHide));
+	cover->SetMarked(fCoverHide);
+	menu->AddItem(cover);
 }
 
 
@@ -1034,6 +1064,13 @@ DockView::_HandleOption(const BMessage* message)
 	if (message->what == kDockMsgToggleAutoHide) {
 		fSettings.Load();
 		fSettings.SetBool("autohide", !fSettings.GetBool("autohide", false));
+		fSettings.Save();
+		Rebuild();
+		return true;
+	}
+	if (message->what == kDockMsgToggleCoverHide) {
+		fSettings.Load();
+		fSettings.SetBool("coverhide", !fSettings.GetBool("coverhide", true));
 		fSettings.Save();
 		Rebuild();
 		return true;
@@ -1083,7 +1120,19 @@ DockView::_WatchTick()
 	if (!busy && WindowSignature(ListWindows(be_app->Team())) != fWindowSignature)
 		Rebuild();
 
-	if (fAutoHide && !fHidden) {
+	// the rectangle the dock fills when it is shown, whether or not it is hidden now
+	BScreen screen;
+	float shownTop = screen.Frame().Height() - (fTile + 22) - 14;
+	BRect shown(Window()->Frame().left, shownTop, Window()->Frame().right,
+		shownTop + fTile + 22);
+	bool covered = fCoverHide && !fAutoHide && WindowCovers(be_app->Team(), shown);
+	if (fHidden && !fAutoHide && fCoverHide && !covered && !busy) {
+		// the window that covered the dock has gone or moved away
+		_SetHidden(false);
+		return;
+	}
+
+	if ((fAutoHide || covered) && !fHidden) {
 		BPoint where;
 		uint32 buttons = 0;
 		GetMouse(&where, &buttons, false);
