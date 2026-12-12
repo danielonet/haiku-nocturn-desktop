@@ -2142,6 +2142,21 @@ DrawSpeakerGlyph(BView* view, BPoint at, int32 level, bool muted, rgb_color lit,
 }
 
 
+// A camera: a body with a lens and a small bump on top.
+static void
+DrawCameraGlyph(BView* view, BPoint at, rgb_color lit)
+{
+	view->SetHighColor(lit);
+	view->SetPenSize(1.4);
+	view->StrokeRoundRect(BRect(at.x + 1, at.y + 4, at.x + 17, at.y + 15), 2, 2);
+	view->SetPenSize(1);
+	view->FillRect(BRect(at.x + 5, at.y + 2, at.x + 9, at.y + 4));
+	view->SetPenSize(1.4);
+	view->StrokeEllipse(BPoint(at.x + 9, at.y + 9.5f), 3.2f, 3.2f);
+	view->SetPenSize(1);
+}
+
+
 static const uint32 kVolumeMsgChanged = 'vlch';
 static const uint32 kVolumeMsgMute = 'vlmt';
 static const uint32 kVolumeMsgPrefs = 'vlpr';
@@ -2407,6 +2422,7 @@ WeatherThread(void* data)
 static const uint32 kTopBarMsgWindow = 'twin';
 static const uint32 kTopBarMsgKeymap = 'tkmp';
 static const uint32 kTopBarMsgMonitor = 'tamo';
+static const uint32 kTopBarMsgCapture = 'tacp';
 static const uint32 kTopBarMsgPowerStatus = 'tbps';
 static const int32 kExtrasPulseInterval = 3;
 
@@ -2436,6 +2452,7 @@ public:
 		fNetworkRect(0, 0, -1, -1),
 		fBatteryRect(0, 0, -1, -1),
 		fVolumeRect(0, 0, -1, -1),
+		fCaptureRect(0, 0, -1, -1),
 		fAppNameRect(0, 0, -1, -1),
 		fNowPlayingRect(0, 0, -1, -1),
 		fKeyboardRect(0, 0, -1, -1),
@@ -2599,7 +2616,7 @@ public:
 		float cursor = clockLeft - 14;
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
-		fMeterRect = fNowPlayingRect = fWeatherRect = none;
+		fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
 		fWorkspacesLeft = -1000;
 
 		if (fWeatherConfig.GetBool("enabled", false) && fWeather.valid && _Shown("weather")) {
@@ -2671,6 +2688,13 @@ public:
 			cursor = meterLeft - 6;
 		}
 
+		if (_Shown("capture")) {
+			float captureLeft = cursor - 18;
+			DrawCameraGlyph(this, BPoint(captureLeft, 6), text);
+			fCaptureRect = BRect(captureLeft - 6, 0, captureLeft + 24, bounds.bottom - 1);
+			cursor = captureLeft - 10;
+		}
+
 		// what MediaPlayer is playing, in the room between the app name and the other items
 		if (fNowPlaying.Length() > 0 && _Shown("nowPlaying")) {
 			float left = fAppNameRect.right + 24;
@@ -2720,6 +2744,13 @@ public:
 		}
 		bool onWorkspaces =
 			where.x >= fWorkspacesLeft - 4 && where.x < fWorkspacesLeft + count_workspaces() * 18;
+		if (fCaptureRect.Contains(where)) {
+			if (secondary)
+				_ShowCaptureMenu();
+			else
+				system("/boot/system/apps/Screenshot &");
+			return;
+		}
 		if (secondary && !onWorkspaces) {
 			_ShowItemsMenu(where);
 			return;
@@ -2827,7 +2858,8 @@ private:
 			const char* label;
 		} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
 			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
-			{"volume", "Volume"}, {"battery", "Battery"}};
+			{"volume", "Volume"}, {"battery", "Battery"},
+			{"capture", "Screenshot"}};
 
 		for (size_t i = 0; i < sizeof(kItems) / sizeof(kItems[0]); i++) {
 			BMessage* message = new BMessage(kTopBarMsgToggle);
@@ -2986,6 +3018,36 @@ private:
 			system(command.String());
 			_UpdateExtras();
 			Invalidate();
+		}
+		delete menu;
+	}
+
+	void
+	_ShowCaptureMenu()
+	{
+		// Haiku's Screenshot app takes these options; the delay gives the menu time to close
+		static const struct {
+			const char* label;
+			const char* options;
+		} kShots[] = {
+			{"A selection", "-a"},
+			{"The whole screen", "-d 1"},
+			{"The active window in 3 seconds", "-w -d 3"},
+			{"Copy the screen to the clipboard", "-c -d 1"}};
+		BPopUpMenu* menu = new BPopUpMenu("capture", false, false);
+		for (size_t i = 0; i < sizeof(kShots) / sizeof(kShots[0]); i++) {
+			BMessage* message = new BMessage(kTopBarMsgCapture);
+			message->AddInt32("shot", static_cast<int32>(i));
+			menu->AddItem(new BMenuItem(kShots[i].label, message));
+		}
+		BMenuItem* chosen = _Go(menu, fCaptureRect);
+		int32 shot;
+		if (chosen != NULL && chosen->Message() != NULL
+			&& chosen->Message()->what == kTopBarMsgCapture
+			&& chosen->Message()->FindInt32("shot", &shot) == B_OK) {
+			BString command("/boot/system/apps/Screenshot ");
+			command << kShots[shot].options << " &";
+			system(command.String());
 		}
 		delete menu;
 	}
@@ -3370,6 +3432,7 @@ private:
 	BRect fNetworkRect;
 	BRect fBatteryRect;
 	BRect fVolumeRect;
+	BRect fCaptureRect;
 	BRect fAppNameRect;
 	BRect fNowPlayingRect;
 	BRect fKeyboardRect;
