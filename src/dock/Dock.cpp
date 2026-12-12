@@ -2747,6 +2747,21 @@ public:
 			cursor -= 14;
 		}
 
+		if (_Shown("meter")) {
+			float meterLeft = cursor - 16;
+			DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
+			fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
+			cursor = meterLeft - 6;
+		}
+
+		if (_Shown("capture")) {
+			float captureLeft = cursor - 18;
+			DrawCameraGlyph(this, BPoint(captureLeft, 6), text);
+			fCaptureRect = BRect(captureLeft - 6, 0, captureLeft + 24, bounds.bottom - 1);
+			cursor = captureLeft - 10;
+		}
+
+		// the workspaces are the leftmost of the items
 		int32 count = count_workspaces();
 		int32 current = current_workspace();
 		if (_Shown("workspaces")) {
@@ -2765,20 +2780,6 @@ public:
 			cursor = workspacesLeft - 16;
 		}
 		fLastWorkspace = current;
-
-		if (_Shown("meter")) {
-			float meterLeft = cursor - 16;
-			DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
-			fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
-			cursor = meterLeft - 6;
-		}
-
-		if (_Shown("capture")) {
-			float captureLeft = cursor - 18;
-			DrawCameraGlyph(this, BPoint(captureLeft, 6), text);
-			fCaptureRect = BRect(captureLeft - 6, 0, captureLeft + 24, bounds.bottom - 1);
-			cursor = captureLeft - 10;
-		}
 
 		// what MediaPlayer is playing, in the room between the app name and the other items
 		if (fNowPlaying.Length() > 0 && _Shown("nowPlaying")) {
