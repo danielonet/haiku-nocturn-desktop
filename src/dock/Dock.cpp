@@ -820,7 +820,7 @@ DockView::Rebuild()
 			if (fItems[i].key == trash.Path())
 				tile.label = "Trash";
 		}
-		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 12);
+		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 4);
 		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
 			delete tile.icon;
 			tile.icon = DownloadsIcon();
@@ -857,7 +857,7 @@ DockView::Rebuild()
 		tile.team = windows[i].team;
 		if (hasInfo) {
 			tile.signature = info.signature;
-			tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 12);
+			tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
 			tile.active = info.team == active.team;
 		}
 		fTiles.push_back(tile);
@@ -895,7 +895,7 @@ DockView::Rebuild()
 		tile.separator = false;
 		tile.label = info.ref.name;
 		tile.signature = signature;
-		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 12);
+		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
 		tile.running = true;
 		tile.active = team == active.team;
 		fTiles.push_back(tile);
@@ -1279,7 +1279,6 @@ DockView::Draw(BRect)
 {
 	rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
 	rgb_color line = ui_color(B_CONTROL_BORDER_COLOR);
-	rgb_color tile = ui_color(B_CONTROL_BACKGROUND_COLOR);
 	rgb_color hover = ui_color(B_MENU_SELECTED_BACKGROUND_COLOR);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 	rgb_color mark = tint_color(ui_color(B_PANEL_TEXT_COLOR), B_DARKEN_1_TINT);
@@ -1321,8 +1320,11 @@ DockView::Draw(BRect)
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
 			continue;
 		}
-		SetHighColor(static_cast<int32>(i) == fHover ? hover : tile);
-		FillRoundRect(r, kTileRadius, kTileRadius);
+		// no tile behind an icon: only the one under the mouse is lit
+		if (static_cast<int32>(i) == fHover) {
+			SetHighColor(hover);
+			FillRoundRect(r, kTileRadius, kTileRadius);
+		}
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart)
 			{
@@ -1339,7 +1341,7 @@ DockView::Draw(BRect)
 			} else
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 			DrawBitmap(t.icon, t.icon->Bounds(),
-				BRect(r.left + 6, r.top + 6, r.right - 6, r.bottom - 6));
+				BRect(r.left + 2, r.top + 2, r.right - 2, r.bottom - 2));
 			SetDrawingMode(B_OP_COPY);
 		} else {
 			// letter tile for apps without an icon
