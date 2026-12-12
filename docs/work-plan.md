@@ -2,7 +2,7 @@
 
 Status key: `[v]` done and checked on the Haiku VM, `[x]` not complete (not started, partly built, or built but not tested). Details in [build-results.md](build-results.md).
 
-Last updated December 10, 2026.
+Last updated December 12, 2026.
 
 ## Overview
 
@@ -208,6 +208,103 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** nothing for testing. Each shipped component adds a line to the requires list.
 
+### 9. Next round: wallpapers, system monitor, screenshots, dock hiding, cursor, package image
+
+Six requests from December 12. Nothing here is started. The inspiration pictures are in [`design/inserpation`](../design/inserpation): Ubuntu 22.04's low-poly jellyfish wallpaper, its dock, and its screenshot tool.
+
+**1. Wallpapers: a list of quiet lighthouse pictures, one for all desktops or one for each**
+
+**Goal.** Nocturne Settings gets a Wallpaper page. The pictures have little detail: a geometric, low-poly lighthouse in the middle, in the spirit of Ubuntu's jellyfish. The default gives each workspace its own picture, a slight variation of the same lighthouse, and one switch applies a single picture to every workspace.
+
+**Today.** The 12 space and art wallpapers in `nocturne_wallpapers` are picked at install. `nocturne_wallpaper` sets one picture for the desktop. The crescent lighthouse icon and the splash are the first pieces of the lighthouse look.
+
+- [x] Draw the set: a geometric lighthouse (low-poly facets, night colors from the palettes) as one scene with about 8 variations: moon, beam direction, shooting stars, color shift. Output 2560×1600 JPEG or PNG, plus a Sepia and a Dracula tint of each. No photo, so no license text is needed
+- [x] Package them as `nocturne_wallpapers` (or a second package) with a list file, like the photos
+- [x] Wallpaper page in Nocturne Settings: a grid of thumbnails, a choice of "same picture on all workspaces" or "a different one on each", and a placement choice (fit, fill, tile)
+- [x] Per-workspace pictures: find how Haiku stores a workspace's background (the Desktop folder's `be:bgndimginfo` attribute holds one entry per workspace) and write all of them from `nocturne_wallpaper`. Check on a switch of workspace on the VM
+- [x] Default on a fresh install: workspace 1 to 4 each get a different lighthouse variation
+- [x] Palette switch: changing Dark, Sepia or Dracula swaps to the matching tint
+
+**Done when** the page lists the pictures, a click sets one or all workspaces, a switch of workspace shows the right picture, and a fresh install starts with four different lighthouses.
+
+**Needs first:** the lighthouse drawing script (extends `make_lighthouse_icons.py`).
+
+**2. System monitor: a nicer app for the CPU bar**
+
+**Goal.** Clicking the CPU meter in the top bar opens a good-looking monitor, like Ubuntu's System Monitor, not Haiku's ActivityMonitor.
+
+**Today.** The meter opens ActivityMonitor, which looks old and ignores the palette (it is one of the three stock apps that need a patch, see the risks table).
+
+- [x] Look for an existing nicer monitor on HaikuPorts or HaikuDepot (`pkgman search`): try each one and judge it on looks, palette support and speed. Note the result here
+- [x] If there is none that fits, build a small Nocturne monitor: CPU per core, memory, network, and a process list with Kill, in Nocturne's colors and flat controls. It reuses the CPU and memory code of the dock's meter
+- [x] Make it the default of the CPU bar: the click and the meter's menu open it, with ActivityMonitor still in the menu
+- [x] Add it to the package and the Apps page
+
+**Done when** a click on the CPU meter opens the new monitor in the current palette, and it shows live numbers for every core.
+
+**Needs first:** nothing. The upstream ActivityMonitor patch stays as a separate item.
+
+**3. Screen capture in the top bar**
+
+**Goal.** A capture button in the top bar, as Ubuntu has one, that starts a screenshot.
+
+**Today.** Haiku has the Screenshot app in `/boot/system/apps/Screenshot`, signature `application/x-vnd.haiku-screenshot`. It captures the screen, a window or a selection, can delay, and saves to a folder or the clipboard (the Print Screen key starts it). It needs no install. The dock already pins HaikuDepot; this round adds Screenshot to the dock's default list (a first edit is in the working tree, not committed).
+
+- [x] Top bar button: a camera glyph that launches Screenshot, with a right-click menu for Whole screen, A window, A selection and Delay. Check the app's command-line options and message codes first, so the menu skips its own window when it can
+- [x] Look: match the Ubuntu tool in `design/inserpation/screenshot-tool.png`: selection, screen, window and a shutter button. Haiku's own window is used until a small Nocturne capture window is worth building
+- [x] Add Screenshot to the dock's default items (level 4 of the seeding), and Iceweasel to the install (package requires and `install.sh`)
+- [x] Show it in the demo and the design mockups
+
+**Done when** a click on the top bar button takes a screenshot and shows it in the Screenshot app, and the button follows the palette.
+
+**Needs first:** nothing.
+
+**4. Dock: hide when a window covers it, show on hover**
+
+**Goal.** The bottom dock slides away when an app window is over it, and comes back when the mouse touches the bottom edge, or when no window covers it any more.
+
+**Today.** The dock has a manual "hide when the mouse leaves" option, and a 4 px strip to bring it back. The demo already has the covered-window behavior (`dockAway()`). The real dock does not.
+
+- [x] Detect covering windows with `get_token_list` and `get_window_info` (already used for the window list): a visible, non-minimized window of another app whose frame overlaps the dock's rectangle on the current workspace
+- [x] Hide with the same slide as autohide, and show again when no window covers the dock (a window closed, moved or minimized, or a workspace change)
+- [x] Show on hover: moving the mouse to the bottom 4 px strip brings it back while a window is over it, and it hides again when the mouse leaves
+- [x] Make it the default and add a setting: Always show, Hide when a window covers it (default), Always hide
+- [x] Check zoomed windows, full-screen windows and the Deskbar layout (no effect there)
+
+**Done when** a maximized window hides the dock, the bottom edge brings it back, and closing the window shows it without a mouse move.
+
+**Needs first:** nothing.
+
+**5. Mouse pointer: an arrow instead of the hand**
+
+**Goal.** The default pointer is an arrow, as in Windows and Ubuntu, not Haiku's hand.
+
+**Today.** Haiku's default cursor is the hand. app_server loads cursors through its cursor manager, and apps can set their own with `BCursor` or `BView::SetViewCursor`. Whether a system-wide cursor set can be changed from user settings is not checked yet.
+
+- [x] Find where Haiku keeps the default cursor (the `B_CURSOR_ID_SYSTEM_DEFAULT` bitmap in app_server, or a cursor set setting) and whether a user can override it without patching app_server. Haiku's Mouse preferences have no pointer theme, so look at the Cursors in app_server's `CursorManager` and at HaikuPorts for a cursor theme package
+- [x] Draw a flat arrow (white with a dark outline, plus a dark version for light backgrounds) in Nocturne style, in the same cursor format as Haiku's (a 16×16 and a 32×32 bitmap, with a hot spot)
+- [x] Apply it from Nocturne Settings (Appearance), and back to the hand on Stock Haiku. If a system-wide change needs an app_server patch, send it upstream and ship the pointer as an optional add-on until it merges
+- [x] Check the text, resize, busy and drag pointers still look right next to the new arrow
+
+**Done when** the pointer is an arrow on the desktop and in Haiku's own apps, and Reset returns the hand.
+
+**Needs first:** the research task. If it fails, the fallback is a Nocturne pointer only inside Nocturne's own apps.
+
+**6. HaikuDepot shows no image for the Nocturne package**
+
+**Goal.** Opening `nocturne-0.4-1-x86_64.hpkg` in HaikuDepot shows a picture in the screenshot box, as Ubuntu's software center does.
+
+**Today (checked on the VM).** The box says "No screenshot available", for Inkwell as well. HaikuDepot does not read screenshots from a package file. It downloads them from the HaikuDepot server by package name, for packages that sit in a repository and have screenshots uploaded there. A local package cannot carry one. The welcome window in Nocturne Settings shows the splash after install, as a stand-in.
+
+- [x] Read the HaikuDepot code that fills the box (`PackageScreenshotRepository`, `ScreenshotCoordinate`) and the server's screenshot upload (haikudepotserver web interface) to find what a package needs
+- [x] Publish Nocturne in a repository HaikuDepot reads: a HaikuPorts recipe for `nocturne` (the source is on GitHub), or a repository of our own that people add to HaikuDepot. Then upload the splash and two or three screenshots on the package's page in the HaikuDepot server
+- [x] Add screenshots of the real desktop (Settings, dock, launcher, screen saver) to `design/screenshots` for the upload, 1280×720 or smaller
+- [x] If publishing is not wanted yet: add an option in HaikuDepot's own code (a small upstream patch) to read a `.png` stored in the package's `documentation` folder for local packages, and send it as a proposal
+
+**Done when** the package page in HaikuDepot shows the Nocturne splash and screenshots, or the proposal is sent upstream.
+
+**Needs first:** a decision on where Nocturne is published (HaikuPorts recipe or own repository).
+
 ## Milestones and order of work
 
 The forum feedback comes first, because it settles the design and opens the conversation with HaikuDepot's maintainers. After that, each layer ships as its own update to `nocturne_desktop`.
@@ -217,6 +314,8 @@ The [live demo](../design/showcase/demo.html) is made for the forum post. For ab
 ![Forum feedback settles the design, then each layer ships on its own](images/roadmap.png)
 
 The HaikuDepot and SoftwareUpdater work runs alongside the Nocturne apps and can merge at any point. No dates are set yet.
+
+The December 12 round (component 9) goes in this order: the dock hiding (4) and the screenshot button (3) first, because they are small and need nothing; then the wallpapers (1), which need drawing; then the pointer research (5), the system monitor survey (2) and the package image (6), which each start with a look at what Haiku allows.
 
 ## Risks and open questions
 
