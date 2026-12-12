@@ -131,6 +131,7 @@ mkdir -p "$np/data/artwork/nocturne"
 cp "$here/packages/nocturne_desktop/app-image.jpg" "$here/design/assets/splash.png" "$np/data/artwork/nocturne/"
 mkdir -p "$np/data/artwork/wallpaper/nocturne"
 cp "$here/packages/nocturne_desktop/wallpapers/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
+cp "$here/packages/nocturne_desktop/desktops/"*.png "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 
 log "Installing fonts (Inter, JetBrains Mono)"
 pkgman install -y inter jetbrains_mono || echo "fonts not installed; the Appearance page will offer them later"
@@ -158,7 +159,10 @@ if [ "$activate" = 1 ]; then
 	"$np/bin/nocturne_apply" fonts 0 || true
 	"$np/bin/nocturne_look" nocturne
 	if [ "$wallpaper" = 1 ]; then
-		"$np/bin/nocturne_wallpaper" "$np/data/artwork/wallpaper/nocturne/Milky Way (Brett Ritchie).jpg" || true
+		dir="$np/data/artwork/wallpaper/nocturne"
+		"$np/bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Indigo.png" \
+			"$dir/Nocturne Desktop 2 - Teal.png" "$dir/Nocturne Desktop 3 - Ember.png" \
+			"$dir/Nocturne Desktop 4 - Dusk.png" || true
 	fi
 	"$np/bin/nocturne_start"
 	# the icons go clear of the top bar and the dock, so the dock has to be running

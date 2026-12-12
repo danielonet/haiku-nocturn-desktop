@@ -7,6 +7,7 @@
 // nocturne_wallpaper: sets the desktop background the same way the Backgrounds
 // preferences do, by writing Tracker's background attribute on the Desktop folder.
 //   nocturne_wallpaper <image>   show the image, scaled to fill the screen
+//   nocturne_wallpaper <image> <image> ...   one image for each desktop (workspace), in order
 //   nocturne_wallpaper stock     back to Haiku's logo on blue
 
 #include <stdio.h>
@@ -31,25 +32,36 @@ static const char* kStockImage = "/boot/system/data/artwork/HAIKU logo - white o
 int
 main(int argc, char** argv)
 {
-	if (argc != 2) {
-		fprintf(stderr, "usage: nocturne_wallpaper <image>|stock\n");
+	if (argc < 2) {
+		fprintf(stderr, "usage: nocturne_wallpaper <image>...|stock\n");
 		return 1;
 	}
 
 	bool stock = strcmp(argv[1], "stock") == 0;
-	BEntry imageEntry(argv[1]);
-	if (!stock && !imageEntry.Exists()) {
-		fprintf(stderr, "nocturne_wallpaper: %s does not exist\n", argv[1]);
-		return 1;
+	for (int32 i = 1; i < argc && !stock; i++) {
+		BEntry imageEntry(argv[i]);
+		if (!imageEntry.Exists()) {
+			fprintf(stderr, "nocturne_wallpaper: %s does not exist\n", argv[i]);
+			return 1;
+		}
 	}
 
-	BPath imagePath(stock ? kStockImage : argv[1]);
+	// Backgrounds stores one entry per image: the image, the workspaces it covers (a bit mask),
+	// its mode and its origin. With one image it covers all workspaces.
 	BMessage info;
-	info.AddString(B_BACKGROUND_IMAGE, imagePath.Path());
-	info.AddInt32(B_BACKGROUND_WORKSPACES, static_cast<int32>(0xffffffff));
-	info.AddInt32(B_BACKGROUND_MODE, stock ? B_BACKGROUND_MODE_USE_ORIGIN : B_BACKGROUND_MODE_SCALED);
-	info.AddBool(B_BACKGROUND_ERASE_TEXT, false);
-	info.AddPoint(B_BACKGROUND_ORIGIN, stock ? BPoint(258, 519) : BPoint(0, 0));
+	int32 count = stock ? 1 : argc - 1;
+	for (int32 i = 0; i < count; i++) {
+		BPath imagePath(stock ? kStockImage : argv[i + 1]);
+		info.AddString(B_BACKGROUND_IMAGE, imagePath.Path());
+		int32 workspaces = count == 1 ? static_cast<int32>(0xffffffff) : (1 << i);
+		if (count > 1 && i == count - 1)
+			workspaces = static_cast<int32>(0xffffffffU << i);
+		info.AddInt32(B_BACKGROUND_WORKSPACES, workspaces);
+		info.AddInt32(B_BACKGROUND_MODE,
+			stock ? B_BACKGROUND_MODE_USE_ORIGIN : B_BACKGROUND_MODE_SCALED);
+		info.AddBool(B_BACKGROUND_ERASE_TEXT, false);
+		info.AddPoint(B_BACKGROUND_ORIGIN, stock ? BPoint(258, 519) : BPoint(0, 0));
+	}
 
 	BPath desktopPath;
 	find_directory(B_DESKTOP_DIRECTORY, &desktopPath);

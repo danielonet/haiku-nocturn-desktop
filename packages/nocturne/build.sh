@@ -2,7 +2,7 @@
 # Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
 # look into /boot/system. Run it on Haiku (x86_64), from any folder:
 #
-#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-1)
+#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-2)
 #
 # The package is written to packages/nocturne/build. Open it, or run
 # `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
@@ -12,7 +12,7 @@ set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version="${1:-0.5-1}"
+version="${1:-0.5-2}"
 arch=$(getarch)
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
@@ -39,6 +39,7 @@ cp packages/nocturne_theme/terminal/* "$staging/data/Terminal/Themes/"
 cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/data/artwork/nocturne/"
 cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
 cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
+cp packages/nocturne_desktop/desktops/*.png "$staging/data/artwork/wallpaper/nocturne/"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
 chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"*
 
