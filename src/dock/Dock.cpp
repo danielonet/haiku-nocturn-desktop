@@ -1551,12 +1551,13 @@ DockView::StartDrag(int32 tileIndex)
 void
 DockView::Activate(const Tile& tile)
 {
-	if (tile.isStart) {
+	// The launcher keeps running hidden, so activating its team would show nothing:
+	// both the start button and its own tile toggle its window.
+	if (tile.isStart || tile.signature == kLauncherSignature) {
 		BMessenger launcher(kLauncherSignature);
-		if (launcher.IsValid())
-			launcher.SendMessage('togl');
-		else
-			be_roster->Launch(kLauncherSignature);
+		if (launcher.IsValid() && launcher.SendMessage('togl') == B_OK)
+			return;
+		be_roster->Launch(kLauncherSignature);
 		return;
 	}
 	if (tile.windowToken >= 0) {
