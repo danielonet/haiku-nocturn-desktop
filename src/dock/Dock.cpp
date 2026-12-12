@@ -172,12 +172,54 @@ DownloadsIcon()
 }
 
 
+// How much the icons are livened up, 0 to 100 percent of the "vivid" look: 50 is +25% color
+// and +10% light, 100 is +50% and +20%. Set from the dock settings when they are read.
+static int32 sIconBoost = 50;
+
+
+// Raises the color and the light of every pixel in place, keeping each pixel's own transparency.
+static void
+BoostBitmap(BBitmap* bitmap, float saturation, float brightness)
+{
+	if (bitmap == NULL || bitmap->ColorSpace() != B_RGBA32)
+		return;
+	uint8* bits = static_cast<uint8*>(bitmap->Bits());
+	int32 length = bitmap->BitsLength();
+	for (int32 i = 0; i + 3 < length; i += 4) {
+		if (bits[i + 3] == 0)
+			continue;
+		float blue = bits[i];
+		float green = bits[i + 1];
+		float red = bits[i + 2];
+		float luma = 0.299f * red + 0.587f * green + 0.114f * blue;
+		blue = (luma + (blue - luma) * saturation) * brightness;
+		green = (luma + (green - luma) * saturation) * brightness;
+		red = (luma + (red - luma) * saturation) * brightness;
+		bits[i] = static_cast<uint8>(std::max(0.0f, std::min(255.0f, blue)));
+		bits[i + 1] = static_cast<uint8>(std::max(0.0f, std::min(255.0f, green)));
+		bits[i + 2] = static_cast<uint8>(std::max(0.0f, std::min(255.0f, red)));
+	}
+}
+
+
+// A brighter copy of an icon, for the one under the mouse.
+static BBitmap*
+LitCopy(const BBitmap* icon)
+{
+	BBitmap* copy = new BBitmap(icon);
+	BoostBitmap(copy, 1.35f, 1.3f);
+	return copy;
+}
+
+
 static BBitmap*
 IconForRef(const entry_ref& ref, int32 size)
 {
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
-	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK)
+	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK) {
+		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
 		return icon;
+	}
 
 	// The item may be missing or have no icon of its own: show the icon of
 	// its kind, a folder or an application, instead of a letter tile.
@@ -185,8 +227,10 @@ IconForRef(const entry_ref& ref, int32 size)
 	const char* type = entry.IsDirectory() ? "application/x-vnd.Be-directory"
 										   : "application/x-vnd.Be-elfexecutable";
 	BMimeType mimeType(type);
-	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK)
+	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
+		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
 		return icon;
+	}
 	delete icon;
 	return NULL;
 }
@@ -654,6 +698,7 @@ DockView::LoadItems()
 	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
+	sIconBoost = std::max(0, std::min(100, fSettings.GetInt("iconboost", 50)));
 	// how much of what is behind the bar shows through, in percent; app_server has no alpha
 	// between windows, so the bar is drawn over a copy of the desktop taken behind it
 	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 25)));
@@ -1300,7 +1345,6 @@ DockView::Draw(BRect)
 {
 	rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
 	rgb_color line = ui_color(B_CONTROL_BORDER_COLOR);
-	rgb_color hover = ui_color(B_MENU_SELECTED_BACKGROUND_COLOR);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 	rgb_color mark = tint_color(ui_color(B_PANEL_TEXT_COLOR), B_DARKEN_1_TINT);
 
@@ -1346,9 +1390,15 @@ DockView::Draw(BRect)
 			continue;
 		}
 		// no tile behind an icon: only the one under the mouse is lit
-		if (static_cast<int32>(i) == fHover) {
-			SetHighColor(hover);
-			FillRoundRect(r, kTileRadius, kTileRadius);
+		bool lit = static_cast<int32>(i) == fHover;
+		if (lit) {
+			// a soft halo: a few rounded rectangles, each larger and fainter than the last
+			SetDrawingMode(B_OP_ALPHA);
+			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			for (int32 k = 0; k < 5; k++) {
+				SetHighColor(255, 236, 170, 14);
+				FillRoundRect(r.InsetByCopy(-2 - k * 2.0f, -2 - k * 2.0f), 10 + k * 2, 10 + k * 2);
+			}
 		}
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart)
@@ -1365,8 +1415,10 @@ DockView::Draw(BRect)
 				SetHighColor(0, 0, 0, 110);
 			} else
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-			DrawBitmap(t.icon, t.icon->Bounds(),
+			BBitmap* litCopy = lit && !t.minimized ? LitCopy(t.icon) : NULL;
+			DrawBitmap(litCopy != NULL ? litCopy : t.icon, t.icon->Bounds(),
 				BRect(r.left + 2, r.top + 2, r.right - 2, r.bottom - 2));
+			delete litCopy;
 			SetDrawingMode(B_OP_COPY);
 		} else {
 			// letter tile for apps without an icon
@@ -1384,6 +1436,12 @@ DockView::Draw(BRect)
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 		if (t.running) {
+			// a faint glow of the accent under the marker
+			float middle = r.left + fTile / 2;
+			for (int32 k = 0; k < 4; k++) {
+				SetHighColor(accent.red, accent.green, accent.blue, 16);
+				FillEllipse(BPoint(middle, r.bottom + 5), 20 - k * 4.0f, 9 - k * 2.0f);
+			}
 			SetHighColor(t.active ? accent : mark);
 			{
 				float left = r.left + floorf((fTile - 18) / 2);
