@@ -2671,6 +2671,28 @@ public:
 
 		DrawLeaf(this, BPoint(12, 6), 18, accent);
 
+		// the workspaces sit at the left edge, right after the leaf
+		int32 count = count_workspaces();
+		int32 current = current_workspace();
+		float nameLeft = 42;
+		fWorkspacesLeft = -1000;
+		if (_Shown("workspaces")) {
+			float workspacesLeft = 40;
+			for (int32 i = 0; i < count; i++) {
+				BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
+				if (i == current) {
+					SetHighColor(accent);
+					FillRect(rect);
+				} else {
+					SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
+					StrokeRect(rect);
+				}
+			}
+			fWorkspacesLeft = workspacesLeft;
+			nameLeft = workspacesLeft + count * 18 + 14;
+		}
+		fLastWorkspace = current;
+
 		app_info info;
 		BString name = "Tracker";
 		if (be_roster->GetActiveAppInfo(&info) == B_OK) {
@@ -2683,8 +2705,9 @@ public:
 		bold.SetSize(13);
 		SetFont(&bold);
 		SetHighColor(text);
-		DrawString(name.String(), BPoint(42, 20));
-		fAppNameRect = BRect(36, 0, 42 + StringWidth(name.String()) + 8, bounds.bottom - 1);
+		DrawString(name.String(), BPoint(nameLeft, 20));
+		fAppNameRect = BRect(nameLeft - 6, 0, nameLeft + StringWidth(name.String()) + 8,
+			bounds.bottom - 1);
 
 		// clock
 		BFont plain(be_plain_font);
@@ -2702,7 +2725,6 @@ public:
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
 		fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
-		fWorkspacesLeft = -1000;
 
 		if (fWeatherConfig.GetBool("enabled", false) && fWeather.valid && _Shown("weather")) {
 			BString temperature
@@ -2747,24 +2769,6 @@ public:
 			cursor -= 14;
 		}
 
-		int32 count = count_workspaces();
-		int32 current = current_workspace();
-		if (_Shown("workspaces")) {
-			float workspacesLeft = cursor - 6 - count * 18;
-			for (int32 i = 0; i < count; i++) {
-				BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
-				if (i == current) {
-					SetHighColor(accent);
-					FillRect(rect);
-				} else {
-					SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
-					StrokeRect(rect);
-				}
-			}
-			fWorkspacesLeft = workspacesLeft;
-			cursor = workspacesLeft - 16;
-		}
-		fLastWorkspace = current;
 
 		if (_Shown("meter")) {
 			float meterLeft = cursor - 16;
