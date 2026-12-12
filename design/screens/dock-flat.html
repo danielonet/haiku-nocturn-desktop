@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nocturne dock, flat</title>
+<style>
+html,body{margin:0;width:1024px;height:768px;overflow:hidden;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#e6e8ec}
+body{position:relative;background:linear-gradient(160deg,#0b1030 0%,#1a2352 55%,#2a1d4a 100%)}
+.moon{position:absolute;right:120px;top:80px;width:90px;height:90px;border-radius:50%;box-shadow:inset -22px 8px 0 0 #f4e7b0;background:transparent;opacity:.9}
+.star{position:absolute;width:2px;height:2px;background:#dbe4ff;border-radius:50%}
+.house{position:absolute;left:280px;top:190px;width:300px;height:420px;opacity:.9}
+.top{position:absolute;left:0;right:0;top:0;height:30px;background:#14161b;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px}
+.top b{font-weight:600}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;height:56px;padding:0 14px;background:#1d2027;border:1px solid #2c313b;border-radius:14px;display:flex;align-items:center;gap:16px}
+.ic{position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.ic img{width:32px;height:32px;display:block}
+.ic.big img{width:40px;height:40px}
+.ic i{position:absolute;left:50%;bottom:-9px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#6b7382}
+.ic i.on{background:#f5c542}
+.sep{width:1px;height:30px;background:#2c313b;margin:0 -2px}
+.leaf{width:22px;height:22px}
+.note{position:absolute;left:0;right:0;top:44px;text-align:center;font-size:12px;color:#aab2bf}
+</style></head><body>
+<div class="top"><b>Nocturne</b><span>Sat 12 Dec  19:30</span></div>
+<div class="moon"></div>
+<div class="dock">
+<svg class="leaf" viewBox="0 0 24 24"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z" fill="#f5c542"/></svg>
+<div class="sep"></div>
+<div class="ic"><img src="../assets/lighthouse/crescent-simple.svg"><i></i></div>
+<div class="ic"><img src="../icons/32/query.svg"></div>
+<div class="ic"><img src="../icons/32/package.svg"></div>
+<div class="ic"><img src="../icons/32/tracker.svg"><i></i></div>
+<div class="ic"><img src="../icons/32/webpositive.svg"><i class="on"></i></div>
+<div class="ic big"><img src="../icons/40/mail.svg"></div>
+<div class="ic"><img src="../icons/32/terminal.svg"><i></i></div>
+<div class="ic"><img src="../icons/32/stylededit.svg"></div>
+<div class="ic"><img src="../icons/32/mediaplayer.svg"></div>
+<div class="sep"></div>
+<div class="ic"><img src="../icons/32/downloads-folder.svg"></div>
+<div class="ic"><img src="../icons/32/trash.svg"></div>
+</div>
+<script>var b=document.body,r=11;for(var i=0;i<70;i++){r=(r*9301+49297)%233280;var x=r/233280*1024;r=(r*9301+49297)%233280;var y=r/233280*500+30;var e=document.createElement('i');e.className='star';e.style.cssText='left:'+x+'px;top:'+y+'px;opacity:'+(.3+(i%7)/10);b.appendChild(e)}</script>
+</body></html>
