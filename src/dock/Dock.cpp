@@ -589,8 +589,7 @@ DockView::LoadItems()
 	BString items = fSettings.Get("items", "");
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
-				"application/x-vnd.Nocturne-Settings,application/x-vnd.Nocturne-Launcher,"
-				"application/x-vnd.Haiku-HaikuDepot,application/x-vnd.Be-TRAK,"
+				"application/x-vnd.Nocturne-Settings,application/x-vnd.Haiku-HaikuDepot,application/x-vnd.Be-TRAK,"
 				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
 				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
 				"application/x-vnd.Haiku-MediaPlayer");
@@ -645,15 +644,15 @@ DockView::LoadItems()
 	}
 
 	// The desktop's own apps are pinned first once, and stay removable. "seeded" says how far the
-	// list got: 1 had Settings, 2 added the Launcher, 3 added HaikuDepot. A dock that is behind
-	// gets only the apps it has not seen, right after the ones it already has.
+	// list got: 1 had Settings, 2 added the Launcher (no longer pinned, the start button opens
+	// it), 3 added HaikuDepot. A dock that is behind gets only the apps it has not seen, right
+	// after the ones it already has.
 	struct SeededApp {
 		const char* signature;
 		int32 level;
 	};
 	static const SeededApp kSeededApps[] = {
 		{ kSettingsSignature, 1 },
-		{ kLauncherSignature, 2 },
 		{ kDepotSignature, 3 }
 	};
 	static const int32 kSeededLevel = 3;
