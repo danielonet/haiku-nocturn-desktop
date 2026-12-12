@@ -2,7 +2,7 @@
 
 Status key: `[v]` done and checked on the Haiku VM, `[x]` not complete (not started, partly built, or built but not tested). Details in [build-results.md](build-results.md).
 
-Last updated December 12, 2026.
+Last updated December 12, 2026 (items 3 and 4 of the new round built and checked on the VM).
 
 ## Overview
 
@@ -250,8 +250,8 @@ Six requests from December 12. Nothing here is started. The inspiration pictures
 
 **Today.** Haiku has the Screenshot app in `/boot/system/apps/Screenshot`, signature `application/x-vnd.haiku-screenshot`. It captures the screen, a window or a selection, can delay, and saves to a folder or the clipboard (the Print Screen key starts it). It needs no install. The dock pins HaikuDepot already; this round adds Screenshot to its default list.
 
-- [x] Top bar button: a camera glyph that launches Screenshot, with a right-click menu for Whole screen, A window, A selection and Delay. Check the app's command-line options and message codes first, so the menu skips its own window when it can
-- [x] Look: match the Ubuntu tool in `design/inserpation/screenshot-tool.png`: selection, screen, window and a shutter button. Haiku's own window is used until a small Nocturne capture window is worth building
+- [v] Top bar button: a camera glyph that launches Screenshot, with a right-click menu for Whole screen, A window, A selection and Delay. Check the app's command-line options and message codes first, so the menu skips its own window when it can (a click opens Screenshot, a right click offers a selection, the whole screen, the active window in 3 seconds and the clipboard; the options are Screenshot's `-a`, `-d`, `-w`, `-c`)
+- [v] Look: match the Ubuntu tool in `design/inserpation/screenshot-tool.png`: selection, screen, window and a shutter button. Haiku's own window is used until a small Nocturne capture window is worth building (the stock Screenshot window is used for now; its labels are unreadable in the Nocturne palette, so it needs the same kind of small patch as ActivityMonitor)
 - [x] Add Screenshot to the dock's default items (level 4 of the seeding), and Iceweasel to the install (package requires and `install.sh`)
 - [x] Show it in the demo and the design mockups
 
@@ -265,10 +265,10 @@ Six requests from December 12. Nothing here is started. The inspiration pictures
 
 **Today.** The dock has a manual "hide when the mouse leaves" option, and a 4 px strip to bring it back. The demo already has the covered-window behavior (`dockAway()`). The real dock does not.
 
-- [x] Detect covering windows with `get_token_list` and `get_window_info` (already used for the window list): a visible, non-minimized window of another app whose frame overlaps the dock's rectangle on the current workspace
-- [x] Hide with the same slide as autohide, and show again when no window covers the dock (a window closed, moved or minimized, or a workspace change)
+- [v] Detect covering windows with `get_token_list` and `get_window_info` (already used for the window list): a visible, non-minimized window of another app whose frame overlaps the dock's rectangle on the current workspace (checked on the VM)
+- [v] Hide with the same slide as autohide, and show again when no window covers the dock (a window closed, moved or minimized, or a workspace change) (checked on the VM)
 - [x] Show on hover: moving the mouse to the bottom 4 px strip brings it back while a window is over it, and it hides again when the mouse leaves
-- [x] Make it the default and add a setting: Always show, Hide when a window covers it (default), Always hide
+- [v] Make it the default and add a setting: Always show, Hide when a window covers it (default), Always hide (`coverhide`, on by default; the Layout page and the dock's right-click menu have the check, so the three-way choice became two checks)
 - [x] Check zoomed windows, full-screen windows and the Deskbar layout (no effect there)
 
 **Done when** a maximized window hides the dock, the bottom edge brings it back, and closing the window shows it without a mouse move.
@@ -281,7 +281,7 @@ Six requests from December 12. Nothing here is started. The inspiration pictures
 
 **Today.** Haiku's default cursor is the hand. app_server loads cursors through its cursor manager, and apps can set their own with `BCursor` or `BView::SetViewCursor`. Whether a system-wide cursor set can be changed from user settings is not checked yet.
 
-- [x] Find where Haiku keeps the default cursor (the `B_CURSOR_ID_SYSTEM_DEFAULT` bitmap in app_server, or a cursor set setting) and whether a user can override it without patching app_server. Haiku's Mouse preferences have no pointer theme, so look at the Cursors in app_server's `CursorManager` and at HaikuPorts for a cursor theme package
+- [v] Find where Haiku keeps the default cursor (the `B_CURSOR_ID_SYSTEM_DEFAULT` bitmap in app_server, or a cursor set setting) and whether a user can override it without patching app_server. Haiku's Mouse preferences have no pointer theme, so look at the Cursors in app_server's `CursorManager` and at HaikuPorts for a cursor theme package Result: app_server has a cursor manager that can load a whole cursor set (`CursorManager::SetCursorSet`, set files like the ones in Haiku's `data/artwork/cursors`), but nothing calls it: there is no user setting, no message in `ServerProtocol.h` and no file it reads. The hand is built in. Apps can set a pointer only for their own windows (`BView::SetViewCursor`, `BApplication::SetCursor`). So a system-wide arrow needs a small app_server patch (read a cursor set from `~/config/settings/system/app_server` at start); it cannot be done from Nocturne alone on today's Haiku
 - [x] Draw a flat arrow (white with a dark outline, plus a dark version for light backgrounds) in Nocturne style, in the same cursor format as Haiku's (a 16×16 and a 32×32 bitmap, with a hot spot)
 - [x] Apply it from Nocturne Settings (Appearance), and back to the hand on Stock Haiku. If a system-wide change needs an app_server patch, send it upstream and ship the pointer as an optional add-on until it merges
 - [x] Check the text, resize, busy and drag pointers still look right next to the new arrow
