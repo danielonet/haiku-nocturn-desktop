@@ -254,31 +254,26 @@ def make(name, corners, seed, scene):
 
 def scene_moon(canvas):
 	stars(canvas, 1, 60)
-	crescent(canvas, 0.55, 0.48, 0.3, hexcolor("#f2c14e"), 11)
 
 
 def scene_lighthouse(canvas):
 	stars(canvas, 2, 50, (0, 0, 1, 0.45))
 	sea(canvas, 0.74, ("#0c2a3a", "#1d5a6e"), 21)
-	lighthouse(canvas, 0.5, 0.80, 0.52, 22)
 
 
 def scene_comet(canvas):
 	stars(canvas, 3, 90)
-	comet(canvas, 0.7, 0.4, 0.07, "#ffd9a0", 31)
 
 
 def scene_boat(canvas):
 	stars(canvas, 4, 45, (0, 0, 1, 0.4))
-	crescent(canvas, 0.78, 0.2, 0.1, hexcolor("#f6e0a4"), 41)
 	sea(canvas, 0.62, ("#1c1230", "#5a2a5c"), 42)
-	sailboat(canvas, 0.45, 0.67, 0.34, 43)
 
 
 if __name__ == "__main__":
 	os.makedirs(OUT, exist_ok=True)
-	make("Nocturne Desktop 1 - Moon.png", ("#1b1646", "#3d2470", "#2a1252", "#7a2f6b"), 1, scene_moon)
-	make("Nocturne Desktop 2 - Lighthouse.png", ("#071a2e", "#0f3a52", "#0b2a3f", "#1f6a78"), 2,
+	make("Nocturne Desktop 1 - Indigo.png", ("#1b1646", "#3d2470", "#2a1252", "#7a2f6b"), 1, scene_moon)
+	make("Nocturne Desktop 2 - Teal.png", ("#071a2e", "#0f3a52", "#0b2a3f", "#1f6a78"), 2,
 		scene_lighthouse)
-	make("Nocturne Desktop 3 - Comet.png", ("#2b0f2a", "#5a1d3a", "#40142e", "#9a3b3a"), 3, scene_comet)
-	make("Nocturne Desktop 4 - Sailboat.png", ("#0e1b2e", "#2a2d63", "#1c2250", "#a24b5c"), 4, scene_boat)
+	make("Nocturne Desktop 3 - Ember.png", ("#2b0f2a", "#5a1d3a", "#40142e", "#9a3b3a"), 3, scene_comet)
+	make("Nocturne Desktop 4 - Dusk.png", ("#0e1b2e", "#2a2d63", "#1c2250", "#a24b5c"), 4, scene_boat)
