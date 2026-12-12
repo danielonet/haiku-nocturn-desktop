@@ -7,9 +7,9 @@ reconceptualizing Haiku desktop design and usability
 
 ### As a package (like any Haiku app)
 
-Download `nocturne-0.5-2-x86_64.hpkg` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest) and open it. HaikuDepot shows the package and installs it into `/boot/system` (it also fetches the Inter and JetBrains Mono fonts). Then open **Nocturne Settings** from the Deskbar's Applications menu. Its welcome window shows the Nocturne splash and a **Turn on Nocturne** button, which switches the desktop to the dark palette, the window look, the dock and top bar, and starts Nocturne at login.
+Download `nocturne-0.5-3-x86_64.hpkg` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest) and open it. HaikuDepot shows the package and installs it into `/boot/system` (it also fetches the Inter and JetBrains Mono fonts). Then open **Nocturne Settings** from the Deskbar's Applications menu. Its welcome window shows the Nocturne splash and a **Turn on Nocturne** button, which switches the desktop to the dark palette, the window look, the dock and top bar, and starts Nocturne at login.
 
-The package does not switch anything on by itself, so installing it changes nothing until you press the button. To go back, use Nocturne Settings > Reset > Stock Haiku, then remove the package in HaikuDepot (or `pkgman uninstall nocturne`). HaikuDepot's screenshot box stays empty for a package opened from a file: screenshots are served by the HaikuDepot server for packages in a repository, so the splash is shown by Nocturne's own welcome window instead. The package leaves out the 60-photo extension pack; use the release download or `install.sh --extras` for it.
+The package does not switch anything on by itself, so installing it changes nothing until you press the button. To go back to stock Haiku, use Nocturne Settings > Reset > Stock Haiku. To remove Nocturne completely, use Nocturne Settings > Reset > Remove Nocturne (or run `nocturne_uninstall`): it restores the stock look, deletes every Nocturne file in your home folder, old installs included, and uninstalls the package. HaikuDepot's screenshot box stays empty for a package opened from a file: screenshots are served by the HaikuDepot server for packages in a repository, so the splash is shown by Nocturne's own welcome window instead. The package leaves out the 60-photo extension pack; use the release download or `install.sh --extras` for it.
 
 Build it yourself on Haiku with `sh packages/nocturne/build.sh`.
 
@@ -33,7 +33,7 @@ On Haiku (x86_64), open Terminal and run:
 curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/get-nocturne.sh | sh
 ```
 
-This fetches the repository to `~/nocturne`, builds Nocturne and installs it for your user only (into `~/config/non-packaged`; nothing under `/boot/system` is touched). The first run takes a few minutes: it installs the build tools and the Inter and JetBrains Mono fonts with `pkgman`. Run it again to update. Options go after `--`, for example `sh -s -- --extras` for the extra screen saver photos. To go back to stock Haiku, run `~/nocturne/uninstall.sh` or use Nocturne Settings > Reset.
+This fetches the repository to `~/nocturne`, builds Nocturne and installs it for your user only (into `~/config/non-packaged`; nothing under `/boot/system` is touched). The first run takes a few minutes: it installs the build tools and the Inter and JetBrains Mono fonts with `pkgman`. Run it again to update. Options go after `--`, for example `sh -s -- --extras` for the extra screen saver photos. To go back to stock Haiku, run `~/nocturne/uninstall.sh` (it removes everything, the package too) or use Nocturne Settings > Reset.
 
 To install from a clone you made yourself: `git clone https://github.com/danielonet/haiku-nocturn-desktop && cd haiku-nocturn-desktop && ./install.sh`.
 

@@ -1,0 +1,82 @@
+#!/bin/sh
+# Removes Nocturne completely and puts Haiku's stock design back: palette, fonts, window look,
+# wallpaper, desktop icon positions, Deskbar. Then it deletes everything Nocturne put in the
+# home folder (every copy under non-packaged, old installs included, the start-at-login hook,
+# the settings) and uninstalls the Nocturne package.
+#
+#   nocturne_uninstall [--keep-settings] [--keep-package]
+# Run from a copy: the script deletes the folder it may be running from.
+if [ -z "$NOCTURNE_UNINSTALL_COPY" ]; then
+	copy="$(mktemp /tmp/nocturne_uninstall.XXXXXX)" && cp "$0" "$copy" \
+		&& NOCTURNE_UNINSTALL_COPY=1 exec sh "$copy" "$@"
+fi
+
+conf="$HOME/config"
+np="$conf/non-packaged"
+
+keep_settings=0; keep_package=0
+for option in "$@"; do
+	case "$option" in
+		--keep-settings) keep_settings=1 ;;
+		--keep-package) keep_package=1 ;;
+	esac
+done
+
+# the tools of a non-packaged install win, as nocturne_start does
+bin=""
+for folder in "$np/bin" /boot/system/bin; do
+	[ -x "$folder/nocturne_apply" ] && { bin="$folder"; break; }
+done
+
+# 1. stock Haiku, while the tools and the icon backup still exist
+if [ -n "$bin" ]; then
+	"$bin/nocturne_apply" stock 2>/dev/null
+	"$bin/nocturne_apply" fonts 3 2>/dev/null
+	"$bin/nocturne_look" stock 2>/dev/null
+	"$bin/nocturne_wallpaper" stock 2>/dev/null
+	"$bin/nocturne_icons" --restore 2>/dev/null
+fi
+
+# 2. stop Nocturne's apps, then bring the Deskbar back. The dock and the Deskbar share a
+# signature, so the dock has to be gone first.
+hey application/x-vnd.Nocturne-Launcher quit 2>/dev/null
+hey application/x-vnd.Nocturne-Settings quit 2>/dev/null
+launch_roster stop x-vnd.Be-TSKB 2>/dev/null
+hey application/x-vnd.Be-TSKB quit 2>/dev/null
+sleep 2
+launch_roster start x-vnd.Be-TSKB 2>/dev/null
+sleep 2
+# the service can stay idle after "stop": then the Deskbar is started like an application
+ps | grep -q '[/]Deskbar' || /boot/system/Deskbar >/dev/null 2>&1 &
+sleep 1
+
+# 3. the start at login
+ub="$conf/settings/boot/UserBootscript"
+if [ -f "$ub" ]; then
+	sed '/# >>> nocturne/,/# <<< nocturne/d' "$ub" > "$ub.new" && mv "$ub.new" "$ub"
+fi
+
+# 4. every Nocturne file under non-packaged: add-ons, apps, tools, artwork, Terminal themes,
+# whatever version put them there
+if [ -d "$np" ]; then
+	find "$np" -iname '*nocturne*' -prune -exec rm -rf {} + 2>/dev/null
+fi
+rm -f "$conf"/packages/nocturne*.hpkg
+# what the one-line installer left: its download and the source folder it built from
+rm -rf /boot/system/cache/tmp/nocturne-* 2>/dev/null
+if [ -f "$HOME/nocturne/install.sh" ] && [ -f "$HOME/nocturne/uninstall.sh" ]; then
+	rm -rf "$HOME/nocturne"
+fi
+# the types the apps registered for themselves
+rm -f "$conf"/settings/mime_db/application/x-vnd.[Nn]octurne-*
+
+# 5. the settings (the icon backup is in there, so this comes after the restore)
+[ "$keep_settings" = 0 ] && rm -rf "$conf/settings/Nocturne"
+
+echo "Nocturne removed from the home folder; Haiku is back to its stock look."
+[ -n "$NOCTURNE_UNINSTALL_COPY" ] && rm -f "$0"
+
+# 6. the package, last: it removes this script too
+if [ "$keep_package" = 0 ]; then
+	exec pkgman uninstall -y nocturne
+fi

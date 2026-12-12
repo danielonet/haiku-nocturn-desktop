@@ -104,7 +104,8 @@ enum {
 	kMsgInstallProgress = 'ipro',
 	kMsgInstallDone = 'idon',
 	kMsgResetDefaults = 'rdef',
-	kMsgResetStock = 'rstk'
+	kMsgResetStock = 'rstk',
+	kMsgRemove = 'rmov'
 };
 
 
@@ -992,6 +993,9 @@ public:
 		case kMsgResetStock:
 			_Reset(true);
 			break;
+		case kMsgRemove:
+			_Remove();
+			break;
 		default:
 			BWindow::MessageReceived(m);
 		}
@@ -1110,6 +1114,22 @@ private:
 					"fonts and the dock. Reopen apps to see the controls.",
 			"OK");
 		a->Go(NULL);
+	}
+
+	// Takes Nocturne off the machine. The script restores stock Haiku, deletes the files and the
+	// package, and quits this app, so it runs on its own.
+	void
+	_Remove()
+	{
+		BAlert* alert = new BAlert("Remove",
+			"Remove Nocturne completely?\n\nHaiku goes back to its stock look, and everything "
+			"Nocturne installed is deleted, including its settings and the package. Nocturne "
+			"Settings closes.",
+			"Cancel", "Remove Nocturne", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		if (alert->Go() != 1)
+			return;
+		RunNocturneTool("nocturne_uninstall", ">/dev/null 2>&1 &");
 	}
 
 	void
@@ -1756,6 +1776,11 @@ private:
 		g->AddView(cards);
 		g->AddView(new BStringView(NULL,
 			"Your settings are kept. Apps that are open change when you reopen them."));
+		BButton* remove = new BButton("Remove Nocturne" B_UTF8_ELLIPSIS, new BMessage(kMsgRemove));
+		remove->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		g->AddView(remove);
+		g->AddView(new BStringView(NULL,
+			"Removes Nocturne completely: stock Haiku comes back and all of its files go."));
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
