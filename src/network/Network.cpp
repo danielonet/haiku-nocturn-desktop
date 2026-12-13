@@ -1099,8 +1099,10 @@ public:
 			case kMsgToggleService:
 			{
 				BString name;
-				bool on = false;
-				if (message->FindString("name", &name) == B_OK && message->FindBool("on", &on) == B_OK) {
+				int32 value = 0;
+				if (message->FindString("name", &name) == B_OK
+					&& message->FindInt32("be:value", &value) == B_OK) {
+					bool on = value != 0;
 					status_t status = SetServiceEnabled(name, on);
 					if (status != B_OK) {
 						BString text("Could not change ");
