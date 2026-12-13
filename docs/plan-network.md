@@ -32,7 +32,7 @@ Vitals (cards on the system colors).
 | Area | Where Haiku keeps it | In Nocturne Network |
 |---|---|---|
 | Interfaces: DHCP or static IPv4/IPv6, gateway, MTU, media | `~/config/settings/network/interfaces`, `BNetworkSettings` | Overview shows it (done); editing done (step 2) |
-| Wi-Fi: scan, join, leave, saved networks | `BNetworkDevice`, `WPASupplicant`, `~/config/settings/network/wpa_supplicant.conf` | Step 3 |
+| Wi-Fi: scan, join, leave, saved networks | `BNetworkDevice`, `WPASupplicant`, `~/config/settings/network/wpa_supplicant.conf` | Page and join window done (step 3); untested beyond a crash fix on one laptop |
 | Host name | `settings/network/hostname` | Shown (done); editing done (step 2) |
 | DNS servers, search domain | `settings/network/resolv.conf` | Shown (done); editing done (step 2) |
 | Hosts file | `settings/network/hosts` | Shown (done) |
@@ -46,9 +46,9 @@ Vitals (cards on the system colors).
 2. **Editing:** IPv4 and IPv6 settings for an interface (DHCP or manual), host name, DNS, and
    switching services on and off. Write through `BNetworkSettings` so net_server picks the
    changes up; keep Haiku's file format.
-3. **Wi-Fi:** the list of networks with signal strength and security, join with a password,
+3. **Wi-Fi (done, needs hardware testing):** the list of networks with signal strength and security, join with a password,
    leave, saved networks. Needs real hardware or a USB passthrough to test.
-4. **The top bar widget:** a small popover (like Ubuntu's quick settings) with the connection
+4. **The top bar widget (done; NetworkPopover.h in the dock):** a small popover (like Ubuntu's quick settings) with the connection
    name, Wi-Fi toggle and the list of nearby networks, and "Network settings" to open the panel.
 5. **Replace Haiku's Network preferences:** remove the "Haiku Network preferences" button once
    the panel covers everything.

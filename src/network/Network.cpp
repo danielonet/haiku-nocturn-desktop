@@ -70,6 +70,7 @@ static const uint32 kMsgApplyInterface = 'apif';
 static const uint32 kMsgModeChanged = 'mode';
 static const uint32 kMsgPickInterface = 'pick';
 static const uint32 kMsgWifiWindow = 'wfwn';
+static const uint32 kMsgWifiShow = 'wfsh';
 static const uint32 kMsgWifiClosed = 'wfcl';
 static const uint32 kMsgWifiScan = 'wfsc';
 static const uint32 kMsgWifiPick = 'wfpk';
@@ -1529,6 +1530,10 @@ public:
 			case kMsgWifiClosed:
 				fWifiWindow = NULL;
 				break;
+			case kMsgWifiShow:
+				fSidebar->Select(1);
+				Activate();
+				break;
 			case kMsgWifiScan:
 				_ScanWifi();
 				break;
@@ -1769,18 +1774,42 @@ public:
 	NetworkApp(int32 page)
 		:
 		BApplication(kSignature),
-		fPage(page)
+		fPage(page),
+		fWindow(NULL),
+		fJoin(false)
 	{
 	}
 
 	virtual void
 	ReadyToRun()
 	{
-		(new NetworkWindow(fPage))->Show();
+		fWindow = new NetworkWindow(fPage);
+		fWindow->Show();
+		if (fJoin)
+			fWindow->PostMessage(kMsgWifiWindow);
+	}
+
+	// "--join" shows the Wi-Fi page and the window to join a network, also when the panel is
+	// already open.
+	virtual void
+	ArgvReceived(int32 argc, char** argv)
+	{
+		for (int32 i = 1; i < argc; i++) {
+			if (strcmp(argv[i], "--join") != 0)
+				continue;
+			fPage = 1;
+			fJoin = true;
+			if (fWindow != NULL) {
+				fWindow->PostMessage(kMsgWifiShow);
+				fWindow->PostMessage(kMsgWifiWindow);
+			}
+		}
 	}
 
 private:
 	int32 fPage;
+	NetworkWindow* fWindow;
+	bool fJoin;
 };
 
 

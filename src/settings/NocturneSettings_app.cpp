@@ -29,6 +29,7 @@
 #include <FindDirectory.h>
 #include <Directory.h>
 #include <Entry.h>
+#include <FilePanel.h>
 #include <Font.h>
 #include <InterfacePrivate.h>
 #include <GridLayout.h>
@@ -105,8 +106,14 @@ enum {
 	kMsgInstallDone = 'idon',
 	kMsgResetDefaults = 'rdef',
 	kMsgResetStock = 'rstk',
-	kMsgRemove = 'rmov'
+	kMsgRemove = 'rmov',
+	kMsgWallpaperPick = 'wlpk',
+	kMsgWallpaperOther = 'wlot',
+	kMsgWallpaperFile = 'wlfl',
+	kMsgWallpaperDefault = 'wldf'
 };
+
+static const int32 kDesktops = 4;
 
 
 static void
@@ -154,6 +161,64 @@ NocturneWallpaperPath(BPath& photo)
 }
 
 
+// The pictures in the Nocturne wallpaper folder, by name: the four desktops first.
+static void
+ListWallpapers(std::vector<BPath>& pictures)
+{
+	BPath folder;
+	FindNocturneFile("data/artwork/wallpaper/nocturne", folder);
+	BDirectory directory(folder.Path());
+	BEntry entry;
+	char name[B_FILE_NAME_LENGTH];
+	std::vector<BString> names;
+	while (directory.GetNextEntry(&entry) == B_OK) {
+		if (entry.GetName(name) != B_OK)
+			continue;
+		BString text = name;
+		if (text.IFindLast(".jpg") == text.Length() - 4
+			|| text.IFindLast(".png") == text.Length() - 4)
+			names.push_back(text);
+	}
+	std::sort(names.begin(), names.end(),
+		[](const BString& a, const BString& b) { return a.Compare(b) < 0; });
+	for (size_t i = 0; i < names.size(); i++) {
+		BPath picture(folder.Path());
+		picture.Append(names[i].String());
+		pictures.push_back(picture);
+	}
+}
+
+
+// The picture of each desktop: the user's choice, else the Nocturne desktop of that number.
+// Returns false when the choice of a desktop is missing and the folder has no such picture.
+static bool
+WallpaperChoices(BPath choices[])
+{
+	Settings wallpaper("wallpaper");
+	wallpaper.Load();
+	BPath folder;
+	FindNocturneFile("data/artwork/wallpaper/nocturne", folder);
+	static const char* const kDefaults[kDesktops] = {"Nocturne Desktop 1 - Indigo.png",
+		"Nocturne Desktop 2 - Teal.png", "Nocturne Desktop 3 - Ember.png",
+		"Nocturne Desktop 4 - Dusk.png"};
+	bool complete = true;
+	for (int32 i = 0; i < kDesktops; i++) {
+		BString key("desktop");
+		key << i + 1;
+		BString chosen = wallpaper.Get(key.String(), "");
+		if (chosen.Length() > 0 && BEntry(chosen.String()).Exists()) {
+			choices[i].SetTo(chosen.String());
+			continue;
+		}
+		choices[i].SetTo(folder.Path());
+		choices[i].Append(kDefaults[i]);
+		if (!BEntry(choices[i].Path()).Exists())
+			complete = false;
+	}
+	return complete;
+}
+
+
 // Haiku's own logo on blue, or a Nocturne photo. The work is done by nocturne_wallpaper, which
 // writes the Desktop folder's background attribute like Backgrounds.
 static void
@@ -164,10 +229,16 @@ ApplyNocturneWallpaper(bool nocturne)
 	BString command("'");
 	command << tool.Path() << "' ";
 	if (nocturne) {
-		BPath photo;
-		if (!NocturneWallpaperPath(photo))
-			return;
-		command << "'" << photo.Path() << "'";
+		BPath choices[kDesktops];
+		if (WallpaperChoices(choices)) {
+			for (int32 i = 0; i < kDesktops; i++)
+				command << "'" << choices[i].Path() << "' ";
+		} else {
+			BPath photo;
+			if (!NocturneWallpaperPath(photo))
+				return;
+			command << "'" << photo.Path() << "'";
+		}
 	} else
 		command << "stock";
 	system(command.String());
@@ -755,6 +826,8 @@ public:
 		fLayout("layout"),
 		fLauncher("launcher"),
 		fSaver("screensaver"),
+		fWallpaperPanel(NULL),
+		fWallpaperDesktop(-1),
 		fInstalling(false)
 	{
 		fAppearance.Load();
@@ -785,6 +858,59 @@ public:
 					fPages->Select(i);
 			}
 			Activate();
+			break;
+		}
+		case kMsgWallpaperPick: {
+			int32 desktop;
+			const char* path;
+			if (m->FindInt32("desktop", &desktop) == B_OK && m->FindString("path", &path) == B_OK)
+				_SetWallpaper(desktop, path);
+			break;
+		}
+		case kMsgWallpaperOther: {
+			if (m->FindInt32("desktop", &fWallpaperDesktop) != B_OK)
+				break;
+			if (fWallpaperPanel == NULL) {
+				fWallpaperPanel = new BFilePanel(B_OPEN_PANEL, new BMessenger(this), NULL,
+					B_FILE_NODE, false, new BMessage(kMsgWallpaperFile));
+			}
+			fWallpaperPanel->Show();
+			break;
+		}
+		case kMsgWallpaperFile: {
+			entry_ref ref;
+			if (m->FindRef("refs", &ref) != B_OK || fWallpaperDesktop < 0
+				|| fWallpaperDesktop >= kDesktops)
+				break;
+			BPath picture(&ref);
+			BPopUpMenu* menu = fWallpaperMenus[fWallpaperDesktop];
+			// the new item goes before the separator and "Other image"
+			_AddPicture(menu, fWallpaperDesktop, picture, picture, menu->CountItems() - 2);
+			_SetWallpaper(fWallpaperDesktop, picture.Path());
+			break;
+		}
+		case kMsgWallpaperDefault: {
+			Settings wallpaper("wallpaper");
+			wallpaper.Load();
+			for (int32 i = 0; i < kDesktops; i++) {
+				BString key("desktop");
+				key << i + 1;
+				wallpaper.Set(key.String(), "");
+			}
+			wallpaper.Save();
+			ApplyNocturneWallpaper(true);
+			BPath choices[kDesktops];
+			WallpaperChoices(choices);
+			for (int32 i = 0; i < kDesktops; i++) {
+				for (int32 j = 0; j < fWallpaperMenus[i]->CountItems(); j++) {
+					BMenuItem* item = fWallpaperMenus[i]->ItemAt(j);
+					BMessage* message = item->Message();
+					const char* path;
+					if (message != NULL && message->FindString("path", &path) == B_OK
+						&& strcmp(path, choices[i].Path()) == 0)
+						item->SetMarked(true);
+				}
+			}
 			break;
 		}
 		case kMsgPalette: {
@@ -1137,8 +1263,9 @@ private:
 	{
 		fPages = new BListView();
 		const char* names[] = {
-			"Appearance", "Layout", "Weather", "Launcher", "Screen saver", "Apps", "Reset"};
-		for (int32 i = 0; i < 7; i++)
+			"Appearance", "Layout", "Backgrounds", "Weather", "Launcher", "Screen saver", "Apps",
+			"Reset"};
+		for (int32 i = 0; i < 8; i++)
 			fPages->AddItem(new BStringItem(names[i]));
 		fPages->SetSelectionMessage(new BMessage(kMsgPage));
 		fPages->Select(0);
@@ -1151,6 +1278,7 @@ private:
 		cards->SetLayout(fCards);
 		fCards->AddView(_AppearancePage());
 		fCards->AddView(_LayoutPage());
+		fCards->AddView(_BackgroundsPage());
 		fCards->AddView(_WeatherPage());
 		fCards->AddView(_LauncherPage());
 		fCards->AddView(_SaverPage());
@@ -1290,6 +1418,75 @@ private:
 		g->AddView(fDockIconBoost);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
+	}
+
+	// A picture for each desktop (workspace), from the Nocturne folder or any image.
+	BView*
+	_BackgroundsPage()
+	{
+		BGroupLayout* g;
+		BView* v = _Page(g);
+		g->AddView(_Title("Backgrounds", NULL));
+		g->AddView(new BStringView(NULL, "A picture for each desktop. A change shows at once."));
+
+		BPath choices[kDesktops];
+		WallpaperChoices(choices);
+		std::vector<BPath> pictures;
+		ListWallpapers(pictures);
+		for (int32 i = 0; i < kDesktops; i++) {
+			BPopUpMenu* menu = new BPopUpMenu("pictures");
+			bool marked = false;
+			for (size_t j = 0; j < pictures.size(); j++)
+				marked |= _AddPicture(menu, i, pictures[j], choices[i]);
+			if (!marked)
+				_AddPicture(menu, i, choices[i], choices[i]);
+			menu->AddSeparatorItem();
+			BMessage* other = new BMessage(kMsgWallpaperOther);
+			other->AddInt32("desktop", i);
+			menu->AddItem(new BMenuItem("Other image" B_UTF8_ELLIPSIS, other));
+			BString label("Desktop ");
+			label << i + 1 << ":";
+			fWallpaperMenus[i] = menu;
+			g->AddView(new BMenuField(label.String(), menu));
+		}
+
+		BButton* defaults = new BButton("Use the four Nocturne desktops",
+			new BMessage(kMsgWallpaperDefault));
+		defaults->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		g->AddView(defaults);
+		g->AddItem(BSpaceLayoutItem::CreateGlue());
+		return v;
+	}
+
+	// Adds a picture to a desktop's menu, marked when it is the desktop's current one.
+	bool
+	_AddPicture(BPopUpMenu* menu, int32 desktop, const BPath& picture, const BPath& current,
+		int32 at = -1)
+	{
+		BString label = picture.Leaf();
+		int32 dot = label.FindLast('.');
+		if (dot > 0)
+			label.Truncate(dot);
+		BMessage* message = new BMessage(kMsgWallpaperPick);
+		message->AddInt32("desktop", desktop);
+		message->AddString("path", picture.Path());
+		BMenuItem* item = new BMenuItem(label.String(), message);
+		bool isCurrent = strcmp(picture.Path(), current.Path()) == 0;
+		item->SetMarked(isCurrent);
+		menu->AddItem(item, at < 0 ? menu->CountItems() : at);
+		return isCurrent;
+	}
+
+	void
+	_SetWallpaper(int32 desktop, const char* path)
+	{
+		Settings wallpaper("wallpaper");
+		wallpaper.Load();
+		BString key("desktop");
+		key << desktop + 1;
+		wallpaper.Set(key.String(), path);
+		wallpaper.Save();
+		ApplyNocturneWallpaper(true);
 	}
 
 	// A pop-up menu that saves its choice under a key of the weather settings.
@@ -1787,6 +1984,9 @@ private:
 
 	Settings fAppearance, fLayout, fLauncher, fSaver;
 	BListView* fPages;
+	BPopUpMenu* fWallpaperMenus[kDesktops];
+	BFilePanel* fWallpaperPanel;
+	int32 fWallpaperDesktop;
 	BCardLayout* fCards;
 	BCheckBox* fLookBox;
 	BStringView* fFontNote;

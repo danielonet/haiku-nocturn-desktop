@@ -65,6 +65,7 @@
 #include <Window.h>
 #include <WindowInfo.h>
 
+#include "NetworkPopover.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
@@ -3337,17 +3338,13 @@ private:
 		delete menu;
 	}
 
-	// The network widget opens Nocturne Network, the panel that replaces the menu and Haiku's
-	// Network preferences as the first stop; the panel has a button for the preferences.
+	// The network widget opens a small panel with the connection and the Wi-Fi networks; its
+	// button opens Nocturne Network, which replaces Haiku's Network preferences.
 	void
 	_OpenNetwork()
 	{
-		BPath path;
-		Nocturne::FindNocturneFile("apps/Nocturne/NocturneNetwork", path);
-		entry_ref ref;
-		if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
-			return;
-		OpenPreferences("Network");
+		BPoint point = ConvertToScreen(BPoint(fNetworkRect.left - 130, 30));
+		(new NetworkPopover(point))->Show();
 	}
 
 	void
