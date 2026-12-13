@@ -29,7 +29,7 @@ mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 	"$built/nocturne_icons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_uninstall "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
