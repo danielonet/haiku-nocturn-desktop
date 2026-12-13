@@ -1,8 +1,8 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: NocturneLauncher
-NocturneLauncher: Launcher.cpp $(ROOT)/src/common/NocturneSettings.cpp
-	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -ltracker
+NocturneLauncher: Launcher.cpp $(ROOT)/src/common/NocturneSettings.cpp NocturneLauncher.rdef
+	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -ltracker
 	rc -o NocturneLauncher.rsrc NocturneLauncher.rdef && xres -o $@ NocturneLauncher.rsrc && mimeset -f $@
 clean:
 	rm -f NocturneLauncher NocturneLauncher.rsrc
