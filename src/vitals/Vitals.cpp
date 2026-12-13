@@ -717,7 +717,11 @@ public:
 				int32 index = fSidebar->CurrentSelection();
 				if (index >= 0)
 					fPages->SetVisibleItem(index);
-				if (index == 4)
+				// these pages only sample while shown, so they would stay empty until the
+				// next tick that samples them
+				if (index == 3)
+					fFileSystems->Refresh();
+				else if (index == 4)
 					_RefreshProcesses();
 				break;
 			}
