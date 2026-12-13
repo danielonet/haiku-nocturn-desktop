@@ -35,7 +35,7 @@ Vitals (cards on the system colors).
 | Wi-Fi: scan, join, leave, saved networks | `BNetworkDevice`, `WPASupplicant`, `~/config/settings/network/wpa_supplicant.conf` | Page and join window done (step 3); untested beyond a crash fix on one laptop |
 | Host name | `settings/network/hostname` | Shown (done); editing done (step 2) |
 | DNS servers, search domain | `settings/network/resolv.conf` | Shown (done); editing done (step 2) |
-| Hosts file | `settings/network/hosts` | Shown (done) |
+| Hosts file | `settings/network/hosts` | Shown and editable (step 5) |
 | Services (ssh, ftp, telnet): on or off | `settings/network/services` and the user's copy, started by `net_server` | Shown with running state (done); switching on and off done (step 2) |
 | Profiles | none in this Haiku version | Left out |
 
@@ -50,8 +50,10 @@ Vitals (cards on the system colors).
    leave, saved networks. Needs real hardware or a USB passthrough to test.
 4. **The top bar widget (done; NetworkPopover.h in the dock):** a small popover (like Ubuntu's quick settings) with the connection
    name, Wi-Fi toggle and the list of nearby networks, and "Network settings" to open the panel.
-5. **Replace Haiku's Network preferences:** remove the "Haiku Network preferences" button once
-   the panel covers everything.
+5. **Replace Haiku's Network preferences (done in code, untested on hardware):** the "Haiku Network
+   preferences" button is gone. To cover what it had, the interface window gained MTU, IPv6 on or
+   off and "Use this interface", and Name and DNS can edit the hosts file. Not covered: a fixed
+   IPv6 address and the interface media setting; Haiku's own app is still installed for those.
 
 ## Open questions
 

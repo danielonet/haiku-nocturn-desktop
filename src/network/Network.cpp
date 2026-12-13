@@ -53,16 +53,16 @@
 #include <String.h>
 #include <StringView.h>
 #include <TextControl.h>
+#include <TextView.h>
 #include <View.h>
 #include <Window.h>
 
 
 static const char* kSignature = "application/x-vnd.Nocturne-Network";
-static const char* kPreferencesSignature = "application/x-vnd.Haiku-Network";
 static const bigtime_t kInterval = 2000000;
 static const uint32 kMsgTick = 'tick';
 static const uint32 kMsgPage = 'page';
-static const uint32 kMsgPreferences = 'pref';
+static const uint32 kMsgApplyHosts = 'aphs';
 static const uint32 kMsgConfigure = 'conf';
 static const uint32 kMsgApplyNames = 'apnm';
 static const uint32 kMsgToggleService = 'tgsv';
@@ -412,10 +412,18 @@ struct InterfaceConfig {
 	BString address;
 	BString mask;
 	BString gateway;
+	// the interface is switched off in the file
+	bool disabled;
+	// 0 keeps the driver's size
+	int32 mtu;
+	bool ipv6;
 
 	InterfaceConfig()
 		:
-		automatic(true)
+		automatic(true),
+		disabled(false),
+		mtu(0),
+		ipv6(true)
 	{
 	}
 };
@@ -462,10 +470,20 @@ LoadInterfaceConfig(const BString& device)
 	if (!FindInterfaceBlock(lines, device, first, last))
 		return config;
 	bool inet = false;
+	bool sawIpv6 = false;
 	for (size_t i = first; i <= last; i++) {
 		BString line = Trimmed(lines[i]);
 		if (line.StartsWith("family")) {
 			inet = line.FindFirst("inet6") < 0;
+			sawIpv6 |= !inet;
+			continue;
+		}
+		if (line.StartsWith("disabled") && line.FindFirst("false") < 0) {
+			config.disabled = true;
+			continue;
+		}
+		if (line.StartsWith("mtu")) {
+			config.mtu = atoi(line.String() + 3);
 			continue;
 		}
 		if (!inet)
@@ -489,6 +507,7 @@ LoadInterfaceConfig(const BString& device)
 		else if (line == "gateway")
 			config.gateway = value;
 	}
+	config.ipv6 = sawIpv6;
 	return config;
 }
 
@@ -498,6 +517,10 @@ InterfaceBlockText(const BString& device, const InterfaceConfig& config)
 {
 	BString text;
 	text << "interface " << device << " {\n";
+	if (config.disabled)
+		text << "\tdisabled true\n";
+	if (config.mtu > 0)
+		text << "\tmtu " << config.mtu << "\n";
 	text << "\taddress {\n\t\tfamily inet\n";
 	if (config.automatic)
 		text << "\t\tauto_config true\n";
@@ -508,7 +531,8 @@ InterfaceBlockText(const BString& device, const InterfaceConfig& config)
 			text << "\t\tgateway " << config.gateway << "\n";
 	}
 	text << "\t}\n";
-	text << "\taddress {\n\t\tfamily inet6\n\t\tauto_config true\n\t}\n";
+	if (config.ipv6)
+		text << "\taddress {\n\t\tfamily inet6\n\t\tauto_config true\n\t}\n";
 	text << "}\n";
 	return text;
 }
@@ -1050,6 +1074,9 @@ public:
 		fAddress = new BTextControl("address", "IP address:", "", NULL);
 		fMask = new BTextControl("mask", "Subnet mask or prefix:", "", NULL);
 		fGateway = new BTextControl("gateway", "Gateway:", "", NULL);
+		fMtu = new BTextControl("mtu", "MTU (empty for the default):", "", NULL);
+		fEnabled = new BCheckBox("enabled", "Use this interface", NULL);
+		fIpv6 = new BCheckBox("ipv6", "Also configure IPv6 automatically", NULL);
 
 		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
 		root->SetInsets(14);
@@ -1061,6 +1088,9 @@ public:
 		root->AddView(fAddress);
 		root->AddView(fMask);
 		root->AddView(fGateway);
+		root->AddView(fMtu);
+		root->AddView(fIpv6);
+		root->AddView(fEnabled);
 		BView* buttons = new BView("buttons", 0);
 		buttons->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
@@ -1129,6 +1159,12 @@ private:
 			fMask->SetText(config.mask);
 		}
 		fGateway->SetText(config.gateway);
+		BString mtu;
+		if (config.mtu > 0)
+			mtu << config.mtu;
+		fMtu->SetText(mtu);
+		fIpv6->SetValue(config.ipv6 ? B_CONTROL_ON : B_CONTROL_OFF);
+		fEnabled->SetValue(config.disabled ? B_CONTROL_OFF : B_CONTROL_ON);
 		fAutomatic->SetValue(config.automatic ? B_CONTROL_ON : B_CONTROL_OFF);
 		fManual->SetValue(config.automatic ? B_CONTROL_OFF : B_CONTROL_ON);
 		_UpdateEnabled();
@@ -1151,6 +1187,18 @@ private:
 			return;
 		InterfaceConfig config;
 		config.automatic = fAutomatic->Value() == B_CONTROL_ON;
+		config.ipv6 = fIpv6->Value() == B_CONTROL_ON;
+		config.disabled = fEnabled->Value() != B_CONTROL_ON;
+		BString mtuText = Trimmed(fMtu->Text());
+		if (mtuText.Length() > 0) {
+			config.mtu = atoi(mtuText.String());
+			if (config.mtu < 576 || config.mtu > 9000 || mtuText.Length() > 4) {
+				(new BAlert("Invalid", "The MTU is a number between 576 and 9000, such as 1500. "
+					"Leave it empty to keep the default.", "OK", NULL, NULL, B_WIDTH_AS_USUAL,
+					B_WARNING_ALERT))->Go();
+				return;
+			}
+		}
 		if (!config.automatic) {
 			config.address = Trimmed(fAddress->Text());
 			config.mask = MaskFromText(Trimmed(fMask->Text()));
@@ -1167,9 +1215,13 @@ private:
 		status_t status = SaveInterfaceConfig(device, config);
 		BString text;
 		if (status == B_OK) {
-			text << device << " is set to "
-				<< (config.automatic ? "automatic configuration" : "the fixed address")
-				<< ". Haiku applies it in a moment.";
+			if (config.disabled)
+				text << device << " is switched off.";
+			else {
+				text << device << " is set to "
+					<< (config.automatic ? "automatic configuration" : "the fixed address")
+					<< ". Haiku applies it in a moment.";
+			}
 		} else
 			text << "The settings could not be saved: " << strerror(status);
 		(new BAlert("Saved", text.String(), "OK"))->Go();
@@ -1183,6 +1235,9 @@ private:
 	BTextControl* fAddress;
 	BTextControl* fMask;
 	BTextControl* fGateway;
+	BTextControl* fMtu;
+	BCheckBox* fIpv6;
+	BCheckBox* fEnabled;
 };
 
 
@@ -1475,7 +1530,7 @@ public:
 	{
 		_Build();
 		// the layout would shrink the window to its smallest useful size
-		ResizeTo(860, 540);
+		ResizeTo(860, 620);
 		fSidebar->Select(std::max<int32>(0, std::min<int32>(page, 3)));
 		_Refresh();
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgTick), kInterval);
@@ -1503,9 +1558,19 @@ public:
 				_Refresh();
 				break;
 			}
-			case kMsgPreferences:
-				be_roster->Launch(kPreferencesSignature);
+			case kMsgApplyHosts:
+			{
+				status_t status = WriteWholeFile(SettingsFile("hosts").String(),
+					BString(fHosts->Text()));
+				if (status != B_OK) {
+					BString text("The hosts file could not be saved: ");
+					text << strerror(status);
+					(new BAlert("Hosts file", text.String(), "OK", NULL, NULL, B_WIDTH_AS_USUAL,
+						B_WARNING_ALERT))->Go();
+				}
+				_Refresh();
 				break;
+			}
 			case kMsgConfigure:
 				if (fInterfaceWindow != NULL && fInterfaceWindow->Lock()) {
 					fInterfaceWindow->Activate();
@@ -1603,8 +1668,6 @@ private:
 				buttons->SetLayout(buttonsLayout);
 				buttonsLayout->AddView(new BButton("Configure an interface" B_UTF8_ELLIPSIS,
 					new BMessage(kMsgConfigure)));
-				buttonsLayout->AddView(new BButton("Haiku Network preferences" B_UTF8_ELLIPSIS,
-					new BMessage(kMsgPreferences)));
 				buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
 				buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 				layout->AddView(buttons);
@@ -1660,6 +1723,20 @@ private:
 		BButton* apply = new BButton("Apply", new BMessage(kMsgApplyNames));
 		apply->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 		layout->AddView(apply);
+
+		BStringView* hostsLabel = new BStringView("hostsLabel", "Hosts file");
+		hostsLabel->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+		layout->AddView(hostsLabel);
+		fHosts = new BTextView("hosts");
+		fHosts->SetText(ReadWholeFile(SettingsFile("hosts").String()).String());
+		fHosts->SetFontAndColor(be_fixed_font);
+		BScrollView* hostsScroll = new BScrollView("hostsScroll", fHosts, 0, false, true);
+		hostsScroll->SetExplicitMinSize(BSize(300, 80));
+		hostsScroll->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 110));
+		layout->AddView(hostsScroll);
+		BButton* applyHosts = new BButton("Save hosts file", new BMessage(kMsgApplyHosts));
+		applyHosts->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		layout->AddView(applyHosts);
 		return form;
 	}
 
@@ -1759,6 +1836,7 @@ private:
 	BTextControl* fHostName;
 	BTextControl* fDns;
 	BTextControl* fDomain;
+	BTextView* fHosts;
 	std::vector<BCheckBox*> fServiceBoxes;
 	BListView* fSidebar;
 	BCardLayout* fPages;
