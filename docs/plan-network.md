@@ -31,12 +31,12 @@ Vitals (cards on the system colors).
 
 | Area | Where Haiku keeps it | In Nocturne Network |
 |---|---|---|
-| Interfaces: DHCP or static IPv4/IPv6, gateway, MTU, media | `~/config/settings/network/interfaces`, `BNetworkSettings` | Overview shows it (done); editing: step 2 |
+| Interfaces: DHCP or static IPv4/IPv6, gateway, MTU, media | `~/config/settings/network/interfaces`, `BNetworkSettings` | Overview shows it (done); editing done (step 2) |
 | Wi-Fi: scan, join, leave, saved networks | `BNetworkDevice`, `WPASupplicant`, `~/config/settings/network/wpa_supplicant.conf` | Step 3 |
-| Host name | `settings/network/hostname` | Shown (done); editing: step 2 |
-| DNS servers, search domain | `settings/network/resolv.conf` | Shown (done); editing: step 2 |
+| Host name | `settings/network/hostname` | Shown (done); editing done (step 2) |
+| DNS servers, search domain | `settings/network/resolv.conf` | Shown (done); editing done (step 2) |
 | Hosts file | `settings/network/hosts` | Shown (done) |
-| Services (ssh, ftp, telnet): on or off | `settings/network/services` and the user's copy, started by `net_server` | Shown with running state (done); switching on and off: step 2 |
+| Services (ssh, ftp, telnet): on or off | `settings/network/services` and the user's copy, started by `net_server` | Shown with running state (done); switching on and off done (step 2) |
 | Profiles | none in this Haiku version | Left out |
 
 ## Steps

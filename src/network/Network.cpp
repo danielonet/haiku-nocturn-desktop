@@ -16,17 +16,29 @@
 #include <algorithm>
 #include <vector>
 
+#include <arpa/inet.h>
 #include <net/if.h>
+#include <netinet/in.h>
+#include <unistd.h>
 
+#include <Alert.h>
 #include <Application.h>
 #include <Button.h>
 #include <CardLayout.h>
+#include <CheckBox.h>
+#include <Directory.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Font.h>
 #include <GroupLayout.h>
 #include <ListItem.h>
 #include <ListView.h>
+#include <MenuField.h>
+#include <MenuItem.h>
+#include <Message.h>
+#include <Messenger.h>
+#include <PopUpMenu.h>
+#include <RadioButton.h>
 #include <MessageRunner.h>
 #include <NetworkAddress.h>
 #include <NetworkDevice.h>
@@ -39,6 +51,7 @@
 #include <ScrollView.h>
 #include <SpaceLayoutItem.h>
 #include <String.h>
+#include <TextControl.h>
 #include <View.h>
 #include <Window.h>
 
@@ -49,6 +62,17 @@ static const bigtime_t kInterval = 2000000;
 static const uint32 kMsgTick = 'tick';
 static const uint32 kMsgPage = 'page';
 static const uint32 kMsgPreferences = 'pref';
+static const uint32 kMsgConfigure = 'conf';
+static const uint32 kMsgApplyNames = 'apnm';
+static const uint32 kMsgToggleService = 'tgsv';
+static const uint32 kMsgApplyInterface = 'apif';
+static const uint32 kMsgModeChanged = 'mode';
+static const uint32 kMsgPickInterface = 'pick';
+
+// net_server's signature and the message that rewrites resolv.conf, keeping the DNS servers that
+// DHCP supplied
+static const char* kNetServerSignature = "application/x-vnd.haiku-net_server";
+static const uint32 kMsgConfigureResolver = 'COrs';
 
 static const rgb_color kUpColor = {70, 190, 120, 255};
 static const rgb_color kDownColor = {200, 90, 80, 255};
@@ -276,6 +300,263 @@ ReadDnsServers(std::vector<BString>& servers, BString& domain)
 }
 
 
+
+// Haiku keeps its network settings in the system settings folder, and net_server watches the
+// files there: writing them is how changes are applied.
+static BString
+SettingsFile(const char* leaf)
+{
+	BPath path;
+	find_directory(B_SYSTEM_SETTINGS_DIRECTORY, &path, true);
+	path.Append("network");
+	create_directory(path.Path(), 0755);
+	path.Append(leaf);
+	return BString(path.Path());
+}
+
+
+static status_t
+WriteWholeFile(const char* path, const BString& text)
+{
+	BFile file(path, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	status_t status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+	ssize_t written = file.Write(text.String(), text.Length());
+	return written == text.Length() ? B_OK : B_ERROR;
+}
+
+
+static void
+SplitLines(const BString& text, std::vector<BString>& lines)
+{
+	int32 start = 0;
+	while (start < text.Length()) {
+		int32 end = text.FindFirst('\n', start);
+		if (end < 0)
+			end = text.Length();
+		BString line;
+		text.CopyInto(line, start, end - start);
+		lines.push_back(line);
+		start = end + 1;
+	}
+}
+
+
+static BString
+JoinLines(const std::vector<BString>& lines)
+{
+	BString text;
+	for (size_t i = 0; i < lines.size(); i++)
+		text << lines[i] << "\n";
+	return text;
+}
+
+
+static BString
+Trimmed(const BString& text)
+{
+	BString copy = text;
+	copy.Trim();
+	return copy;
+}
+
+
+static int32
+CountChar(const BString& text, char c)
+{
+	int32 count = 0;
+	for (int32 i = 0; i < text.Length(); i++)
+		if (text.ByteAt(i) == c)
+			count++;
+	return count;
+}
+
+
+// An IPv4 address in dotted form, or an empty string for anything else.
+static bool
+IsIPv4(const BString& text)
+{
+	in_addr address;
+	return text.Length() > 0 && inet_pton(AF_INET, text.String(), &address) == 1;
+}
+
+
+// "24" or "255.255.255.0": the mask in dotted form.
+static BString
+MaskFromText(const BString& text)
+{
+	if (IsIPv4(text))
+		return text;
+	int32 prefix = atoi(text.String());
+	if (text.Length() == 0 || prefix < 0 || prefix > 32)
+		return BString();
+	uint32 mask = prefix == 0 ? 0 : (0xffffffffU << (32 - prefix));
+	char buffer[32];
+	snprintf(buffer, sizeof(buffer), "%u.%u.%u.%u", (mask >> 24) & 255, (mask >> 16) & 255,
+		(mask >> 8) & 255, mask & 255);
+	return BString(buffer);
+}
+
+
+struct InterfaceConfig {
+	bool automatic;
+	BString address;
+	BString mask;
+	BString gateway;
+
+	InterfaceConfig()
+		:
+		automatic(true)
+	{
+	}
+};
+
+
+// Finds the "interface DEVICE { ... }" block in the lines; first and last are line indexes.
+static bool
+FindInterfaceBlock(const std::vector<BString>& lines, const BString& device, size_t& first,
+	size_t& last)
+{
+	for (size_t i = 0; i < lines.size(); i++) {
+		BString line = Trimmed(lines[i]);
+		if (!line.StartsWith("interface "))
+			continue;
+		line.Remove(0, 10);
+		int32 brace = line.FindFirst('{');
+		if (brace >= 0)
+			line.Truncate(brace);
+		line.Trim();
+		line.RemoveAll("\"");
+		if (line != device)
+			continue;
+		int32 depth = 0;
+		for (size_t j = i; j < lines.size(); j++) {
+			depth += CountChar(lines[j], '{') - CountChar(lines[j], '}');
+			if (depth <= 0 && j >= i) {
+				first = i;
+				last = j;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+static InterfaceConfig
+LoadInterfaceConfig(const BString& device)
+{
+	InterfaceConfig config;
+	std::vector<BString> lines;
+	SplitLines(ReadWholeFile(SettingsFile("interfaces").String()), lines);
+	size_t first, last;
+	if (!FindInterfaceBlock(lines, device, first, last))
+		return config;
+	bool inet = false;
+	for (size_t i = first; i <= last; i++) {
+		BString line = Trimmed(lines[i]);
+		if (line.StartsWith("family")) {
+			inet = line.FindFirst("inet6") < 0;
+			continue;
+		}
+		if (!inet)
+			continue;
+		BString value;
+		int32 space = line.FindFirst(' ');
+		if (space < 0)
+			space = line.FindFirst('\t');
+		if (space > 0) {
+			line.CopyInto(value, space, line.Length() - space);
+			value.Trim();
+			line.Truncate(space);
+		}
+		if (line == "auto_config")
+			config.automatic = value != "false";
+		else if (line == "address") {
+			config.address = value;
+			config.automatic = false;
+		} else if (line == "mask")
+			config.mask = value;
+		else if (line == "gateway")
+			config.gateway = value;
+	}
+	return config;
+}
+
+
+static BString
+InterfaceBlockText(const BString& device, const InterfaceConfig& config)
+{
+	BString text;
+	text << "interface " << device << " {\n";
+	text << "\taddress {\n\t\tfamily inet\n";
+	if (config.automatic)
+		text << "\t\tauto_config true\n";
+	else {
+		text << "\t\taddress " << config.address << "\n";
+		text << "\t\tmask " << config.mask << "\n";
+		if (config.gateway.Length() > 0)
+			text << "\t\tgateway " << config.gateway << "\n";
+	}
+	text << "\t}\n";
+	text << "\taddress {\n\t\tfamily inet6\n\t\tauto_config true\n\t}\n";
+	text << "}\n";
+	return text;
+}
+
+
+// Replaces the device's block in the interfaces file, or adds one.
+static status_t
+SaveInterfaceConfig(const BString& device, const InterfaceConfig& config)
+{
+	BString path = SettingsFile("interfaces");
+	std::vector<BString> lines;
+	SplitLines(ReadWholeFile(path.String()), lines);
+	size_t first, last;
+	if (FindInterfaceBlock(lines, device, first, last))
+		lines.erase(lines.begin() + first, lines.begin() + last + 1);
+	if (!lines.empty() && Trimmed(lines.back()).Length() > 0)
+		lines.push_back(BString());
+	BString text = JoinLines(lines);
+	text << InterfaceBlockText(device, config);
+	return WriteWholeFile(path.String(), text);
+}
+
+
+static status_t
+SaveHostName(const BString& name)
+{
+	BString text(name);
+	text << "\n";
+	status_t status = WriteWholeFile(SettingsFile("hostname").String(), text);
+	if (status == B_OK)
+		sethostname(name.String(), name.Length());
+	return status;
+}
+
+
+static status_t
+SaveDns(const std::vector<BString>& servers, const BString& domain)
+{
+	BMessage message(kMsgConfigureResolver);
+	for (size_t i = 0; i < servers.size(); i++)
+		message.AddString("nameserver", servers[i]);
+	if (domain.Length() > 0)
+		message.AddString("domain", domain);
+	BMessenger server(kNetServerSignature);
+	if (!server.IsValid())
+		return B_NAME_NOT_FOUND;
+	BMessage reply;
+	status_t status = server.SendMessage(&message, &reply, 3000000, 3000000);
+	if (status != B_OK)
+		return status;
+	int32 result = B_OK;
+	reply.FindInt32("status", &result);
+	return result;
+}
+
+
 static std::vector<Card>
 BuildInterfaceCards()
 {
@@ -466,26 +747,25 @@ IsProgramRunning(const BString& command)
 }
 
 
-// Reads "service NAME { launch COMMAND }" blocks. A block whose first line is commented out is
-// switched off; the user's file overrides the system's.
-static void
-ReadServices(const char* path, std::vector<Card>& cards)
-{
-	BString content = ReadWholeFile(path);
-	int32 start = 0;
+struct ServiceInfo {
 	BString name;
 	BString command;
-	bool enabled = true;
-	bool inBlock = false;
-	while (start < content.Length()) {
-		int32 end = content.FindFirst('\n', start);
-		if (end < 0)
-			end = content.Length();
-		BString line;
-		content.CopyInto(line, start, end - start);
-		line.Trim();
-		start = end + 1;
+	bool enabled;
+	size_t first;
+	size_t last;
+	bool commented;
+};
 
+
+// Reads the "service NAME { launch COMMAND }" blocks. A block is switched off when its lines are
+// commented out, as Haiku's own file ships telnet and ftp, or when it has "disabled true".
+static void
+ParseServices(const std::vector<BString>& lines, std::vector<ServiceInfo>& services)
+{
+	ServiceInfo service;
+	bool inBlock = false;
+	for (size_t i = 0; i < lines.size(); i++) {
+		BString line = Trimmed(lines[i]);
 		bool commented = line.ByteAt(0) == '#';
 		if (commented) {
 			line.Remove(0, 1);
@@ -497,26 +777,38 @@ ReadServices(const char* path, std::vector<Card>& cards)
 			if (brace >= 0)
 				line.Truncate(brace);
 			line.Trim();
-			name = line;
-			command = "";
-			enabled = !commented;
+			service = ServiceInfo();
+			service.name = line;
+			service.enabled = !commented;
+			service.commented = commented;
+			service.first = i;
 			inBlock = true;
 		} else if (inBlock && line.StartsWith("launch")) {
 			line.Remove(0, 6);
 			line.Trim();
-			command = line;
+			service.command = line;
+		} else if (inBlock && line.StartsWith("disabled")) {
+			line.Remove(0, 8);
+			line.Trim();
+			if (line != "false" && !commented)
+				service.enabled = false;
 		} else if (inBlock && line == "}") {
+			service.last = i;
+			services.push_back(service);
 			inBlock = false;
-			Card card;
-			card.title = name;
-			bool running = enabled && IsProgramRunning(command);
-			card.subtitle = !enabled ? "Off" : (running ? "Running" : "Stopped");
-			card.status = running ? kUpColor : (enabled ? kDownColor : kIdleColor);
-			card.Add("Command", command);
-			card.Add("Settings file", BString(path));
-			cards.push_back(card);
 		}
 	}
+}
+
+
+static std::vector<ServiceInfo>
+LoadServices()
+{
+	std::vector<BString> lines;
+	SplitLines(ReadWholeFile(SettingsFile("services").String()), lines);
+	std::vector<ServiceInfo> services;
+	ParseServices(lines, services);
+	return services;
 }
 
 
@@ -524,15 +816,229 @@ static std::vector<Card>
 BuildServiceCards()
 {
 	std::vector<Card> cards;
-	BPath user;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &user) == B_OK) {
-		user.Append("network/services");
-		ReadServices(user.Path(), cards);
+	std::vector<ServiceInfo> services = LoadServices();
+	BString path = SettingsFile("services");
+	for (size_t i = 0; i < services.size(); i++) {
+		const ServiceInfo& service = services[i];
+		Card card;
+		card.title = service.name;
+		bool running = service.enabled && IsProgramRunning(service.command);
+		card.subtitle = !service.enabled ? "Off" : (running ? "Running" : "Stopped");
+		card.status = running ? kUpColor : (service.enabled ? kDownColor : kIdleColor);
+		card.Add("Command", service.command);
+		card.Add("Settings file", path);
+		cards.push_back(card);
 	}
-	if (cards.empty())
-		ReadServices("/boot/system/settings/network/services", cards);
 	return cards;
 }
+
+
+// Switches a service on or off in Haiku's services file. net_server watches the file and starts
+// or stops the service itself.
+static status_t
+SetServiceEnabled(const BString& name, bool enabled)
+{
+	BString path = SettingsFile("services");
+	std::vector<BString> lines;
+	SplitLines(ReadWholeFile(path.String()), lines);
+	std::vector<ServiceInfo> services;
+	ParseServices(lines, services);
+	for (size_t i = 0; i < services.size(); i++) {
+		const ServiceInfo& service = services[i];
+		if (service.name != name)
+			continue;
+		if (enabled) {
+			for (size_t j = service.first; j <= service.last; j++) {
+				BString trimmed = Trimmed(lines[j]);
+				if (service.commented && trimmed.ByteAt(0) == '#') {
+					int32 hash = lines[j].FindFirst('#');
+					lines[j].Remove(hash, 1);
+				}
+			}
+			// drop a "disabled true" line
+			for (size_t j = service.last; j > service.first; j--) {
+				BString trimmed = Trimmed(lines[j]);
+				if (trimmed.StartsWith("disabled") && trimmed.FindFirst("false") < 0)
+					lines.erase(lines.begin() + j);
+			}
+		} else if (service.commented) {
+			return B_OK;
+		} else {
+			bool present = false;
+			for (size_t j = service.first; j <= service.last; j++)
+				if (Trimmed(lines[j]).StartsWith("disabled"))
+					present = true;
+			if (!present)
+				lines.insert(lines.begin() + service.last, BString("\tdisabled true"));
+		}
+		return WriteWholeFile(path.String(), JoinLines(lines));
+	}
+	return B_NAME_NOT_FOUND;
+}
+
+
+// Sets up one interface: automatic (DHCP) or a fixed IPv4 address. The values are written to
+// Haiku's interfaces file and net_server applies them.
+class InterfaceWindow : public BWindow {
+public:
+	InterfaceWindow(const BMessenger& target)
+		:
+		BWindow(BRect(200, 160, 600, 460), "Configure an interface", B_TITLED_WINDOW,
+			B_AUTO_UPDATE_SIZE_LIMITS | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS),
+		fTarget(target)
+	{
+		BPopUpMenu* menu = new BPopUpMenu("interfaces");
+		BNetworkRoster& roster = BNetworkRoster::Default();
+		uint32 cookie = 0;
+		BNetworkInterface interface;
+		while (roster.GetNextInterface(&cookie, interface) == B_OK) {
+			if ((interface.Flags() & IFF_LOOPBACK) != 0)
+				continue;
+			BMessage* message = new BMessage(kMsgPickInterface);
+			message->AddString("device", interface.Name());
+			menu->AddItem(new BMenuItem(interface.Name(), message));
+		}
+		fDevices = new BMenuField("device", "Interface:", menu);
+		if (menu->CountItems() > 0)
+			menu->ItemAt(0)->SetMarked(true);
+
+		fAutomatic = new BRadioButton("Automatic (DHCP)", new BMessage(kMsgModeChanged));
+		fManual = new BRadioButton("Manual", new BMessage(kMsgModeChanged));
+		fAddress = new BTextControl("address", "IP address:", "", NULL);
+		fMask = new BTextControl("mask", "Subnet mask or prefix:", "", NULL);
+		fGateway = new BTextControl("gateway", "Gateway:", "", NULL);
+
+		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
+		root->SetInsets(14);
+		SetLayout(root);
+		root->AddView(fDevices);
+		root->AddView(fAutomatic);
+		root->AddView(fManual);
+		root->AddView(fAddress);
+		root->AddView(fMask);
+		root->AddView(fGateway);
+		BView* buttons = new BView("buttons", 0);
+		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
+		buttonsLayout->SetInsets(0);
+		buttons->SetLayout(buttonsLayout);
+		buttonsLayout->AddView(new BButton("Apply", new BMessage(kMsgApplyInterface)));
+		buttonsLayout->AddView(new BButton("Close", new BMessage(B_QUIT_REQUESTED)));
+		buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		root->AddView(buttons);
+
+		_Load();
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		switch (message->what) {
+			case kMsgPickInterface:
+				_Load();
+				break;
+			case kMsgModeChanged:
+				_UpdateEnabled();
+				break;
+			case kMsgApplyInterface:
+				_Apply();
+				break;
+			default:
+				BWindow::MessageReceived(message);
+		}
+	}
+
+	virtual bool
+	QuitRequested()
+	{
+		fTarget.SendMessage(kMsgConfigure + 1);
+		return true;
+	}
+
+private:
+	BString
+	_Device()
+	{
+		BMenuItem* item = fDevices->Menu()->FindMarked();
+		return item != NULL ? BString(item->Label()) : BString();
+	}
+
+	void
+	_Load()
+	{
+		BString device = _Device();
+		InterfaceConfig config = LoadInterfaceConfig(device);
+		if (!config.automatic && config.address.Length() == 0)
+			config.automatic = true;
+		// a fixed address that is not stored yet starts from what the interface has now
+		BNetworkInterface interface(device.String());
+		int32 index = interface.FindFirstAddress(AF_INET);
+		BNetworkInterfaceAddress current;
+		if (config.automatic && index >= 0 && interface.GetAddressAt(index, current) == B_OK) {
+			fAddress->SetText(current.Address().ToString(false));
+			BString prefix;
+			prefix << static_cast<int32>(current.Mask().PrefixLength());
+			fMask->SetText(prefix);
+		} else {
+			fAddress->SetText(config.address);
+			fMask->SetText(config.mask);
+		}
+		fGateway->SetText(config.gateway);
+		fAutomatic->SetValue(config.automatic ? B_CONTROL_ON : B_CONTROL_OFF);
+		fManual->SetValue(config.automatic ? B_CONTROL_OFF : B_CONTROL_ON);
+		_UpdateEnabled();
+	}
+
+	void
+	_UpdateEnabled()
+	{
+		bool manual = fManual->Value() == B_CONTROL_ON;
+		fAddress->SetEnabled(manual);
+		fMask->SetEnabled(manual);
+		fGateway->SetEnabled(manual);
+	}
+
+	void
+	_Apply()
+	{
+		BString device = _Device();
+		if (device.Length() == 0)
+			return;
+		InterfaceConfig config;
+		config.automatic = fAutomatic->Value() == B_CONTROL_ON;
+		if (!config.automatic) {
+			config.address = Trimmed(fAddress->Text());
+			config.mask = MaskFromText(Trimmed(fMask->Text()));
+			config.gateway = Trimmed(fGateway->Text());
+			if (!IsIPv4(config.address) || config.mask.Length() == 0
+				|| (config.gateway.Length() > 0 && !IsIPv4(config.gateway))) {
+				(new BAlert("Invalid", "The IP address, subnet mask and gateway must be "
+					"IPv4 addresses such as 192.168.1.10, 255.255.255.0 and 192.168.1.1. The mask "
+					"can also be a prefix length such as 24.", "OK", NULL, NULL, B_WIDTH_AS_USUAL,
+					B_WARNING_ALERT))->Go();
+				return;
+			}
+		}
+		status_t status = SaveInterfaceConfig(device, config);
+		BString text;
+		if (status == B_OK) {
+			text << device << " is set to "
+				<< (config.automatic ? "automatic configuration" : "the fixed address")
+				<< ". Haiku applies it in a moment.";
+		} else
+			text << "The settings could not be saved: " << strerror(status);
+		(new BAlert("Saved", text.String(), "OK"))->Go();
+		fTarget.SendMessage(kMsgTick);
+	}
+
+	BMessenger fTarget;
+	BMenuField* fDevices;
+	BRadioButton* fAutomatic;
+	BRadioButton* fManual;
+	BTextControl* fAddress;
+	BTextControl* fMask;
+	BTextControl* fGateway;
+};
 
 
 class NetworkWindow : public BWindow {
@@ -541,7 +1047,8 @@ public:
 		:
 		BWindow(BRect(140, 100, 1000, 640), "Network", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
-		fRunner(NULL)
+		fRunner(NULL),
+		fInterfaceWindow(NULL)
 	{
 		_Build();
 		// the layout would shrink the window to its smallest useful size
@@ -574,6 +1081,35 @@ public:
 			case kMsgPreferences:
 				be_roster->Launch(kPreferencesSignature);
 				break;
+			case kMsgConfigure:
+				if (fInterfaceWindow != NULL && fInterfaceWindow->Lock()) {
+					fInterfaceWindow->Activate();
+					fInterfaceWindow->Unlock();
+				} else {
+					fInterfaceWindow = new InterfaceWindow(BMessenger(this));
+					fInterfaceWindow->Show();
+				}
+				break;
+			case kMsgConfigure + 1:
+				fInterfaceWindow = NULL;
+				break;
+			case kMsgApplyNames:
+				_ApplyNames();
+				break;
+			case kMsgToggleService:
+			{
+				BString name;
+				bool on = false;
+				if (message->FindString("name", &name) == B_OK && message->FindBool("on", &on) == B_OK) {
+					status_t status = SetServiceEnabled(name, on);
+					if (status != B_OK) {
+						BString text("Could not change ");
+						text << name << ": " << strerror(status);
+						(new BAlert("Services", text.String(), "OK"))->Go();
+					}
+				}
+				break;
+			}
 			default:
 				BWindow::MessageReceived(message);
 		}
@@ -612,11 +1148,21 @@ private:
 			page->SetLayout(layout);
 			layout->AddView(scroll);
 			if (i == 0) {
-				BButton* preferences = new BButton("Haiku Network preferences" B_UTF8_ELLIPSIS,
-					new BMessage(kMsgPreferences));
-				preferences->SetExplicitAlignment(
-					BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
-				layout->AddView(preferences);
+				BView* buttons = new BView("buttons", 0);
+				BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
+				buttonsLayout->SetInsets(0);
+				buttons->SetLayout(buttonsLayout);
+				buttonsLayout->AddView(new BButton("Configure an interface" B_UTF8_ELLIPSIS,
+					new BMessage(kMsgConfigure)));
+				buttonsLayout->AddView(new BButton("Haiku Network preferences" B_UTF8_ELLIPSIS,
+					new BMessage(kMsgPreferences)));
+				buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+				buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+				layout->AddView(buttons);
+			} else if (i == 1) {
+				layout->AddView(_BuildNameForm());
+			} else {
+				layout->AddView(_BuildServiceForm());
 			}
 			fPages->AddView(page);
 		}
@@ -625,6 +1171,95 @@ private:
 		SetLayout(root);
 		root->AddView(sidebar);
 		root->AddView(pages);
+	}
+
+	BView*
+	_BuildNameForm()
+	{
+		BView* form = new BView("nameForm", 0);
+		BGroupLayout* layout = new BGroupLayout(B_VERTICAL, 6);
+		layout->SetInsets(0);
+		form->SetLayout(layout);
+		std::vector<BString> servers;
+		BString domain;
+		ReadDnsServers(servers, domain);
+		BString dns;
+		for (size_t i = 0; i < servers.size(); i++) {
+			if (i > 0)
+				dns << " ";
+			dns << servers[i];
+		}
+		fHostName = new BTextControl("hostname", "Host name:",
+			TrimmedFirstLine(ReadWholeFile(SettingsFile("hostname").String())).String(), NULL);
+		fDns = new BTextControl("dns", "DNS servers (separated by spaces):", dns.String(), NULL);
+		fDomain = new BTextControl("domain", "Search domain:", domain.String(), NULL);
+		layout->AddView(fHostName);
+		layout->AddView(fDns);
+		layout->AddView(fDomain);
+		BButton* apply = new BButton("Apply", new BMessage(kMsgApplyNames));
+		apply->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		layout->AddView(apply);
+		return form;
+	}
+
+	BView*
+	_BuildServiceForm()
+	{
+		BView* form = new BView("serviceForm", 0);
+		BGroupLayout* layout = new BGroupLayout(B_VERTICAL, 4);
+		layout->SetInsets(0);
+		form->SetLayout(layout);
+		std::vector<ServiceInfo> services = LoadServices();
+		for (size_t i = 0; i < services.size(); i++) {
+			BMessage* message = new BMessage(kMsgToggleService);
+			message->AddString("name", services[i].name);
+			BString label("Start ");
+			label << services[i].name << " (" << services[i].command << ")";
+			BCheckBox* box = new BCheckBox("service", label.String(), message);
+			box->SetValue(services[i].enabled ? B_CONTROL_ON : B_CONTROL_OFF);
+			fServiceBoxes.push_back(box);
+			layout->AddView(box);
+		}
+		return form;
+	}
+
+	void
+	_ApplyNames()
+	{
+		BString hostName = Trimmed(fHostName->Text());
+		BString problems;
+		if (hostName.Length() > 0) {
+			status_t status = SaveHostName(hostName);
+			if (status != B_OK)
+				problems << "The host name could not be saved: " << strerror(status) << "\n";
+		}
+		std::vector<BString> servers;
+		BString text = fDns->Text();
+		text.ReplaceAll(",", " ");
+		int32 start = 0;
+		while (start < text.Length()) {
+			int32 end = text.FindFirst(' ', start);
+			if (end < 0)
+				end = text.Length();
+			BString server;
+			text.CopyInto(server, start, end - start);
+			server.Trim();
+			start = end + 1;
+			if (server.Length() == 0)
+				continue;
+			if (!IsIPv4(server) && server.FindFirst(':') < 0) {
+				problems << server << " is not an IP address.\n";
+				continue;
+			}
+			servers.push_back(server);
+		}
+		status_t status = SaveDns(servers, Trimmed(fDomain->Text()));
+		if (status != B_OK)
+			problems << "The DNS settings could not be applied: " << strerror(status) << "\n";
+		if (problems.Length() > 0)
+			(new BAlert("Name and DNS", problems.String(), "OK", NULL, NULL, B_WIDTH_AS_USUAL,
+				B_WARNING_ALERT))->Go();
+		_Refresh();
 	}
 
 	void
@@ -644,6 +1279,11 @@ private:
 	}
 
 	BMessageRunner* fRunner;
+	InterfaceWindow* fInterfaceWindow;
+	BTextControl* fHostName;
+	BTextControl* fDns;
+	BTextControl* fDomain;
+	std::vector<BCheckBox*> fServiceBoxes;
 	BListView* fSidebar;
 	BCardLayout* fPages;
 	CardListView* fOverview;
