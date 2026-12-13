@@ -953,7 +953,7 @@ ListNetworks(const BString& deviceName, std::vector<wireless_network>& networks)
 		if (!known)
 			networks.push_back(found[i]);
 	}
-	free(found);
+	delete[] found;
 	for (size_t i = 1; i < networks.size(); i++) {
 		for (size_t j = i; j > 0
 				&& networks[j].signal_strength > networks[j - 1].signal_strength; j--)
