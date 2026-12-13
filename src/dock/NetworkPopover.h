@@ -44,7 +44,8 @@ const uint32 kPopoverMsgTick = 'pptk';
 const uint32 kPopoverMsgJoin = 'ppjn';
 const uint32 kPopoverMsgWifi = 'ppwf';
 const uint32 kPopoverMsgSettings = 'ppst';
-const float kPopoverRowHeight = 40;
+const float kPopoverWidth = 330;
+const float kRowsTop = 103;
 const int32 kPopoverMaxRows = 5;
 
 
@@ -87,69 +88,263 @@ PopoverIsOpen(const wireless_network& network)
 }
 
 
-// One network in the list: a dot, the name, the security and the signal bars.
-class PopoverItem : public BListItem {
+struct PopoverRow {
+	BString name;
+	BString detail;
+	uint8 signal;
+	bool connected;
+	bool locked;
+};
+
+
+// The popover's drawing: the connection with the Wi-Fi switch, the networks, the settings link.
+// Everything is drawn here, so the panel looks like the rest of the top bar.
+class PopoverView : public BView {
 public:
-	PopoverItem(const wireless_network& network, bool connected)
+	PopoverView(BRect frame)
 		:
-		BListItem(),
-		fName(network.name),
-		fDetail(PopoverSecurity(network)),
-		fSignal(network.signal_strength),
-		fConnected(connected)
+		BView(frame, "popover", B_FOLLOW_ALL, B_WILL_DRAW | B_FRAME_EVENTS),
+		fWireless(false),
+		fWifiOn(false),
+		fHover(-1)
 	{
-		if (connected)
-			fDetail << "  \xc2\xb7  Connected";
-		else if ((network.flags & B_NETWORK_IS_PERSISTENT) != 0)
-			fDetail << "  \xc2\xb7  Saved";
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	void
+	SetContent(const BString& title, const BString& detail, bool wireless, bool wifiOn,
+		const std::vector<PopoverRow>& rows, const BString& status)
+	{
+		fTitle = title;
+		fDetail = detail;
+		fWireless = wireless;
+		fWifiOn = wifiOn;
+		fRows = rows;
+		fStatus = status;
+		if (fHover >= static_cast<int32>(fRows.size()))
+			fHover = -1;
+		Invalidate();
+	}
+
+	// The height the content needs for its width.
+	float
+	PreferredHeight() const
+	{
+		float height = 74;
+		if (fWireless) {
+			height += 1 + 28;
+			height += std::max<size_t>(1, fRows.size()) * 44;
+			if (fStatus.Length() > 0)
+				height += 22;
+		}
+		return height + 1 + 44;
 	}
 
 	virtual void
-	Update(BView* owner, const BFont* font)
+	Draw(BRect updateRect)
 	{
-		BListItem::Update(owner, font);
-		SetHeight(kPopoverRowHeight);
+		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		rgb_color raised = PopoverBlend(panel, text, 0.08f);
+		rgb_color line = PopoverBlend(panel, text, 0.16f);
+		rgb_color quiet = PopoverBlend(text, panel, 0.45f);
+		rgb_color faint = PopoverBlend(text, panel, 0.8f);
+		BRect bounds = Bounds();
+
+		SetDrawingMode(B_OP_COPY);
+		SetHighColor(panel);
+		FillRect(bounds);
+		SetHighColor(line);
+		StrokeRect(bounds);
+
+		// the connection: a tile, its name and address, and the Wi-Fi switch
+		float y = 14;
+		SetHighColor(raised);
+		FillRoundRect(BRect(14, y, 14 + 40, y + 40), 10, 10);
+		_DrawSignalGlyph(BPoint(34, y + 28), fWireless, accent, faint);
+		BFont big(be_bold_font);
+		big.SetSize(be_bold_font->Size() * 1.2f);
+		SetFont(&big);
+		SetHighColor(text);
+		DrawString(fTitle.String(), BPoint(66, y + 17));
+		SetFont(be_plain_font);
+		SetHighColor(quiet);
+		DrawString(fDetail.String(), BPoint(66, y + 35));
+		if (fWireless)
+			_DrawSwitch(_SwitchRect(), fWifiOn, accent, panel, text, faint);
+
+		float top = 74;
+		if (fWireless) {
+			SetHighColor(line);
+			StrokeLine(BPoint(0, top), BPoint(bounds.right, top));
+			top += 1;
+			SetHighColor(quiet);
+			BFont small(be_plain_font);
+			small.SetSize(be_plain_font->Size() * 0.85f);
+			SetFont(&small);
+			DrawString("NETWORKS", BPoint(18, top + 19));
+			SetFont(be_plain_font);
+			top += 28;
+
+			if (fRows.empty()) {
+				SetHighColor(quiet);
+				DrawString(fStatus.Length() > 0 ? fStatus.String() : "No networks found",
+					BPoint(18, top + 26));
+				top += 44;
+			}
+			for (size_t i = 0; i < fRows.size(); i++) {
+				BRect row = _RowRect(i, top);
+				const PopoverRow& item = fRows[i];
+				if (static_cast<int32>(i) == fHover || item.connected) {
+					SetHighColor(raised);
+					FillRoundRect(row.InsetByCopy(6, 2), 8, 8);
+				}
+				SetHighColor(item.connected ? make_color(0x4c, 0xc2, 0x7a) : faint);
+				FillEllipse(BPoint(row.left + 20, row.top + 22), 4, 4);
+				BFont bold(be_bold_font);
+				SetFont(&bold);
+				SetHighColor(text);
+				DrawString(item.name.String(), BPoint(row.left + 36, row.top + 19));
+				SetFont(be_plain_font);
+				SetHighColor(quiet);
+				DrawString(item.detail.String(), BPoint(row.left + 36, row.top + 35));
+
+				float right = row.right - 20;
+				_DrawBars(right - 26, row.top + 28, item.signal, text, faint);
+				if (item.locked)
+					_DrawLock(BPoint(right - 42, row.top + 22), quiet);
+				top = row.bottom + 1;
+			}
+			if (fStatus.Length() > 0 && !fRows.empty()) {
+				SetHighColor(quiet);
+				DrawString(fStatus.String(), BPoint(18, top + 14));
+				top += 22;
+			}
+		}
+
+		SetHighColor(line);
+		StrokeLine(BPoint(0, top), BPoint(bounds.right, top));
+		SetHighColor(accent);
+		DrawString("Network settings" B_UTF8_ELLIPSIS, BPoint(18, top + 27));
+		fLinkRect = BRect(0, top + 1, bounds.right, bounds.bottom);
 	}
 
 	virtual void
-	DrawItem(BView* owner, BRect frame, bool complete)
+	MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 	{
-		rgb_color background = IsSelected() ? ui_color(B_MENU_SELECTION_BACKGROUND_COLOR)
-			: ui_color(B_MENU_BACKGROUND_COLOR);
-		rgb_color text = IsSelected() ? ui_color(B_MENU_SELECTED_ITEM_TEXT_COLOR)
-			: ui_color(B_MENU_ITEM_TEXT_COLOR);
-
-		owner->SetHighColor(background);
-		owner->FillRect(frame);
-		owner->SetDrawingMode(B_OP_COPY);
-
-		owner->SetHighColor(fConnected ? make_color(0x4c, 0xc2, 0x7a)
-			: PopoverBlend(text, background, 0.8f));
-		owner->FillEllipse(BPoint(frame.left + 14, frame.top + 20), 4, 4);
-
-		BFont bold(be_bold_font);
-		owner->SetFont(&bold);
-		owner->SetHighColor(text);
-		owner->DrawString(fName.String(), BPoint(frame.left + 30, frame.top + 17));
-		owner->SetFont(be_plain_font);
-		owner->SetHighColor(PopoverBlend(text, background, 0.45f));
-		owner->DrawString(fDetail.String(), BPoint(frame.left + 30, frame.top + 33));
-
-		int32 level = (static_cast<int32>(fSignal) + 24) / 25;
-		for (int32 i = 0; i < 4; i++) {
-			float height = 5 + i * 4;
-			float left = frame.right - 14 - (4 - i) * 7;
-			owner->SetHighColor(i < level ? text : PopoverBlend(text, background, 0.8f));
-			owner->FillRoundRect(BRect(left, frame.top + 27 - height, left + 4, frame.top + 27),
-				1, 1);
+		int32 hover = _RowAt(where);
+		if (transit == B_EXITED_VIEW)
+			hover = -1;
+		if (hover != fHover) {
+			fHover = hover;
+			Invalidate();
 		}
 	}
 
+	virtual void
+	MouseDown(BPoint where)
+	{
+		if (fWireless && _SwitchRect().InsetByCopy(-6, -6).Contains(where)) {
+			Window()->PostMessage(kPopoverMsgWifi);
+			return;
+		}
+		int32 row = _RowAt(where);
+		if (row >= 0) {
+			BMessage message(kPopoverMsgJoin);
+			message.AddInt32("index", row);
+			Window()->PostMessage(&message);
+			return;
+		}
+		if (fLinkRect.Contains(where))
+			Window()->PostMessage(kPopoverMsgSettings);
+	}
+
 private:
-	BString fName;
+	BRect
+	_SwitchRect() const
+	{
+		return BRect(Bounds().right - 14 - 40, 24, Bounds().right - 14, 24 + 22);
+	}
+
+	// The rows start under the "NETWORKS" label.
+	BRect
+	_RowRect(size_t index, float top) const
+	{
+		return BRect(0, top, Bounds().right, top + 43);
+	}
+
+	int32
+	_RowAt(BPoint where) const
+	{
+		if (!fWireless)
+			return -1;
+		for (size_t i = 0; i < fRows.size(); i++) {
+			if (_RowRect(i, kRowsTop + i * 44).Contains(where))
+				return static_cast<int32>(i);
+		}
+		return -1;
+	}
+
+	void
+	_DrawSwitch(BRect rect, bool on, rgb_color accent, rgb_color panel, rgb_color text,
+		rgb_color faint)
+	{
+		SetHighColor(on ? accent : faint);
+		FillRoundRect(rect, 11, 11);
+		float knobLeft = on ? rect.right - 19 : rect.left + 3;
+		SetHighColor(on ? panel : text);
+		FillEllipse(BRect(knobLeft, rect.top + 3, knobLeft + 16, rect.top + 19));
+	}
+
+	// Wi-Fi arcs, or a plug for a cable, in the connection tile.
+	void
+	_DrawSignalGlyph(BPoint at, bool wireless, rgb_color accent, rgb_color faint)
+	{
+		SetHighColor(accent);
+		if (!wireless) {
+			FillRoundRect(BRect(at.x - 9, at.y - 14, at.x + 9, at.y - 2), 3, 3);
+			FillRect(BRect(at.x - 3, at.y - 2, at.x + 3, at.y + 2));
+			return;
+		}
+		SetPenSize(2.5f);
+		for (int32 i = 1; i <= 3; i++) {
+			float radius = 5.0f + i * 5.0f;
+			StrokeArc(at, radius, radius, 45, 90);
+		}
+		SetPenSize(1);
+		FillEllipse(BRect(at.x - 2.5f, at.y - 2.5f, at.x + 2.5f, at.y + 2.5f));
+	}
+
+	void
+	_DrawBars(float left, float bottom, uint8 signal, rgb_color text, rgb_color faint)
+	{
+		int32 level = (static_cast<int32>(signal) + 24) / 25;
+		for (int32 i = 0; i < 4; i++) {
+			float height = 5 + i * 3;
+			SetHighColor(i < level ? text : faint);
+			FillRoundRect(BRect(left + i * 7, bottom - height, left + i * 7 + 4, bottom), 1, 1);
+		}
+	}
+
+	void
+	_DrawLock(BPoint at, rgb_color color)
+	{
+		SetHighColor(color);
+		SetPenSize(1.5f);
+		StrokeArc(BPoint(at.x, at.y - 3), 3, 3, 0, 180);
+		SetPenSize(1);
+		FillRoundRect(BRect(at.x - 4, at.y - 3, at.x + 4, at.y + 4), 1.5f, 1.5f);
+	}
+
+	BString fTitle;
 	BString fDetail;
-	uint8 fSignal;
-	bool fConnected;
+	BString fStatus;
+	bool fWireless;
+	bool fWifiOn;
+	std::vector<PopoverRow> fRows;
+	int32 fHover;
+	BRect fLinkRect;
 };
 
 
@@ -157,65 +352,23 @@ class NetworkPopover : public BWindow {
 public:
 	NetworkPopover(BPoint screenPoint)
 		:
-		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + 300, screenPoint.y + 200),
-			"Network", B_BORDERED_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
-			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS
-				| B_AUTO_UPDATE_SIZE_LIMITS,
-			B_ALL_WORKSPACES),
+		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + kPopoverWidth,
+				screenPoint.y + 200),
+			"Network", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
+			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS, B_ALL_WORKSPACES),
 		fRunner(NULL),
-		fList(NULL),
-		fScroll(NULL),
-		fWifi(NULL),
-		fAnchor(screenPoint)
+		fAnchor(screenPoint),
+		fHasWireless(false)
 	{
+		fView = new PopoverView(Bounds());
+		AddChild(fView);
 		fHasWireless = _FindWireless();
-
-		fTitle = new BStringView("title", "");
-		BFont titleFont(be_bold_font);
-		titleFont.SetSize(be_bold_font->Size() * 1.15f);
-		fTitle->SetFont(&titleFont);
-		fDetail = new BStringView("detail", "");
-		fDetail->SetHighUIColor(B_MENU_ITEM_TEXT_COLOR, B_LIGHTEN_1_TINT);
-		fStatus = new BStringView("status", "");
-		fStatus->SetHighUIColor(B_MENU_ITEM_TEXT_COLOR, B_LIGHTEN_1_TINT);
-
-		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
-		root->SetInsets(14, 12, 14, 12);
-		SetLayout(root);
-		root->View()->SetViewUIColor(B_MENU_BACKGROUND_COLOR);
-		root->AddView(fTitle);
-		root->AddView(fDetail);
-
-		if (fHasWireless) {
-			fWifi = new BCheckBox("wifi", "Wi-Fi", new BMessage(kPopoverMsgWifi));
-			root->AddView(fWifi);
-			fList = new BListView("networks");
-			fList->SetSelectionMessage(new BMessage(kPopoverMsgJoin));
-			fScroll = new BScrollView("scroll", fList, 0, false, true, B_NO_BORDER);
-			fScroll->SetExplicitMinSize(BSize(272, kPopoverRowHeight));
-			root->AddView(fScroll);
-			root->AddView(fStatus);
-		}
-
-		BButton* settings = new BButton("Network settings" B_UTF8_ELLIPSIS,
-			new BMessage(kPopoverMsgSettings));
-		BView* buttons = new BView("buttons", 0);
-		buttons->SetViewUIColor(B_MENU_BACKGROUND_COLOR);
-		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
-		buttonsLayout->SetInsets(0);
-		buttons->SetLayout(buttonsLayout);
-		buttonsLayout->AddView(settings);
-		buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
-		buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
-		root->AddView(buttons);
-
 		if (fHasWireless) {
 			BNetworkDevice device(fDevice.String());
 			// no waiting: the list fills in on the next ticks
 			device.Scan(false, true);
 		}
 		_Refresh();
-		_Place();
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kPopoverMsgTick), 2000000);
 	}
 
@@ -239,8 +392,12 @@ public:
 				_Refresh();
 				break;
 			case kPopoverMsgJoin:
-				_Join();
+			{
+				int32 index;
+				if (message->FindInt32("index", &index) == B_OK)
+					_Join(index);
 				break;
+			}
 			case kPopoverMsgWifi:
 				_ToggleWifi();
 				break;
@@ -270,25 +427,15 @@ private:
 		return false;
 	}
 
-	void
-	_Place()
-	{
-		// keep the popover on the screen when the widget is near the right edge
-		BRect screen = BScreen(this).Frame();
-		BRect frame = Frame();
-		float x = std::min(fAnchor.x, screen.right - frame.Width() - 8);
-		MoveTo(std::max(x, screen.left + 8), fAnchor.y);
-	}
-
 	// The first connected interface, for the header.
 	void
-	_Header()
+	_Header(BString& title, BString& detail)
 	{
 		BNetworkRoster& roster = BNetworkRoster::Default();
 		uint32 cookie = 0;
 		BNetworkInterface interface;
-		BString title("Not connected");
-		BString detail("No network connection");
+		title = "Not connected";
+		detail = "No network connection";
 		while (roster.GetNextInterface(&cookie, interface) == B_OK) {
 			if ((interface.Flags() & IFF_LOOPBACK) != 0)
 				continue;
@@ -311,73 +458,95 @@ private:
 				wireless_network network;
 				if (device.GetNextAssociatedNetwork(networkCookie, network) == B_OK) {
 					title = network.name;
-					detail << "  \xc2\xb7  Wi-Fi";
+					detail << "  \xc2\xb7  Connected";
 				}
 			} else
 				detail << "  \xc2\xb7  Cable";
 			break;
 		}
-		fTitle->SetText(title.String());
-		fDetail->SetText(detail.String());
 	}
 
 	void
 	_Refresh()
 	{
-		_Header();
-		if (!fHasWireless)
-			return;
+		BString title, detail;
+		_Header(title, detail);
+		std::vector<PopoverRow> rows;
+		bool wifiOn = false;
+		if (fHasWireless) {
+			BNetworkInterface interface(fDevice.String());
+			wifiOn = (interface.Flags() & IFF_UP) != 0;
 
-		BNetworkInterface interface(fDevice.String());
-		fWifi->SetValue((interface.Flags() & IFF_UP) != 0 ? B_CONTROL_ON : B_CONTROL_OFF);
+			BString connected;
+			BNetworkDevice device(fDevice.String());
+			uint32 cookie = 0;
+			wireless_network associated;
+			if (device.GetNextAssociatedNetwork(cookie, associated) == B_OK)
+				connected = associated.name;
 
-		BString connected;
-		BNetworkDevice device(fDevice.String());
-		uint32 cookie = 0;
-		wireless_network associated;
-		if (device.GetNextAssociatedNetwork(cookie, associated) == B_OK)
-			connected = associated.name;
-
-		std::vector<wireless_network> networks;
-		wireless_network* found = NULL;
-		uint32 count = 0;
-		if ((interface.Flags() & IFF_UP) != 0 && device.GetNetworks(found, count) == B_OK) {
-			for (uint32 i = 0; i < count; i++) {
-				if (found[i].name[0] == '\0')
-					continue;
-				bool known = false;
-				for (size_t j = 0; j < networks.size(); j++) {
-					if (strncmp(networks[j].name, found[i].name, sizeof(found[i].name)) != 0)
+			std::vector<wireless_network> networks;
+			wireless_network* found = NULL;
+			uint32 count = 0;
+			if (wifiOn && device.GetNetworks(found, count) == B_OK) {
+				for (uint32 i = 0; i < count; i++) {
+					if (found[i].name[0] == '\0')
 						continue;
-					known = true;
-					if (found[i].signal_strength > networks[j].signal_strength)
-						networks[j] = found[i];
-					break;
+					bool known = false;
+					for (size_t j = 0; j < networks.size(); j++) {
+						if (strncmp(networks[j].name, found[i].name, sizeof(found[i].name))
+								!= 0)
+							continue;
+						known = true;
+						if (found[i].signal_strength > networks[j].signal_strength)
+							networks[j] = found[i];
+						break;
+					}
+					if (!known)
+						networks.push_back(found[i]);
 				}
-				if (!known)
-					networks.push_back(found[i]);
+				delete[] found;
 			}
-			delete[] found;
+			for (size_t i = 1; i < networks.size(); i++) {
+				for (size_t j = i; j > 0
+						&& networks[j].signal_strength > networks[j - 1].signal_strength; j--)
+					std::swap(networks[j], networks[j - 1]);
+			}
+			fNetworks = networks;
+			for (size_t i = 0; i < fNetworks.size() && static_cast<int32>(i) < kPopoverMaxRows;
+					i++) {
+				PopoverRow row;
+				row.name = fNetworks[i].name;
+				row.detail = PopoverSecurity(fNetworks[i]);
+				row.connected = connected == fNetworks[i].name;
+				if (row.connected)
+					row.detail << "  \xc2\xb7  Connected";
+				else if ((fNetworks[i].flags & B_NETWORK_IS_PERSISTENT) != 0)
+					row.detail << "  \xc2\xb7  Saved";
+				row.signal = fNetworks[i].signal_strength;
+				row.locked = !PopoverIsOpen(fNetworks[i]);
+				rows.push_back(row);
+			}
+			fConnected = connected;
+			if (!wifiOn)
+				fStatus = "Wi-Fi is off";
+			else if (rows.empty() && fStatus.Length() == 0)
+				fStatus = "Searching for networks\xe2\x80\xa6";
+			else if (!rows.empty() && !fStatus.StartsWith("Connecting")
+					&& !fStatus.StartsWith("Could not"))
+				fStatus = "";
 		}
-		for (size_t i = 1; i < networks.size(); i++) {
-			for (size_t j = i; j > 0
-					&& networks[j].signal_strength > networks[j - 1].signal_strength; j--)
-				std::swap(networks[j], networks[j - 1]);
-		}
+		fView->SetContent(title, detail, fHasWireless, wifiOn, rows, fStatus);
+		_Fit();
+	}
 
-		fNetworks = networks;
-		fList->MakeEmpty();
-		for (size_t i = 0; i < fNetworks.size(); i++)
-			fList->AddItem(new PopoverItem(fNetworks[i], connected == fNetworks[i].name));
-		fConnected = connected;
-		int32 rows = std::max<int32>(1, std::min<int32>(fNetworks.size(), kPopoverMaxRows));
-		fScroll->SetExplicitMinSize(BSize(272, rows * kPopoverRowHeight));
-		fScroll->SetExplicitMaxSize(BSize(272, rows * kPopoverRowHeight));
-		if (fNetworks.empty() && fStatus->Text()[0] == '\0')
-			fStatus->SetText((interface.Flags() & IFF_UP) != 0 ? "Searching for networks\xe2\x80\xa6"
-				: "Wi-Fi is off");
-		else if (!fNetworks.empty() && strncmp(fStatus->Text(), "Searching", 9) == 0)
-			fStatus->SetText("");
+	// Sizes the window to the content and keeps it on the screen.
+	void
+	_Fit()
+	{
+		BRect screen = BScreen(this).Frame();
+		float x = std::min(fAnchor.x, screen.right - kPopoverWidth - 8);
+		MoveTo(std::max(x, screen.left + 8), fAnchor.y);
+		ResizeTo(kPopoverWidth, fView->PreferredHeight());
 	}
 
 	void
@@ -385,15 +554,15 @@ private:
 	{
 		BNetworkInterface interface(fDevice.String());
 		uint32 flags = interface.Flags();
-		bool on = fWifi->Value() == B_CONTROL_ON;
-		interface.SetFlags(on ? (flags | IFF_UP) : (flags & ~IFF_UP));
-		fStatus->SetText(on ? "Searching for networks\xe2\x80\xa6" : "Wi-Fi is off");
+		bool turnOn = (flags & IFF_UP) == 0;
+		interface.SetFlags(turnOn ? (flags | IFF_UP) : (flags & ~IFF_UP));
+		fStatus = turnOn ? "Searching for networks\xe2\x80\xa6" : "Wi-Fi is off";
+		_Refresh();
 	}
 
 	void
-	_Join()
+	_Join(int32 index)
 	{
-		int32 index = fList->CurrentSelection();
 		if (index < 0 || static_cast<size_t>(index) >= fNetworks.size())
 			return;
 		wireless_network network = fNetworks[index];
@@ -406,18 +575,18 @@ private:
 			PostMessage(B_QUIT_REQUESTED);
 			return;
 		}
-		BString text("Connecting to ");
-		text << network.name << "\xe2\x80\xa6";
-		fStatus->SetText(text.String());
+		fStatus = "Connecting to ";
+		fStatus << network.name << "\xe2\x80\xa6";
+		_Refresh();
 		UpdateIfNeeded();
 		BNetworkDevice device(fDevice.String());
 		status_t status = device.JoinNetwork(network);
 		if (status == B_OK)
 			PostMessage(B_QUIT_REQUESTED);
 		else {
-			text = "Could not connect to ";
-			text << network.name;
-			fStatus->SetText(text.String());
+			fStatus = "Could not connect to ";
+			fStatus << network.name;
+			_Refresh();
 		}
 	}
 
@@ -436,15 +605,11 @@ private:
 	}
 
 	BMessageRunner* fRunner;
-	BListView* fList;
-	BScrollView* fScroll;
-	BCheckBox* fWifi;
-	BStringView* fTitle;
-	BStringView* fDetail;
-	BStringView* fStatus;
+	PopoverView* fView;
 	BPoint fAnchor;
 	BString fDevice;
 	BString fConnected;
+	BString fStatus;
 	bool fHasWireless;
 	std::vector<wireless_network> fNetworks;
 };
