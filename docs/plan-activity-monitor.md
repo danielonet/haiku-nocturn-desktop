@@ -3,8 +3,7 @@
 Status: first version built 2026-12-13 in `src/vitals` (this repository, signature
 `application/x-vnd.Nocturne-Vitals`, part of the Nocturne package). It has the sidebar with live mini
 graphs and the Processor, Memory, Network, File systems and Processes pages (search, sort, quit,
-force quit). Ctrl+Alt+Del also opens Vitals, through an input_server filter (`src/keys`); see
-"Opening instead of the stock app". Still to do: Apps page, process details and priority, settings, an icon, and
+force quit). The load meter in the top bar opens it. Still to do: Apps page, process details and priority, settings, an icon, and
 the opening-instead-of-ActivityMonitor step. Researched 2026-12-13. A separate app from Inkwell; "Vitals" is a
 working name.
 
@@ -92,12 +91,10 @@ Two different things could be meant:
 
 - The stock ActivityMonitor and Team Monitor stay installed, so the uninstall can leave Haiku as it
   was and the desktop always has a way out.
-- Ctrl+Alt+Del opens Vitals. Haiku's keyboard device shows the Team Monitor itself before any
-  filter sees the keys, and it cannot be turned off from outside. `NocturneKeys`, an input_server
-  filter in the Nocturne package, lets every key through and launches Vitals. Both windows
-  appear: checked on the VM after a reboot.
-- The dock and launcher open Vitals as an app; no shortcut for the stock ActivityMonitor was
-  found to replace, because Haiku does not bind one by default.
+- Ctrl+Alt+Del is left alone: it shows Haiku's Team Monitor. (An input_server filter that also
+  launched Vitals worked, but the Team Monitor still appeared, so it was dropped.)
+- The load meter in the Nocturne top bar opens Vitals with a click, instead of the menu that led
+  to ActivityMonitor.
 
 ## Design
 

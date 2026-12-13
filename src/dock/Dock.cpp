@@ -65,6 +65,7 @@
 #include <Window.h>
 #include <WindowInfo.h>
 
+#include "NocturnePaths.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
 
@@ -2506,7 +2507,6 @@ WeatherThread(void* data)
 }
 static const uint32 kTopBarMsgWindow = 'twin';
 static const uint32 kTopBarMsgKeymap = 'tkmp';
-static const uint32 kTopBarMsgMonitor = 'tamo';
 static const uint32 kTopBarMsgCapture = 'tacp';
 static const uint32 kTopBarMsgPowerStatus = 'tbps';
 static const int32 kExtrasPulseInterval = 3;
@@ -2867,7 +2867,7 @@ public:
 			return;
 		}
 		if (fMeterRect.Contains(where)) {
-			_ShowLoadMenu();
+			_OpenVitals();
 			return;
 		}
 		if (fBatteryRect.Contains(where)) {
@@ -3138,34 +3138,17 @@ private:
 		delete menu;
 	}
 
+	// The load meter opens Vitals, Nocturne's resource monitor, in place of the stock
+	// ActivityMonitor (which stays installed).
 	void
-	_ShowLoadMenu()
+	_OpenVitals()
 	{
-		fLoad.Sample();
-		BString cpu;
-		cpu << "CPU " << fLoad.CpuPercent() << "%";
-		BString memory;
-		memory << "Memory " << fLoad.MemoryPercent() << "%, "
-			   << static_cast<int32>(fLoad.UsedBytes() / (1024 * 1024)) << " of "
-			   << static_cast<int32>(fLoad.TotalBytes() / (1024 * 1024)) << " MB";
-		BPopUpMenu* menu = new BPopUpMenu("load", false, false);
-		BMenuItem* cpuItem = new BMenuItem(cpu.String(), NULL);
-		cpuItem->SetEnabled(false);
-		menu->AddItem(cpuItem);
-		BMenuItem* memoryItem = new BMenuItem(memory.String(), NULL);
-		memoryItem->SetEnabled(false);
-		menu->AddItem(memoryItem);
-		menu->AddSeparatorItem();
-		menu->AddItem(
-			new BMenuItem("Open ActivityMonitor" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgMonitor)));
-		BMenuItem* chosen = _Go(menu, fMeterRect);
-		if (chosen != NULL && chosen->Message() != NULL
-			&& chosen->Message()->what == kTopBarMsgMonitor) {
-			entry_ref ref;
-			if (get_ref_for_path("/boot/system/apps/ActivityMonitor", &ref) == B_OK)
-				be_roster->Launch(&ref);
-		}
-		delete menu;
+		BPath path;
+		Nocturne::FindNocturneFile("apps/Nocturne/Vitals", path);
+		entry_ref ref;
+		if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
+			return;
+		be_roster->Launch("application/x-vnd.Nocturne-Vitals");
 	}
 
 	// Load, key map and now playing change without notifications, so they are polled.

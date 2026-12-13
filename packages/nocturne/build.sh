@@ -2,7 +2,7 @@
 # Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
 # look into /boot/system. Run it on Haiku (x86_64), from any folder:
 #
-#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-4)
+#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-5)
 #
 # The package is written to packages/nocturne/build. Open it, or run
 # `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
@@ -12,7 +12,7 @@ set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version="${1:-0.5-4}"
+version="${1:-0.5-5}"
 arch=$(getarch)
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
@@ -24,7 +24,7 @@ trap 'rm -rf "$built" "$staging"' EXIT
 sh install.sh --build-only "$built"
 
 mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
-	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" "$staging/add-ons/input_server/filters" \
+	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" \
 	"$staging/data/Terminal/Themes" "$staging/data/artwork/nocturne" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
@@ -35,7 +35,6 @@ cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
 cp "$built/NocturneControlLook" "$staging/add-ons/control_look/NocturneControlLook"
 cp "$built/Nocturne" "$staging/add-ons/Screen Savers/Nocturne"
-cp "$built/NocturneKeys" "$staging/add-ons/input_server/filters/NocturneKeys"
 cp packages/nocturne_theme/terminal/* "$staging/data/Terminal/Themes/"
 cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/data/artwork/nocturne/"
 cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
