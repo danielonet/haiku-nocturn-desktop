@@ -81,18 +81,19 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/launcher" && ROOT="$R" make -s )
 	( cd "$R/src/dock" && ROOT="$R" make -s )
 	( cd "$R/src/vitals" && ROOT="$R" make -s )
+	( cd "$R/src/keys" && ROOT="$R" make -s )
 	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
-		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$build_dir/"
+		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/keys/NocturneKeys" "$build_dir/"
 fi
 [ -n "$build_only" ] && { echo "Built into $build_dir"; exit 0; }
 
 # ---------------------------------------------------------------- install
 log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
-	"$np/add-ons/Screen Savers"
+	"$np/add-ons/Screen Savers" "$np/add-ons/input_server/filters"
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall"
@@ -115,6 +116,7 @@ fi
 rm -f "$np/add-ons/decorators/Nocturne";  cp "$build_dir/NocturneDecorator" "$np/add-ons/decorators/Nocturne"
 rm -f "$np/add-ons/control_look/NocturneControlLook"; cp "$build_dir/NocturneControlLook" "$np/add-ons/control_look/NocturneControlLook"
 rm -f "$np/add-ons/Screen Savers/Nocturne"; cp "$build_dir/Nocturne" "$np/add-ons/Screen Savers/Nocturne"
+rm -f "$np/add-ons/input_server/filters/NocturneKeys"; cp "$build_dir/NocturneKeys" "$np/add-ons/input_server/filters/NocturneKeys"
 [ "$was_nocturne" = 1 ] && "$np/bin/nocturne_look" decorator Nocturne >/dev/null 2>&1 || true
 
 log "Installing Terminal themes"
