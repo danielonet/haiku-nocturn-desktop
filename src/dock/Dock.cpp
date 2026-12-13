@@ -218,6 +218,17 @@ static BBitmap*
 IconForRef(const entry_ref& ref, int32 size)
 {
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+
+	// Applications inside a package have no icon attribute, only the icon in their
+	// resources, and Tracker would answer with the generic application icon.
+	BFile file(&ref, B_READ_ONLY);
+	BAppFileInfo appFileInfo(&file);
+	if (file.InitCheck() == B_OK
+		&& appFileInfo.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
+		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+		return icon;
+	}
+
 	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK) {
 		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
 		return icon;
