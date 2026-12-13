@@ -458,6 +458,7 @@ private:
 	void _Layout();
 	void _Place();
 	void _ScrollBy(int32 steps);
+	int32 _ArrowAt(BPoint where) const;
 	void _AddOptions(BMenu* menu);
 	bool _HandleOption(const BMessage* message);
 	void _WatchTick();
@@ -1204,6 +1205,28 @@ DockView::_WatchTick()
 }
 
 
+// -1 over the arrow before the first tile shown, 1 over the arrow after the last one, else 0.
+int32
+DockView::_ArrowAt(BPoint where) const
+{
+	float top = 8;
+	float bottom = 8 + fTile;
+	if (where.y < top || where.y > bottom)
+		return 0;
+	if (fMoreBefore) {
+		float edge = TileRect(fScroll).left - 3;
+		if (where.x >= edge - 10 && where.x <= edge + 1)
+			return -1;
+	}
+	if (fMoreAfter) {
+		float edge = fContentRight + 3;
+		if (where.x >= edge - 1 && where.x <= edge + 10)
+			return 1;
+	}
+	return 0;
+}
+
+
 // The mouse wheel moves the tiles one at a time, when there are more than the dock shows.
 void
 DockView::_ScrollBy(int32 steps)
@@ -1457,11 +1480,11 @@ DockView::Draw(BRect)
 	float middle = 8 + fTile / 2;
 	if (fMoreBefore) {
 		float edge = TileRect(fScroll).left - 3;
-		FillTriangle(BPoint(edge, middle - 4), BPoint(edge, middle + 4), BPoint(edge - 4, middle));
+		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge - 6, middle));
 	}
 	if (fMoreAfter) {
 		float edge = fContentRight + 3;
-		FillTriangle(BPoint(edge, middle - 4), BPoint(edge, middle + 4), BPoint(edge + 4, middle));
+		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge + 6, middle));
 	}
 
 	// where a dragged item would land
@@ -1676,6 +1699,14 @@ DockView::MouseDown(BPoint where)
 	int32 buttons = 0;
 	current->FindInt32("buttons", &buttons);
 	bool secondary = (buttons & B_SECONDARY_MOUSE_BUTTON) != 0;
+
+	if (!secondary) {
+		int32 arrow = _ArrowAt(where);
+		if (arrow != 0) {
+			_ScrollBy(arrow * 4);
+			return;
+		}
+	}
 
 	if (!secondary && fHandleRect.Contains(where)) {
 		int32 clicks = 1;

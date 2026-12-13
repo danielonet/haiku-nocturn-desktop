@@ -41,6 +41,8 @@ cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/
 cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
 cp packages/nocturne_desktop/desktops/*.png "$staging/data/artwork/wallpaper/nocturne/"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
+ln -s ../../../../apps/Nocturne/NocturneNetwork "$staging/data/deskbar/menu/Applications/Nocturne Network"
+ln -s ../../../../apps/Nocturne/Vitals "$staging/data/deskbar/menu/Applications/Vitals"
 chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"*
 
 cat > "$staging/.PackageInfo" <<INFO
