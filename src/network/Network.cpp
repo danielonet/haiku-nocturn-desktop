@@ -68,6 +68,12 @@ static const uint32 kMsgToggleService = 'tgsv';
 static const uint32 kMsgApplyInterface = 'apif';
 static const uint32 kMsgModeChanged = 'mode';
 static const uint32 kMsgPickInterface = 'pick';
+static const uint32 kMsgWifiWindow = 'wfwn';
+static const uint32 kMsgWifiClosed = 'wfcl';
+static const uint32 kMsgWifiScan = 'wfsc';
+static const uint32 kMsgWifiPick = 'wfpk';
+static const uint32 kMsgWifiJoin = 'wfjn';
+static const uint32 kMsgWifiLeave = 'wflv';
 
 // net_server's signature and the message that rewrites resolv.conf, keeping the DNS servers that
 // DHCP supplied
@@ -877,6 +883,141 @@ SetServiceEnabled(const BString& name, bool enabled)
 }
 
 
+// The first wireless interface, if the computer has one.
+static bool
+FindWirelessDevice(BString& name)
+{
+	BNetworkRoster& roster = BNetworkRoster::Default();
+	uint32 cookie = 0;
+	BNetworkInterface interface;
+	while (roster.GetNextInterface(&cookie, interface) == B_OK) {
+		BNetworkDevice device(interface.Name());
+		if (device.IsWireless()) {
+			name = interface.Name();
+			return true;
+		}
+	}
+	return false;
+}
+
+
+static const char*
+SecurityText(const wireless_network& network)
+{
+	switch (network.authentication_mode) {
+		case B_NETWORK_AUTHENTICATION_NONE:
+			return (network.flags & B_NETWORK_IS_ENCRYPTED) != 0 ? "Protected" : "Open";
+		case B_NETWORK_AUTHENTICATION_WEP:
+			return "WEP";
+		case B_NETWORK_AUTHENTICATION_WPA:
+			return "WPA";
+		case B_NETWORK_AUTHENTICATION_WPA2:
+			return "WPA2";
+		case B_NETWORK_AUTHENTICATION_EAP:
+			return "WPA Enterprise";
+	}
+	return "Unknown";
+}
+
+
+static bool
+NetworkIsOpen(const wireless_network& network)
+{
+	return network.authentication_mode == B_NETWORK_AUTHENTICATION_NONE
+		&& (network.flags & B_NETWORK_IS_ENCRYPTED) == 0;
+}
+
+
+// The networks the last scan found: one entry per name, strongest signal first.
+static void
+ListNetworks(const BString& deviceName, std::vector<wireless_network>& networks)
+{
+	BNetworkDevice device(deviceName.String());
+	wireless_network* found = NULL;
+	uint32 count = 0;
+	if (device.GetNetworks(found, count) != B_OK)
+		return;
+
+	for (uint32 i = 0; i < count; i++) {
+		if (found[i].name[0] == '\0')
+			continue;
+		bool known = false;
+		for (size_t j = 0; j < networks.size(); j++) {
+			if (strncmp(networks[j].name, found[i].name, sizeof(found[i].name)) != 0)
+				continue;
+			known = true;
+			if (found[i].signal_strength > networks[j].signal_strength)
+				networks[j] = found[i];
+			break;
+		}
+		if (!known)
+			networks.push_back(found[i]);
+	}
+	free(found);
+	for (size_t i = 1; i < networks.size(); i++) {
+		for (size_t j = i; j > 0
+				&& networks[j].signal_strength > networks[j - 1].signal_strength; j--)
+			std::swap(networks[j], networks[j - 1]);
+	}
+}
+
+
+static BString
+ConnectedNetworkName(const BString& deviceName)
+{
+	BNetworkDevice device(deviceName.String());
+	uint32 cookie = 0;
+	wireless_network network;
+	if (device.GetNextAssociatedNetwork(cookie, network) == B_OK)
+		return BString(network.name);
+	return BString();
+}
+
+
+static std::vector<Card>
+BuildWifiCards()
+{
+	std::vector<Card> cards;
+	BString deviceName;
+	if (!FindWirelessDevice(deviceName)) {
+		Card card;
+		card.title = "No Wi-Fi adapter";
+		card.subtitle = "Wi-Fi";
+		card.status = kIdleColor;
+		card.Add("Status", BString("Haiku found no wireless network device."));
+		cards.push_back(card);
+		return cards;
+	}
+
+	BString connected = ConnectedNetworkName(deviceName);
+	std::vector<wireless_network> networks;
+	ListNetworks(deviceName, networks);
+	if (networks.empty()) {
+		Card card;
+		card.title = "No networks yet";
+		card.subtitle = "Wi-Fi";
+		card.status = kIdleColor;
+		card.Add("Status", BString("Searching. Press Scan again if the list stays empty."));
+		cards.push_back(card);
+	}
+	for (size_t i = 0; i < networks.size(); i++) {
+		const wireless_network& network = networks[i];
+		bool isConnected = connected == network.name;
+		Card card;
+		card.title = network.name;
+		card.subtitle = SecurityText(network);
+		card.status = isConnected ? kUpColor : kIdleColor;
+		BString signal;
+		signal << static_cast<int32>(network.signal_strength) << " %";
+		card.Add("Signal", signal);
+		card.Add("State", BString(isConnected ? "Connected"
+			: ((network.flags & B_NETWORK_IS_PERSISTENT) != 0 ? "Saved" : "Available")));
+		cards.push_back(card);
+	}
+	return cards;
+}
+
+
 // Sets up one interface: automatic (DHCP) or a fixed IPv4 address. The values are written to
 // Haiku's interfaces file and net_server applies them.
 class InterfaceWindow : public BWindow {
@@ -1041,6 +1182,140 @@ private:
 };
 
 
+// Joins or leaves a Wi-Fi network. Joining can take several seconds, during which the window
+// does not respond.
+class WifiWindow : public BWindow {
+public:
+	WifiWindow(const BMessenger& target)
+		:
+		BWindow(BRect(200, 160, 600, 400), "Join a Wi-Fi network", B_TITLED_WINDOW,
+			B_AUTO_UPDATE_SIZE_LIMITS | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS),
+		fTarget(target)
+	{
+		BPopUpMenu* menu = new BPopUpMenu("networks");
+		if (FindWirelessDevice(fDevice)) {
+			ListNetworks(fDevice, fNetworks);
+			BString connected = ConnectedNetworkName(fDevice);
+			for (size_t i = 0; i < fNetworks.size(); i++) {
+				BString label = fNetworks[i].name;
+				label << "  (" << SecurityText(fNetworks[i]) << ", "
+					<< static_cast<int32>(fNetworks[i].signal_strength) << " %)";
+				BMessage* message = new BMessage(kMsgWifiPick);
+				BMenuItem* item = new BMenuItem(label.String(), message);
+				menu->AddItem(item);
+				if (connected == fNetworks[i].name || (connected.Length() == 0 && i == 0))
+					item->SetMarked(true);
+			}
+		}
+		fNetworkMenu = new BMenuField("network", "Network:", menu);
+		fPassword = new BTextControl("password", "Password:", "", NULL);
+		fPassword->TextView()->HideTyping(true);
+
+		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
+		root->SetInsets(14);
+		SetLayout(root);
+		root->AddView(fNetworkMenu);
+		root->AddView(fPassword);
+		BView* buttons = new BView("buttons", 0);
+		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
+		buttonsLayout->SetInsets(0);
+		buttons->SetLayout(buttonsLayout);
+		buttonsLayout->AddView(new BButton("Join", new BMessage(kMsgWifiJoin)));
+		buttonsLayout->AddView(new BButton("Disconnect", new BMessage(kMsgWifiLeave)));
+		buttonsLayout->AddView(new BButton("Close", new BMessage(B_QUIT_REQUESTED)));
+		buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		root->AddView(buttons);
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		switch (message->what) {
+			case kMsgWifiJoin:
+				_Join();
+				break;
+			case kMsgWifiLeave:
+				_Leave();
+				break;
+			default:
+				BWindow::MessageReceived(message);
+		}
+	}
+
+	virtual bool
+	QuitRequested()
+	{
+		fTarget.SendMessage(kMsgWifiClosed);
+		return true;
+	}
+
+private:
+	const wireless_network*
+	_Selected()
+	{
+		BMenuItem* item = fNetworkMenu->Menu()->FindMarked();
+		if (item == NULL)
+			return NULL;
+		int32 index = fNetworkMenu->Menu()->IndexOf(item);
+		if (index < 0 || static_cast<size_t>(index) >= fNetworks.size())
+			return NULL;
+		return &fNetworks[index];
+	}
+
+	void
+	_Report(const BString& text)
+	{
+		(new BAlert("Wi-Fi", text.String(), "OK"))->Go();
+		fTarget.SendMessage(kMsgTick);
+	}
+
+	void
+	_Join()
+	{
+		const wireless_network* network = _Selected();
+		if (network == NULL)
+			return;
+		BString password = fPassword->Text();
+		if (!NetworkIsOpen(*network) && password.Length() == 0) {
+			_Report(BString("Enter the password of this network first."));
+			return;
+		}
+		BNetworkDevice device(fDevice.String());
+		status_t status = device.JoinNetwork(*network,
+			NetworkIsOpen(*network) ? NULL : password.String());
+		BString text;
+		if (status == B_OK)
+			text << "Joined " << network->name << ".";
+		else
+			text << "Could not join " << network->name << ": " << strerror(status);
+		_Report(text);
+	}
+
+	void
+	_Leave()
+	{
+		const wireless_network* network = _Selected();
+		if (network == NULL)
+			return;
+		BNetworkDevice device(fDevice.String());
+		status_t status = device.LeaveNetwork(*network);
+		BString text;
+		if (status == B_OK)
+			text << "Left " << network->name << ".";
+		else
+			text << "Could not leave " << network->name << ": " << strerror(status);
+		_Report(text);
+	}
+
+	BMessenger fTarget;
+	BString fDevice;
+	std::vector<wireless_network> fNetworks;
+	BMenuField* fNetworkMenu;
+	BTextControl* fPassword;
+};
+
+
 class NetworkWindow : public BWindow {
 public:
 	NetworkWindow(int32 page)
@@ -1048,12 +1323,13 @@ public:
 		BWindow(BRect(140, 100, 1000, 640), "Network", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 		fRunner(NULL),
-		fInterfaceWindow(NULL)
+		fInterfaceWindow(NULL),
+		fWifiWindow(NULL)
 	{
 		_Build();
 		// the layout would shrink the window to its smallest useful size
 		ResizeTo(860, 540);
-		fSidebar->Select(std::max<int32>(0, std::min<int32>(page, 2)));
+		fSidebar->Select(std::max<int32>(0, std::min<int32>(page, 3)));
 		_Refresh();
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgTick), kInterval);
 	}
@@ -1075,6 +1351,8 @@ public:
 				int32 index = fSidebar->CurrentSelection();
 				if (index >= 0)
 					fPages->SetVisibleItem(index);
+				if (index == 1)
+					_ScanWifi();
 				_Refresh();
 				break;
 			}
@@ -1092,6 +1370,21 @@ public:
 				break;
 			case kMsgConfigure + 1:
 				fInterfaceWindow = NULL;
+				break;
+			case kMsgWifiWindow:
+				if (fWifiWindow != NULL && fWifiWindow->Lock()) {
+					fWifiWindow->Activate();
+					fWifiWindow->Unlock();
+				} else {
+					fWifiWindow = new WifiWindow(BMessenger(this));
+					fWifiWindow->Show();
+				}
+				break;
+			case kMsgWifiClosed:
+				fWifiWindow = NULL;
+				break;
+			case kMsgWifiScan:
+				_ScanWifi();
 				break;
 			case kMsgApplyNames:
 				_ApplyNames();
@@ -1123,6 +1416,7 @@ private:
 	{
 		fSidebar = new BListView("sidebar");
 		fSidebar->AddItem(new BStringItem("Overview"));
+		fSidebar->AddItem(new BStringItem("Wi-Fi"));
 		fSidebar->AddItem(new BStringItem("Name and DNS"));
 		fSidebar->AddItem(new BStringItem("Services"));
 		fSidebar->SetSelectionMessage(new BMessage(kMsgPage));
@@ -1136,10 +1430,11 @@ private:
 
 		pages->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 		fOverview = new CardListView("overview");
+		fWifi = new CardListView("wifi");
 		fNames = new CardListView("names");
 		fServices = new CardListView("services");
-		CardListView* lists[3] = {fOverview, fNames, fServices};
-		for (int32 i = 0; i < 3; i++) {
+		CardListView* lists[4] = {fOverview, fWifi, fNames, fServices};
+		for (int32 i = 0; i < 4; i++) {
 			BScrollView* scroll = new BScrollView("scroll", lists[i], 0, false, true,
 				B_NO_BORDER);
 			scroll->SetExplicitPreferredSize(BSize(640, 440));
@@ -1162,6 +1457,17 @@ private:
 				buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 				layout->AddView(buttons);
 			} else if (i == 1) {
+				BView* buttons = new BView("buttons", 0);
+				BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
+				buttonsLayout->SetInsets(0);
+				buttons->SetLayout(buttonsLayout);
+				buttonsLayout->AddView(new BButton("Join a network" B_UTF8_ELLIPSIS,
+					new BMessage(kMsgWifiWindow)));
+				buttonsLayout->AddView(new BButton("Scan again", new BMessage(kMsgWifiScan)));
+				buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+				buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+				layout->AddView(buttons);
+			} else if (i == 2) {
 				layout->AddView(_BuildNameForm());
 			} else {
 				layout->AddView(_BuildServiceForm());
@@ -1265,13 +1571,27 @@ private:
 	}
 
 	void
+	_ScanWifi()
+	{
+		BString deviceName;
+		if (!FindWirelessDevice(deviceName))
+			return;
+		BNetworkDevice device(deviceName.String());
+		// do not wait: the list fills in on the next ticks
+		device.Scan(false, true);
+	}
+
+	void
 	_Refresh()
 	{
 		switch (fSidebar->CurrentSelection()) {
 			case 1:
-				fNames->SetCards(BuildNameCards());
+				fWifi->SetCards(BuildWifiCards());
 				break;
 			case 2:
+				fNames->SetCards(BuildNameCards());
+				break;
+			case 3:
 				fServices->SetCards(BuildServiceCards());
 				break;
 			default:
@@ -1282,6 +1602,7 @@ private:
 
 	BMessageRunner* fRunner;
 	InterfaceWindow* fInterfaceWindow;
+	WifiWindow* fWifiWindow;
 	BTextControl* fHostName;
 	BTextControl* fDns;
 	BTextControl* fDomain;
@@ -1289,6 +1610,7 @@ private:
 	BListView* fSidebar;
 	BCardLayout* fPages;
 	CardListView* fOverview;
+	CardListView* fWifi;
 	CardListView* fNames;
 	CardListView* fServices;
 };
@@ -1314,7 +1636,7 @@ private:
 };
 
 
-// "NocturneNetwork --page 2" opens on the third page: Overview, Name and DNS, Services.
+// "NocturneNetwork --page 2" opens on the third page: Overview, Wi-Fi, Name and DNS, Services.
 int
 main(int argc, char** argv)
 {
