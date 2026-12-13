@@ -66,6 +66,7 @@ fi
 rm -f "$conf"/packages/nocturne*.hpkg
 # what the one-line installer left: its download and the source folder it built from
 rm -rf /boot/system/cache/tmp/nocturne-* 2>/dev/null
+rm -rf "$HOME/.cache/nocturne" 2>/dev/null
 if [ -f "$HOME/nocturne/install.sh" ] && [ -f "$HOME/nocturne/uninstall.sh" ]; then
 	rm -rf "$HOME/nocturne"
 fi
