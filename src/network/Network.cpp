@@ -51,6 +51,7 @@
 #include <ScrollView.h>
 #include <SpaceLayoutItem.h>
 #include <String.h>
+#include <StringView.h>
 #include <TextControl.h>
 #include <View.h>
 #include <Window.h>
@@ -1052,6 +1053,7 @@ public:
 		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
 		root->SetInsets(14);
 		SetLayout(root);
+		GetLayout()->View()->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		root->AddView(fDevices);
 		root->AddView(fAutomatic);
 		root->AddView(fManual);
@@ -1059,6 +1061,7 @@ public:
 		root->AddView(fMask);
 		root->AddView(fGateway);
 		BView* buttons = new BView("buttons", 0);
+		buttons->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
 		buttonsLayout->SetInsets(0);
 		buttons->SetLayout(buttonsLayout);
@@ -1182,56 +1185,155 @@ private:
 };
 
 
+// One network in the join window: a status dot, the name, the security and the signal bars.
+class WifiItem : public BListItem {
+public:
+	WifiItem(const wireless_network& network, bool connected)
+		:
+		BListItem(),
+		fName(network.name),
+		fSecurity(SecurityText(network)),
+		fSignal(network.signal_strength),
+		fConnected(connected),
+		fSaved((network.flags & B_NETWORK_IS_PERSISTENT) != 0)
+	{
+	}
+
+	virtual void
+	Update(BView* owner, const BFont* font)
+	{
+		BListItem::Update(owner, font);
+		SetHeight(48);
+	}
+
+	virtual void
+	DrawItem(BView* owner, BRect frame, bool complete)
+	{
+		rgb_color background = IsSelected() ? ui_color(B_LIST_SELECTED_BACKGROUND_COLOR)
+			: ui_color(B_LIST_BACKGROUND_COLOR);
+		rgb_color text = IsSelected() ? ui_color(B_LIST_SELECTED_ITEM_TEXT_COLOR)
+			: ui_color(B_LIST_ITEM_TEXT_COLOR);
+		rgb_color quiet = Blend(text, background, 0.45f);
+
+		owner->SetHighColor(background);
+		owner->FillRect(frame);
+		owner->SetDrawingMode(B_OP_COPY);
+
+		// status dot
+		owner->SetHighColor(fConnected ? kUpColor : Blend(text, background, 0.8f));
+		owner->SetPenSize(1);
+		owner->FillEllipse(BPoint(frame.left + 16, frame.top + 24), 4, 4);
+
+		BFont bold(be_bold_font);
+		owner->SetFont(&bold);
+		owner->SetHighColor(text);
+		float nameBottom = frame.top + 21;
+		owner->DrawString(fName.String(), BPoint(frame.left + 32, nameBottom));
+
+		owner->SetFont(be_plain_font);
+		owner->SetHighColor(quiet);
+		BString detail = fSecurity;
+		if (fConnected)
+			detail << "  \xc2\xb7  Connected";
+		else if (fSaved)
+			detail << "  \xc2\xb7  Saved";
+		owner->DrawString(detail.String(), BPoint(frame.left + 32, frame.top + 38));
+
+		// signal bars, the strong ones filled
+		int32 level = (static_cast<int32>(fSignal) + 24) / 25;
+		for (int32 i = 0; i < 4; i++) {
+			float height = 5 + i * 4;
+			float left = frame.right - 16 - (4 - i) * 7;
+			owner->SetHighColor(i < level ? text : Blend(text, background, 0.8f));
+			owner->FillRoundRect(BRect(left, frame.top + 31 - height, left + 4, frame.top + 31),
+				1, 1);
+		}
+	}
+
+private:
+	static rgb_color
+	Blend(rgb_color from, rgb_color to, float amount)
+	{
+		rgb_color color;
+		color.red = static_cast<uint8>(from.red + (to.red - from.red) * amount);
+		color.green = static_cast<uint8>(from.green + (to.green - from.green) * amount);
+		color.blue = static_cast<uint8>(from.blue + (to.blue - from.blue) * amount);
+		color.alpha = 255;
+		return color;
+	}
+
+	BString fName;
+	BString fSecurity;
+	uint8 fSignal;
+	bool fConnected;
+	bool fSaved;
+};
+
+
 // Joins or leaves a Wi-Fi network. Joining can take several seconds, during which the window
 // does not respond.
 class WifiWindow : public BWindow {
 public:
 	WifiWindow(const BMessenger& target)
 		:
-		BWindow(BRect(200, 160, 600, 400), "Join a Wi-Fi network", B_TITLED_WINDOW,
+		BWindow(BRect(200, 120, 640, 560), "Wi-Fi", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS),
 		fTarget(target)
 	{
-		BPopUpMenu* menu = new BPopUpMenu("networks");
-		if (FindWirelessDevice(fDevice)) {
-			ListNetworks(fDevice, fNetworks);
-			BString connected = ConnectedNetworkName(fDevice);
-			for (size_t i = 0; i < fNetworks.size(); i++) {
-				BString label = fNetworks[i].name;
-				label << "  (" << SecurityText(fNetworks[i]) << ", "
-					<< static_cast<int32>(fNetworks[i].signal_strength) << " %)";
-				BMessage* message = new BMessage(kMsgWifiPick);
-				BMenuItem* item = new BMenuItem(label.String(), message);
-				menu->AddItem(item);
-				if (connected == fNetworks[i].name || (connected.Length() == 0 && i == 0))
-					item->SetMarked(true);
-			}
-		}
-		fNetworkMenu = new BMenuField("network", "Network:", menu);
-		fPassword = new BTextControl("password", "Password:", "", NULL);
+		BStringView* title = new BStringView("title", "Join a Wi-Fi network");
+		BFont titleFont(be_bold_font);
+		titleFont.SetSize(be_bold_font->Size() * 1.25f);
+		title->SetFont(&titleFont);
+		title->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+
+		fList = new BListView("networks");
+		fList->SetSelectionMessage(new BMessage(kMsgWifiPick));
+		BScrollView* scroll = new BScrollView("scroll", fList, 0, false, true);
+		scroll->SetExplicitMinSize(BSize(380, 220));
+
+		fPassword = new BTextControl("password", "Password", "", NULL);
 		fPassword->TextView()->HideTyping(true);
 
-		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 8);
-		root->SetInsets(14);
+		fStatus = new BStringView("status", "");
+		fStatus->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+		fStatus->SetHighUIColor(B_PANEL_TEXT_COLOR, B_LIGHTEN_1_TINT);
+
+		fJoin = new BButton("Join", new BMessage(kMsgWifiJoin));
+		fLeave = new BButton("Disconnect", new BMessage(kMsgWifiLeave));
+		fJoin->MakeDefault(true);
+
+		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 12);
+		root->SetInsets(18, 16, 18, 16);
 		SetLayout(root);
-		root->AddView(fNetworkMenu);
+		GetLayout()->View()->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+		root->AddView(title);
+		root->AddView(scroll);
 		root->AddView(fPassword);
+		root->AddView(fStatus);
 		BView* buttons = new BView("buttons", 0);
+		buttons->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
 		buttonsLayout->SetInsets(0);
 		buttons->SetLayout(buttonsLayout);
-		buttonsLayout->AddView(new BButton("Join", new BMessage(kMsgWifiJoin)));
-		buttonsLayout->AddView(new BButton("Disconnect", new BMessage(kMsgWifiLeave)));
+		buttonsLayout->AddView(fJoin);
+		buttonsLayout->AddView(fLeave);
 		buttonsLayout->AddView(new BButton("Close", new BMessage(B_QUIT_REQUESTED)));
 		buttonsLayout->AddItem(BSpaceLayoutItem::CreateGlue());
 		buttons->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 		root->AddView(buttons);
+
+		if (!FindWirelessDevice(fDevice))
+			fStatus->SetText("Haiku found no Wi-Fi adapter.");
+		_Fill(BString());
 	}
 
 	virtual void
 	MessageReceived(BMessage* message)
 	{
 		switch (message->what) {
+			case kMsgWifiPick:
+				_UpdateControls();
+				break;
 			case kMsgWifiJoin:
 				_Join();
 				break;
@@ -1251,22 +1353,57 @@ public:
 	}
 
 private:
+	// Lists the networks again; keepName stays selected, else the connected one, else the first.
+	void
+	_Fill(const BString& keepName)
+	{
+		fList->MakeEmpty();
+		fNetworks.clear();
+		fConnected = "";
+		if (fDevice.Length() > 0) {
+			ListNetworks(fDevice, fNetworks);
+			fConnected = ConnectedNetworkName(fDevice);
+		}
+		int32 select = 0;
+		for (size_t i = 0; i < fNetworks.size(); i++) {
+			bool connected = fConnected == fNetworks[i].name;
+			fList->AddItem(new WifiItem(fNetworks[i], connected));
+			if (keepName.Length() > 0 ? keepName == fNetworks[i].name
+					: (connected && select == 0))
+				select = static_cast<int32>(i);
+		}
+		if (!fNetworks.empty())
+			fList->Select(select);
+		_UpdateControls();
+	}
+
 	const wireless_network*
 	_Selected()
 	{
-		BMenuItem* item = fNetworkMenu->Menu()->FindMarked();
-		if (item == NULL)
-			return NULL;
-		int32 index = fNetworkMenu->Menu()->IndexOf(item);
+		int32 index = fList->CurrentSelection();
 		if (index < 0 || static_cast<size_t>(index) >= fNetworks.size())
 			return NULL;
 		return &fNetworks[index];
 	}
 
 	void
-	_Report(const BString& text)
+	_UpdateControls()
 	{
-		(new BAlert("Wi-Fi", text.String(), "OK"))->Go();
+		const wireless_network* network = _Selected();
+		bool connected = network != NULL && fConnected == network->name;
+		fPassword->SetEnabled(network != NULL && !NetworkIsOpen(*network) && !connected);
+		fJoin->SetEnabled(network != NULL && !connected);
+		fLeave->SetEnabled(connected);
+		if (network != NULL && !connected && !NetworkIsOpen(*network))
+			fPassword->MakeFocus(true);
+	}
+
+	void
+	_Finish(const BString& text, const BString& name)
+	{
+		fStatus->SetText(text.String());
+		fPassword->SetText("");
+		_Fill(name);
 		fTarget.SendMessage(kMsgTick);
 	}
 
@@ -1276,20 +1413,24 @@ private:
 		const wireless_network* network = _Selected();
 		if (network == NULL)
 			return;
+		BString name = network->name;
 		BString password = fPassword->Text();
 		if (!NetworkIsOpen(*network) && password.Length() == 0) {
-			_Report(BString("Enter the password of this network first."));
+			fStatus->SetText("Enter the password of this network first.");
+			fPassword->MakeFocus(true);
 			return;
 		}
+		fStatus->SetText(BString("Connecting to ") << name << B_UTF8_ELLIPSIS);
+		UpdateIfNeeded();
 		BNetworkDevice device(fDevice.String());
 		status_t status = device.JoinNetwork(*network,
 			NetworkIsOpen(*network) ? NULL : password.String());
 		BString text;
 		if (status == B_OK)
-			text << "Joined " << network->name << ".";
+			text << "Connected to " << name << ".";
 		else
-			text << "Could not join " << network->name << ": " << strerror(status);
-		_Report(text);
+			text << "Could not connect to " << name << ": " << strerror(status);
+		_Finish(text, name);
 	}
 
 	void
@@ -1298,21 +1439,26 @@ private:
 		const wireless_network* network = _Selected();
 		if (network == NULL)
 			return;
+		BString name = network->name;
 		BNetworkDevice device(fDevice.String());
 		status_t status = device.LeaveNetwork(*network);
 		BString text;
 		if (status == B_OK)
-			text << "Left " << network->name << ".";
+			text << "Disconnected from " << name << ".";
 		else
-			text << "Could not leave " << network->name << ": " << strerror(status);
-		_Report(text);
+			text << "Could not disconnect from " << name << ": " << strerror(status);
+		_Finish(text, name);
 	}
 
 	BMessenger fTarget;
 	BString fDevice;
+	BString fConnected;
 	std::vector<wireless_network> fNetworks;
-	BMenuField* fNetworkMenu;
+	BListView* fList;
 	BTextControl* fPassword;
+	BStringView* fStatus;
+	BButton* fJoin;
+	BButton* fLeave;
 };
 
 
@@ -1446,6 +1592,7 @@ private:
 			layout->AddView(scroll);
 			if (i == 0) {
 				BView* buttons = new BView("buttons", 0);
+				buttons->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 				BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
 				buttonsLayout->SetInsets(0);
 				buttons->SetLayout(buttonsLayout);
@@ -1458,6 +1605,7 @@ private:
 				layout->AddView(buttons);
 			} else if (i == 1) {
 				BView* buttons = new BView("buttons", 0);
+				buttons->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 				BGroupLayout* buttonsLayout = new BGroupLayout(B_HORIZONTAL, 8);
 				buttonsLayout->SetInsets(0);
 				buttons->SetLayout(buttonsLayout);
