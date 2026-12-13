@@ -585,14 +585,17 @@ CompareProcesses(const void* first, const void* second)
 }
 
 
+// A table of the mounted volumes: device, directory, type, total, available and used, the last
+// with a bar and the percentage.
 class FileSystemsView : public BView {
 public:
 	FileSystemsView()
 		:
-		BView("filesystems", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE)
+		BView("filesystems", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+		fSelected(-1)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
-		SetExplicitMinSize(BSize(200, 100));
+		SetExplicitMinSize(BSize(520, 100));
 	}
 
 	void
@@ -608,62 +611,125 @@ public:
 			if (info.total_blocks == 0 || (info.flags & B_FS_IS_PERSISTENT) == 0)
 				continue;
 			Row row;
+			row.device = info.device_name;
+			if (row.device.Length() == 0)
+				row.device = info.volume_name;
+			BDirectory root;
+			BPath path;
+			if (volume.GetRootDirectory(&root) == B_OK && path.SetTo(&root, NULL) == B_OK)
+				row.directory = path.Path();
+			else
+				row.directory = info.volume_name;
 			row.name = info.volume_name;
-			if (row.name.Length() == 0)
-				row.name = info.device_name;
 			row.type = info.fsh_name;
 			row.total = static_cast<double>(info.total_blocks) * info.block_size;
 			row.free = static_cast<double>(info.free_blocks) * info.block_size;
 			fRows.push_back(row);
 		}
+		if (fSelected >= static_cast<int32>(fRows.size()))
+			fSelected = -1;
+		Invalidate();
+	}
+
+	virtual void
+	MouseDown(BPoint where)
+	{
+		int32 index = static_cast<int32>((where.y - kHeaderHeight) / kRowHeight);
+		fSelected = where.y >= kHeaderHeight && index < static_cast<int32>(fRows.size())
+			? index : -1;
 		Invalidate();
 	}
 
 	virtual void
 	Draw(BRect)
 	{
+		BRect bounds = Bounds();
 		SetHighColor(ui_color(B_PANEL_BACKGROUND_COLOR));
-		FillRect(Bounds());
+		FillRect(bounds);
+		BRect card(bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1);
+		SetHighColor(CardColor());
+		FillRoundRect(card, 8, 8);
+		SetHighColor(tint_color(CardColor(), B_DARKEN_2_TINT));
+		StrokeRoundRect(card, 8, 8);
+
 		font_height height;
 		be_plain_font->GetHeight(&height);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
-		rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
-		float y = 0;
+
+		// the right-hand columns have fixed widths; device and directory share what is left
+		float barLeft = card.right - 140;
+		float usedRight = barLeft - 10;
+		float availableRight = usedRight - 74;
+		float totalRight = availableRight - 78;
+		float typeLeft = totalRight - 70 - 44;
+		float directoryLeft = card.left + 12 + (typeLeft - card.left - 24) * 0.5f;
+		float deviceLeft = card.left + 12;
+
+		float baseline = kHeaderHeight / 2 + (height.ascent - height.descent) / 2;
+		SetFont(be_bold_font);
+		SetHighColor(text);
+		DrawString("Device", BPoint(deviceLeft, baseline));
+		DrawString("Directory", BPoint(directoryLeft, baseline));
+		DrawString("Type", BPoint(typeLeft, baseline));
+		_Right("Total", totalRight, baseline);
+		_Right("Available", availableRight, baseline);
+		_Right("Used", usedRight, baseline);
+		SetHighColor(tint_color(CardColor(), B_DARKEN_2_TINT));
+		StrokeLine(BPoint(card.left + 4, kHeaderHeight), BPoint(card.right - 4, kHeaderHeight));
+		SetFont(be_plain_font);
+
 		for (size_t i = 0; i < fRows.size(); i++) {
-			BRect card(1, y + 1, Bounds().right - 1, y + 74);
-			SetHighColor(CardColor());
-			FillRoundRect(card, 8, 8);
-			SetHighColor(tint_color(CardColor(), B_DARKEN_2_TINT));
-			StrokeRoundRect(card, 8, 8);
 			const Row& row = fRows[i];
-			SetHighColor(text);
-			SetFont(be_bold_font);
-			DrawString(row.name.String(), BPoint(card.left + 12, card.top + 8 + height.ascent));
-			SetFont(be_plain_font);
-			BString type = row.type;
-			SetHighColor(dim);
-			DrawString(type.String(), BPoint(card.right - 12 - StringWidth(type.String()),
-				card.top + 8 + height.ascent));
-			BRect bar(card.left + 12, card.top + 34, card.right - 12, card.top + 44);
-			SetHighColor(tint_color(CardColor(), B_DARKEN_1_TINT));
-			FillRoundRect(bar, 4, 4);
+			float top = kHeaderHeight + i * kRowHeight;
+			bool selected = static_cast<int32>(i) == fSelected;
+			if (selected) {
+				SetHighColor(ui_color(B_LIST_SELECTED_BACKGROUND_COLOR));
+				FillRect(BRect(card.left + 3, top + 1, card.right - 3, top + kRowHeight - 1));
+			}
+			rgb_color rowText = selected ? ui_color(B_LIST_SELECTED_ITEM_TEXT_COLOR) : text;
+			float rowBaseline = top + kRowHeight / 2 + (height.ascent - height.descent) / 2;
+			SetHighColor(rowText);
+			BString device = row.device;
+			TruncateString(&device, B_TRUNCATE_MIDDLE, directoryLeft - deviceLeft - 12);
+			DrawString(device.String(), BPoint(deviceLeft, rowBaseline));
+			BString directory = row.directory;
+			TruncateString(&directory, B_TRUNCATE_MIDDLE, typeLeft - directoryLeft - 12);
+			DrawString(directory.String(), BPoint(directoryLeft, rowBaseline));
+			DrawString(row.type.String(), BPoint(typeLeft, rowBaseline));
 			double used = row.total - row.free;
+			_Right(FormatBytes(row.total).String(), totalRight, rowBaseline);
+			_Right(FormatBytes(row.free).String(), availableRight, rowBaseline);
+			_Right(FormatBytes(used).String(), usedRight, rowBaseline);
+
 			float fraction = row.total > 0 ? static_cast<float>(used / row.total) : 0;
+			BRect bar(barLeft, top + 6, card.right - 12, top + kRowHeight - 6);
+			SetHighColor(tint_color(CardColor(), B_DARKEN_1_TINT));
+			FillRoundRect(bar, 3, 3);
 			BRect filled = bar;
 			filled.right = bar.left + bar.Width() * fraction;
 			SetHighColor(kDiskColor);
-			FillRoundRect(filled, 4, 4);
-			BString line;
-			line << FormatBytes(used) << " used of " << FormatBytes(row.total) << ", "
-				<< FormatBytes(row.free) << " free";
-			SetHighColor(text);
-			DrawString(line.String(), BPoint(card.left + 12, card.top + 62));
-			y += 82;
+			if (filled.Width() > 2)
+				FillRoundRect(filled, 3, 3);
+			BString percent = FormatPercent(fraction * 100);
+			SetHighColor(rowText);
+			DrawString(percent.String(),
+				BPoint(bar.right - 6 - StringWidth(percent.String()), rowBaseline));
 		}
 	}
 
 private:
+	void
+	_Right(const char* text, float edge, float baseline)
+	{
+		DrawString(text, BPoint(edge - StringWidth(text), baseline));
+	}
+
+	static const int32 kHeaderHeight = 32;
+	static const int32 kRowHeight = 30;
+
 	struct Row {
+		BString device;
+		BString directory;
 		BString name;
 		BString type;
 		double total;
@@ -671,6 +737,7 @@ private:
 	};
 
 	std::vector<Row> fRows;
+	int32 fSelected;
 };
 
 
@@ -678,7 +745,7 @@ class VitalsWindow : public BWindow {
 public:
 	VitalsWindow(int32 page = 0)
 		:
-		BWindow(BRect(100, 100, 960, 640), "Vitals", B_TITLED_WINDOW,
+		BWindow(BRect(100, 100, 1000, 640), "Vitals", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 		fRunner(NULL),
 		fCpuCount(1),
