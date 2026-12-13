@@ -11,3 +11,27 @@ resource app_version {
 	short_info = "Nocturne Network",
 	long_info = "Nocturne Network, the network panel of the Nocturne desktop"
 };
+
+// begin icon (made by design/tools/make_app_icons.py)
+resource vector_icon {
+	$"6e63696604033a3f4b031d202703f5c54203aab2bf060a1c5122c7ddb3f9c91d"
+	$"b47eca30b550cb02b663cb87b7a35e2f5e51cb87c7ddcb02c91dca30ca30c91d"
+	$"cb02c7ddcb87515e2f5eb7a3cb87b663cb02b550ca30b47ec91db3f9c7dd2251"
+	$"222fb3f9b7a3b47eb663b550b550b663b47eb7a3b3f92f220a1c5123c7c3b45c"
+	$"57b4d6c9e7b599caaa29cb24b7bd5d2f5d51cb24c7c3caaa57c9e7c9e757caaa"
+	$"c7c3cb24515d2f5db7bdcb2429caaab599c9e7b4d657b45cc7c32351232fb45c"
+	$"b7bdb4d629b599b59929b4d6b7bdb45c2f230a16bc16c1aabcb5c123bd66c0b7"
+	$"be26c067bef1c0364041c08fc036c15ac067c21ac0b7c2cbc123c36ac1aac201"
+	$"c313c1a0c2c0c132c27dc0bcc24cc040c22e4046bf40c22ebec4c24cbe4ec27d"
+	$"bde0c2c0bd7fc3130a16b945bed9ba5dbdeabb97bd2abcebbc9dbe51bc474037"
+	$"c12fbc47c295bc9dc3e9bd2ac523bdeac63bbed9c4d2c042c3f7bf87c302bef0"
+	$"c1f7be82c0dfbe3f403cbea1be3fbd89be82bc7ebef0bb89bf87baaec0420a16"
+	$"b674bc08b806bab1b9c8b99dbbb0b8d3bdb1b857402dc1cfb857c3d0b8d3c5b8"
+	$"b99dc77abab1c90cbc08c7a3bd71c64fbc4dc4d1bb63c333bab8c17fba4f4032"
+	$"be01ba4fbc4dbab8baafbb63b931bc4db7ddbd710a14c18b4ec175c5e2c133c6"
+	$"62c0cec6c7c04ec70940c71fbf32c709beb2c6c7be4dc662be0bc5e2bdf54ebe"
+	$"0bc4c6be4dc446beb2c3e1bf32c39f40c389c04ec39fc0cec3e1c133c446c175"
+	$"c4c6060a000100000a010101000a020102000a020103000a030104000a020105"
+	$"00"
+};
+// end icon

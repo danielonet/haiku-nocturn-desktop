@@ -132,6 +132,37 @@ def dock_icon():
     return layers
 
 
+def vitals_icon():
+    layers = base()
+    for y in (22, 34, 46):
+        layers.append((RIM, rect(11, y - 0.75, 53, y + 0.75)))
+    trace = [(11, 42), (21, 42), (27, 20), (35, 48), (41, 31), (53, 31)]
+    for (x0, y0), (x1, y1) in zip(trace, trace[1:]):
+        layers.append((YELLOW, line(x0, y0, x1, y1, 4)))
+    for x, y in trace[1:-1]:
+        layers.append((YELLOW, circle(x, y, 2)))
+    return layers
+
+
+def arc(cx, cy, inner, outer, start, end, steps=10):
+    """A band of a ring between two angles (degrees, 0 is right, 90 is down)."""
+    points = [(cx + outer * math.cos(math.radians(start + (end - start) * i / steps)),
+               cy + outer * math.sin(math.radians(start + (end - start) * i / steps)))
+              for i in range(steps + 1)]
+    points += [(cx + inner * math.cos(math.radians(end - (end - start) * i / steps)),
+                cy + inner * math.sin(math.radians(end - (end - start) * i / steps)))
+               for i in range(steps + 1)]
+    return points
+
+
+def network_icon():
+    layers = base()
+    for inner, outer in ((8, 13), (18, 23), (28, 33)):
+        layers.append((YELLOW if inner < 28 else GRAY, arc(32, 46, inner, outer, 225, 315)))
+    layers.append((YELLOW, circle(32, 46, 4.5)))
+    return layers
+
+
 def clip_y(points, low, high):
     """Clip a polygon to the band low <= y <= high (Sutherland-Hodgman)."""
     def clip(points, inside, cross):
@@ -232,6 +263,8 @@ ICONS = {
     "src/settings/NocturneSettings.rdef": lighthouse_icon,
     "src/launcher/NocturneLauncher.rdef": launcher_icon,
     "src/dock/NocturneDock.rdef": dock_icon,
+    "src/vitals/Vitals.rdef": vitals_icon,
+    "src/network/Network.rdef": network_icon,
 }
 
 

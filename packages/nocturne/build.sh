@@ -2,7 +2,7 @@
 # Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
 # look into /boot/system. Run it on Haiku (x86_64), from any folder:
 #
-#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-15)
+#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-16)
 #
 # The package is written to packages/nocturne/build. Open it, or run
 # `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
@@ -12,7 +12,7 @@ set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version="${1:-0.5-15}"
+version="${1:-0.5-16}"
 arch=$(getarch)
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
