@@ -2517,7 +2517,6 @@ static const uint32 kTopBarMsgClock12 = 'tc12';
 static const uint32 kTopBarMsgClockDate = 'tcdt';
 static const uint32 kTopBarMsgClockSeconds = 'tcsc';
 static const uint32 kTopBarMsgTimePrefs = 'ttpr';
-static const uint32 kTopBarMsgNetworkPrefs = 'tnpr';
 static const uint32 kTopBarMsgAddWorkspace = 'twad';
 static const uint32 kTopBarMsgRemoveWorkspace = 'twrm';
 static const uint32 kTopBarMsgWorkspacePrefs = 'twpr';
@@ -2850,7 +2849,7 @@ public:
 			return;
 		}
 		if (fNetworkRect.Contains(where)) {
-			_ShowNetworkMenu();
+			_OpenNetwork();
 			return;
 		}
 		if (fAppNameRect.Contains(where)) {
@@ -3307,39 +3306,17 @@ private:
 		delete menu;
 	}
 
+	// The network widget opens Nocturne Network, the panel that replaces the menu and Haiku's
+	// Network preferences as the first stop; the panel has a button for the preferences.
 	void
-	_ShowNetworkMenu()
+	_OpenNetwork()
 	{
-		_UpdateNetwork();
-		BString status;
-		if (!fNetwork.known)
-			status = "No network interface";
-		else if (!fNetwork.connected)
-			status = fNetwork.wireless ? "Wi-Fi is not connected" : "Cable is not connected";
-		else if (fNetwork.wireless)
-			status << "Wi-Fi: " << fNetwork.name;
-		else
-			status << "Cable: " << fNetwork.name;
-
-		BPopUpMenu* menu = new BPopUpMenu("network", false, false);
-		BMenuItem* statusItem = new BMenuItem(status.String(), NULL);
-		statusItem->SetEnabled(false);
-		menu->AddItem(statusItem);
-		if (fNetwork.connected) {
-			BString address;
-			address << "Address: " << fNetwork.address;
-			BMenuItem* addressItem = new BMenuItem(address.String(), NULL);
-			addressItem->SetEnabled(false);
-			menu->AddItem(addressItem);
-		}
-		menu->AddSeparatorItem();
-		menu->AddItem(new BMenuItem(
-			"Network preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgNetworkPrefs)));
-
-		BMenuItem* chosen = _Go(menu, fNetworkRect);
-		if (chosen != NULL && chosen->Message()->what == kTopBarMsgNetworkPrefs)
-			OpenPreferences("Network");
-		delete menu;
+		BPath path;
+		Nocturne::FindNocturneFile("apps/Nocturne/NocturneNetwork", path);
+		entry_ref ref;
+		if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
+			return;
+		OpenPreferences("Network");
 	}
 
 	void

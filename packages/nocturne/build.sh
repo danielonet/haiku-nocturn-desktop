@@ -2,7 +2,7 @@
 # Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
 # look into /boot/system. Run it on Haiku (x86_64), from any folder:
 #
-#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-7)
+#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-10)
 #
 # The package is written to packages/nocturne/build. Open it, or run
 # `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
@@ -12,7 +12,7 @@ set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version="${1:-0.5-7}"
+version="${1:-0.5-10}"
 arch=$(getarch)
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
@@ -29,7 +29,7 @@ mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 	"$built/nocturne_icons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_uninstall "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
