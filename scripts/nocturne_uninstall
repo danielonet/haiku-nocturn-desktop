@@ -41,6 +41,8 @@ fi
 # signature, so the dock has to be gone first.
 hey application/x-vnd.Nocturne-Launcher quit 2>/dev/null
 hey application/x-vnd.Nocturne-Settings quit 2>/dev/null
+hey application/x-vnd.Nocturne-Vitals quit 2>/dev/null
+hey application/x-vnd.Nocturne-Network quit 2>/dev/null
 launch_roster stop x-vnd.Be-TSKB 2>/dev/null
 hey application/x-vnd.Be-TSKB quit 2>/dev/null
 sleep 2
