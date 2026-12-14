@@ -8,7 +8,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "screens", "window-buttons-x.html")
 INK = "#1a1606"
-YEL = "#f5c542"
+YEL = "#e0a010"
 
 BAR = f'<i style="display:block;width:100%;height:3px;background:{INK}"></i>'
 
@@ -79,13 +79,13 @@ def main():
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{{margin:0;background:#0b0c0f}}
-.sheet{{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#e6e8ec}}
+.sheet{{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#f5f5e9}}
 h1{{position:absolute;left:40px;top:28px;margin:0;font-size:24px;font-weight:600}}
 .lede{{position:absolute;left:40px;top:66px;margin:0;font-size:14px;color:#aab2bf;width:1100px;line-height:1.5}}
 .card{{position:absolute;width:324px;height:330px;background:#1b1e24;border:1px solid #2a2e37;border-radius:10px}}
 .card h3{{margin:0;padding:16px 20px 2px 54px;font-size:15px;font-weight:600}}
 .card p{{margin:0;padding:0 20px 0 54px;font-size:12px;color:#8b93a1;line-height:1.5;height:36px}}
-.key{{position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:#f5c542;color:#1a1606;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}}
+.key{{position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:#e0a010;color:#1a1606;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}}
 .stage{{position:absolute;left:20px;right:20px;top:84px;height:150px;background:#14161b;border:1px solid #2a2e37;border-radius:6px;padding:52px 0 0 18px;box-sizing:border-box}}
 .z{{transform:scale(2.3);transform-origin:left top;height:26px}}
 .small{{position:absolute;left:20px;bottom:18px;display:flex;align-items:center;gap:14px;font-size:11px;color:#8b93a1}}

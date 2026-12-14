@@ -64,11 +64,11 @@ for i, im in enumerate(srcs):
 # ---------------------------------------------------------------- the page
 css = """
 body{margin:0;background:#0b0c0f}
-.sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#e6e8ec;margin-bottom:12px}
+.sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#f5f5e9;margin-bottom:12px}
 h1{position:absolute;left:40px;top:26px;margin:0;font-size:24px;font-weight:600}
 .lede{position:absolute;left:40px;top:62px;margin:0;font-size:14px;color:#aab2bf;width:1180px;line-height:1.5}
 .card{position:absolute;width:432px;height:240px;background:#1b1e24;border:1px solid #2a2e37;border-radius:10px}
-.key{position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:#f5c542;color:#1a1606;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.key{position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:#e0a010;color:#1a1606;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
 .card h3{margin:0;padding:12px 16px 0 48px;font-size:14px;font-weight:600}
 .card p{margin:0;padding:2px 16px 0 48px;font-size:11px;color:#8b93a1;line-height:1.4}
 .big{position:absolute;left:18px;top:70px;width:148px;height:148px}
@@ -76,7 +76,7 @@ h1{position:absolute;left:40px;top:26px;margin:0;font-size:24px;font-weight:600}
 .dock{display:inline-flex;align-items:flex-end;gap:10px;padding:8px 12px 6px;background:#1d2027;border:1px solid #2c313b;border-radius:14px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px}
 .tile i{width:44px;height:44px;border-radius:10px;background:#262a33;display:flex;align-items:center;justify-content:center}
-.tile b{width:18px;height:3px;border-radius:2px;background:#f5c542;display:block}
+.tile b{width:18px;height:3px;border-radius:2px;background:#e0a010;display:block}
 .tile.n b{background:#4a505c}
 .row{display:flex;align-items:center;gap:12px;margin-top:12px}
 .row span{font-size:10px;color:#6b7382}

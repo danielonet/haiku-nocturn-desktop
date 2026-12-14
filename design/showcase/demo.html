@@ -28,7 +28,7 @@
 <style>
 :root{color-scheme:dark}
 html,body{height:100%;margin:0}
-body{background:#08090b;color:#e6e8ec;font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{background:#08090b;color:#f5f5e9;font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 #wrap{flex:1;position:relative;min-height:0}
 #stage{position:absolute;left:0;top:0;width:1440px;height:900px;overflow:hidden;transform-origin:0 0;background:var(--desk);color:var(--ink);font:13px/1.4 Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;outline:1px solid #1f232b}
 #stage *{box-sizing:border-box}
@@ -331,13 +331,13 @@ body.render #stage{outline:none}
 /* controls under the stage */
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid #1f232b;background:#0b0c0f}
 #cap{flex:1 1 320px;min-width:0;color:#cfd5de;min-height:20px}
-#cap b{color:#f5c542;font-weight:600;margin-right:8px}
+#cap b{color:#e0a010;font-weight:600;margin-right:8px}
 #chaps{display:flex;flex-wrap:wrap;gap:6px}
 #bar button{font:500 13px Inter,sans-serif;color:#cfd5de;background:#14161b;border:1px solid #2c313b;padding:6px 11px;cursor:pointer}
 #bar button:hover{border-color:#6b7382;color:#f3f4f6}
-#bar button:focus-visible{outline:2px solid #f5c542;outline-offset:1px}
-#bar button.on{border-color:#f5c542;color:#f3f4f6}
-#bar #play{background:#f5c542;color:#1a1606;border-color:#f5c542;font-weight:600}
+#bar button:focus-visible{outline:2px solid #e0a010;outline-offset:1px}
+#bar button.on{border-color:#e0a010;color:#f3f4f6}
+#bar #play{background:#e0a010;color:#1a1606;border-color:#e0a010;font-weight:600}
 
 /* window buttons, dock states, and the new Settings pages */
 .tab .box.hov{border-color:var(--ink)}
@@ -414,13 +414,13 @@ const img = (size, name, px = +size) => `<img src="${ASSET}icons/${size}/${name}
 // ---------- colors ----------
 const DARK = {desk: "#14161b", leafA: "#1f232b", leafB: "#1c2027", panel: "#1d2027", panel2: "#262a33", line: "#2c313b",
   line2: "#3a3f4b", win: "#1b1e24", winline: "#2a2e37", hdr: "#20232a", term: "#101216", tab: "#2a2e37", hover: "#2f3440",
-  ink0: "#f3f4f6", ink: "#e6e8ec", inkT: "#cfd5de", ink2: "#aab2bf", ink3: "#8b93a1", ink4: "#6b7382", ink5: "#4a505c",
+  ink0: "#f3f4f6", ink: "#f5f5e9", inkT: "#cfd5de", ink2: "#aab2bf", ink3: "#8b93a1", ink4: "#6b7382", ink5: "#4a505c",
   ws: "#22252d", green: "#59b48a", dim: "#0a0b0e", mute: "#191b21", avatar: "#e0804a", avatarInk: "#2a1307"};
 const SEPIA = {desk: "#e9dfc8", leafA: "#d8cab0", leafB: "#ddd0b3", panel: "#f2ead8", panel2: "#e5d9bf", line: "#d3c4a4",
   line2: "#c4b38f", win: "#f6f0e2", winline: "#ddd0b2", hdr: "#ece2cc", term: "#fbf7ee", tab: "#ddd0b2", hover: "#e6d6b2",
   ink0: "#2a1f15", ink: "#33261a", inkT: "#433325", ink2: "#5f4a33", ink3: "#7a6347", ink4: "#8f7a58", ink5: "#ae9b76",
   ws: "#e8ddc5", green: "#3f7d55", dim: "#c8b998", mute: "#efe6d2", avatar: "#b0532a", avatarInk: "#fbf7ee"};
-const ACCENTS = [["Yellow", "#f5c542", "#c98a1e"], ["Orange", "#e0804a", "#b0532a"], ["Red", "#d9605a", "#b3443d"],
+const ACCENTS = [["Yellow", "#e0a010", "#c98a1e"], ["Orange", "#e0804a", "#b0532a"], ["Red", "#d9605a", "#b3443d"],
   ["Green", "#59b48a", "#3f7d55"], ["Blue", "#5b9bd5", "#36689c"], ["Violet", "#a58bdb", "#7356a8"], ["Gray", "#9aa3b2", "#7d6e5b"]];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hex = a => "#" + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
@@ -892,7 +892,7 @@ function openSettings(page) {
 function preview(kind) {
   const box = (l, t, w, h, bg, bd) => `<i style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${bg};${bd ? "border:1px solid " + bd : ""}"></i>`;
   const look = (bg, tab, win, line, back) => box(0, 0, 400, 92, bg) + box(70, 26, 96, 52, back, line) + box(16, 14, 40, 8, tab) + box(16, 22, 110, 58, win, tab) + box(26, 34, 70, 4, line) + box(26, 44, 54, 4, line) + box(26, 62, 26, 6, tab);
-  if (kind === "dark") return look("#14161b", "#f5c542", "#1b1e24", "#2c313b", "#1d2027");
+  if (kind === "dark") return look("#14161b", "#e0a010", "#1b1e24", "#2c313b", "#1d2027");
   if (kind === "sepia") return look("#e9dfc8", "#c98a1e", "#fbf7ee", "#d3c4a4", "#f2ead8");
   if (kind === "haiku") return look("#336698", "#ffcb00", "#e8e8e8", "#a8a8a8", "#d8d8d8");
   const base = box(0, 0, 400, 92, "var(--desk)") + box(40, 26, 100, 50, "var(--win)", "var(--winline)") + box(40, 18, 40, 8, "var(--acc)");

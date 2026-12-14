@@ -181,6 +181,29 @@ NocturneDecorator::UpdateColors(DesktopSettings& settings)
 // #pragma mark - Protected methods
 
 
+// The top corners of every tab are rounded: the pixels of the corner are taken out of the
+// window's footprint, so the desktop shows through them. The tab is a flat fill, so the cut
+// needs no outline of its own.
+void
+NocturneDecorator::_GetFootprint(BRegion* region)
+{
+	TabDecorator::_GetFootprint(region);
+
+	// pixels to cut from the top row down, for a radius of 6
+	static const int32 kCornerCut[] = {4, 2, 1, 1};
+	for (int32 index = 0; index < fTabList.CountItems(); index++) {
+		const BRect& tabRect = fTabList.ItemAt(index)->tabRect;
+		if (!tabRect.IsValid() || fTabList.ItemAt(index)->look == kLeftTitledWindowLook)
+			continue;
+		for (int32 row = 0; row < 4; row++) {
+			float top = tabRect.top + row;
+			region->Exclude(BRect(tabRect.left, top, tabRect.left + kCornerCut[row] - 1, top));
+			region->Exclude(BRect(tabRect.right - kCornerCut[row] + 1, top, tabRect.right, top));
+		}
+	}
+}
+
+
 void
 NocturneDecorator::_DrawFrame(BRect rect)
 {
@@ -856,8 +879,8 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// A 12px outlined square in the tab's text color with a mark in it: a square to close, a thick top
-	// edge to zoom and a thick bottom edge to minimize. Pressed, the square is filled and the
+	// A 12px outlined square in the tab's text color with a mark in it: a cross to close, a
+	// square to zoom and an underscore to minimize. Pressed, the square is filled and the
 	// mark takes the tab color. The background is the tab color, not transparent.
 	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
 	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
@@ -875,16 +898,23 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			// a 6px square, centered with room around it
-			engine->FillRect(BRect(box.left + 3, box.top + 3, box.left + 8, box.top + 8), mark);
+			// a cross
+			engine->StrokeLine(BPoint(box.left + 3, box.top + 3), BPoint(box.right - 3, box.bottom - 3),
+				mark);
+			engine->StrokeLine(BPoint(box.right - 3, box.top + 3), BPoint(box.left + 3, box.bottom - 3),
+				mark);
 			break;
 
 		case GLYPH_ZOOM:
-			engine->FillRect(BRect(box.left, box.top, box.right, box.top + 2), mark);
+			// a square inside the square
+			engine->StrokeRect(BRect(box.left + 3, box.top + 3, box.right - 3, box.bottom - 3),
+				mark);
 			break;
 
 		case GLYPH_MINIMIZE:
-			engine->FillRect(BRect(box.left, box.bottom - 2, box.right, box.bottom), mark);
+			// an underscore
+			engine->FillRect(BRect(box.left + 3, box.bottom - 4, box.right - 3, box.bottom - 3),
+				mark);
 			break;
 	}
 

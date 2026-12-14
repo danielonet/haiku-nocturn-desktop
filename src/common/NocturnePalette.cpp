@@ -15,10 +15,10 @@
 
 namespace Nocturne {
 
-const char* const kAccentNames[7] = {"Yellow", "Orange", "Red", "Green", "Blue", "Violet", "Gray"};
+const char* const kAccentNames[7] = {"Amber", "Orange", "Red", "Green", "Blue", "Violet", "Gray"};
 
 static const uint32 kDarkAccents[7] = {
-	0xf5c542, 0xe8955a, 0xe06c62, 0x59b48a, 0x6aa4e8, 0xa38be0, 0x9aa3b2};
+	0xe0a010, 0xe8955a, 0xe06c62, 0x59b48a, 0x6aa4e8, 0xa38be0, 0x9aa3b2};
 // Dracula's own colors (draculatheme.com): yellow, orange, red, green, cyan, purple and a
 // light gray taken from its comment color.
 static const uint32 kDraculaAccents[7] = {
@@ -139,8 +139,8 @@ PaletteFor(PaletteKind kind, int32 accentIndex)
 		p.accent = Hex(kDarkAccents[accentIndex]);
 		p.accentText = p.accent;
 		p.onTab = Hex(0x1a1606);
-		p.selection = Hex(0x3a3420);
-		p.text = Hex(0xe6e8ec);
+		p.selection = Hex(0x3c3018);
+		p.text = Hex(0xf5f5e9);
 		p.text2 = Hex(0xaab2bf);
 		p.text3 = Hex(0x8b93a1);
 		p.success = Hex(0x59b48a);

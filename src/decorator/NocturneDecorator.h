@@ -61,6 +61,8 @@ protected:
 	virtual	bool				_MoveTab(int32 from, int32 to, bool isMoving,
 									BRegion* updateRegion = NULL);
 
+	virtual	void				_GetFootprint(BRegion* region);
+
 	virtual	void				_DrawFrame(BRect rect);
 
 	virtual	void				_DrawTab(Decorator::Tab* tab, BRect r);

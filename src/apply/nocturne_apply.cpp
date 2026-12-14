@@ -62,7 +62,7 @@ main(int argc, char** argv)
 		return 0;
 	}
 	PaletteKind kind = KindFromName(palette.String());
-	int32 accent = AccentIndexFor(s.Get("accent", "Yellow").String());
+	int32 accent = AccentIndexFor(s.Get("accent", "Amber").String());
 	ApplyPalette(kind, accent);
 	printf("Applied %s with accent %s.\n", NameForKind(kind), kAccentNames[accent]);
 	return 0;

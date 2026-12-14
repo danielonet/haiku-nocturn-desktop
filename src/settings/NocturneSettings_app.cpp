@@ -1177,7 +1177,7 @@ private:
 		if (palette == "stock")
 			return;
 		ApplyPalette(KindFromName(palette.String()),
-			AccentIndexFor(fAppearance.Get("accent", "Yellow").String()));
+			AccentIndexFor(fAppearance.Get("accent", "Amber").String()));
 	}
 
 	void
@@ -1220,7 +1220,7 @@ private:
 			fLayout.Set("mode", "deskbar");
 		} else {
 			fAppearance.Set("palette", "dark");
-			fAppearance.Set("accent", "Yellow");
+			fAppearance.Set("accent", "Amber");
 			fAppearance.Set("look", "nocturne");
 			fAppearance.Set("fontset", "0");
 			fLayout.Set("mode", "dock");
@@ -1329,7 +1329,7 @@ private:
 		g->AddView(_Radio("Haiku: the stock look", kMsgPalette, "stock", pal == "stock"));
 
 		BPopUpMenu* accent = new BPopUpMenu("accent");
-		int32 cur = AccentIndexFor(fAppearance.Get("accent", "Yellow").String());
+		int32 cur = AccentIndexFor(fAppearance.Get("accent", "Amber").String());
 		for (int32 i = 0; i < 7; i++) {
 			BMessage* m = new BMessage(kMsgAccent);
 			m->AddInt32("index", i);

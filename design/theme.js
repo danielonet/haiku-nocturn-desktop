@@ -24,18 +24,18 @@
     "#2f3440": "#e6d6b2", "#343945": "#cdbd9c", "#3a3f4b": "#c4b38f",
     "#4a505c": "#ae9b76", "#5b6372": "#977f5c", "#6b7382": "#8f7a58",
     "#8b93a1": "#7a6347", "#9aa3b2": "#6d573d", "#aab2bf": "#5f4a33",
-    "#c9d0db": "#47372a", "#cfd5de": "#433325", "#e6e8ec": "#33261a",
+    "#c9d0db": "#47372a", "#cfd5de": "#433325", "#f5f5e9": "#33261a",
     "#f3f4f6": "#2a1f15",
     // accent and its partners
-    "#f5c542": "#c98a1e", "#ffd970": "#b57716", "#1a1606": "#1e1406",
-    "#3a3420": "#ecd8a4", "#c9bfa0": "#6a5232", "#5a4a1c": "#d8b56e",
+    "#e0a010": "#c98a1e", "#f0b43a": "#b57716", "#1a1606": "#1e1406",
+    "#3c3018": "#ecd8a4", "#c9bfa0": "#6a5232", "#5a4a1c": "#d8b56e",
     // status and accent choices
     "#59b48a": "#3f7d55", "#2f5a46": "#9fc4a8", "#e0804a": "#b0532a",
     "#5a3520": "#e2b39a", "#d9605a": "#b3443d", "#5b9bd5": "#36689c",
     "#6aa9ff": "#2f64b0", "#a58bdb": "#7356a8"
   };
   // The accent as text or icon ink is darker than as a fill, so it stays readable on paper.
-  var SEPIA_INK = { "#f5c542": "#93600f", "#ffd970": "#7a4e0b" };
+  var SEPIA_INK = { "#e0a010": "#93600f", "#f0b43a": "#7a4e0b" };
   var RGBA = [[/rgba\(\s*170\s*,\s*178\s*,\s*191\s*,/g, "rgba(95,74,51,"]];
 
   var KEY = "nocturne-palette";

@@ -14,8 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'assets', 'lighthouse')
 os.makedirs(OUT, exist_ok=True)
 
-YELLOW = '#f5c542'
-AMBER = '#ffdf8a'
+YELLOW = '#e0a010'
+AMBER = '#f3cd7e'
 CREAM = '#efe8d4'
 SHADE = '#c9bf9f'
 INK = '#14161d'
@@ -141,7 +141,7 @@ def b_headland(simple):
 def c_silhouette(simple):
     t = 'c' + ('s' if simple else 'f')
     s = tile(t, '#0a1030', '#3a4f9a', '#5c70b8') + f'<g clip-path="url(#{t}clip)">'
-    s += f'<defs><linearGradient id="{t}hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5c542" stop-opacity="0"/><stop offset="1" stop-color="#f5a742" stop-opacity=".75"/></linearGradient></defs>'
+    s += f'<defs><linearGradient id="{t}hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a010" stop-opacity="0"/><stop offset="1" stop-color="#f5a742" stop-opacity=".75"/></linearGradient></defs>'
     s += f'<rect x="0" y="260" width="512" height="252" fill="url(#{t}hz)"/>'
     if not simple:
         for x, y, r in ((90, 80, 8), (160, 150, 5), (420, 90, 7), (60, 230, 5), (330, 50, 5)):
@@ -214,12 +214,12 @@ for key, name, text, fn in OPTIONS:
         drawn[(key, mode)] = svg
 
 css = '''
-body{margin:0;background:#0b0c0f;font-family:Inter,sans-serif;color:#e6e8ec}
+body{margin:0;background:#0b0c0f;font-family:Inter,sans-serif;color:#f5f5e9}
 .sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;margin-bottom:12px}
 h1{position:absolute;left:40px;top:26px;margin:0;font-size:24px;font-weight:600}
 .lede{position:absolute;left:40px;top:62px;margin:0;font-size:14px;color:#aab2bf;width:1200px;line-height:1.5}
 .card{position:absolute;top:128px;width:260px;height:740px;background:#1b1e24;border:1px solid #2a2e37;border-radius:10px}
-.key{position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:#f5c542;color:#1a1606;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.key{position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:#e0a010;color:#1a1606;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
 .card h3{margin:0;padding:12px 16px 0 48px;font-size:15px;font-weight:600}
 .card p{margin:0;padding:6px 16px 0 16px;font-size:12px;color:#8b93a1;line-height:1.45;height:72px}
 .card .big{position:absolute;left:30px;top:96px;width:200px;height:200px}
@@ -228,15 +228,15 @@ h1{position:absolute;left:40px;top:26px;margin:0;font-size:24px;font-weight:600}
 .dock{display:inline-flex;gap:10px;padding:8px 12px 6px;background:#1d2027;border:1px solid #2c313b;border-radius:14px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px}
 .tile i{width:44px;height:44px;border-radius:10px;background:#262a33;display:flex;align-items:center;justify-content:center}
-.tile b{width:18px;height:3px;border-radius:2px;background:#f5c542;display:block}
+.tile b{width:18px;height:3px;border-radius:2px;background:#e0a010;display:block}
 .small{display:flex;align-items:center;gap:12px;margin-top:14px}
 .light{background:#e9dfc8;padding:8px 10px;display:inline-flex;align-items:center;gap:10px;border-radius:6px}
 .lab{font-size:10px;color:#6b7382;margin:12px 0 4px}
 .splash{position:absolute;left:16px;top:556px;width:228px;height:128px;overflow:hidden;border:1px solid #2c313b;background:radial-gradient(ellipse at 50% 40%,#1a2352,#080a16)}
 .splash img{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:76px;height:76px}
-.splash span{position:absolute;left:0;right:0;top:90px;text-align:center;font-size:11px;font-weight:600;letter-spacing:1.5px;color:#e6e8ec}
+.splash span{position:absolute;left:0;right:0;top:90px;text-align:center;font-size:11px;font-weight:600;letter-spacing:1.5px;color:#f5f5e9}
 .splash em{position:absolute;left:44px;right:44px;bottom:12px;height:3px;background:#2c313b}
-.splash em:after{content:"";position:absolute;left:0;top:0;bottom:0;width:55%;background:#f5c542}
+.splash em:after{content:"";position:absolute;left:0;top:0;bottom:0;width:55%;background:#e0a010}
 .full{position:absolute;left:16px;top:540px;font-size:10px;color:#6b7382}
 '''
 html = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nocturne lighthouse icon options</title><meta name="viewport" content="width=1440">',

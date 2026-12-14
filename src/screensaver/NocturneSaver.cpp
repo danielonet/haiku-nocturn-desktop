@@ -456,7 +456,7 @@ private:
 			v->SetDrawingMode(B_OP_ALPHA);
 			v->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
 			v->FillRect(BRect(b.right - m - lw, b.bottom - 16 * s, b.right - m, b.bottom - 15 * s));
-			v->SetHighColor(245, 197, 66, 255);
+			v->SetHighColor(224, 160, 16, 255);
 			v->FillRect(BRect(
 				b.right - m - lw, b.bottom - 16 * s, b.right - m - lw + lw * p, b.bottom - 15 * s));
 			v->SetDrawingMode(B_OP_COPY);

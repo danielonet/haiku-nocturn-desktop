@@ -33,7 +33,7 @@ namespace BPrivate {
 static const float kEdgeBevelLightTint = 1.0;
 static const float kEdgeBevelShadowTint = 1.0;
 static const float kHoverTintFactor = 0.55;
-static const float kRadius = 0.0f;
+static const float kRadius = 4.0f;
 
 static const float kButtonPopUpIndicatorWidth = 11;
 

@@ -158,9 +158,9 @@ DownloadsIcon()
 	view->FillRoundRect(BRect(2, 5, 13, 12), 2, 2);
 	view->FillRoundRect(BRect(2, 8, 29, 27), 3, 3);
 	// front of the folder
-	view->SetHighColor(245, 197, 66);
+	view->SetHighColor(224, 160, 16);
 	view->FillRoundRect(BRect(2, 11, 29, 27), 3, 3);
-	view->SetHighColor(255, 223, 128);
+	view->SetHighColor(243, 205, 126);
 	view->StrokeLine(BPoint(4, 11), BPoint(27, 11));
 
 	// down arrow

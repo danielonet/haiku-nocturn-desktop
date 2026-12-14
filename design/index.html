@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#e6e8ec;--muted:#aab2bf;--dim:#8b93a1;--tab:#f5c542;--ink-accent:#f5c542}
+:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#f5f5e9;--muted:#aab2bf;--dim:#8b93a1;--tab:#e0a010;--ink-accent:#e0a010}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:48px 16px 80px}
@@ -15,7 +15,7 @@ h1{font-size:34px;margin:0 0 6px;font-weight:600}
 h2{font-size:20px;margin:48px 0 14px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:8px}
 h3{font-size:15px;margin:0 0 4px;font-weight:600}
 p{margin:0 0 12px;color:var(--muted)}
-a{color:var(--ink-accent)}a:hover{color:#ffd970}
+a{color:var(--ink-accent)}a:hover{color:#f0b43a}
 code,.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
 .lede{font-size:17px;max-width:720px}
 .screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
@@ -33,7 +33,7 @@ th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);verti
 th{color:var(--dim);font-weight:500;font-size:12px}
 .wrap{overflow-x:auto}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
-.ok{color:#59b48a;border-color:#2f5a46}.warn{color:#f5c542;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
+.ok{color:#59b48a;border-color:#2f5a46}.warn{color:#e0a010;border-color:#5a4a1c}.hard{color:#e0804a;border-color:#5a3520}
 ul{color:var(--muted);padding-left:20px;margin:0}
 li{margin:4px 0}
 .tiles{display:flex;gap:20px;flex-wrap:wrap;margin:4px 0 18px}
@@ -45,7 +45,7 @@ li{margin:4px 0}
 <body>
 <main>
 <h1>Nocturne</h1>
-<p class="lede">A flat desktop for Haiku in three palettes, dark, sepia and dracula, that keeps the BeOS yellow tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
+<p class="lede">A flat desktop for Haiku in three palettes, dark, sepia and dracula, that keeps the BeOS tab in warm amber tab and adds a query-powered launcher, an optional bottom-center dock, a screen saver and one app for every setting. These screens are design targets, not screenshots of working code.</p>
 <p>Every screen is drawn in the dark palette. Use the Palette switch in the bottom-right corner, here or on any screen, to see it in sepia. The choice carries over to the screens you open from this page.</p>
 <p>To see it working, open <a href="showcase/demo.html">the live demo</a>: a pointer clicks, types and drags across the desktop while the top bar (clock, workspaces, network, volume, window list), the dock (drag, add, remove, 15 item limit), windows, launcher and screen saver react. Click the desktop to take over with your own mouse.</p>
 
@@ -143,11 +143,11 @@ li{margin:4px 0}
 <tr><td>Inactive tab</td><td><span class="chip" style="background:#2a2e37"></span><code>#2a2e37</code></td><td><span class="chip" style="background:#ddd0b2"></span><code>#ddd0b2</code></td><td><span class="chip" style="background:#3a3d4f"></span><code>#3a3d4f</code></td></tr>
 <tr><td>Hover, active row</td><td><span class="chip" style="background:#2f3440"></span><code>#2f3440</code></td><td><span class="chip" style="background:#e6d6b2"></span><code>#e6d6b2</code></td><td><span class="chip" style="background:#44475a"></span><code>#44475a</code></td></tr>
 <tr><td>Hairlines</td><td><span class="chip" style="background:#2c313b"></span><code>#2c313b</code></td><td><span class="chip" style="background:#d3c4a4"></span><code>#d3c4a4</code></td><td><span class="chip" style="background:#3d4052"></span><code>#3d4052</code></td></tr>
-<tr><td>Active tab, focus, checked</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#c98a1e"></span><code>#c98a1e</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
-<tr><td>Accent as text or icon</td><td><span class="chip" style="background:#f5c542"></span><code>#f5c542</code></td><td><span class="chip" style="background:#93600f"></span><code>#93600f</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
+<tr><td>Active tab, focus, checked</td><td><span class="chip" style="background:#e0a010"></span><code>#e0a010</code></td><td><span class="chip" style="background:#c98a1e"></span><code>#c98a1e</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
+<tr><td>Accent as text or icon</td><td><span class="chip" style="background:#e0a010"></span><code>#e0a010</code></td><td><span class="chip" style="background:#93600f"></span><code>#93600f</code></td><td><span class="chip" style="background:#f1fa8c"></span><code>#f1fa8c</code></td></tr>
 <tr><td>Text on the tab</td><td><span class="chip" style="background:#1a1606"></span><code>#1a1606</code></td><td><span class="chip" style="background:#1e1406"></span><code>#1e1406</code></td><td><span class="chip" style="background:#282a36"></span><code>#282a36</code></td></tr>
-<tr><td>Selection</td><td><span class="chip" style="background:#3a3420"></span><code>#3a3420</code></td><td><span class="chip" style="background:#ecd8a4"></span><code>#ecd8a4</code></td><td><span class="chip" style="background:#44475a"></span><code>#44475a</code></td></tr>
-<tr><td>Primary text</td><td><span class="chip" style="background:#e6e8ec"></span><code>#e6e8ec</code></td><td><span class="chip" style="background:#33261a"></span><code>#33261a</code></td><td><span class="chip" style="background:#f8f8f2"></span><code>#f8f8f2</code></td></tr>
+<tr><td>Selection</td><td><span class="chip" style="background:#3c3018"></span><code>#3c3018</code></td><td><span class="chip" style="background:#ecd8a4"></span><code>#ecd8a4</code></td><td><span class="chip" style="background:#44475a"></span><code>#44475a</code></td></tr>
+<tr><td>Primary text</td><td><span class="chip" style="background:#f5f5e9"></span><code>#f5f5e9</code></td><td><span class="chip" style="background:#33261a"></span><code>#33261a</code></td><td><span class="chip" style="background:#f8f8f2"></span><code>#f8f8f2</code></td></tr>
 <tr><td>Secondary text</td><td><span class="chip" style="background:#aab2bf"></span><code>#aab2bf</code></td><td><span class="chip" style="background:#5f4a33"></span><code>#5f4a33</code></td><td><span class="chip" style="background:#c8cad6"></span><code>#c8cad6</code></td></tr>
 <tr><td>Tertiary text</td><td><span class="chip" style="background:#8b93a1"></span><code>#8b93a1</code></td><td><span class="chip" style="background:#7a6347"></span><code>#7a6347</code></td><td><span class="chip" style="background:#8f98c0"></span><code>#8f98c0</code></td></tr>
 <tr><td>Success, live</td><td><span class="chip" style="background:#59b48a"></span><code>#59b48a</code></td><td><span class="chip" style="background:#3f7d55"></span><code>#3f7d55</code></td><td><span class="chip" style="background:#50fa7b"></span><code>#50fa7b</code></td></tr>
@@ -168,14 +168,14 @@ li{margin:4px 0}
 <h2>Components</h2>
 <div class="wrap"><table>
 <tr><th>Piece</th><th>Spec</th><th>Lives in</th></tr>
-<tr><td>Window tab</td><td>Square corners, 26px tall. Active: yellow fill, dark text, three buttons on the left, then the title: close, zoom and minimize, each a 12px square with slightly rounded corners, outlined in 1px in the tab's text color, with the gap between them half of Haiku's. Close has a 6px solid square in the middle, zoom a 3px edge along the top and minimize a 3px edge along the bottom; pressed, the square fills and the mark takes the tab color. Minimize sends the window to the dock, where it stays as a faded tile. Inactive windows: <code>#2a2e37</code>, secondary text. Inactive: <code>#2a2e37</code>, secondary text. Frame is a 1px line in the tab color. Resize handle: a 15px triangle in the bottom-right corner, yellow while the window has focus and a muted gray otherwise, because the thin frame is hard to grab. Windows whose content leaves no corner room get a yellow wedge along the last 22px of the two bottom-right borders instead.</td><td>Decorator</td></tr>
-<tr><td>Controls</td><td>Flat fills, no gradients, 1px hairlines. Focus and checked state use the yellow. Scrollbar thumb <code>#3a3f4b</code> on <code>#1b1e24</code>.</td><td>ControlLook</td></tr>
-<tr><td>Deskbar (optional layout)</td><td>212px wide, header 40px with the leaf in yellow. Active app row gets a 3px yellow left edge and <code>#2f3440</code> fill. Counts and badges in tertiary text or yellow.</td><td>Colors only (stock Deskbar)</td></tr>
-<tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px yellow bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
-<tr><td>Dock</td><td>Centered, 14px off the bottom. The start button is the first tile: the leaf in yellow on a neutral tile, then a divider. A click opens the launcher; a right-click opens the Haiku menu (apps, Preferences, Mount, shut down), which the leaf in the top bar also opens. 44px neutral tiles (<code>#262a33</code>) with the app's own icon at 32px, 10px gap, 3px running marker under each tile (yellow for the active app). A pinned app that is running shows only this marker, never a second tile. Apps without an icon get a letter tile. Divider before folders and Trash. The bar and the tiles have slightly rounded corners (14px on the bar, 10px on a tile). Items can be added by dropping a file, folder or app on the dock or from the start menu, reordered by dragging, and removed from a tile's right-click menu (Show, Quit, Remove from the dock). The dock holds 15 tiles including the start button; at the limit an alert asks the user to remove one first. The start button cannot be removed. Apps that are running but not kept in the dock appear after a divider.</td><td>New app</td></tr>
+<tr><td>Window tab</td><td>26px tall, the top corners rounded 6px. Active: amber fill, dark text, three buttons on the left, then the title: close, zoom and minimize, each a 12px square with slightly rounded corners, outlined in 1px in the tab's text color, with the gap between them half of Haiku's. Close has a cross, zoom a square and minimize an underscore; pressed, the square fills and the mark takes the tab color. Minimize sends the window to the dock, where it stays as a faded tile. Inactive windows: <code>#2a2e37</code>, secondary text. Inactive: <code>#2a2e37</code>, secondary text. Frame is a 1px line in the tab color. Resize handle: a 15px triangle in the bottom-right corner, amber while the window has focus and a muted gray otherwise, because the thin frame is hard to grab. Windows whose content leaves no corner room get a amber wedge along the last 22px of the two bottom-right borders instead.</td><td>Decorator</td></tr>
+<tr><td>Controls</td><td>Flat fills, no gradients, 1px hairlines, corners rounded 4px. Focus and checked state use the amber. Scrollbar thumb <code>#3a3f4b</code> on <code>#1b1e24</code>.</td><td>ControlLook</td></tr>
+<tr><td>Deskbar (optional layout)</td><td>212px wide, header 40px with the leaf in amber. Active app row gets a 3px amber left edge and <code>#2f3440</code> fill. Counts and badges in tertiary text or amber.</td><td>Colors only (stock Deskbar)</td></tr>
+<tr><td>Launcher</td><td>720px wide, centered, 120px from the top over a 78% dim of the desktop. 4px amber bar on top, filter chips, grouped results, query footer showing the BFS expression.</td><td>New app</td></tr>
+<tr><td>Dock</td><td>Centered, 14px off the bottom. The start button is the first tile: the leaf in amber on a neutral tile, then a divider. A click opens the launcher; a right-click opens the Haiku menu (apps, Preferences, Mount, shut down), which the leaf in the top bar also opens. 44px neutral tiles (<code>#262a33</code>) with the app's own icon at 32px, 10px gap, 3px running marker under each tile (amber for the active app). A pinned app that is running shows only this marker, never a second tile. Apps without an icon get a letter tile. Divider before folders and Trash. The bar and the tiles have slightly rounded corners (14px on the bar, 10px on a tile). Items can be added by dropping a file, folder or app on the dock or from the start menu, reordered by dragging, and removed from a tile's right-click menu (Show, Quit, Remove from the dock). The dock holds 15 tiles including the start button; at the limit an alert asks the user to remove one first. The start button cannot be removed. Apps that are running but not kept in the dock appear after a divider.</td><td>New app</td></tr>
 <tr><td>Top bar</td><td>Default on every screen. 30px, full width. Left: the leaf, the active app name (click for the window list) and what MediaPlayer is playing. Right: CPU and memory bars, workspaces (hover for their windows, right-click to add or remove), key map, network, volume, battery and the clock, each with a click menu or panel. Right-click the bar to choose which items show; the leaf, app name and clock always stay.</td><td>New app or horizontal Deskbar</td></tr>
 <tr><td>Screen saver</td><td>Full-screen image, a new one every 30 s with a crossfade. Clock in Inter Light at 104px, bottom left, with the moon and now playing widgets under the date. Haiku of the day top left; away since, updates and battery top right; the owner message bottom center. Group name, image count, a progress line and the photo credit, bottom right. At unlock, the password panel adds a Caps Lock warning, the keymap and the owner message.</td><td>Screen saver add-on</td></tr>
-<tr><td>Nocturne Settings</td><td>1040px window. 232px page list with a name and one-line description per page; the open page gets a 3px yellow edge. Revert and Defaults at the bottom.</td><td>New preference app</td></tr>
+<tr><td>Nocturne Settings</td><td>1040px window. 232px page list with a name and one-line description per page; the open page gets a 3px amber edge. Revert and Defaults at the bottom.</td><td>New preference app</td></tr>
 </table></div>
 
 <h2>Icons</h2>
