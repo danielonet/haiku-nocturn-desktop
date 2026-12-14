@@ -181,6 +181,18 @@ NocturneDecorator::UpdateColors(DesktopSettings& settings)
 // #pragma mark - Protected methods
 
 
+// The strip with the three buttons is a little darker than the title's part of the tab, which
+// is what makes the title look like a tab of its own.
+static rgb_color
+StripColor(rgb_color tabColor)
+{
+	tabColor.red = static_cast<uint8>(tabColor.red * 0.84f);
+	tabColor.green = static_cast<uint8>(tabColor.green * 0.84f);
+	tabColor.blue = static_cast<uint8>(tabColor.blue * 0.84f);
+	return tabColor;
+}
+
+
 // The top corners of every tab are rounded: the pixels of the corner are taken out of the
 // window's footprint, so the desktop shows through them. The tab is a flat fill, so the cut
 // needs no outline of its own.
@@ -503,10 +515,40 @@ NocturneDecorator::_DrawTab(Decorator::Tab* tab, BRect invalid)
 	if (fTopTab != tab)
 		tabBotton -= 1;
 
-	// flat fill, no bevel and no gradient
+	// flat fill, no bevel and no gradient. The strip with the buttons is darker, and the title
+	// part has a corner of its own, so it reads as a tab sitting on the strip.
 	if (tab->look != kLeftTitledWindowLook) {
-		fDrawingEngine->FillRect(BRect(tabRect.left + 1, tabRect.top + 1,
-			tabRect.right - 1, tabBotton), colors[COLOR_TAB]);
+		BRect fill(tabRect.left + 1, tabRect.top + 1, tabRect.right - 1, tabBotton);
+		float buttonsRight = tabRect.left;
+		if (tab->closeRect.IsValid())
+			buttonsRight = tab->closeRect.right;
+		if (tab->zoomRect.IsValid() && tab->zoomRect.left > tabRect.left
+			&& tab->zoomRect.right > buttonsRight)
+			buttonsRight = tab->zoomRect.right;
+		if (tab->minimizeRect.IsValid() && tab->minimizeRect.right > buttonsRight)
+			buttonsRight = tab->minimizeRect.right;
+
+		if (buttonsRight > tabRect.left) {
+			float separator = floorf(buttonsRight + tab->textOffset / 2);
+			fDrawingEngine->FillRect(fill, StripColor(colors[COLOR_TAB]));
+			// the title part, rounded at its top left
+			static const int32 kTitleCut[] = {3, 1, 1};
+			rgb_color line = colors[COLOR_TAB];
+			line.red = static_cast<uint8>((line.red + colors[COLOR_TAB_TEXT].red) / 2);
+			line.green = static_cast<uint8>((line.green + colors[COLOR_TAB_TEXT].green) / 2);
+			line.blue = static_cast<uint8>((line.blue + colors[COLOR_TAB_TEXT].blue) / 2);
+			for (int32 row = 0; row < 3; row++) {
+				fDrawingEngine->FillRect(BRect(separator + kTitleCut[row], fill.top + row,
+					fill.right, fill.top + row), colors[COLOR_TAB]);
+				fDrawingEngine->FillRect(BRect(separator + kTitleCut[row] - 1, fill.top + row,
+					separator + kTitleCut[row] - 1, fill.top + row), line);
+			}
+			fDrawingEngine->FillRect(BRect(separator, fill.top + 3, fill.right, tabBotton),
+				colors[COLOR_TAB]);
+			fDrawingEngine->StrokeLine(BPoint(separator, fill.top + 3),
+				BPoint(separator, tabBotton), line);
+		} else
+			fDrawingEngine->FillRect(fill, colors[COLOR_TAB]);
 	} else {
 		fDrawingEngine->FillRect(BRect(tabRect.left + 1, tabRect.top + 1,
 			tabRect.right, tabRect.bottom - 1), colors[COLOR_TAB]);
@@ -879,51 +921,54 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// A 12px outlined square in the tab's text color with a mark in it: a cross to close, a
-	// square to zoom and an underscore to minimize. Pressed, the square is filled and the
-	// mark takes the tab color. The background is the tab color, not transparent.
-	engine->FillRect(rect, colors[COLOR_BUTTON_LIGHT]);
+	// Close is a cross in a 12px outlined square; zoom is a small square and minimize an
+	// underscore, both without a box around them. The mark is in the tab's text color. Pressed,
+	// the close square is filled, the zoom square is filled and the underscore gets thicker.
+	// The background is the darker strip of the tab, not transparent.
+	rgb_color background = StripColor(colors[COLOR_BUTTON_LIGHT]);
+	engine->FillRect(rect, background);
 	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
 	BRect box(0, 0, side - 1, side - 1);
 	box.OffsetTo(floorf(rect.left + (rect.Width() + 1 - side) / 2),
 		floorf(rect.top + (rect.Height() + 1 - side) / 2));
 
 	rgb_color color = colors[COLOR_BUTTON];
-	rgb_color mark = color;
-	if (down) {
-		engine->FillRect(box, color);
-		mark = colors[COLOR_BUTTON_LIGHT];
-	} else
-		engine->StrokeRect(box, color);
-
 	switch (glyph) {
 		case GLYPH_CLOSE:
-			// a cross
-			engine->StrokeLine(BPoint(box.left + 3, box.top + 3), BPoint(box.right - 3, box.bottom - 3),
-				mark);
-			engine->StrokeLine(BPoint(box.right - 3, box.top + 3), BPoint(box.left + 3, box.bottom - 3),
-				mark);
+		{
+			rgb_color mark = color;
+			if (down) {
+				engine->FillRect(box, color);
+				mark = background;
+			} else
+				engine->StrokeRect(box, color);
+			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
+				BPoint(box.right - 3, box.bottom - 3), mark);
+			engine->StrokeLine(BPoint(box.right - 3, box.top + 3),
+				BPoint(box.left + 3, box.bottom - 3), mark);
+			// slightly rounded corners: the corner pixels take the strip color again
+			engine->FillRect(BRect(box.left, box.top, box.left, box.top), background);
+			engine->FillRect(BRect(box.right, box.top, box.right, box.top), background);
+			engine->FillRect(BRect(box.left, box.bottom, box.left, box.bottom), background);
+			engine->FillRect(BRect(box.right, box.bottom, box.right, box.bottom), background);
 			break;
+		}
 
 		case GLYPH_ZOOM:
-			// a square inside the square
-			engine->StrokeRect(BRect(box.left + 3, box.top + 3, box.right - 3, box.bottom - 3),
-				mark);
+		{
+			BRect mark(box.left + 1, box.top + 1, box.right - 1, box.bottom - 1);
+			if (down)
+				engine->FillRect(mark, color);
+			else
+				engine->StrokeRect(mark, color);
 			break;
+		}
 
 		case GLYPH_MINIMIZE:
-			// an underscore
-			engine->FillRect(BRect(box.left + 3, box.bottom - 4, box.right - 3, box.bottom - 3),
-				mark);
+			engine->FillRect(BRect(box.left + 1, box.bottom - (down ? 3 : 2), box.right - 1,
+				box.bottom - 1), color);
 			break;
 	}
-
-	// slightly rounded corners: the corner pixels take the tab color again
-	rgb_color background = colors[COLOR_BUTTON_LIGHT];
-	engine->FillRect(BRect(box.left, box.top, box.left, box.top), background);
-	engine->FillRect(BRect(box.right, box.top, box.right, box.top), background);
-	engine->FillRect(BRect(box.left, box.bottom, box.left, box.bottom), background);
-	engine->FillRect(BRect(box.right, box.bottom, box.right, box.bottom), background);
 }
 
 

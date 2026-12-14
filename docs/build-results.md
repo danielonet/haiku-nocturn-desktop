@@ -278,7 +278,9 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   `design/tools/make_app_icons.py` now writes gradients into the HVIF and a preview page
   (`design/icons/nocturne-apps.html`).
 - Decorator: the top corners of the tab are rounded by taking the corner pixels out of the window's
-  footprint (`_GetFootprint`), and the buttons show a cross, a square and an underscore.
+  footprint (`_GetFootprint`). The strip with the buttons is a darker amber, a separator and a
+  rounded corner start the title part, so the title reads as a tab on the strip. Close is a cross in
+  a box; zoom is a small square and minimize an underscore, without boxes.
 - Control look: buttons and other controls use a 4px corner radius (it was 0).
 - Not done: rounded bottom corners of the window and a title strip across the whole width, as in
   the mockup. The window content is a rectangle that the decorator cannot clip, so rounding the
