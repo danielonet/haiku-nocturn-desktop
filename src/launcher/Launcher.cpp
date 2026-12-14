@@ -66,7 +66,10 @@ enum {
 	kFolderColumns = 4,
 	kFolderMargin = 22,
 	kFolderGap = 12,
-	kFolderHeight = 112,
+	kFolderHeight = 138,
+	kFolderWidth = 112,
+	kFolderBodyHeight = 76,
+	kFolderTabHeight = 8,
 	kFolderTop = 8,
 	kFolderHeaderHeight = 40,
 	// the catalog is scanned again when the launcher opens and the last scan is older than this
@@ -313,6 +316,7 @@ private:
 	void _StartCatalogScan();
 	bool _FoldersWanted() const;
 	bool _EmptyQuery() const;
+	void _SetVisible(BView* view, bool& shown, bool visible);
 
 	InputView* fInput;
 	FolderView* fFolders;
@@ -329,6 +333,7 @@ private:
 	bool fScanning;
 	bigtime_t fScanTime;
 	bool fResultsShown;
+	bool fFoldersShown;
 };
 
 
@@ -895,34 +900,50 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
 	rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
+	rgb_color paper = tint_color(panel, panel.IsLight() ? B_DARKEN_1_TINT : B_LIGHTEN_2_TINT);
+	if (selected)
+		paper = tint_color(paper, panel.IsLight() ? B_DARKEN_1_TINT : B_LIGHTEN_1_TINT);
 
-	if (selected) {
-		SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
-		FillRect(rect);
-		SetHighColor(accent);
-		FillRect(BRect(rect.left, rect.top, rect.left + 2, rect.bottom));
-	} else {
-		SetHighUIColor(B_CONTROL_BACKGROUND_COLOR);
-		FillRect(rect);
-	}
+	// the folder: a body with a tab, in the accent along the top edge, as in Tracker's
+	// folders on other desktops
+	BRect body(0, 0, kFolderWidth - 1, kFolderBodyHeight - 1);
+	body.OffsetTo(floorf((rect.left + rect.right - (kFolderWidth - 1)) / 2),
+		rect.top + kFolderTabHeight);
+	BRect tab(body.left, rect.top, body.left + 43, body.top + 4);
+	SetHighColor(accent);
+	FillRoundRect(tab, 4, 4);
+	SetHighColor(paper);
+	FillRoundRect(body, 5, 5);
+	SetHighColor(accent);
+	FillRect(BRect(body.left + 4, body.top, body.right - 4, body.top + 2));
 
-	// up to four icons, two by two
+	// up to four icons, two by two, on the folder
 	BRect preview(0, 0, 55, 55);
-	preview.OffsetTo(floorf((rect.left + rect.right - 55) / 2), rect.top + 8);
+	preview.OffsetTo(floorf((body.left + body.right - 55) / 2),
+		body.top + floorf((body.Height() - 55) / 2) + 2);
 	for (int32 i = 0; i < 4 && i < folder->apps.CountItems(); i++) {
 		BRect cell(0, 0, 25, 25);
 		cell.OffsetTo(preview.left + (i % 2) * 30, preview.top + (i / 2) * 30);
 		_DrawIcon(folder->apps.ItemAt(i), cell);
 	}
 
+	// the name below the folder, on a pill when the folder is selected
 	BFont title(be_plain_font);
 	title.SetSize(13);
 	SetFont(&title);
-	SetHighColor(text);
 	BString name(Nocturne::AppCatalog::GroupName(folder->group));
 	TruncateString(&name, B_TRUNCATE_END, rect.Width() - 12);
-	DrawString(name.String(),
-		BPoint(floorf((rect.left + rect.right - StringWidth(name.String())) / 2), rect.top + 82));
+	float nameWidth = StringWidth(name.String());
+	float nameLeft = floorf((rect.left + rect.right - nameWidth) / 2);
+	float nameBaseline = body.bottom + 18;
+	if (selected) {
+		SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
+		FillRoundRect(BRect(nameLeft - 6, nameBaseline - 13, nameLeft + nameWidth + 6,
+			nameBaseline + 4), 4, 4);
+	}
+	SetHighColor(text);
+	DrawString(name.String(), BPoint(nameLeft, nameBaseline));
 
 	BFont small(be_plain_font);
 	small.SetSize(11);
@@ -934,7 +955,8 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	else
 		count << folder->total << (folder->total == 1 ? " app" : " apps");
 	DrawString(count.String(),
-		BPoint(floorf((rect.left + rect.right - StringWidth(count.String())) / 2), rect.top + 100));
+		BPoint(floorf((rect.left + rect.right - StringWidth(count.String())) / 2),
+			nameBaseline + 17));
 }
 
 
@@ -1016,7 +1038,8 @@ LauncherWindow::LauncherWindow()
 	fCatalog(NULL),
 	fScanning(false),
 	fScanTime(0),
-	fResultsShown(true)
+	fResultsShown(true),
+	fFoldersShown(true)
 {
 	fSettings.Load();
 	for (int32 i = 0; i < kGroupCount; i++)
@@ -1233,13 +1256,12 @@ LauncherWindow::_ShowResults()
 	if (_FoldersWanted() && fFolders->HasContent())
 		foldersHeight = fFolders->PreferredHeight();
 	if (foldersHeight > 0) {
-		if (fFolders->IsHidden())
-			fFolders->Show();
+		_SetVisible(fFolders, fFoldersShown, true);
 		fFolders->MoveTo(0, top);
 		fFolders->ResizeTo(kWidth - 1, foldersHeight - 1);
 		fFolders->Invalidate();
-	} else if (!fFolders->IsHidden())
-		fFolders->Hide();
+	} else
+		_SetVisible(fFolders, fFoldersShown, false);
 
 	// under the folders, the results show only once there is something to show
 	float resultsHeight = fResults->PreferredHeight();
@@ -1251,14 +1273,13 @@ LauncherWindow::_ShowResults()
 			resultsHeight = 60;
 	}
 	if (showResults) {
-		if (fResults->IsHidden())
-			fResults->Show();
+		_SetVisible(fResults, fResultsShown, true);
 		fResults->MoveTo(0, top + foldersHeight);
 		fResults->ResizeTo(kWidth - 1, resultsHeight);
 	} else {
 		resultsHeight = 0;
-		if (!fResults->IsHidden())
-			fResults->Hide();
+		_SetVisible(fResults, fResultsShown, false);
+		fFolders->Invalidate();
 	}
 	ResizeTo(kWidth - 1,
 		top + foldersHeight + resultsHeight
@@ -1270,6 +1291,21 @@ void
 LauncherWindow::FoldersChanged()
 {
 	_ShowResults();
+}
+
+
+// Not BView::IsHidden(): that is also true while the window itself is hidden, which would
+// make the counts of Show() and Hide() drift apart.
+void
+LauncherWindow::_SetVisible(BView* view, bool& shown, bool visible)
+{
+	if (shown == visible)
+		return;
+	if (visible)
+		view->Show();
+	else
+		view->Hide();
+	shown = visible;
 }
 
 
