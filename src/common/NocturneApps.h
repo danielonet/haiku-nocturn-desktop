@@ -113,6 +113,11 @@ public:
 	// is added to "left", one per line.
 	static status_t Remove(BString* left);
 
+	// Makes the folder of a group match the catalog, creating it when it is empty, and gives
+	// its path. The shortcuts that Nocturne made move to the folder of the group their
+	// application is in now.
+	static status_t Prepare(const AppCatalog& catalog, int32 group, BString* path);
+
 	// A group was renamed: the folder and the manifest follow.
 	static status_t RenameFolder(const char* oldName, const char* newName);
 

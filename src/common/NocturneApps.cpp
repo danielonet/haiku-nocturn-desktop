@@ -822,6 +822,76 @@ AppFolders::Sync(const AppCatalog& catalog)
 }
 
 
+// The folder of a group, made to match the group: the shortcuts Nocturne made follow their
+// applications to the group they are in now, and the folder exists even when it is empty.
+status_t
+AppFolders::Prepare(const AppCatalog& catalog, int32 group, BString* path)
+{
+	status_t status = Sync(catalog);
+	if (status != B_OK)
+		return status;
+
+	BString root;
+	if (GetRoot(&root) != B_OK)
+		return B_ERROR;
+	FolderState state;
+	ReadManifest(root, state);
+
+	std::vector<std::pair<std::string, std::string> > links(state.links.begin(),
+		state.links.end());
+	for (size_t link = 0; link < links.size(); link++) {
+		const std::string& key = links[link].first;
+		const std::string& target = links[link].second;
+
+		size_t slash = key.find('/');
+		const AppEntry* app = NULL;
+		for (int32 i = 0; i < catalog.CountApps() && app == NULL; i++) {
+			BPath appPath(&catalog.AppAt(i)->ref);
+			if (target == appPath.Path())
+				app = catalog.AppAt(i);
+		}
+		if (app == NULL || slash == std::string::npos
+			|| key.compare(0, slash, catalog.GroupName(app->group)) == 0)
+			continue;
+
+		std::string folderName = catalog.GroupName(app->group);
+		BString folderPath(root);
+		folderPath << '/' << folderName.c_str();
+		struct stat folderStat;
+		if (stat(folderPath.String(), &folderStat) != 0) {
+			if (create_directory(folderPath.String(), 0755) != B_OK)
+				continue;
+			state.folders.insert(folderName);
+		}
+		std::string newKey = folderName + "/" + app->name.String();
+		for (int32 number = 2; state.links.count(newKey) > 0; number++) {
+			BString numbered;
+			numbered << folderName.c_str() << '/' << app->name << ' ' << number;
+			newKey = numbered.String();
+		}
+		BString from(root);
+		from << '/' << key.c_str();
+		BString to(root);
+		to << '/' << newKey.c_str();
+		if (rename(from.String(), to.String()) != 0)
+			continue;
+		state.links.erase(key);
+		state.links[newKey] = target;
+	}
+
+	BString folderPath(root);
+	folderPath << '/' << catalog.GroupName(group);
+	struct stat folderStat;
+	if (stat(folderPath.String(), &folderStat) != 0) {
+		if (create_directory(folderPath.String(), 0755) != B_OK)
+			return B_ERROR;
+		state.folders.insert(catalog.GroupName(group));
+	}
+	*path = folderPath;
+	return WriteManifest(root, state);
+}
+
+
 status_t
 AppFolders::RenameFolder(const char* oldName, const char* newName)
 {
