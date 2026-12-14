@@ -4,5 +4,6 @@ all: NocturneDock
 NocturneDock: Dock.cpp NetworkPopover.h VolumePopover.h $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp $(ROOT)/src/common/NocturneUpdates.cpp NocturneDock.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -lbnetapi -lmedia -lpackage -ltracker
 	rc -o NocturneDock.rsrc NocturneDock.rdef && xres -o $@ NocturneDock.rsrc
+	xres -o NocturneDockIcon.rsrc -x VICN NocturneDock.rsrc && resattr -o $@ NocturneDockIcon.rsrc
 clean:
-	rm -f NocturneDock NocturneDock.rsrc
+	rm -f NocturneDock NocturneDock.rsrc NocturneDockIcon.rsrc
