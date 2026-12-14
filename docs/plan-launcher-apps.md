@@ -5,8 +5,10 @@ folder grid, folder view and narrowing in the launcher, the real folders of link
 manifest (`AppFolders` in `src/common/NocturneApps.cpp`), the `nocturne_groups` tool (`--scan`,
 `--list`, `--remove`) and the uninstall step. The launcher makes the folders when it starts.
 Settings > Launcher has the checkbox (the `folders` key). The group table is a data file (`src/common/app-groups`, installed to
-`data/Nocturne/app-groups`; a copy in `~/config/settings/Nocturne` wins). Not built yet: a test of
-the whole `nocturne_uninstall` script. Differences from the design below: a folder the
+`data/Nocturne/app-groups`; a copy in `~/config/settings/Nocturne` wins). A folder can be
+renamed in the grid (right-click > Rename, or F2): the name goes into the user's copy of the
+table and the folder of shortcuts on disk follows. Not built yet: a test of the whole
+`nocturne_uninstall` script. Differences from the design below: a folder the
 user renames is not followed (its links are found by their targets, so nothing is lost), and
 `--remove` lists the folder that still holds a stray file, not the file itself.
 

@@ -43,13 +43,19 @@ public:
 	int32 CountApps() const;
 	const AppEntry* AppAt(int32 index) const;
 
-	// The groups in the order of the table. Settings, Games and Demos, Nocturne and Other are
-	// always there.
+	// The groups in the order of the table. Four of them have a job of their own, marked in the
+	// table (@settings, @demos, @nocturne, @other), and are always there.
 	int32 CountGroups() const;
 	const char* GroupName(int32 group) const;
 
+	// Gives a group another name, in the user's copy of the table. The change shows in this
+	// catalog at once. B_BAD_VALUE for a name that is empty, too long, has a slash or a bracket,
+	// or is taken; B_NAME_IN_USE for the last.
+	status_t RenameGroup(int32 group, const char* name);
+
 private:
 	void _LoadTable();
+	status_t _SaveName(const BString& oldName, const BString& newName);
 	int32 _AddGroup(const char* name);
 	int32 _FindGroup(const char* name) const;
 	void _ScanFolder(const char* path, int32 forcedGroup, int32 depth);
@@ -62,6 +68,8 @@ private:
 	BObjectList<BString, true> fGroups;
 	// application file name to group index
 	std::map<std::string, int32> fTable;
+	// the groups that applications are put in by where they live: see the @ lines in the table
+	int32 fRoles[4];
 };
 
 
@@ -78,6 +86,9 @@ public:
 	// Deletes the links and the folders Nocturne made. Anything else in there stays; its path
 	// is added to "left", one per line.
 	static status_t Remove(BString* left);
+
+	// A group was renamed: the folder and the manifest follow.
+	static status_t RenameFolder(const char* oldName, const char* newName);
 
 	static status_t GetRoot(BString* path);
 };

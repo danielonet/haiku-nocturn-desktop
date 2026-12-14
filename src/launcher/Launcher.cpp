@@ -23,15 +23,19 @@
 #include <FindDirectory.h>
 #include <Font.h>
 #include <MessageRunner.h>
+#include <Menu.h>
+#include <MenuItem.h>
 #include <Messenger.h>
 #include <Node.h>
 #include <NodeInfo.h>
 #include <OS.h>
 #include <ObjectList.h>
 #include <Path.h>
+#include <PopUpMenu.h>
 #include <Query.h>
 #include <Roster.h>
 #include <Screen.h>
+#include <TextControl.h>
 #include <TextView.h>
 #include <View.h>
 #include <Volume.h>
@@ -238,6 +242,12 @@ public:
 	void OpenSelected();
 	float PreferredHeight() const;
 
+	// Renaming a folder in place, from its context menu or with F2.
+	void BeginRename();
+	void CommitRename();
+	void CancelRename();
+	bool IsEditing() const;
+
 private:
 	struct Folder {
 		int32 group;
@@ -266,6 +276,9 @@ private:
 	BObjectList<Folder, true> fFolders;
 	int32 fOpenGroup;
 	int32 fSelected;
+	BTextControl* fEditor;
+	int32 fEditGroup;
+	BString fNote;
 };
 
 
@@ -298,6 +311,8 @@ public:
 	void Toggle();
 	void QueryChanged();
 	void FoldersChanged();
+	status_t RenameFolder(int32 group, const char* name);
+	void FocusInput();
 
 	void
 	Close()
@@ -668,7 +683,9 @@ FolderView::FolderView(LauncherWindow* owner)
 	fCatalog(NULL),
 	fFolders(12),
 	fOpenGroup(-1),
-	fSelected(0)
+	fSelected(0),
+	fEditor(NULL),
+	fEditGroup(-1)
 {
 	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
 }
@@ -733,6 +750,10 @@ FolderView::Back()
 void
 FolderView::_Rebuild()
 {
+	// the same folder stays selected when the list changes under it
+	int32 selectedGroup = -1;
+	if (fOpenGroup < 0 && fFolders.ItemAt(fSelected) != NULL)
+		selectedGroup = fFolders.ItemAt(fSelected)->group;
 	fFolders.MakeEmpty();
 	if (fCatalog != NULL) {
 		for (int32 group = 0; group < fCatalog->CountGroups(); group++) {
@@ -757,6 +778,10 @@ FolderView::_Rebuild()
 	if (fOpenGroup >= 0 && _OpenFolder() == NULL)
 		fOpenGroup = -1;
 	fSelected = 0;
+	for (int32 i = 0; i < fFolders.CountItems(); i++) {
+		if (fFolders.ItemAt(i)->group == selectedGroup)
+			fSelected = i;
+	}
 	if (Window() != NULL && Window()->LockLooper()) {
 		Invalidate();
 		fOwner->FoldersChanged();
@@ -841,7 +866,80 @@ FolderView::MouseDown(BPoint where)
 	if (index < 0)
 		return;
 	fSelected = index;
+
+	int32 buttons = 0;
+	BMessage* current = Window()->CurrentMessage();
+	if (current != NULL)
+		current->FindInt32("buttons", &buttons);
+	if (_OpenFolder() == NULL && (buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		Invalidate();
+		BPopUpMenu menu("folder", false, false);
+		menu.AddItem(new BMenuItem("Rename" B_UTF8_ELLIPSIS, NULL, 'R'));
+		if (menu.Go(ConvertToScreen(where), false, false) != NULL)
+			BeginRename();
+		return;
+	}
 	OpenSelected();
+}
+
+
+void
+FolderView::BeginRename()
+{
+	const Folder* folder = fFolders.ItemAt(fSelected);
+	if (fEditor != NULL || _OpenFolder() != NULL || folder == NULL)
+		return;
+
+	BRect tile = _TileRect(fSelected);
+	float top = tile.top + kFolderTabHeight + kFolderBodyHeight + 3;
+	fEditGroup = folder->group;
+	fNote = "";
+	fEditor = new BTextControl(BRect(tile.left, top, tile.right, top + 20), "rename", NULL,
+		fCatalog->GroupName(folder->group), NULL);
+	fEditor->SetDivider(0);
+	AddChild(fEditor);
+	fEditor->MakeFocus(true);
+	fEditor->TextView()->SelectAll();
+	Invalidate();
+}
+
+
+void
+FolderView::CommitRename()
+{
+	if (fEditor == NULL)
+		return;
+	status_t status = fOwner->RenameFolder(fEditGroup, fEditor->Text());
+	if (status == B_NAME_IN_USE)
+		fNote = "That name is taken";
+	else if (status != B_OK)
+		fNote = "Up to 40 letters, no / [ ]";
+	if (status == B_OK)
+		CancelRename();
+	else
+		Invalidate();
+}
+
+
+void
+FolderView::CancelRename()
+{
+	if (fEditor == NULL)
+		return;
+	RemoveChild(fEditor);
+	delete fEditor;
+	fEditor = NULL;
+	fEditGroup = -1;
+	fNote = "";
+	Invalidate();
+	fOwner->FocusInput();
+}
+
+
+bool
+FolderView::IsEditing() const
+{
+	return fEditor != NULL;
 }
 
 
@@ -937,20 +1035,27 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	float nameWidth = StringWidth(name.String());
 	float nameLeft = floorf((rect.left + rect.right - nameWidth) / 2);
 	float nameBaseline = body.bottom + 18;
-	if (selected) {
+	bool editing = fEditor != NULL && folder->group == fEditGroup;
+	if (editing) {
+		// the text field is drawn over the name
+	} else if (selected) {
 		SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
 		FillRoundRect(BRect(nameLeft - 6, nameBaseline - 13, nameLeft + nameWidth + 6,
 			nameBaseline + 4), 4, 4);
 	}
-	SetHighColor(text);
-	DrawString(name.String(), BPoint(nameLeft, nameBaseline));
+	if (!editing) {
+		SetHighColor(text);
+		DrawString(name.String(), BPoint(nameLeft, nameBaseline));
+	}
 
 	BFont small(be_plain_font);
 	small.SetSize(11);
 	SetFont(&small);
 	SetHighColor(dim);
 	BString count;
-	if (fQuery.Length() > 0 && folder->apps.CountItems() != folder->total)
+	if (editing && fNote.Length() > 0)
+		count = fNote;
+	else if (fQuery.Length() > 0 && folder->apps.CountItems() != folder->total)
 		count << folder->apps.CountItems() << " of " << folder->total;
 	else
 		count << folder->total << (folder->total == 1 ? " app" : " apps");
@@ -1113,7 +1218,24 @@ LauncherWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			// with nothing typed the arrow keys move over the folders; typed text goes to the
 			// results, and the folders stay for the mouse
 			bool folders = _FoldersWanted() && _EmptyQuery();
+			if (fFolders->IsEditing()) {
+				// the name of a folder is being typed
+				if (bytes[0] == B_ESCAPE)
+					fFolders->CancelRename();
+				else if (bytes[0] == B_ENTER)
+					fFolders->CommitRename();
+				else
+					BWindow::DispatchMessage(message, handler);
+				return;
+			}
 			switch (bytes[0]) {
+			case B_FUNCTION_KEY:
+			{
+				int32 key = 0;
+				if (folders && message->FindInt32("key", &key) == B_OK && key == B_F2_KEY)
+					fFolders->BeginRename();
+				return;
+			}
 			case B_ESCAPE:
 				if (fFolders->IsOpen() && _FoldersWanted()) {
 					fFolders->Back();
@@ -1291,6 +1413,29 @@ void
 LauncherWindow::FoldersChanged()
 {
 	_ShowResults();
+}
+
+
+status_t
+LauncherWindow::RenameFolder(int32 group, const char* name)
+{
+	if (fCatalog == NULL)
+		return B_ERROR;
+	BString oldName(fCatalog->GroupName(group));
+	status_t status = fCatalog->RenameGroup(group, name);
+	if (status != B_OK)
+		return status;
+	// the folder of shortcuts on disk takes the new name too
+	Nocturne::AppFolders::RenameFolder(oldName.String(), fCatalog->GroupName(group));
+	fFolders->SetCatalog(fCatalog);
+	return B_OK;
+}
+
+
+void
+LauncherWindow::FocusInput()
+{
+	fInput->MakeFocus(true);
 }
 
 

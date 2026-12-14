@@ -32,6 +32,18 @@ static const char* const kGamesGroup = "Games and Demos";
 static const char* const kNocturneGroup = "Nocturne";
 static const char* const kOtherGroup = "Other";
 
+enum {
+	kRoleSettings,
+	kRoleDemos,
+	kRoleNocturne,
+	kRoleOther,
+	kRoleCount
+};
+
+static const char* const kRoleMarks[kRoleCount] = {"@settings", "@demos", "@nocturne", "@other"};
+static const char* const kRoleNames[kRoleCount]
+	= {kSettingsGroup, kGamesGroup, kNocturneGroup, kOtherGroup};
+
 
 static BBitmap*
 LoadIcon(const entry_ref& ref)
@@ -62,6 +74,8 @@ AppCatalog::AppCatalog(bool loadIcons)
 	fLoadIcons(loadIcons),
 	fGroups(16)
 {
+	for (int32 i = 0; i < kRoleCount; i++)
+		fRoles[i] = -1;
 }
 
 
@@ -81,8 +95,8 @@ AppCatalog::Scan()
 
 	_LoadTable();
 	_ScanFolder("/boot/system/apps", -1, 0);
-	_ScanFolder("/boot/system/preferences", _FindGroup(kSettingsGroup), 0);
-	_ScanFolder("/boot/system/demos", _FindGroup(kGamesGroup), 0);
+	_ScanFolder("/boot/system/preferences", fRoles[kRoleSettings], 0);
+	_ScanFolder("/boot/system/demos", fRoles[kRoleDemos], 0);
 
 	BPath path;
 	if (find_directory(B_USER_DIRECTORY, &path) == B_OK) {
@@ -152,6 +166,20 @@ AppCatalog::_AddGroup(const char* name)
 }
 
 
+// The table files, the one the user keeps first.
+static void
+_TablePaths(BString paths[3])
+{
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK)
+		paths[0] << path.Path() << "/Nocturne/app-groups";
+	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK)
+		paths[1] << path.Path() << "/Nocturne/app-groups";
+	if (find_directory(B_SYSTEM_DATA_DIRECTORY, &path) == B_OK)
+		paths[2] << path.Path() << "/Nocturne/app-groups";
+}
+
+
 // The table is a text file of [Group] lines, each followed by the file names of its applications.
 // A file in the settings folder wins over the one that comes with Nocturne, so people can sort
 // their own way.
@@ -160,16 +188,11 @@ AppCatalog::_LoadTable()
 {
 	fGroups.MakeEmpty();
 	fTable.clear();
+	for (int32 i = 0; i < kRoleCount; i++)
+		fRoles[i] = -1;
 
 	BString paths[3];
-	BPath path;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK)
-		paths[0] << path.Path() << "/Nocturne/app-groups";
-	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK)
-		paths[1] << path.Path() << "/Nocturne/app-groups";
-	if (find_directory(B_SYSTEM_DATA_DIRECTORY, &path) == B_OK)
-		paths[2] << path.Path() << "/Nocturne/app-groups";
-
+	_TablePaths(paths);
 	for (int32 i = 0; i < 3; i++) {
 		FILE* file = paths[i].Length() > 0 ? fopen(paths[i].String(), "r") : NULL;
 		if (file == NULL)
@@ -185,6 +208,11 @@ AppCatalog::_LoadTable()
 				BString name;
 				text.CopyInto(name, 1, text.Length() - 2);
 				group = _AddGroup(name.String());
+			} else if (group >= 0 && text.ByteAt(0) == '@') {
+				for (int32 role = 0; role < kRoleCount; role++) {
+					if (text == kRoleMarks[role])
+						fRoles[role] = group;
+				}
 			} else if (group >= 0)
 				fTable[text.String()] = group;
 		}
@@ -192,11 +220,108 @@ AppCatalog::_LoadTable()
 		break;
 	}
 
-	// the folder-based groups exist even when the table does not name them
-	_AddGroup(kSettingsGroup);
-	_AddGroup(kGamesGroup);
-	_AddGroup(kNocturneGroup);
-	_AddGroup(kOtherGroup);
+	// the groups with a job of their own exist even when the table does not mark them
+	for (int32 role = 0; role < kRoleCount; role++) {
+		if (fRoles[role] < 0)
+			fRoles[role] = _AddGroup(kRoleNames[role]);
+	}
+}
+
+
+status_t
+AppCatalog::RenameGroup(int32 group, const char* name)
+{
+	BString* current = fGroups.ItemAt(group);
+	if (current == NULL)
+		return B_BAD_VALUE;
+	BString newName(name);
+	newName.Trim();
+	if (newName.Length() == 0 || newName.CountChars() > 40 || newName.FindFirst('/') >= 0
+		|| newName.FindFirst('[') >= 0 || newName.FindFirst(']') >= 0
+		|| newName.ByteAt(0) == '.')
+		return B_BAD_VALUE;
+	for (int32 i = 0; i < fGroups.CountItems(); i++) {
+		if (i != group && fGroups.ItemAt(i)->ICompare(newName) == 0)
+			return B_NAME_IN_USE;
+	}
+	if (*current == newName)
+		return B_OK;
+
+	BString oldName(*current);
+	status_t status = _SaveName(oldName, newName);
+	if (status != B_OK)
+		return status;
+	*current = newName;
+	return B_OK;
+}
+
+
+// Writes the table to the user's settings folder with the group renamed. The text of the table
+// in use is kept as it is, comments and all; without a table one is written from the groups.
+status_t
+AppCatalog::_SaveName(const BString& oldName, const BString& newName)
+{
+	BString paths[3];
+	_TablePaths(paths);
+
+	BString text;
+	for (int32 i = 0; i < 3 && text.Length() == 0; i++) {
+		FILE* file = paths[i].Length() > 0 ? fopen(paths[i].String(), "r") : NULL;
+		if (file == NULL)
+			continue;
+		char buffer[512];
+		while (fgets(buffer, sizeof(buffer), file) != NULL)
+			text << buffer;
+		fclose(file);
+	}
+	if (text.Length() == 0) {
+		for (int32 i = 0; i < fGroups.CountItems(); i++) {
+			text << '[' << *fGroups.ItemAt(i) << "]\n";
+			for (int32 role = 0; role < kRoleCount; role++) {
+				if (fRoles[role] == i)
+					text << kRoleMarks[role] << '\n';
+			}
+			text << '\n';
+		}
+	}
+
+	BString header;
+	header << '[' << oldName << ']';
+	BString replacement;
+	replacement << '[' << newName << ']';
+	BString result;
+	int32 position = 0;
+	bool found = false;
+	while (position < text.Length()) {
+		int32 end = text.FindFirst('\n', position);
+		if (end < 0)
+			end = text.Length();
+		BString line;
+		text.CopyInto(line, position, end - position);
+		BString trimmed(line);
+		trimmed.Trim();
+		if (trimmed == header) {
+			result << replacement;
+			found = true;
+		} else
+			result << line;
+		result << '\n';
+		position = end + 1;
+	}
+	if (!found)
+		return B_ENTRY_NOT_FOUND;
+
+	if (paths[0].Length() == 0)
+		return B_ERROR;
+	BPath folder(paths[0].String());
+	folder.GetParent(&folder);
+	create_directory(folder.Path(), 0755);
+	FILE* file = fopen(paths[0].String(), "w");
+	if (file == NULL)
+		return B_ERROR;
+	fputs(result.String(), file);
+	fclose(file);
+	return B_OK;
 }
 
 
@@ -247,9 +372,9 @@ AppCatalog::_AddApp(const entry_ref& ref, int32 forcedGroup)
 		if (known != fTable.end())
 			group = known->second;
 		else if (strncmp(ref.name, "Nocturne", 8) == 0)
-			group = _FindGroup(kNocturneGroup);
+			group = fRoles[kRoleNocturne];
 		else
-			group = _FindGroup(kOtherGroup);
+			group = fRoles[kRoleOther];
 	}
 
 	AppEntry* app = new AppEntry;
@@ -488,6 +613,43 @@ AppFolders::Sync(const AppCatalog& catalog)
 			++it;
 	}
 
+	return WriteManifest(root, state);
+}
+
+
+status_t
+AppFolders::RenameFolder(const char* oldName, const char* newName)
+{
+	BString root;
+	if (GetRoot(&root) != B_OK)
+		return B_ERROR;
+
+	BString oldPath(root);
+	oldPath << '/' << oldName;
+	BString newPath(root);
+	newPath << '/' << newName;
+	struct stat folderStat;
+	// no folder yet, or one that is in the way: the next scan sorts it out
+	if (stat(oldPath.String(), &folderStat) != 0 || stat(newPath.String(), &folderStat) == 0)
+		return B_OK;
+	if (rename(oldPath.String(), newPath.String()) != 0)
+		return B_ERROR;
+
+	FolderState state;
+	if (ReadManifest(root, state) != B_OK)
+		return B_OK;
+	if (state.folders.erase(oldName) > 0)
+		state.folders.insert(newName);
+	std::string prefix = std::string(oldName) + "/";
+	std::map<std::string, std::string> links;
+	for (std::map<std::string, std::string>::const_iterator it = state.links.begin();
+		it != state.links.end(); ++it) {
+		if (it->first.compare(0, prefix.length(), prefix) == 0)
+			links[std::string(newName) + "/" + it->first.substr(prefix.length())] = it->second;
+		else
+			links[it->first] = it->second;
+	}
+	state.links = links;
 	return WriteManifest(root, state);
 }
 

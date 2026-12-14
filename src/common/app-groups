@@ -1,7 +1,8 @@
 # The folders of the Nocturne launcher: [Folder name], then the file names of its applications.
-# The folders show in this order. Applications that are not listed go to "Other", the ones in
-# /boot/system/preferences to "Settings", the ones in /boot/system/demos to "Games and Demos"
-# and those whose name starts with Nocturne to "Nocturne".
+# The folders show in this order. Four have a job of their own, marked with a line starting with @
+# (the name can be changed): @settings holds the applications of /boot/system/preferences, @demos
+# those of /boot/system/demos, @nocturne those whose name starts with Nocturne, and @other every
+# application that is not listed. The name of a folder can also be changed in the launcher.
 #
 # To sort your own way, copy this file to ~/config/settings/Nocturne/app-groups and edit it.
 
@@ -64,10 +65,14 @@ SoftwareUpdater
 LegacyPackageInstaller
 
 [Settings]
+@settings
 
 [Games and Demos]
+@demos
 
 [Nocturne]
+@nocturne
 Vitals
 
 [Other]
+@other
