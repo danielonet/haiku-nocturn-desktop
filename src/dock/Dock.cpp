@@ -69,6 +69,7 @@
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
+#include "VolumePopover.h"
 
 using namespace Nocturne;
 
@@ -2254,33 +2255,6 @@ private:
 };
 
 
-// A speaker with up to two waves, or a cross when muted.
-static void
-DrawSpeakerGlyph(BView* view, BPoint at, int32 level, bool muted, rgb_color lit, rgb_color dim)
-{
-	float centerY = at.y + 8;
-	view->SetPenSize(1);
-	view->SetHighColor(muted ? dim : lit);
-	view->FillRect(BRect(at.x + 1, centerY - 2.5f, at.x + 4, centerY + 2.5f));
-	view->FillTriangle(BPoint(at.x + 5, centerY - 2.5f), BPoint(at.x + 5, centerY + 2.5f),
-		BPoint(at.x + 10, centerY + 6));
-	view->FillTriangle(BPoint(at.x + 5, centerY - 2.5f), BPoint(at.x + 10, centerY - 6),
-		BPoint(at.x + 10, centerY + 6));
-	if (muted) {
-		view->SetHighColor(lit);
-		view->StrokeLine(BPoint(at.x + 13, centerY - 3), BPoint(at.x + 19, centerY + 3));
-		view->StrokeLine(BPoint(at.x + 13, centerY + 3), BPoint(at.x + 19, centerY - 3));
-		return;
-	}
-	view->SetPenSize(1.4);
-	view->SetHighColor(level > 0 ? lit : dim);
-	view->StrokeArc(BPoint(at.x + 10, centerY), 4, 4, -45, 90);
-	view->SetHighColor(level > 50 ? lit : dim);
-	view->StrokeArc(BPoint(at.x + 10, centerY), 8, 8, -45, 90);
-	view->SetPenSize(1);
-}
-
-
 // A camera: a body with a lens and a small bump on top.
 static void
 DrawCameraGlyph(BView* view, BPoint at, rgb_color lit)
@@ -2294,76 +2268,6 @@ DrawCameraGlyph(BView* view, BPoint at, rgb_color lit)
 	view->StrokeEllipse(BPoint(at.x + 9, at.y + 9.5f), 3.2f, 3.2f);
 	view->SetPenSize(1);
 }
-
-
-static const uint32 kVolumeMsgChanged = 'vlch';
-static const uint32 kVolumeMsgMute = 'vlmt';
-static const uint32 kVolumeMsgPrefs = 'vlpr';
-
-// The small panel under the speaker glyph: a slider and a mute box. It closes when it loses focus.
-class VolumeWindow : public BWindow {
-public:
-	VolumeWindow(BPoint screenPoint, MixerVolume* mixer)
-		:
-		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + 200, screenPoint.y + 80),
-			"Volume", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
-			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS, B_ALL_WORKSPACES),
-		fMixer(mixer)
-	{
-		BView* panel = new BView(Bounds(), "panel", B_FOLLOW_ALL, B_WILL_DRAW);
-		panel->SetViewColor(ui_color(B_MENU_BACKGROUND_COLOR));
-		AddChild(panel);
-
-		fSlider = new BSlider(
-			BRect(10, 8, 190, 40), "volume", NULL, new BMessage(kVolumeMsgChanged), 0, 100);
-		fSlider->SetModificationMessage(new BMessage(kVolumeMsgChanged));
-		fSlider->SetValue(mixer->Level());
-		fSlider->SetTarget(this);
-		panel->AddChild(fSlider);
-
-		fMute = new BCheckBox(BRect(12, 46, 90, 62), "mute", "Mute", new BMessage(kVolumeMsgMute));
-		fMute->SetValue(mixer->IsMuted() ? B_CONTROL_ON : B_CONTROL_OFF);
-		fMute->SetTarget(this);
-		panel->AddChild(fMute);
-
-		BButton* preferences = new BButton(BRect(100, 44, 190, 66), "preferences",
-			"Sound" B_UTF8_ELLIPSIS, new BMessage(kVolumeMsgPrefs));
-		preferences->SetTarget(this);
-		panel->AddChild(preferences);
-	}
-
-	virtual void
-	WindowActivated(bool active)
-	{
-		if (!active)
-			PostMessage(B_QUIT_REQUESTED);
-	}
-
-	virtual void
-	MessageReceived(BMessage* message)
-	{
-		switch (message->what) {
-		case kVolumeMsgChanged:
-			fMixer->SetLevel(fSlider->Value());
-			break;
-		case kVolumeMsgMute:
-			fMixer->SetMuted(fMute->Value() == B_CONTROL_ON);
-			break;
-		case kVolumeMsgPrefs:
-			OpenPreferences("Media");
-			PostMessage(B_QUIT_REQUESTED);
-			break;
-		default:
-			BWindow::MessageReceived(message);
-			break;
-		}
-	}
-
-private:
-	MixerVolume* fMixer;
-	BSlider* fSlider;
-	BCheckBox* fMute;
-};
 
 
 // The key maps Haiku ships and the user added, as paths.
@@ -3289,10 +3193,11 @@ private:
 	void
 	_ShowVolumePanel()
 	{
-		if (!fMixer.Connect())
+		// the panel also lists outputs and applications, so it opens without a master gain
+		if (!be_roster->IsRunning("application/x-vnd.Be.media-server"))
 			return;
-		BPoint point = ConvertToScreen(BPoint(fVolumeRect.left - 80, 30));
-		(new VolumeWindow(point, &fMixer))->Show();
+		BPoint point = ConvertToScreen(BPoint(fVolumeRect.left - 150, 30));
+		(new VolumePopover(point))->Show();
 	}
 
 	void

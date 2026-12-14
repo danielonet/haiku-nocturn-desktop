@@ -256,3 +256,7 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 - **Package** `nocturne-0.4-4-x86_64.hpkg` was built and installed on the VM from this state. The GitHub release v0.4 still carries 0.4-1.
 - **Not done**: the demo and mockups still show tiles and a solid bar; the Launcher icon still has its own dark square.
 
+
+### Volume panel (design: `design/screens/volume-popover-options.html`, options A and B)
+- `src/dock/VolumePopover.h` replaces the slider window under the top bar's speaker: a master slider with a mute button (click the speaker), OUTPUT (the sound outputs the media kit lists, a click makes one the default with `BMediaRoster::SetAudioOutput`), APPLICATIONS (one slider for each group of the mixer's parameter web that has a gain, a click on the name mutes it) and MICROPHONE (the gain of the audio input), then "Sound settings" (opens Media preferences). Sections with nothing to show are left out.
+- Checked on the VM: the panel opens and shows the master slider and the link. The VM's mixer is not connected to a sound device (no master gain, no outputs, no input), so outputs, application levels and the microphone were only drawn and dragged in a test window with made-up values; none of them has touched real hardware.

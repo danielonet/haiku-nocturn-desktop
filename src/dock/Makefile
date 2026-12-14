@@ -1,7 +1,7 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: NocturneDock
-NocturneDock: Dock.cpp NetworkPopover.h $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp NocturneDock.rdef
+NocturneDock: Dock.cpp NetworkPopover.h VolumePopover.h $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp NocturneDock.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -lbnetapi -lmedia -ltracker
 	rc -o NocturneDock.rsrc NocturneDock.rdef && xres -o $@ NocturneDock.rsrc
 clean:
