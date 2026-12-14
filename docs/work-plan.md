@@ -92,6 +92,8 @@ The components are stacked in build order, from the base layer up.
 - [v] Decide on the dimmed backdrop: a darkened screenshot behind the box, or no dim
 - [v] Take colors from the system colors, so the launcher also fits the stock look
 
+- [ ] Show the installed applications in named folders when the box is empty, narrow the folders while typing, keep the shortcuts in one removable folder (plan: [plan-launcher-apps.md](plan-launcher-apps.md); not started)
+
 **Done when** typing a few letters finds an app, a mail, a person and a file. Results change while a matching file is created or deleted, and the launcher works under both Nocturne and the stock look.
 
 **Needs first:** nothing to start. The look decides its final colors.
