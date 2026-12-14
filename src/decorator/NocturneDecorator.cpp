@@ -545,7 +545,7 @@ NocturneDecorator::_DrawTab(Decorator::Tab* tab, BRect invalid)
 			}
 			// the left edge of the title part runs straight down and flares out to the left at
 			// the bottom, like the foot of a tab
-			static const int32 kFoot[] = {0, 1, 2, 4};
+			static const int32 kFoot[] = {0, 0, 1, 2};
 			fDrawingEngine->FillRect(BRect(separator, fill.top + 3, fill.right, tabBotton),
 				colors[COLOR_TAB]);
 			fDrawingEngine->StrokeLine(BPoint(separator, fill.top + 3),
