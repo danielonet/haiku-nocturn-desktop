@@ -1,6 +1,9 @@
 # Plan: the launcher shows installed applications in folders
 
-Status: plan, written 2026-12-14. Nothing is built. Research was done on the Haiku VM
+Status: written 2026-12-14. Built so far: the application table and scan (in memory) and the
+folder grid, folder view and narrowing in the launcher; checked on the VM. Not built yet: the real
+folders of links, the manifest, `nocturne_groups`, the Settings entries and the rollback step.
+The group table is compiled in (`src/common/NocturneApps.cpp`), not a data file yet. Research was done on the Haiku VM
 (R1~beta6, hrev59866) and in `src/launcher/Launcher.cpp`.
 
 ## What is wanted

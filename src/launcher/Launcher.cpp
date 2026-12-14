@@ -7,8 +7,11 @@
 // Nocturne Launcher: a 720px search box near the top of the screen. Results
 // come from live BFS queries (apps, mail, people, files) plus a few built-in
 // actions. Arrow keys move, Enter opens, Tab switches group, Esc closes.
+// With nothing typed it shows the installed applications as a grid of named folders; typing
+// narrows the folders to the ones that hold a matching application.
 // Run it again (or bind it to a key in Shortcuts) to show or hide it.
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,6 +38,7 @@
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "NocturneApps.h"
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
@@ -46,6 +50,7 @@ enum {
 	kMsgQueryUpdate = 'qupd',
 	kMsgStartSearch = 'qsrt',
 	kMsgSearchDone = 'qdon',
+	kMsgCatalogReady = 'ctlg',
 	kWidth = 720,
 	kRowHeight = 50,
 	kHeaderHeight = 22,
@@ -57,7 +62,15 @@ enum {
 	kMinQueryLength = 2,
 	// a search for two letters matches a lot of the disk: give people time to type the third
 	kShortQueryDelay = 2000000,
-	kQueryDelay = 100000
+	kQueryDelay = 100000,
+	kFolderColumns = 4,
+	kFolderMargin = 22,
+	kFolderGap = 12,
+	kFolderHeight = 112,
+	kFolderTop = 8,
+	kFolderHeaderHeight = 40,
+	// the catalog is scanned again when the launcher opens and the last scan is older than this
+	kCatalogMaxAge = 60000000
 };
 
 
@@ -169,6 +182,18 @@ public:
 
 	float PreferredHeight() const;
 
+	bool
+	IsEmpty() const
+	{
+		return fRowCount == 0;
+	}
+
+	bool
+	IsSearching() const
+	{
+		return fSearching;
+	}
+
 private:
 	void Rebuild();
 	BRect RowRect(int32 visibleIndex, int32* groupHeaderAbove) const;
@@ -188,6 +213,56 @@ private:
 	int32 fFilter; // -1 all
 	BString fFooter;
 	bool fSearching;
+};
+
+
+// The installed applications, as a grid of folders or, once a folder is open, as a list.
+class FolderView : public BView {
+public:
+	FolderView(LauncherWindow* owner);
+	virtual ~FolderView();
+	virtual void Draw(BRect update);
+	virtual void MouseDown(BPoint where);
+	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage*);
+
+	void SetCatalog(const Nocturne::AppCatalog* catalog);
+	void SetQuery(const char* query);
+	void Reset();
+	bool HasContent() const;
+	bool IsOpen() const;
+	void Back();
+	void Move(int32 deltaX, int32 deltaY);
+	void OpenSelected();
+	float PreferredHeight() const;
+
+private:
+	struct Folder {
+		int32 group;
+		int32 total;
+		BObjectList<const Nocturne::AppEntry, false> apps;
+
+		Folder()
+			:
+			apps(10)
+		{
+		}
+	};
+
+	void _Rebuild();
+	BRect _TileRect(int32 index) const;
+	BRect _RowRect(int32 index) const;
+	int32 _IndexAt(BPoint where) const;
+	const Folder* _OpenFolder() const;
+	void _DrawTile(const Folder* folder, BRect rect, bool selected);
+	void _DrawIcon(const Nocturne::AppEntry* app, BRect rect);
+
+private:
+	LauncherWindow* fOwner;
+	const Nocturne::AppCatalog* fCatalog;
+	BString fQuery;
+	BObjectList<Folder, true> fFolders;
+	int32 fOpenGroup;
+	int32 fSelected;
 };
 
 
@@ -219,6 +294,7 @@ public:
 	virtual void WindowActivated(bool active);
 	void Toggle();
 	void QueryChanged();
+	void FoldersChanged();
 
 	void
 	Close()
@@ -234,9 +310,14 @@ private:
 	void _SearchDone(BMessage* message);
 	void _ShowResults();
 	void _ClearResults();
+	void _StartCatalogScan();
+	bool _FoldersWanted() const;
+	bool _EmptyQuery() const;
 
 	InputView* fInput;
+	FolderView* fFolders;
 	ResultView* fResults;
+
 	BObjectList<Result, true> fResultList;
 	BQuery* fLiveQuery[kGroupCount];
 	BMessageRunner* fSearchTimer;
@@ -244,6 +325,10 @@ private:
 	bool fSearchWanted;
 	int32 fLatestGeneration;
 	// bumped on every change of the text; the search thread reads it to give up early
+	Nocturne::AppCatalog* fCatalog;
+	bool fScanning;
+	bigtime_t fScanTime;
+	bool fResultsShown;
 };
 
 
@@ -569,6 +654,352 @@ ResultView::OpenSelected()
 }
 
 
+// -------------------------------------------------------------- folders
+
+FolderView::FolderView(LauncherWindow* owner)
+	:
+	BView(BRect(0, 0, kWidth - 1, 100), "folders", B_FOLLOW_NONE, B_WILL_DRAW),
+	fOwner(owner),
+	fCatalog(NULL),
+	fFolders(12),
+	fOpenGroup(-1),
+	fSelected(0)
+{
+	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
+}
+
+
+FolderView::~FolderView()
+{
+}
+
+
+void
+FolderView::SetCatalog(const Nocturne::AppCatalog* catalog)
+{
+	fCatalog = catalog;
+	_Rebuild();
+}
+
+
+void
+FolderView::SetQuery(const char* query)
+{
+	fQuery = query;
+	_Rebuild();
+}
+
+
+void
+FolderView::Reset()
+{
+	fOpenGroup = -1;
+	fQuery = "";
+	_Rebuild();
+}
+
+
+bool
+FolderView::HasContent() const
+{
+	return fFolders.CountItems() > 0;
+}
+
+
+bool
+FolderView::IsOpen() const
+{
+	return fOpenGroup >= 0;
+}
+
+
+void
+FolderView::Back()
+{
+	if (fOpenGroup < 0)
+		return;
+	fOpenGroup = -1;
+	fSelected = 0;
+	fOwner->FoldersChanged();
+}
+
+
+// The folders that hold an application whose name contains the text, with those applications.
+void
+FolderView::_Rebuild()
+{
+	fFolders.MakeEmpty();
+	if (fCatalog != NULL) {
+		for (int32 group = 0; group < Nocturne::kAppGroupCount; group++) {
+			Folder* folder = new Folder;
+			folder->group = group;
+			folder->total = 0;
+			for (int32 i = 0; i < fCatalog->CountApps(); i++) {
+				const Nocturne::AppEntry* app = fCatalog->AppAt(i);
+				if (app->group != group)
+					continue;
+				folder->total++;
+				if (fQuery.Length() == 0 || app->name.IFindFirst(fQuery) >= 0)
+					folder->apps.AddItem(app);
+			}
+			if (folder->apps.CountItems() == 0) {
+				delete folder;
+				continue;
+			}
+			fFolders.AddItem(folder);
+		}
+	}
+	if (fOpenGroup >= 0 && _OpenFolder() == NULL)
+		fOpenGroup = -1;
+	fSelected = 0;
+	if (Window() != NULL && Window()->LockLooper()) {
+		Invalidate();
+		fOwner->FoldersChanged();
+		Window()->UnlockLooper();
+	}
+}
+
+
+const FolderView::Folder*
+FolderView::_OpenFolder() const
+{
+	for (int32 i = 0; i < fFolders.CountItems(); i++) {
+		if (fFolders.ItemAt(i)->group == fOpenGroup)
+			return fFolders.ItemAt(i);
+	}
+	return NULL;
+}
+
+
+float
+FolderView::PreferredHeight() const
+{
+	const Folder* open = _OpenFolder();
+	if (open != NULL)
+		return kFolderTop + kFolderHeaderHeight + open->apps.CountItems() * kRowHeight + 6;
+	int32 rows = (fFolders.CountItems() + kFolderColumns - 1) / kFolderColumns;
+	return kFolderTop + rows * (kFolderHeight + kFolderGap);
+}
+
+
+BRect
+FolderView::_TileRect(int32 index) const
+{
+	float width = (kWidth - 2 * kFolderMargin - (kFolderColumns - 1) * kFolderGap) / kFolderColumns;
+	float left = kFolderMargin + (index % kFolderColumns) * (width + kFolderGap);
+	float top = kFolderTop + (index / kFolderColumns) * (kFolderHeight + kFolderGap);
+	return BRect(floorf(left), top, floorf(left + width) - 1, top + kFolderHeight - 1);
+}
+
+
+BRect
+FolderView::_RowRect(int32 index) const
+{
+	float top = kFolderTop + kFolderHeaderHeight + index * kRowHeight;
+	return BRect(0, top, kWidth - 1, top + kRowHeight - 1);
+}
+
+
+int32
+FolderView::_IndexAt(BPoint where) const
+{
+	const Folder* open = _OpenFolder();
+	int32 count = open != NULL ? open->apps.CountItems() : fFolders.CountItems();
+	for (int32 i = 0; i < count; i++) {
+		if ((open != NULL ? _RowRect(i) : _TileRect(i)).Contains(where))
+			return i;
+	}
+	return -1;
+}
+
+
+void
+FolderView::MouseMoved(BPoint where, uint32, const BMessage*)
+{
+	int32 index = _IndexAt(where);
+	if (index >= 0 && index != fSelected) {
+		fSelected = index;
+		Invalidate();
+	}
+}
+
+
+void
+FolderView::MouseDown(BPoint where)
+{
+	if (_OpenFolder() != NULL
+		&& BRect(0, kFolderTop, kWidth - 1, kFolderTop + kFolderHeaderHeight - 1).Contains(where)) {
+		Back();
+		return;
+	}
+	int32 index = _IndexAt(where);
+	if (index < 0)
+		return;
+	fSelected = index;
+	OpenSelected();
+}
+
+
+void
+FolderView::Move(int32 deltaX, int32 deltaY)
+{
+	const Folder* open = _OpenFolder();
+	int32 count = open != NULL ? open->apps.CountItems() : fFolders.CountItems();
+	if (count == 0)
+		return;
+	int32 step = open != NULL ? deltaY : deltaX + deltaY * kFolderColumns;
+	int32 index = fSelected + step;
+	if (index < 0 || index >= count)
+		return;
+	fSelected = index;
+	Invalidate();
+}
+
+
+void
+FolderView::OpenSelected()
+{
+	const Folder* open = _OpenFolder();
+	if (open != NULL) {
+		const Nocturne::AppEntry* app = open->apps.ItemAt(fSelected);
+		if (app == NULL)
+			return;
+		fOwner->Close();
+		be_roster->Launch(&app->ref);
+		return;
+	}
+	const Folder* folder = fFolders.ItemAt(fSelected);
+	if (folder == NULL)
+		return;
+	fOpenGroup = folder->group;
+	fSelected = 0;
+	fOwner->FoldersChanged();
+}
+
+
+void
+FolderView::_DrawIcon(const Nocturne::AppEntry* app, BRect rect)
+{
+	if (app->icon == NULL)
+		return;
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	DrawBitmap(app->icon, app->icon->Bounds(), rect, B_FILTER_BITMAP_BILINEAR);
+	SetDrawingMode(B_OP_COPY);
+}
+
+
+void
+FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
+{
+	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
+	rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+
+	if (selected) {
+		SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
+		FillRect(rect);
+		SetHighColor(accent);
+		FillRect(BRect(rect.left, rect.top, rect.left + 2, rect.bottom));
+	} else {
+		SetHighUIColor(B_CONTROL_BACKGROUND_COLOR);
+		FillRect(rect);
+	}
+
+	// up to four icons, two by two
+	BRect preview(0, 0, 55, 55);
+	preview.OffsetTo(floorf((rect.left + rect.right - 55) / 2), rect.top + 8);
+	for (int32 i = 0; i < 4 && i < folder->apps.CountItems(); i++) {
+		BRect cell(0, 0, 25, 25);
+		cell.OffsetTo(preview.left + (i % 2) * 30, preview.top + (i / 2) * 30);
+		_DrawIcon(folder->apps.ItemAt(i), cell);
+	}
+
+	BFont title(be_plain_font);
+	title.SetSize(13);
+	SetFont(&title);
+	SetHighColor(text);
+	BString name(Nocturne::AppCatalog::GroupName(folder->group));
+	TruncateString(&name, B_TRUNCATE_END, rect.Width() - 12);
+	DrawString(name.String(),
+		BPoint(floorf((rect.left + rect.right - StringWidth(name.String())) / 2), rect.top + 82));
+
+	BFont small(be_plain_font);
+	small.SetSize(11);
+	SetFont(&small);
+	SetHighColor(dim);
+	BString count;
+	if (fQuery.Length() > 0 && folder->apps.CountItems() != folder->total)
+		count << folder->apps.CountItems() << " of " << folder->total;
+	else
+		count << folder->total << (folder->total == 1 ? " app" : " apps");
+	DrawString(count.String(),
+		BPoint(floorf((rect.left + rect.right - StringWidth(count.String())) / 2), rect.top + 100));
+}
+
+
+void
+FolderView::Draw(BRect)
+{
+	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
+	rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color tile = ui_color(B_CONTROL_BACKGROUND_COLOR);
+
+	const Folder* open = _OpenFolder();
+	if (open == NULL) {
+		for (int32 i = 0; i < fFolders.CountItems(); i++)
+			_DrawTile(fFolders.ItemAt(i), _TileRect(i), i == fSelected);
+		return;
+	}
+
+	BFont title(be_plain_font);
+	title.SetSize(14);
+	BFont small(be_plain_font);
+	small.SetSize(11);
+	BFont sub(be_plain_font);
+	sub.SetSize(12);
+
+	// a header that goes back to the grid
+	SetFont(&title);
+	SetHighColor(text);
+	BString header("\xE2\x80\xB9  ");
+	header << Nocturne::AppCatalog::GroupName(open->group);
+	DrawString(header.String(), BPoint(22, kFolderTop + 26));
+	SetFont(&small);
+	SetHighColor(dim);
+	DrawString("Esc", BPoint(kWidth - 44, kFolderTop + 25));
+
+	for (int32 i = 0; i < open->apps.CountItems(); i++) {
+		const Nocturne::AppEntry* app = open->apps.ItemAt(i);
+		BRect row = _RowRect(i);
+		if (i == fSelected) {
+			SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
+			FillRect(row);
+			SetHighColor(accent);
+			FillRect(BRect(0, row.top, 2, row.bottom));
+		}
+		BRect tileRect(22, row.top + 5, 22 + 39, row.top + 44);
+		SetHighColor(tile);
+		FillRect(tileRect);
+		_DrawIcon(app, BRect(tileRect.left + 4, tileRect.top + 4, tileRect.left + 35,
+			tileRect.top + 35));
+		SetFont(&title);
+		SetHighColor(text);
+		DrawString(app->name.String(), BPoint(74, row.top + 21));
+		SetFont(&sub);
+		SetHighColor(dim);
+		BString signature(app->signature);
+		TruncateString(&signature, B_TRUNCATE_END, row.Width() - 160);
+		DrawString(signature.String(), BPoint(74, row.top + 39));
+		if (i == fSelected) {
+			SetFont(&small);
+			DrawString("open", BPoint(row.right - 52, row.top + 28));
+		}
+	}
+}
+
+
 // --------------------------------------------------------------- window
 
 LauncherWindow::LauncherWindow()
@@ -581,7 +1012,11 @@ LauncherWindow::LauncherWindow()
 	fSearchTimer(NULL),
 	fSearching(false),
 	fSearchWanted(false),
-	fLatestGeneration(0)
+	fLatestGeneration(0),
+	fCatalog(NULL),
+	fScanning(false),
+	fScanTime(0),
+	fResultsShown(true)
 {
 	fSettings.Load();
 	for (int32 i = 0; i < kGroupCount; i++)
@@ -599,12 +1034,17 @@ LauncherWindow::LauncherWindow()
 	fInput = new InputView(BRect(52, 4 + 18, kWidth - 24, 4 + 18 + 30), this);
 	back->AddChild(fInput);
 
+	fFolders = new FolderView(this);
+	fFolders->MoveTo(0, 4 + kInputHeight);
+	back->AddChild(fFolders);
+
 	fResults = new ResultView(this);
 	fResults->MoveTo(0, 4 + kInputHeight);
 	back->AddChild(fResults);
 
 	CenterOnScreen();
 	MoveTo(Frame().left, 120);
+	_StartCatalogScan();
 }
 
 
@@ -615,8 +1055,10 @@ LauncherWindow::Toggle()
 		fSettings.Load();
 		fInput->SetText("");
 		_ClearResults();
-		fResults->SetResults(fResultList, "");
-		ResizeTo(kWidth - 1, 4 + kInputHeight + 70);
+		fFolders->Reset();
+		if (system_time() - fScanTime > kCatalogMaxAge)
+			_StartCatalogScan();
+		_ShowResults();
 		CenterOnScreen();
 		MoveTo(Frame().left, 120);
 		Show();
@@ -645,21 +1087,55 @@ LauncherWindow::DispatchMessage(BMessage* message, BHandler* handler)
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes;
 		if (message->FindString("bytes", &bytes) == B_OK) {
+			// with nothing typed the arrow keys move over the folders; typed text goes to the
+			// results, and the folders stay for the mouse
+			bool folders = _FoldersWanted() && _EmptyQuery();
 			switch (bytes[0]) {
 			case B_ESCAPE:
+				if (fFolders->IsOpen() && _FoldersWanted()) {
+					fFolders->Back();
+					return;
+				}
 				Hide();
 				return;
+			case B_BACKSPACE:
+				if (fFolders->IsOpen() && _EmptyQuery()) {
+					fFolders->Back();
+					return;
+				}
+				break;
 			case B_DOWN_ARROW:
-				fResults->Move(1);
+				if (folders)
+					fFolders->Move(0, 1);
+				else
+					fResults->Move(1);
 				return;
 			case B_UP_ARROW:
-				fResults->Move(-1);
+				if (folders)
+					fFolders->Move(0, -1);
+				else
+					fResults->Move(-1);
 				return;
+			case B_LEFT_ARROW:
+				if (folders) {
+					fFolders->Move(-1, 0);
+					return;
+				}
+				break;
+			case B_RIGHT_ARROW:
+				if (folders) {
+					fFolders->Move(1, 0);
+					return;
+				}
+				break;
 			case B_TAB:
 				fResults->SelectNextGroup();
 				return;
 			case B_ENTER:
-				fResults->OpenSelected();
+				if (folders)
+					fFolders->OpenSelected();
+				else
+					fResults->OpenSelected();
 				return;
 			}
 		}
@@ -689,6 +1165,18 @@ LauncherWindow::MessageReceived(BMessage* message)
 	case kMsgSearchDone:
 		_SearchDone(message);
 		break;
+	case kMsgCatalogReady:
+	{
+		Nocturne::AppCatalog* catalog = NULL;
+		if (message->FindPointer("catalog", reinterpret_cast<void**>(&catalog)) != B_OK)
+			break;
+		fScanning = false;
+		fFolders->SetCatalog(catalog);
+		delete fCatalog;
+		fCatalog = catalog;
+		_ShowResults();
+		break;
+	}
 	case B_QUERY_UPDATE:
 		// a file matching a live query was created or removed
 		PostMessage(kMsgQueryUpdate);
@@ -717,6 +1205,7 @@ LauncherWindow::_TextChanged()
 	atomic_add(&fLatestGeneration, 1);
 	delete fSearchTimer;
 	fSearchTimer = NULL;
+	fFolders->SetQuery(text.String());
 
 	// a single letter matches most of the disk: never search for it
 	if (text.CountChars() < kMinQueryLength) {
@@ -738,12 +1227,94 @@ LauncherWindow::_ShowResults()
 {
 	BString text = fInput->Text();
 	fResults->SetResults(fResultList, text.String());
-	float height = fResults->PreferredHeight();
-	if (text.Length() == 0 || height < 60)
-		height = 60;
+
+	float top = 4 + kInputHeight;
+	float foldersHeight = 0;
+	if (_FoldersWanted() && fFolders->HasContent())
+		foldersHeight = fFolders->PreferredHeight();
+	if (foldersHeight > 0) {
+		if (fFolders->IsHidden())
+			fFolders->Show();
+		fFolders->MoveTo(0, top);
+		fFolders->ResizeTo(kWidth - 1, foldersHeight - 1);
+		fFolders->Invalidate();
+	} else if (!fFolders->IsHidden())
+		fFolders->Hide();
+
+	// under the folders, the results show only once there is something to show
+	float resultsHeight = fResults->PreferredHeight();
+	bool showResults = true;
+	if (fResults->IsEmpty()) {
+		if (foldersHeight > 0 && !fResults->IsSearching())
+			showResults = false;
+		else
+			resultsHeight = 60;
+	}
+	if (showResults) {
+		if (fResults->IsHidden())
+			fResults->Show();
+		fResults->MoveTo(0, top + foldersHeight);
+		fResults->ResizeTo(kWidth - 1, resultsHeight);
+	} else {
+		resultsHeight = 0;
+		if (!fResults->IsHidden())
+			fResults->Hide();
+	}
 	ResizeTo(kWidth - 1,
-		4 + kInputHeight + height + (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
-	fResults->ResizeTo(kWidth - 1, height);
+		top + foldersHeight + resultsHeight
+			+ (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
+}
+
+
+void
+LauncherWindow::FoldersChanged()
+{
+	_ShowResults();
+}
+
+
+bool
+LauncherWindow::_FoldersWanted() const
+{
+	return fSettings.GetBool("folders", true) && fCatalog != NULL;
+}
+
+
+bool
+LauncherWindow::_EmptyQuery() const
+{
+	return fInput->TextLength() == 0;
+}
+
+
+static int32
+ScanThread(void* data)
+{
+	BMessenger* target = static_cast<BMessenger*>(data);
+	Nocturne::AppCatalog* catalog = new Nocturne::AppCatalog();
+	catalog->Scan();
+	BMessage ready(kMsgCatalogReady);
+	ready.AddPointer("catalog", catalog);
+	if (target->SendMessage(&ready) != B_OK)
+		delete catalog;
+	delete target;
+	return 0;
+}
+
+
+void
+LauncherWindow::_StartCatalogScan()
+{
+	if (fScanning)
+		return;
+	fScanTime = system_time();
+	BMessenger* target = new BMessenger(this);
+	thread_id thread = spawn_thread(ScanThread, "nocturne apps", B_LOW_PRIORITY, target);
+	if (thread < 0 || resume_thread(thread) != B_OK) {
+		delete target;
+		return;
+	}
+	fScanning = true;
 }
 
 
