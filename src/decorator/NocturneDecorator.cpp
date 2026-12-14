@@ -543,10 +543,22 @@ NocturneDecorator::_DrawTab(Decorator::Tab* tab, BRect invalid)
 				fDrawingEngine->FillRect(BRect(separator + kTitleCut[row] - 1, fill.top + row,
 					separator + kTitleCut[row] - 1, fill.top + row), line);
 			}
+			// the left edge of the title part runs straight down and flares out to the left at
+			// the bottom, like the foot of a tab
+			static const int32 kFoot[] = {0, 1, 2, 4};
 			fDrawingEngine->FillRect(BRect(separator, fill.top + 3, fill.right, tabBotton),
 				colors[COLOR_TAB]);
 			fDrawingEngine->StrokeLine(BPoint(separator, fill.top + 3),
-				BPoint(separator, tabBotton), line);
+				BPoint(separator, tabBotton - 4), line);
+			for (int32 row = 0; row < 4; row++) {
+				float y = tabBotton - 3 + row;
+				float edge = separator - kFoot[row];
+				if (kFoot[row] > 0) {
+					fDrawingEngine->FillRect(BRect(edge, y, separator - 1, y), colors[COLOR_TAB]);
+					fDrawingEngine->FillRect(BRect(edge, y, edge, y), line);
+				} else
+					fDrawingEngine->FillRect(BRect(edge, y, edge, y), line);
+			}
 		} else
 			fDrawingEngine->FillRect(fill, colors[COLOR_TAB]);
 	} else {
