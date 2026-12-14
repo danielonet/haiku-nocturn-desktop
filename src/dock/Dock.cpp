@@ -37,6 +37,7 @@
 #include <FilePanel.h>
 #include <FindDirectory.h>
 #include <Font.h>
+#include <GradientLinear.h>
 #include <List.h>
 #include <MediaRoster.h>
 #include <Menu.h>
@@ -252,24 +253,38 @@ IconForRef(const entry_ref& ref, int32 size)
 
 
 static void
-DrawLeaf(BView* v, BPoint at, float size, rgb_color color)
+DrawLeaf(BView* view, BPoint at, float size, rgb_color color)
 {
-	// the Nocturne leaf: an outline and a vein, as in the mockups
-	float s = size / 24.0f;
-	v->SetHighColor(color);
-	v->SetPenSize(1.8f * s < 1 ? 1 : 1.8f * s);
-	v->SetDrawingMode(B_OP_COPY);
+	// The Nocturne leaf as in the icon set: a filled leaf with a light-to-dark
+	// gradient, a vein and a short stem.
+	float scale = size / 24.0f;
 	BShape shape;
-	shape.MoveTo(BPoint(at.x + 5 * s, at.y + 20 * s));
-	shape.BezierTo(BPoint(at.x + 5 * s, at.y + 11 * s), BPoint(at.x + 11 * s, at.y + 5 * s),
-		BPoint(at.x + 20 * s, at.y + 4 * s));
-	shape.BezierTo(BPoint(at.x + 19 * s, at.y + 13 * s), BPoint(at.x + 13 * s, at.y + 19 * s),
-		BPoint(at.x + 5 * s, at.y + 20 * s));
+	shape.MoveTo(BPoint(at.x + 5 * scale, at.y + 20 * scale));
+	shape.BezierTo(BPoint(at.x + 5 * scale, at.y + 11 * scale),
+		BPoint(at.x + 11 * scale, at.y + 5 * scale), BPoint(at.x + 20 * scale, at.y + 4 * scale));
+	shape.BezierTo(BPoint(at.x + 19 * scale, at.y + 13 * scale),
+		BPoint(at.x + 13 * scale, at.y + 19 * scale), BPoint(at.x + 5 * scale, at.y + 20 * scale));
 	shape.Close();
-	v->SetViewColor(B_TRANSPARENT_COLOR);
-	v->MovePenTo(B_ORIGIN);
-	v->StrokeShape(&shape);
-	v->StrokeLine(BPoint(at.x + 5 * s, at.y + 20 * s), BPoint(at.x + 15 * s, at.y + 9 * s));
+
+	BGradientLinear gradient;
+	gradient.AddColor(tint_color(color, B_LIGHTEN_2_TINT), 0);
+	gradient.AddColor(tint_color(color, B_DARKEN_2_TINT), 255);
+	gradient.SetStart(BPoint(at.x + 20 * scale, at.y + 4 * scale));
+	gradient.SetEnd(BPoint(at.x + 5 * scale, at.y + 20 * scale));
+
+	view->SetViewColor(B_TRANSPARENT_COLOR);
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	view->MovePenTo(B_ORIGIN);
+	view->FillShape(&shape, gradient);
+
+	view->SetHighColor(tint_color(color, B_DARKEN_4_TINT));
+	view->SetPenSize(1.4f * scale < 1 ? 1 : 1.4f * scale);
+	view->StrokeLine(BPoint(at.x + 6 * scale, at.y + 19 * scale),
+		BPoint(at.x + 16 * scale, at.y + 8 * scale));
+	view->StrokeLine(BPoint(at.x + 6 * scale, at.y + 19 * scale),
+		BPoint(at.x + 3 * scale, at.y + 22 * scale));
+	view->SetDrawingMode(B_OP_COPY);
 }
 
 
