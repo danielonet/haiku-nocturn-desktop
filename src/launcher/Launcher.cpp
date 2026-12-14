@@ -16,6 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include <Application.h>
 #include <Bitmap.h>
 #include <Directory.h>
@@ -33,6 +35,7 @@
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Query.h>
+#include <Region.h>
 #include <Roster.h>
 #include <Screen.h>
 #include <TextControl.h>
@@ -231,6 +234,7 @@ public:
 	virtual void Draw(BRect update);
 	virtual void MouseDown(BPoint where);
 	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage*);
+	virtual void MouseUp(BPoint where);
 
 	void SetCatalog(const Nocturne::AppCatalog* catalog);
 	void SetQuery(const char* query);
@@ -241,6 +245,10 @@ public:
 	void Move(int32 deltaX, int32 deltaY);
 	void OpenSelected();
 	float PreferredHeight() const;
+	void Select(int32 group);
+	// The most the view may grow to; what does not fit scrolls with the mouse wheel.
+	void SetMaxHeight(float height);
+	virtual void MessageReceived(BMessage* message);
 
 	// Renaming a folder in place, from its context menu or with F2.
 	void BeginRename();
@@ -268,6 +276,17 @@ private:
 	const Folder* _OpenFolder() const;
 	void _DrawTile(const Folder* folder, BRect rect, bool selected);
 	void _DrawIcon(const Nocturne::AppEntry* app, BRect rect);
+	void _DrawPlusTile(BRect rect, bool selected);
+	void _DrawDrag();
+	bool _HasPlusTile() const;
+	int32 _TileCount() const;
+	const Nocturne::AppEntry* _AppIconAt(int32 index, BPoint where) const;
+	void _FolderMenu(int32 index, BPoint where);
+	void _AppMenu(int32 index, BPoint where);
+	void _NewFolder();
+	float _ContentHeight() const;
+	void _ClampScroll();
+	void _ScrollToSelected();
 
 private:
 	LauncherWindow* fOwner;
@@ -279,6 +298,17 @@ private:
 	BTextControl* fEditor;
 	int32 fEditGroup;
 	BString fNote;
+	// a press on a folder or on one of the application icons on it: it opens the folder on
+	// release, or drags the folder (to another place in the order) or the application (to
+	// another folder) once the mouse has moved
+	int32 fPressIndex;
+	const Nocturne::AppEntry* fPressApp;
+	BPoint fPressPoint;
+	BPoint fDragPoint;
+	bool fDragging;
+	int32 fDropIndex;
+	float fMaxHeight;
+	float fScrollY;
 };
 
 
@@ -312,6 +342,12 @@ public:
 	void QueryChanged();
 	void FoldersChanged();
 	status_t RenameFolder(int32 group, const char* name);
+	// Shaping the folders: each is saved at once. CreateFolder() returns the new group.
+	int32 CreateFolder();
+	void SetFolderIcon(int32 group, const char* icon);
+	void MoveFolder(int32 group, int32 position);
+	void DeleteFolder(int32 group);
+	void MoveApp(const Nocturne::AppEntry* app, int32 group);
 	void FocusInput();
 
 	void
@@ -676,6 +712,41 @@ ResultView::OpenSelected()
 
 // -------------------------------------------------------------- folder glyphs
 
+// The glyphs a person can pick for a folder, as the table names them.
+static const char* const kGlyphs[][2] = {
+	{"globe", "Globe"},
+	{"speaker", "Speaker"},
+	{"camera", "Camera"},
+	{"keyboard", "Keyboard"},
+	{"wrench", "Wrench"},
+	{"disk", "Disk"},
+	{"box", "Box"},
+	{"gear", "Gear"},
+	{"gamepad", "Game pad"},
+	{"leaf", "Leaf"},
+	{"toolbox", "Toolbox"},
+	{"folder", "Folder"},
+	{"none", "No icon"}
+};
+
+
+// Where the icon of an application sits on a folder tile: a column on the right next to the
+// glyph, or a row in the middle when the folder has no glyph.
+static BRect
+PreviewCell(BRect tile, int32 index, int32 count, bool glyph)
+{
+	float top = tile.top + kFolderTabHeight;
+	if (glyph) {
+		return BRect(tile.right - 14 - 22, top + 6 + index * 26, tile.right - 14 - 1,
+			top + 6 + index * 26 + 21);
+	}
+	float total = count * 28 + (count - 1) * 12;
+	float left = floorf((tile.left + tile.right - total) / 2) + index * 40;
+	float cellTop = top + floorf((kFolderBodyHeight - 28) / 2);
+	return BRect(left, cellTop, left + 27, cellTop + 27);
+}
+
+
 // The first color with the given percent of the second mixed in.
 static rgb_color
 MixColor(rgb_color first, rgb_color second, int32 percent)
@@ -699,6 +770,8 @@ DrawGroupGlyph(BView* view, const char* key, BPoint at, float size, rgb_color ac
 	rgb_color light = tint_color(accent, B_LIGHTEN_1_TINT);
 	rgb_color dark = tint_color(accent, B_DARKEN_2_TINT);
 	BString name(key);
+	if (name == "none")
+		return;
 
 	auto point = [&](float x, float y) {
 		return BPoint(at.x + x * scale, at.y + y * scale);
@@ -838,7 +911,13 @@ FolderView::FolderView(LauncherWindow* owner)
 	fOpenGroup(-1),
 	fSelected(0),
 	fEditor(NULL),
-	fEditGroup(-1)
+	fEditGroup(-1),
+	fPressIndex(-1),
+	fPressApp(NULL),
+	fDragging(false),
+	fDropIndex(-1),
+	fMaxHeight(0),
+	fScrollY(0)
 {
 	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
 }
@@ -853,6 +932,10 @@ void
 FolderView::SetCatalog(const Nocturne::AppCatalog* catalog)
 {
 	fCatalog = catalog;
+	fPressIndex = -1;
+	fPressApp = NULL;
+	fDragging = false;
+	fDropIndex = -1;
 	_Rebuild();
 }
 
@@ -869,6 +952,7 @@ void
 FolderView::Reset()
 {
 	fOpenGroup = -1;
+	fScrollY = 0;
 	fQuery = "";
 	_Rebuild();
 }
@@ -878,6 +962,74 @@ bool
 FolderView::HasContent() const
 {
 	return fFolders.CountItems() > 0;
+}
+
+
+// The tile with a plus after the last folder makes a new one. It is not there while a search
+// narrows the folders, or inside a folder.
+bool
+FolderView::_HasPlusTile() const
+{
+	return fOpenGroup < 0 && fQuery.Length() == 0 && fCatalog != NULL;
+}
+
+
+int32
+FolderView::_TileCount() const
+{
+	return fFolders.CountItems() + (_HasPlusTile() ? 1 : 0);
+}
+
+
+// Keeps the scrolled view inside what there is to show.
+void
+FolderView::_ClampScroll()
+{
+	float most = std::max(0.0f, _ContentHeight() - PreferredHeight());
+	fScrollY = std::max(0.0f, std::min(fScrollY, most));
+}
+
+
+// After the selection moved with the keys: scrolls to the folder or row it is on.
+void
+FolderView::_ScrollToSelected()
+{
+	bool open = _OpenFolder() != NULL;
+	BRect rect = open ? _RowRect(fSelected) : _TileRect(fSelected);
+	float top = open ? kFolderTop + kFolderHeaderHeight : kFolderTop;
+	float bottom = PreferredHeight() - 1;
+	if (rect.top < top)
+		fScrollY -= top - rect.top;
+	else if (rect.bottom > bottom)
+		fScrollY += rect.bottom - bottom;
+	_ClampScroll();
+}
+
+
+void
+FolderView::MessageReceived(BMessage* message)
+{
+	if (message->what != B_MOUSE_WHEEL_CHANGED) {
+		BView::MessageReceived(message);
+		return;
+	}
+	float delta = 0;
+	if (message->FindFloat("be:wheel_delta_y", &delta) != B_OK || delta == 0)
+		return;
+	fScrollY += delta * 40;
+	_ClampScroll();
+	Invalidate();
+}
+
+
+void
+FolderView::Select(int32 group)
+{
+	for (int32 i = 0; i < fFolders.CountItems(); i++) {
+		if (fFolders.ItemAt(i)->group == group)
+			fSelected = i;
+	}
+	Invalidate();
 }
 
 
@@ -895,6 +1047,7 @@ FolderView::Back()
 		return;
 	fOpenGroup = -1;
 	fSelected = 0;
+	fScrollY = 0;
 	fOwner->FoldersChanged();
 }
 
@@ -921,7 +1074,8 @@ FolderView::_Rebuild()
 				if (fQuery.Length() == 0 || app->name.IFindFirst(fQuery) >= 0)
 					folder->apps.AddItem(app);
 			}
-			if (folder->apps.CountItems() == 0) {
+			// a folder without applications is there, unless a search narrows the folders
+			if (folder->apps.CountItems() == 0 && fQuery.Length() > 0) {
 				delete folder;
 				continue;
 			}
@@ -957,10 +1111,27 @@ FolderView::_OpenFolder() const
 float
 FolderView::PreferredHeight() const
 {
+	float height = _ContentHeight();
+	return fMaxHeight > 0 ? std::min(height, fMaxHeight) : height;
+}
+
+
+void
+FolderView::SetMaxHeight(float height)
+{
+	fMaxHeight = height;
+	_ClampScroll();
+}
+
+
+float
+FolderView::_ContentHeight() const
+{
 	const Folder* open = _OpenFolder();
 	if (open != NULL)
-		return kFolderTop + kFolderHeaderHeight + open->apps.CountItems() * kRowHeight + 6;
-	int32 rows = (fFolders.CountItems() + kFolderColumns - 1) / kFolderColumns;
+		return kFolderTop + kFolderHeaderHeight
+			+ std::max(static_cast<int32>(1), open->apps.CountItems()) * kRowHeight + 6;
+	int32 rows = (_TileCount() + kFolderColumns - 1) / kFolderColumns;
 	return kFolderTop + rows * (kFolderHeight + kFolderGap);
 }
 
@@ -970,7 +1141,7 @@ FolderView::_TileRect(int32 index) const
 {
 	float width = (kWidth - 2 * kFolderMargin - (kFolderColumns - 1) * kFolderGap) / kFolderColumns;
 	float left = kFolderMargin + (index % kFolderColumns) * (width + kFolderGap);
-	float top = kFolderTop + (index / kFolderColumns) * (kFolderHeight + kFolderGap);
+	float top = kFolderTop + (index / kFolderColumns) * (kFolderHeight + kFolderGap) - fScrollY;
 	return BRect(floorf(left), top, floorf(left + width) - 1, top + kFolderHeight - 1);
 }
 
@@ -978,7 +1149,7 @@ FolderView::_TileRect(int32 index) const
 BRect
 FolderView::_RowRect(int32 index) const
 {
-	float top = kFolderTop + kFolderHeaderHeight + index * kRowHeight;
+	float top = kFolderTop + kFolderHeaderHeight + index * kRowHeight - fScrollY;
 	return BRect(0, top, kWidth - 1, top + kRowHeight - 1);
 }
 
@@ -987,7 +1158,7 @@ int32
 FolderView::_IndexAt(BPoint where) const
 {
 	const Folder* open = _OpenFolder();
-	int32 count = open != NULL ? open->apps.CountItems() : fFolders.CountItems();
+	int32 count = open != NULL ? open->apps.CountItems() : _TileCount();
 	for (int32 i = 0; i < count; i++) {
 		if ((open != NULL ? _RowRect(i) : _TileRect(i)).Contains(where))
 			return i;
@@ -999,11 +1170,161 @@ FolderView::_IndexAt(BPoint where) const
 void
 FolderView::MouseMoved(BPoint where, uint32, const BMessage*)
 {
+	if (fPressIndex >= 0) {
+		const float kDragDistance = 6;
+		if (!fDragging
+			&& (fabsf(where.x - fPressPoint.x) > kDragDistance
+				|| fabsf(where.y - fPressPoint.y) > kDragDistance)) {
+			// the order of the folders is only theirs while none is left out by a search
+			fDragging = fPressApp != NULL || fQuery.Length() == 0;
+		}
+		if (fDragging) {
+			fDragPoint = where;
+			int32 target = _IndexAt(where);
+			int32 count = fFolders.CountItems();
+			fDropIndex = -1;
+			if (fPressApp != NULL) {
+				if (target >= 0 && target < count
+					&& fFolders.ItemAt(target)->group != fFolders.ItemAt(fPressIndex)->group)
+					fDropIndex = target;
+			} else if (target >= 0) {
+				// over the plus tile: to the end
+				target = std::min(target, count - 1);
+				if (target != fPressIndex)
+					fDropIndex = target;
+			}
+			Invalidate();
+			return;
+		}
+	}
 	int32 index = _IndexAt(where);
 	if (index >= 0 && index != fSelected) {
 		fSelected = index;
 		Invalidate();
 	}
+}
+
+
+void
+FolderView::MouseUp(BPoint)
+{
+	if (fPressIndex < 0)
+		return;
+	int32 pressed = fPressIndex;
+	const Nocturne::AppEntry* app = fPressApp;
+	bool dragging = fDragging;
+	int32 drop = fDropIndex;
+	fPressIndex = -1;
+	fPressApp = NULL;
+	fDragging = false;
+	fDropIndex = -1;
+	Invalidate();
+
+	if (!dragging) {
+		fSelected = pressed;
+		OpenSelected();
+		return;
+	}
+	if (drop < 0)
+		return;
+	if (app != NULL)
+		fOwner->MoveApp(app, fFolders.ItemAt(drop)->group);
+	else {
+		fOwner->MoveFolder(fFolders.ItemAt(pressed)->group, drop);
+		Select(drop);
+	}
+}
+
+
+// The application whose icon is under the point on the tile of a folder, or NULL.
+const Nocturne::AppEntry*
+FolderView::_AppIconAt(int32 index, BPoint where) const
+{
+	const Folder* folder = fFolders.ItemAt(index);
+	if (folder == NULL)
+		return NULL;
+	bool glyph = strcmp(fCatalog->GroupIcon(folder->group), "none") != 0;
+	int32 count = std::min(static_cast<int32>(3), folder->apps.CountItems());
+	for (int32 i = 0; i < count; i++) {
+		if (PreviewCell(_TileRect(index), i, count, glyph).Contains(where))
+			return folder->apps.ItemAt(i);
+	}
+	return NULL;
+}
+
+
+void
+FolderView::_NewFolder()
+{
+	int32 group = fOwner->CreateFolder();
+	if (group < 0)
+		return;
+	Select(group);
+	BeginRename();
+}
+
+
+// Right click on a folder: rename it, pick its icon, delete it.
+void
+FolderView::_FolderMenu(int32 index, BPoint where)
+{
+	const Folder* folder = fFolders.ItemAt(index);
+	if (folder == NULL)
+		return;
+	int32 group = folder->group;
+	BPopUpMenu menu("folder", false, false);
+	menu.AddItem(new BMenuItem("Rename" B_UTF8_ELLIPSIS, new BMessage('rnam'), 'R'));
+	BMenu* icons = new BMenu("Icon");
+	for (size_t i = 0; i < sizeof(kGlyphs) / sizeof(kGlyphs[0]); i++) {
+		BMessage* message = new BMessage('icon');
+		message->AddString("icon", kGlyphs[i][0]);
+		BMenuItem* item = new BMenuItem(kGlyphs[i][1], message);
+		item->SetMarked(strcmp(fCatalog->GroupIcon(group), kGlyphs[i][0]) == 0);
+		icons->AddItem(item);
+	}
+	menu.AddItem(icons);
+	if (!fCatalog->IsRoleGroup(group)) {
+		menu.AddSeparatorItem();
+		menu.AddItem(new BMenuItem("Delete folder", new BMessage('dele')));
+	}
+	BMenuItem* chosen = menu.Go(ConvertToScreen(where), false, false);
+	if (chosen == NULL || chosen->Message() == NULL)
+		return;
+	switch (chosen->Message()->what) {
+		case 'rnam':
+			BeginRename();
+			break;
+		case 'icon':
+			fOwner->SetFolderIcon(group, chosen->Message()->FindString("icon"));
+			break;
+		case 'dele':
+			fOwner->DeleteFolder(group);
+			break;
+	}
+}
+
+
+// Right click on an application in an open folder: move it to another folder.
+void
+FolderView::_AppMenu(int32 index, BPoint where)
+{
+	const Folder* open = _OpenFolder();
+	const Nocturne::AppEntry* app = open != NULL ? open->apps.ItemAt(index) : NULL;
+	if (app == NULL)
+		return;
+	BPopUpMenu menu("application", false, false);
+	BMenu* folders = new BMenu("Move to");
+	for (int32 group = 0; group < fCatalog->CountGroups(); group++) {
+		BMessage* message = new BMessage('move');
+		message->AddInt32("group", group);
+		BMenuItem* item = new BMenuItem(fCatalog->GroupName(group), message);
+		item->SetEnabled(group != app->group);
+		folders->AddItem(item);
+	}
+	menu.AddItem(folders);
+	BMenuItem* chosen = menu.Go(ConvertToScreen(where), false, false);
+	if (chosen != NULL && chosen->Message() != NULL && chosen->Message()->what == 'move')
+		fOwner->MoveApp(app, chosen->Message()->FindInt32("group"));
 }
 
 
@@ -1024,15 +1345,28 @@ FolderView::MouseDown(BPoint where)
 	BMessage* current = Window()->CurrentMessage();
 	if (current != NULL)
 		current->FindInt32("buttons", &buttons);
-	if (_OpenFolder() == NULL && (buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
-		Invalidate();
-		BPopUpMenu menu("folder", false, false);
-		menu.AddItem(new BMenuItem("Rename" B_UTF8_ELLIPSIS, NULL, 'R'));
-		if (menu.Go(ConvertToScreen(where), false, false) != NULL)
-			BeginRename();
+	bool secondary = (buttons & B_SECONDARY_MOUSE_BUTTON) != 0;
+	if (_OpenFolder() != NULL) {
+		if (secondary) {
+			Invalidate();
+			_AppMenu(index, where);
+		} else
+			OpenSelected();
 		return;
 	}
-	OpenSelected();
+	if (secondary) {
+		Invalidate();
+		if (index < fFolders.CountItems())
+			_FolderMenu(index, where);
+		return;
+	}
+	fPressIndex = index;
+	fPressApp = index < fFolders.CountItems() ? _AppIconAt(index, where) : NULL;
+	fPressPoint = where;
+	fDragging = false;
+	fDropIndex = -1;
+	SetMouseEventMask(B_POINTER_EVENTS, B_NO_POINTER_HISTORY);
+	Invalidate();
 }
 
 
@@ -1100,7 +1434,7 @@ void
 FolderView::Move(int32 deltaX, int32 deltaY)
 {
 	const Folder* open = _OpenFolder();
-	int32 count = open != NULL ? open->apps.CountItems() : fFolders.CountItems();
+	int32 count = open != NULL ? open->apps.CountItems() : _TileCount();
 	if (count == 0)
 		return;
 	int32 step = open != NULL ? deltaY : deltaX + deltaY * kFolderColumns;
@@ -1108,6 +1442,7 @@ FolderView::Move(int32 deltaX, int32 deltaY)
 	if (index < 0 || index >= count)
 		return;
 	fSelected = index;
+	_ScrollToSelected();
 	Invalidate();
 }
 
@@ -1124,11 +1459,16 @@ FolderView::OpenSelected()
 		be_roster->Launch(&app->ref);
 		return;
 	}
+	if (_HasPlusTile() && fSelected == fFolders.CountItems()) {
+		_NewFolder();
+		return;
+	}
 	const Folder* folder = fFolders.ItemAt(fSelected);
 	if (folder == NULL)
 		return;
 	fOpenGroup = folder->group;
 	fSelected = 0;
+	fScrollY = 0;
 	fOwner->FoldersChanged();
 }
 
@@ -1180,15 +1520,14 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	SetHighColor(paper);
 	StrokeLine(BPoint(body.left + 2, body.top), BPoint(body.left + 49, body.top));
 
+	bool hasGlyph = strcmp(fCatalog->GroupIcon(folder->group), "none") != 0;
 	DrawGroupGlyph(this, fCatalog->GroupIcon(folder->group),
 		BPoint(body.left + 14, body.top + floorf((kFolderBodyHeight - 52) / 2)), 52, accent,
 		paper);
 
-	for (int32 i = 0; i < 3 && i < folder->apps.CountItems(); i++) {
-		BRect cell(0, 0, 21, 21);
-		cell.OffsetTo(body.right - 14 - 22, body.top + 6 + i * 26);
-		_DrawIcon(folder->apps.ItemAt(i), cell);
-	}
+	int32 shown = std::min(static_cast<int32>(3), folder->apps.CountItems());
+	for (int32 i = 0; i < shown; i++)
+		_DrawIcon(folder->apps.ItemAt(i), PreviewCell(rect, i, shown, hasGlyph));
 
 	// the name below the folder, on a pill when the folder is selected
 	BFont title(be_plain_font);
@@ -1230,6 +1569,78 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 
 
 void
+FolderView::_DrawPlusTile(BRect rect, bool selected)
+{
+	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
+	rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color outline = selected ? accent : MixColor(panel, text, 30);
+
+	BRect body(rect.left, rect.top + kFolderTabHeight, rect.right, 0);
+	body.bottom = body.top + kFolderBodyHeight - 1;
+	SetDrawingMode(B_OP_COPY);
+	SetHighColor(outline);
+	StrokeRoundRect(body, 10, 10);
+	SetPenSize(3);
+	SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+	float middleX = floorf((body.left + body.right) / 2);
+	float middleY = floorf((body.top + body.bottom) / 2);
+	StrokeLine(BPoint(middleX - 10, middleY), BPoint(middleX + 10, middleY));
+	StrokeLine(BPoint(middleX, middleY - 10), BPoint(middleX, middleY + 10));
+	SetPenSize(1);
+	SetLineMode(B_BUTT_CAP, B_MITER_JOIN);
+
+	BFont title(be_plain_font);
+	title.SetSize(13);
+	SetFont(&title);
+	SetHighColor(MixColor(panel, text, 60));
+	const char* label = "New folder";
+	DrawString(label, BPoint(floorf((rect.left + rect.right - StringWidth(label)) / 2),
+		body.bottom + 18));
+}
+
+
+// While something is dragged: where it would land, and the thing itself at the pointer.
+void
+FolderView::_DrawDrag()
+{
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	if (fDropIndex >= 0) {
+		BRect target = _TileRect(fDropIndex);
+		SetHighColor(accent);
+		if (fPressApp != NULL) {
+			SetPenSize(2);
+			StrokeRoundRect(target.InsetByCopy(-3, -3), 12, 12);
+			SetPenSize(1);
+		} else if (fDropIndex < fPressIndex) {
+			FillRoundRect(BRect(target.left - 8, target.top, target.left - 6, target.bottom), 1, 1);
+		} else {
+			FillRoundRect(BRect(target.right + 6, target.top, target.right + 8, target.bottom), 1,
+				1);
+		}
+	}
+	if (fPressApp != NULL) {
+		_DrawIcon(fPressApp, BRect(fDragPoint.x - 14, fDragPoint.y - 14, fDragPoint.x + 13,
+			fDragPoint.y + 13));
+		return;
+	}
+	const Folder* folder = fFolders.ItemAt(fPressIndex);
+	if (folder == NULL)
+		return;
+	BFont title(be_plain_font);
+	title.SetSize(13);
+	SetFont(&title);
+	BString name(fCatalog->GroupName(folder->group));
+	float width = StringWidth(name.String());
+	SetHighColor(accent);
+	FillRoundRect(BRect(fDragPoint.x - 8, fDragPoint.y - 12, fDragPoint.x + width + 8,
+		fDragPoint.y + 8), 6, 6);
+	SetHighColor(0, 0, 0);
+	DrawString(name.String(), BPoint(fDragPoint.x, fDragPoint.y + 4));
+}
+
+
+void
 FolderView::Draw(BRect)
 {
 	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
@@ -1241,6 +1652,12 @@ FolderView::Draw(BRect)
 	if (open == NULL) {
 		for (int32 i = 0; i < fFolders.CountItems(); i++)
 			_DrawTile(fFolders.ItemAt(i), _TileRect(i), i == fSelected);
+		if (_HasPlusTile()) {
+			_DrawPlusTile(_TileRect(fFolders.CountItems()),
+				fSelected == fFolders.CountItems());
+		}
+		if (fDragging)
+			_DrawDrag();
 		return;
 	}
 
@@ -1261,6 +1678,16 @@ FolderView::Draw(BRect)
 	SetHighColor(dim);
 	DrawString("Esc", BPoint(kWidth - 44, kFolderTop + 25));
 
+	if (open->apps.CountItems() == 0) {
+		SetFont(&sub);
+		SetHighColor(dim);
+		DrawString("Empty. Drag an application icon onto this folder, or right-click it in its folder and"
+			" choose Move to.", BPoint(22, kFolderTop + kFolderHeaderHeight + 26));
+	}
+
+	// the rows scroll under the header
+	BRegion rows(BRect(0, kFolderTop + kFolderHeaderHeight, kWidth - 1, Bounds().bottom));
+	ConstrainClippingRegion(&rows);
 	for (int32 i = 0; i < open->apps.CountItems(); i++) {
 		const Nocturne::AppEntry* app = open->apps.ItemAt(i);
 		BRect row = _RowRect(i);
@@ -1288,6 +1715,7 @@ FolderView::Draw(BRect)
 			DrawString("open", BPoint(row.right - 52, row.top + 28));
 		}
 	}
+	ConstrainClippingRegion(NULL);
 }
 
 
@@ -1540,6 +1968,8 @@ LauncherWindow::_ShowResults()
 	float top = 4 + kInputHeight;
 	float foldersHeight = 0;
 	if (_FoldersWanted() && fFolders->HasContent())
+		fFolders->SetMaxHeight(BScreen().Frame().Height() - 120 - top
+			- (fSettings.GetBool("footer", true) ? kFooterHeight : 0) - 80);
 		foldersHeight = fFolders->PreferredHeight();
 	if (foldersHeight > 0) {
 		_SetVisible(fFolders, fFoldersShown, true);
@@ -1593,6 +2023,49 @@ LauncherWindow::RenameFolder(int32 group, const char* name)
 	Nocturne::AppFolders::RenameFolder(oldName.String(), fCatalog->GroupName(group));
 	fFolders->SetCatalog(fCatalog);
 	return B_OK;
+}
+
+
+int32
+LauncherWindow::CreateFolder()
+{
+	if (fCatalog == NULL)
+		return -1;
+	int32 group = fCatalog->AddGroup("New folder", "folder");
+	fFolders->SetCatalog(fCatalog);
+	return group;
+}
+
+
+void
+LauncherWindow::SetFolderIcon(int32 group, const char* icon)
+{
+	if (fCatalog != NULL && fCatalog->SetGroupIcon(group, icon) == B_OK)
+		fFolders->SetCatalog(fCatalog);
+}
+
+
+void
+LauncherWindow::MoveFolder(int32 group, int32 position)
+{
+	if (fCatalog != NULL && fCatalog->MoveGroup(group, position) == B_OK)
+		fFolders->SetCatalog(fCatalog);
+}
+
+
+void
+LauncherWindow::DeleteFolder(int32 group)
+{
+	if (fCatalog != NULL && fCatalog->RemoveGroup(group) == B_OK)
+		fFolders->SetCatalog(fCatalog);
+}
+
+
+void
+LauncherWindow::MoveApp(const Nocturne::AppEntry* app, int32 group)
+{
+	if (fCatalog != NULL && fCatalog->MoveApp(app, group) == B_OK)
+		fFolders->SetCatalog(fCatalog);
 }
 
 

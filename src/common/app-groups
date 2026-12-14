@@ -4,7 +4,7 @@
 # those of /boot/system/demos, @nocturne those whose name starts with Nocturne, and @other every
 # application that is not listed. A line "@icon name" under a folder picks its glyph: globe,
 # speaker, camera, keyboard, wrench, disk, box, gear, gamepad, leaf, toolbox or folder (the glyph
-# of a folder that has no @icon line). The name of a folder can also be changed in the launcher.
+# of a folder that has no @icon line), or none for a folder without a glyph. The name of a folder can also be changed in the launcher.
 #
 # To sort your own way, copy this file to ~/config/settings/Nocturne/app-groups and edit it.
 

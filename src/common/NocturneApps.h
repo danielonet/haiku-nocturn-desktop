@@ -13,6 +13,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 #include <Bitmap.h>
 #include <Entry.h>
@@ -27,6 +28,8 @@ struct AppEntry {
 	entry_ref ref;
 	// index into the catalog's groups
 	int32 group;
+	// the group the application is in when the table does not say: by where it lives
+	int32 fallbackGroup;
 	// 32 by 32, or NULL when the application has no icon
 	BBitmap* icon;
 };
@@ -52,6 +55,21 @@ public:
 	// gear, gamepad, leaf, toolbox, or folder for a group that has none of its own.
 	const char* GroupIcon(int32 group) const;
 
+	// The groups a person can shape. All of them are written to the user's copy of the table,
+	// so they are there at the next start. The four groups with a job of their own can not be
+	// deleted.
+	bool IsRoleGroup(int32 group) const;
+	// Makes a group at the end with a name that is not taken yet, and returns its index.
+	int32 AddGroup(const char* name, const char* icon);
+	// Puts a group at another place in the order; the indices of the groups between change.
+	status_t MoveGroup(int32 group, int32 position);
+	// An application goes to another group.
+	status_t MoveApp(const AppEntry* app, int32 group);
+	// A glyph (see GroupIcon()) or "none" for a folder without one.
+	status_t SetGroupIcon(int32 group, const char* icon);
+	// The group goes; its applications return to the group where they live.
+	status_t RemoveGroup(int32 group);
+
 	// Gives a group another name, in the user's copy of the table. The change shows in this
 	// catalog at once. B_BAD_VALUE for a name that is empty, too long, has a slash or a bracket,
 	// or is taken; B_NAME_IN_USE for the last.
@@ -61,6 +79,8 @@ private:
 	void _LoadTable();
 	status_t _SaveName(const BString& oldName, const BString& newName);
 	int32 _AddGroup(const char* name);
+	void _Remap(const std::vector<int32>& newIndex);
+	status_t _SaveTable();
 	int32 _FindGroup(const char* name) const;
 	void _ScanFolder(const char* path, int32 forcedGroup, int32 depth);
 	void _AddApp(const entry_ref& ref, int32 forcedGroup);

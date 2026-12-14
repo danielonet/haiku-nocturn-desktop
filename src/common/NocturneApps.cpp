@@ -160,6 +160,169 @@ AppCatalog::GroupName(int32 group) const
 }
 
 
+static void _TablePaths(BString paths[3]);
+
+
+bool
+AppCatalog::IsRoleGroup(int32 group) const
+{
+	for (int32 role = 0; role < kRoleCount; role++) {
+		if (fRoles[role] == group)
+			return true;
+	}
+	return false;
+}
+
+
+int32
+AppCatalog::AddGroup(const char* name, const char* icon)
+{
+	BString unique(name);
+	for (int32 number = 2; _FindGroup(unique.String()) >= 0; number++) {
+		unique = name;
+		unique << ' ' << number;
+	}
+	fGroups.AddItem(new BString(unique));
+	fIcons.AddItem(new BString(icon));
+	_SaveTable();
+	return fGroups.CountItems() - 1;
+}
+
+
+// "newIndex" gives the new index of every group, or -1 for one that is gone.
+void
+AppCatalog::_Remap(const std::vector<int32>& newIndex)
+{
+	for (int32 role = 0; role < kRoleCount; role++)
+		fRoles[role] = newIndex[fRoles[role]];
+	for (std::map<std::string, int32>::iterator it = fTable.begin(); it != fTable.end();) {
+		int32 mapped = newIndex[it->second];
+		if (mapped < 0)
+			fTable.erase(it++);
+		else {
+			it->second = mapped;
+			++it;
+		}
+	}
+	for (int32 i = 0; i < fApps.CountItems(); i++) {
+		AppEntry* app = fApps.ItemAt(i);
+		app->fallbackGroup = newIndex[app->fallbackGroup];
+		int32 mapped = newIndex[app->group];
+		app->group = mapped >= 0 ? mapped : app->fallbackGroup;
+	}
+}
+
+
+status_t
+AppCatalog::MoveGroup(int32 group, int32 position)
+{
+	int32 count = fGroups.CountItems();
+	if (group < 0 || group >= count || position < 0 || position >= count)
+		return B_BAD_VALUE;
+	if (group == position)
+		return B_OK;
+	std::vector<int32> newIndex(count);
+	for (int32 i = 0; i < count; i++) {
+		if (i == group)
+			newIndex[i] = position;
+		else if (group < position && i > group && i <= position)
+			newIndex[i] = i - 1;
+		else if (group > position && i >= position && i < group)
+			newIndex[i] = i + 1;
+		else
+			newIndex[i] = i;
+	}
+	fGroups.MoveItem(group, position);
+	fIcons.MoveItem(group, position);
+	_Remap(newIndex);
+	return _SaveTable();
+}
+
+
+status_t
+AppCatalog::MoveApp(const AppEntry* app, int32 group)
+{
+	if (group < 0 || group >= fGroups.CountItems())
+		return B_BAD_VALUE;
+	for (int32 i = 0; i < fApps.CountItems(); i++) {
+		AppEntry* entry = fApps.ItemAt(i);
+		if (entry != app)
+			continue;
+		entry->group = group;
+		fTable[entry->ref.name] = group;
+		return _SaveTable();
+	}
+	return B_ENTRY_NOT_FOUND;
+}
+
+
+status_t
+AppCatalog::SetGroupIcon(int32 group, const char* icon)
+{
+	BString* current = fIcons.ItemAt(group);
+	if (current == NULL)
+		return B_BAD_VALUE;
+	*current = icon;
+	return _SaveTable();
+}
+
+
+status_t
+AppCatalog::RemoveGroup(int32 group)
+{
+	int32 count = fGroups.CountItems();
+	if (group < 0 || group >= count || IsRoleGroup(group))
+		return B_NOT_ALLOWED;
+	std::vector<int32> newIndex(count);
+	for (int32 i = 0; i < count; i++)
+		newIndex[i] = i < group ? i : (i == group ? -1 : i - 1);
+	delete fGroups.RemoveItemAt(group);
+	delete fIcons.RemoveItemAt(group);
+	_Remap(newIndex);
+	return _SaveTable();
+}
+
+
+// Writes the groups, in their order, to the table in the user's settings folder: the text of
+// the table in use is replaced, so comments in it are lost.
+status_t
+AppCatalog::_SaveTable()
+{
+	BString paths[3];
+	_TablePaths(paths);
+	if (paths[0].Length() == 0)
+		return B_ERROR;
+
+	BString text("# The folders of the Nocturne launcher, as the launcher saved them: see\n"
+		"# data/Nocturne/app-groups for what the lines mean.\n\n");
+	for (int32 group = 0; group < fGroups.CountItems(); group++) {
+		text << '[' << *fGroups.ItemAt(group) << "]\n";
+		if (fIcons.ItemAt(group)->Length() > 0)
+			text << "@icon " << *fIcons.ItemAt(group) << '\n';
+		for (int32 role = 0; role < kRoleCount; role++) {
+			if (fRoles[role] == group)
+				text << kRoleMarks[role] << '\n';
+		}
+		for (std::map<std::string, int32>::const_iterator it = fTable.begin();
+			it != fTable.end(); ++it) {
+			if (it->second == group)
+				text << it->first.c_str() << '\n';
+		}
+		text << '\n';
+	}
+
+	BPath folder(paths[0].String());
+	folder.GetParent(&folder);
+	create_directory(folder.Path(), 0755);
+	FILE* file = fopen(paths[0].String(), "w");
+	if (file == NULL)
+		return B_ERROR;
+	fputs(text.String(), file);
+	fclose(file);
+	return B_OK;
+}
+
+
 // The glyph a folder shows: the @icon line of its group in the table, else the one that goes
 // with its name, else a plain folder (the glyph of a folder the user made).
 const char*
@@ -407,22 +570,23 @@ AppCatalog::_AddApp(const entry_ref& ref, int32 forcedGroup)
 	if (_HasSignature(signature))
 		return;
 
-	int32 group = forcedGroup;
-	if (group < 0) {
-		std::map<std::string, int32>::const_iterator known = fTable.find(ref.name);
-		if (known != fTable.end())
-			group = known->second;
-		else if (strncmp(ref.name, "Nocturne", 8) == 0)
-			group = fRoles[kRoleNocturne];
-		else
-			group = fRoles[kRoleOther];
+	int32 fallback = forcedGroup;
+	if (fallback < 0) {
+		fallback = strncmp(ref.name, "Nocturne", 8) == 0 ? fRoles[kRoleNocturne]
+			: fRoles[kRoleOther];
 	}
+	// what the table says wins, so a person can move any application
+	int32 group = fallback;
+	std::map<std::string, int32>::const_iterator known = fTable.find(ref.name);
+	if (known != fTable.end())
+		group = known->second;
 
 	AppEntry* app = new AppEntry;
 	app->name = ref.name;
 	app->signature = signature;
 	app->ref = ref;
 	app->group = group;
+	app->fallbackGroup = fallback;
 	app->icon = fLoadIcons ? LoadIcon(ref) : NULL;
 	fApps.AddItem(app);
 }
