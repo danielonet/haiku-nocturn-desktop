@@ -350,6 +350,36 @@ WindowSignature(const std::vector<WindowEntry>& windows)
 }
 
 
+// Describes the windows of other apps that are on screen behind the dock, and where they are.
+// It differs from an earlier one when what the dock copied from the desktop is out of date.
+static BString
+BehindSignature(team_id ownTeam, BRect dockRect)
+{
+	BString signature;
+	int32 count = 0;
+	int32* tokens = get_token_list(-1, &count);
+	if (tokens == NULL)
+		return signature;
+
+	uint32 workspace = 1UL << current_workspace();
+	for (int32 i = 0; i < count; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		BRect frame(info->window_left, info->window_top, info->window_right,
+			info->window_bottom);
+		if (info->team != ownTeam && info->show_hide_level <= 0 && !info->is_mini
+			&& (info->workspaces & workspace) != 0 && frame.Intersects(dockRect)) {
+			signature << tokens[i] << ":" << frame.left << "," << frame.top << ","
+				<< frame.right << "," << frame.bottom << "\n";
+		}
+		free(info);
+	}
+	free(tokens);
+	return signature;
+}
+
+
 // True when a window of another app that is on screen now reaches into the rectangle where the
 // dock sits while it is shown.
 static bool
@@ -542,6 +572,8 @@ private:
 	int32 fOffset;
 	// how far the user moved the dock from the middle of the screen
 	BString fWindowSignature;
+	BString fBehindSignature;
+	BString fPendingSignature;
 	BMessageRunner* fWatcher;
 	float fTile;
 	// the side of a tile: 36, 44 or 56 for the small, medium and large dock
@@ -1221,6 +1253,19 @@ DockView::_WatchTick()
 	if (!busy && WindowSignature(ListWindows(be_app->Team())) != fWindowSignature)
 		Rebuild();
 
+	// a window opened, closed or moved behind the dock: the copy of the desktop is out of date.
+	// Wait until it stays the same for a tick, so a window being dragged is not followed.
+	if (!busy && !fHidden && !fCornersWanted) {
+		BString behind = BehindSignature(be_app->Team(), Window()->Frame());
+		if (behind == fBehindSignature)
+			fPendingSignature = behind;
+		else if (behind == fPendingSignature) {
+			fCornersWanted = true;
+			Window()->PostMessage(kDockMsgCaptureCorners, this);
+		} else
+			fPendingSignature = behind;
+	}
+
 	// the rectangle the dock fills when it is shown, whether or not it is hidden now
 	BScreen screen;
 	float shownTop = screen.Frame().Height() - (fTile + 22) - 14;
@@ -1375,6 +1420,8 @@ DockView::CaptureCorners()
 		return;
 	BWindow* window = Window();
 	BRect frame = window->Frame();
+	fBehindSignature = BehindSignature(be_app->Team(), frame);
+	fPendingSignature = fBehindSignature;
 	window->Hide();
 	snooze(100000); // let the windows behind the dock paint again
 
