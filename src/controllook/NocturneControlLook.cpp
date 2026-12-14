@@ -254,6 +254,49 @@ NocturneControlLook::DrawCheckBox(BView* view, BRect& rect, const BRect& updateR
 
 
 void
+NocturneControlLook::DrawRadioButton(BView* view, BRect& rect, const BRect& updateRect,
+	const rgb_color& base, uint32 flags)
+{
+	if (!ShouldDraw(view, rect, updateRect))
+		return;
+
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color text = ui_color(B_CONTROL_TEXT_COLOR);
+	bool disabled = (flags & B_DISABLED) != 0;
+	bool marked = (flags & B_ACTIVATED) != 0;
+
+	// a dark disc with a muted ring, amber with a dot when it is on, like the check box
+	rgb_color outline = mix_color(base, text, 90);
+	if (marked || (flags & (B_HOVER | B_FOCUSED)) != 0)
+		outline = accent;
+	if (disabled)
+		outline = mix_color(base, text, 50);
+
+	view->PushState();
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+
+	BRect disc = rect;
+	disc.InsetBy(1, 1);
+	BPoint center((disc.left + disc.right) / 2 + 0.5f, (disc.top + disc.bottom) / 2 + 0.5f);
+	float radius = (disc.Width() + 1) / 2 - 0.75f;
+	view->SetHighColor(text.red, text.green, text.blue, 14);
+	view->FillEllipse(center, radius, radius);
+	view->SetHighColor(outline);
+	view->SetPenSize(1.5f);
+	view->StrokeEllipse(center, radius, radius);
+
+	if (marked) {
+		view->SetHighColor(disabled ? outline : accent);
+		view->FillEllipse(center, radius * 0.5f, radius * 0.5f);
+	}
+	view->PopState();
+
+	rect.InsetBy(2, 2);
+}
+
+
+void
 NocturneControlLook::DrawMenuFieldBackground(BView* view, BRect& rect,
 	const BRect& updateRect, const rgb_color& base, bool popupIndicator,
 	uint32 flags)
