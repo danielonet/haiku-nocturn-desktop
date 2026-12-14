@@ -1225,19 +1225,38 @@ NocturneControlLook::DrawTextControlBorder(BView* view, BRect& rect,
 	if ((flags & B_DISABLED) == 0 && (flags & B_INVALID) != 0)
 		documentBackground = tint_color(invalidColor, 0.5);
 
-	if ((flags & B_BLEND_FRAME) != 0) {
-		drawing_mode oldMode = view->DrawingMode();
-		view->SetDrawingMode(B_OP_ALPHA);
+	if (borders == B_ALL_BORDERS) {
+		// A single clean outline: amber when focused, muted otherwise. The
+		// outer pixel is the background, so the square corners of the text
+		// view do not show.
+		rgb_color text = ui_color(B_CONTROL_TEXT_COLOR);
+		rgb_color outline = mix_color(base, text, 80);
+		if ((flags & B_FOCUSED) != 0)
+			outline = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		if ((flags & B_DISABLED) != 0)
+			outline = mix_color(base, text, 40);
+		else if ((flags & B_INVALID) != 0)
+			outline = invalidColor;
 
-		_DrawButtonFrame(view, rect, updateRect, kRadius, kRadius, kRadius, kRadius,
-			documentBackground, base, false, false, flags, borders);
+		view->PushState();
+		view->ClipToRect(rect);
+		view->SetDrawingMode(B_OP_COPY);
+		view->SetHighColor(base);
+		view->SetPenSize(1);
+		view->StrokeRect(rect);
+		view->SetHighColor(outline);
+		// the line sits on the second pixel from each edge; the right and bottom
+		// pixels of a rect are inclusive, so they need another half pixel
+		view->StrokeRoundRect(BRect(rect.left + 1.5f, rect.top + 1.5f, rect.right - 0.5f,
+			rect.bottom - 0.5f), kRadius - 1, kRadius - 1);
+		view->PopState();
 
-		view->SetDrawingMode(oldMode);
-	} else {
-
-		_DrawButtonFrame(view, rect, updateRect, kRadius, kRadius, kRadius, kRadius,
-			documentBackground, base, false, false, flags, borders);
+		rect.InsetBy(2, 2);
+		return;
 	}
+
+	_DrawButtonFrame(view, rect, updateRect, kRadius, kRadius, kRadius, kRadius,
+		documentBackground, base, false, false, flags, borders);
 }
 
 
