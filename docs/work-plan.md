@@ -191,6 +191,10 @@ The components are stacked in build order, from the base layer up.
 
 **Needs first:** the same maintainer answer as HaikuDepot. Shares the icon and changelog code with it.
 
+### 7b. Updates widget in the top bar
+
+A mark in the top bar when Haiku has updates, a click opens SoftwareUpdater. Plan: [`plan-updates.md`](plan-updates.md) (researched, not built).
+
 ### 8. App bundle packages: build, test and publish
 
 **Goal.** One install gets the whole Nocturne desktop: the look, the screen saver, the launcher, the dock, Nocturne Settings, the starter apps and the wallpapers. Optional apps come in a separate package.
