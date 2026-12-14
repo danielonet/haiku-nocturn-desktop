@@ -10,6 +10,19 @@ all, not even a gap.
 
 (The request said "on clock"; this plan reads it as "on click".)
 
+## Decision 2026-12-14: Nocturne's own Updates app
+
+The click opens a Nocturne app, not Haiku's SoftwareUpdater. It lists the updates with icons and
+descriptions, lets people choose, installs with progress and says when a restart is needed.
+Four layouts are drawn in [`design/screens/updates-options.html`](../design/screens/updates-options.html)
+(grouped list, list and detail, cards, installing); one is to be picked. The listing uses the
+same `pkgman update` check as the widget. For the install, `pkgman update -y NAME ...` works as
+the first version; real percentages and cancel need the package kit (`BPackageManager` with a job
+listener), planned as a later step. Descriptions come from `pkgman info`, icons from the installed
+app's file or a generic package icon, the changelog from the depot server (as in work plan item 7).
+The sections below that say "opens SoftwareUpdater" now mean this app; SoftwareUpdater stays
+installed untouched.
+
 ## What Haiku gives us (checked on the VM, R1/beta6 hrev59866)
 
 - **SoftwareUpdater** is `/boot/system/apps/SoftwareUpdater`, signature

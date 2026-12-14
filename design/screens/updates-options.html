@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Updates app: four options</title>
+<style>
+:root{--bg:#14161b;--panel:#1b1e24;--raised:#262a33;--line:#2a2e37;--text:#e6e8ec;--muted:#aab2bf;--dim:#8b93a1;--yellow:#f5c542;--green:#4cc27a;--orange:#e0804a}
+*{box-sizing:border-box}
+body{margin:0;background:#0e1014;color:var(--text);font:13px/1.4 Inter,system-ui,sans-serif;padding:28px}
+h1{font-size:18px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 20px;max-width:1100px}
+h2{font-size:14px;margin:0 0 2px;color:var(--yellow)}p.d{color:var(--dim);margin:0 0 10px;font-size:12px;max-width:600px}
+.grid{display:grid;grid-template-columns:660px 660px;gap:34px 36px;align-items:start}
+.win{background:var(--panel);border:1px solid var(--yellow);width:660px}
+.tb{background:var(--yellow);color:#1a1606;font-weight:600;font-size:12px;height:24px;padding:0 10px;display:flex;align-items:center;gap:8px}
+.tb i{width:11px;height:11px;border:1px solid #1a1606;display:inline-block}
+.head{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.head .big{width:44px;height:44px;background:#3a3420;display:flex;align-items:center;justify-content:center;color:var(--yellow);font-size:22px;font-weight:700}
+.head .t{flex:1}.head .t b{font-size:18px;display:block}.head .t span{color:var(--muted);font-size:12px}
+.btn{display:inline-block;padding:7px 16px;border:1px solid #3a3f4b;color:#cfd5de;font-size:12px}.btn.p{background:var(--yellow);color:#1a1606;border-color:var(--yellow);font-weight:600}
+.sec{display:flex;justify-content:space-between;color:var(--dim);font-size:10.5px;letter-spacing:.06em;padding:12px 18px 6px}
+.it{display:flex;align-items:center;gap:12px;padding:9px 18px;border-top:1px solid var(--line)}
+.it:last-child{border-bottom:1px solid var(--line)}
+.it.sel{background:#20232a}
+.cb{width:14px;height:14px;border:1px solid #5a6070;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;color:#1a1606}.cb.on{background:var(--yellow);border-color:var(--yellow)}
+.ic{width:40px;height:40px;background:var(--raised);display:flex;align-items:center;justify-content:center;flex:none}.ic img{width:28px;height:28px}
+.ic.sm{width:32px;height:32px}.ic.sm img{width:22px;height:22px}
+.nm{flex:1;min-width:0}.nm b{font-weight:500;font-size:13.5px;display:block}.nm small{color:var(--muted);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver{font:11.5px 'JetBrains Mono',monospace;color:var(--muted);white-space:nowrap}.ver b{color:var(--text);font-weight:400}
+.sz{width:48px;text-align:right;color:var(--dim);font-size:11.5px}
+.tag{font-size:10.5px;padding:1px 7px;border:1px solid #3a3f4b;color:var(--muted)}.tag.r{border-color:#5a3520;color:var(--orange)}.tag.h{border-color:#6a5a1c;color:var(--yellow)}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:11px 18px;background:#20232a;color:var(--muted);font-size:12px}
+.bar{height:6px;background:#3a404c;flex:1}.bar i{display:block;height:100%;background:var(--yellow)}
+.chips{display:flex;gap:6px;padding:10px 18px}.chip{padding:3px 10px;border:1px solid var(--line);color:var(--muted);font-size:11.5px}.chip.a{background:var(--yellow);color:#1a1606;border-color:var(--yellow)}
+.split{display:flex;min-height:430px}.left{width:280px;border-right:1px solid var(--line)}.right{flex:1;padding:18px}
+.left .it{padding:8px 12px}.left .it.sel{border-left:3px solid var(--yellow);padding-left:9px}
+.hero{display:flex;gap:14px;align-items:center;margin-bottom:12px}.hero .ic{width:64px;height:64px}.hero .ic img{width:48px;height:48px}
+.hero b{font-size:19px;display:block}.hero span{color:var(--muted);font-size:12px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:12px;margin:12px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.kv span:nth-child(odd){color:var(--dim)}
+.log{background:#14161b;border:1px solid var(--line);padding:10px 12px;font:11px/1.55 'JetBrains Mono',monospace;color:var(--muted)}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 18px 16px}
+.card{background:#20232a;border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;gap:10px;align-items:center}.card .top b{font-size:13px;display:block}.card .top small{color:var(--dim);font-size:11px}
+.card p{margin:0;color:var(--muted);font-size:11.5px;min-height:32px}
+.card .row{display:flex;justify-content:space-between;align-items:center}
+.mini{display:inline-block;padding:3px 10px;border:1px solid #6a5a1c;color:var(--yellow);font-size:11px}
+.state{width:20px;text-align:center;flex:none}.ok{color:var(--green)}.spin{color:var(--yellow)}.wait{color:var(--dim)}
+.topbar{display:flex;gap:26px;margin:0 0 26px;align-items:center}
+.tbs{background:#14161b;border:1px solid var(--line);height:30px;width:300px;display:flex;justify-content:flex-end;align-items:center;gap:14px;padding-right:16px;color:var(--muted);font-size:12px}
+.mark{width:18px;height:18px;border-radius:50%;background:var(--yellow);color:#1a1606;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.mark.b{background:none;border:2px solid var(--yellow);color:var(--yellow)}
+.mark.c{background:none;color:var(--yellow);font-size:16px;border-radius:0}
+.mark.t{background:none;border-radius:0;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid var(--yellow);position:relative;color:#1a1606;font-size:11px}
+.mark.t:after{content:"!";position:absolute;left:-3px;top:2px;font-size:11px;font-weight:800;color:#1a1606}
+.mark.n{position:relative;background:none;color:var(--muted);font-size:14px;width:auto;border-radius:0}.mark.n:after{content:"6";position:absolute;right:-9px;top:-7px;background:var(--yellow);color:#1a1606;font-size:10px;font-weight:700;border-radius:8px;padding:0 4px}
+</style></head><body>
+<h1>Nocturne Updates: four options</h1>
+<p class="sub">An app of our own that the top bar's mark opens. It lists what <code>pkgman</code> says is outdated, shows each package with its icon and a plain description, lets people choose, installs with progress and says when a restart is needed. Package names, versions and descriptions are the real ones from the test VM (46 updates); sizes and the longer texts are placeholders.</p>
+
+<div class="topbar"><div class="tbs"><span class="mark">!</span><span>US</span><span>◉</span><span>🔊</span><span>10:21</span></div>
+<div class="tbs"><span class="mark b">!</span><span>US</span><span>◉</span><span>🔊</span><span>10:21</span></div>
+<div class="tbs"><span class="mark t"></span><span>US</span><span>◉</span><span>🔊</span><span>10:21</span></div>
+<div class="tbs"><span class="mark n">⬇</span><span>US</span><span>◉</span><span>🔊</span><span>10:21</span></div></div>
+<p class="d" style="margin-top:-18px;margin-bottom:24px">Top bar marks to choose from: a filled "!" dot, an outlined one, a warning triangle, or a download arrow with the number of updates. With nothing to update, none of them is drawn.</p>
+
+<div class="grid">
+
+<div><h2>A. Grouped list</h2><p class="d">What the SoftwareUpdater mockup does, with a description under each name: System first, then apps, developer tools and libraries. Open a row for what changed.</p>
+<div class="win"><div class="tb"><i></i><i></i><i></i> Updates</div>
+<div class="head"><div class="big">⬇</div><div class="t"><b>46 updates available</b><span>312 MB to download · checked today at 10:18</span></div><span class="btn">Later</span><span class="btn p">Update all</span></div>
+<div class="chips"><span class="chip a">All 46</span><span class="chip">Haiku 6</span><span class="chip">HaikuPorts 40</span><span class="chip">Needs restart 2</span></div>
+<div class="sec"><span>SYSTEM · RESTART NEEDED</span><span>41 MB</span></div>
+<div class="it"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/package.svg"></span><div class="nm"><b>Haiku boot loader</b><small>Starts Haiku from the disk. Part of the operating system.</small></div><span class="ver">hrev59866_79 → <b>_101</b></span><span class="tag r">Restart</span></div>
+<div class="it"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/package.svg"></span><div class="nm"><b>Haiku data translators</b><small>Opens and saves images, sound and text formats.</small></div><span class="ver">hrev59866_79 → <b>_101</b></span><span class="tag r">Restart</span></div>
+<div class="sec"><span>APPS</span><span>38 MB</span></div>
+<div class="it sel"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/webpositive.svg"></span><div class="nm"><b>WebPositive</b><small>A WebKit based web browser for Haiku · running now</small></div><span class="ver">_79 → <b>_101</b></span><span class="sz">38 MB</span></div>
+<div class="sec"><span>DEVELOPER TOOLS</span><span>196 MB</span></div>
+<div class="it"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/terminal.svg"></span><div class="nm"><b>git</b><small>Fast, scalable, distributed revision control system</small></div><span class="ver">2.54.0 → <b>2.56.1</b></span><span class="sz">24 MB</span></div>
+<div class="it"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/koder.svg"></span><div class="nm"><b>gcc</b><small>C/C++ compiler for target x86_64-unknown-haiku</small></div><span class="ver">13.3.0 → <b>15.3.0</b></span><span class="sz">128 MB</span></div>
+<div class="it"><span class="cb on">✓</span><span class="ic"><img src="../icons/32/generic-app.svg"></span><div class="nm"><b>Python 3.14</b><small>An interpreted, interactive, object-oriented programming language</small></div><span class="ver">3.14.7 → <b>3.14.11</b></span><span class="sz">44 MB</span></div>
+<div class="foot"><span>46 of 46 selected · 312 MB</span><span style="color:var(--dim)">+ 39 more in Libraries and Tools</span></div></div></div>
+
+<div><h2>B. List and detail</h2><p class="d">A narrow list on the left and a full page for the selected package on the right: big icon, summary, what changes, the changelog, what else it pulls in.</p>
+<div class="win"><div class="tb"><i></i><i></i><i></i> Updates</div>
+<div class="split"><div class="left">
+<div class="sec"><span>6 FROM HAIKU</span></div>
+<div class="it sel"><span class="ic sm"><img src="../icons/32/webpositive.svg"></span><div class="nm"><b>WebPositive</b><small>Web browser</small></div><span class="cb on">✓</span></div>
+<div class="it"><span class="ic sm"><img src="../icons/32/package.svg"></span><div class="nm"><b>Boot loader</b><small>Needs restart</small></div><span class="cb on">✓</span></div>
+<div class="it"><span class="ic sm"><img src="../icons/32/package.svg"></span><div class="nm"><b>Data translators</b><small>Needs restart</small></div><span class="cb on">✓</span></div>
+<div class="sec"><span>40 FROM HAIKUPORTS</span></div>
+<div class="it"><span class="ic sm"><img src="../icons/32/terminal.svg"></span><div class="nm"><b>git</b><small>Version control</small></div><span class="cb on">✓</span></div>
+<div class="it"><span class="ic sm"><img src="../icons/32/koder.svg"></span><div class="nm"><b>gcc</b><small>Compiler</small></div><span class="cb on">✓</span></div>
+<div class="it"><span class="ic sm"><img src="../icons/32/generic-app.svg"></span><div class="nm"><b>OpenSSH</b><small>Remote login</small></div><span class="cb">&nbsp;</span></div>
+</div><div class="right">
+<div class="hero"><span class="ic"><img src="../icons/32/webpositive.svg"></span><div><b>WebPositive</b><span>A WebKit based web browser for Haiku.</span></div></div>
+<div class="kv"><span>Version</span><span class="ver">r1~beta6_hrev59866_79-1 → <b>r1~beta6_hrev59866_101-1</b></span><span>Repository</span><span>Haiku</span><span>Download</span><span>38 MB</span><span>Running</span><span style="color:var(--orange)">Yes. Reopen it after updating.</span></div>
+<div style="font-weight:600;margin-bottom:6px">What's new</div>
+<div style="color:var(--muted);font-size:12px;line-height:1.6">Fixes for downloads that stall, a faster start and updated WebKit security fixes. See the Haiku changelog for the full list.</div>
+<div class="btn p" style="margin-top:16px">Update WebPositive</div></div></div>
+<div class="foot"><span>46 of 46 selected · 312 MB</span><span class="btn p">Update all</span></div></div></div>
+
+<div><h2>C. Cards</h2><p class="d">A grid of cards, each with an icon, summary and its own Update button. Friendlier for few updates, the way an app store looks. A filter row cuts the long list down.</p>
+<div class="win"><div class="tb"><i></i><i></i><i></i> Updates</div>
+<div class="head"><div class="big">⬇</div><div class="t"><b>Updates</b><span>46 available · 2 need a restart</span></div><span class="btn p">Update all</span></div>
+<div class="chips"><span class="chip a">Apps 4</span><span class="chip">System 5</span><span class="chip">Developer 12</span><span class="chip">Libraries 25</span></div>
+<div class="cards">
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/webpositive.svg"></span><div><b>WebPositive</b><small>_79 → _101</small></div></div><p>A WebKit based web browser for Haiku.</p><div class="row"><span class="sz" style="text-align:left">38 MB</span><span class="mini">Update</span></div></div>
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/terminal.svg"></span><div><b>git</b><small>2.54.0 → 2.56.1</small></div></div><p>Fast, scalable, distributed revision control system.</p><div class="row"><span class="sz" style="text-align:left">24 MB</span><span class="mini">Update</span></div></div>
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/koder.svg"></span><div><b>gcc</b><small>13.3.0 → 15.3.0</small></div></div><p>C/C++ compiler for target x86_64-unknown-haiku.</p><div class="row"><span class="sz" style="text-align:left">128 MB</span><span class="mini">Update</span></div></div>
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/generic-app.svg"></span><div><b>OpenSSH</b><small>10.4p1 → 10.6p2</small></div></div><p>Secure Shell client and server (remote login program).</p><div class="row"><span class="sz" style="text-align:left">6 MB</span><span class="mini">Update</span></div></div>
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/mediaplayer.svg"></span><div><b>FFmpeg 6</b><small>6.1.5 → 6.1.6</small></div></div><p>Audio and video recording, conversion and streaming library.</p><div class="row"><span class="sz" style="text-align:left">18 MB</span><span class="mini">Update</span></div></div>
+<div class="card"><div class="top"><span class="ic sm"><img src="../icons/32/generic-app.svg"></span><div><b>Python 3.14</b><small>3.14.7 → 3.14.11</small></div></div><p>An interpreted, interactive, object-oriented programming language.</p><div class="row"><span class="sz" style="text-align:left">44 MB</span><span class="mini">Update</span></div></div>
+</div></div></div>
+
+<div><h2>D. Installing</h2><p class="d">What happens after Update all: an overall bar, each package with its own state, the restart notice at the end and a log drawer for when something fails.</p>
+<div class="win"><div class="tb"><i></i><i></i><i></i> Updates</div>
+<div class="head"><div class="big">⬇</div><div class="t"><b>Installing 46 updates</b><span>Downloading gcc · 18 of 46 · 3 min left</span></div><span class="btn">Cancel</span></div>
+<div style="padding:14px 18px;display:flex;gap:12px;align-items:center"><div class="bar"><i style="width:41%"></i></div><span style="color:var(--muted);font-size:12px">41%</span></div>
+<div class="it"><span class="state ok">✓</span><span class="ic sm"><img src="../icons/32/package.svg"></span><div class="nm"><b>Haiku boot loader</b><small>Installed</small></div><span class="ver">_101</span></div>
+<div class="it"><span class="state ok">✓</span><span class="ic sm"><img src="../icons/32/webpositive.svg"></span><div class="nm"><b>WebPositive</b><small>Installed · reopen it to use the new version</small></div><span class="ver">_101</span></div>
+<div class="it"><span class="state ok">✓</span><span class="ic sm"><img src="../icons/32/terminal.svg"></span><div class="nm"><b>git</b><small>Installed</small></div><span class="ver">2.56.1</span></div>
+<div class="it sel"><span class="state spin">◔</span><span class="ic sm"><img src="../icons/32/koder.svg"></span><div class="nm"><b>gcc</b><small>Downloading · 72 of 128 MB</small><div class="bar" style="margin-top:5px"><i style="width:56%"></i></div></div><span class="ver">15.3.0</span></div>
+<div class="it"><span class="state wait">○</span><span class="ic sm"><img src="../icons/32/generic-app.svg"></span><div class="nm"><b>Python 3.14</b><small>Waiting</small></div><span class="ver">3.14.11</span></div>
+<div class="it"><span class="state wait">○</span><span class="ic sm"><img src="../icons/32/mediaplayer.svg"></span><div class="nm"><b>FFmpeg 6</b><small>Waiting</small></div><span class="ver">6.1.6</span></div>
+<div style="padding:12px 18px"><div class="log">verifying checksum … gcc-15.3.0_2026_10_11-2<br>downloading … 72 of 128 MB<br>34 packages remain</div></div>
+<div class="foot"><span style="color:var(--orange)">Restart needed after this: the boot loader and the data translators</span><span class="btn">Show log</span></div></div></div>
+
+</div></body></html>
