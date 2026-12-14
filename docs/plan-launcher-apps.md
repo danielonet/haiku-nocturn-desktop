@@ -1,10 +1,13 @@
 # Plan: the launcher shows installed applications in folders
 
-Status: written 2026-12-14. Built so far: the application table and scan (in memory) and the
-folder grid, folder view and narrowing in the launcher; checked on the VM. Not built yet: the real
-folders of links, the manifest, `nocturne_groups`, the Settings entries and the rollback step.
-The group table is compiled in (`src/common/NocturneApps.cpp`), not a data file yet. Research was done on the Haiku VM
-(R1~beta6, hrev59866) and in `src/launcher/Launcher.cpp`.
+Status: written 2026-12-14. Built and checked on the VM: the application table and scan, the
+folder grid, folder view and narrowing in the launcher, the real folders of links with their
+manifest (`AppFolders` in `src/common/NocturneApps.cpp`), the `nocturne_groups` tool (`--scan`,
+`--list`, `--remove`) and the uninstall step. The launcher makes the folders when it starts.
+Not built yet: the Settings entries, the data file for the group table (it is compiled in), and
+a test of the whole `nocturne_uninstall` script. Differences from the design below: a folder the
+user renames is not followed (its links are found by their targets, so nothing is lost), and
+`--remove` lists the folder that still holds a stray file, not the file itself.
 
 ## What is wanted
 

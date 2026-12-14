@@ -1287,17 +1287,26 @@ LauncherWindow::_EmptyQuery() const
 }
 
 
+struct ScanJob {
+	BMessenger target;
+	bool makeFolders;
+};
+
+
 static int32
 ScanThread(void* data)
 {
-	BMessenger* target = static_cast<BMessenger*>(data);
+	ScanJob* job = static_cast<ScanJob*>(data);
 	Nocturne::AppCatalog* catalog = new Nocturne::AppCatalog();
 	catalog->Scan();
+	// the same applications as shortcuts in folders, for Tracker and the file panels
+	if (job->makeFolders)
+		Nocturne::AppFolders::Sync(*catalog);
 	BMessage ready(kMsgCatalogReady);
 	ready.AddPointer("catalog", catalog);
-	if (target->SendMessage(&ready) != B_OK)
+	if (job->target.SendMessage(&ready) != B_OK)
 		delete catalog;
-	delete target;
+	delete job;
 	return 0;
 }
 
@@ -1308,10 +1317,12 @@ LauncherWindow::_StartCatalogScan()
 	if (fScanning)
 		return;
 	fScanTime = system_time();
-	BMessenger* target = new BMessenger(this);
-	thread_id thread = spawn_thread(ScanThread, "nocturne apps", B_LOW_PRIORITY, target);
+	ScanJob* job = new ScanJob;
+	job->target = BMessenger(this);
+	job->makeFolders = fSettings.GetBool("folders", true);
+	thread_id thread = spawn_thread(ScanThread, "nocturne apps", B_LOW_PRIORITY, job);
 	if (thread < 0 || resume_thread(thread) != B_OK) {
-		delete target;
+		delete job;
 		return;
 	}
 	fScanning = true;

@@ -45,7 +45,7 @@ struct AppEntry {
 
 class AppCatalog {
 public:
-	AppCatalog();
+	AppCatalog(bool loadIcons = true);
 	~AppCatalog();
 
 	void Scan();
@@ -62,6 +62,25 @@ private:
 
 private:
 	BObjectList<AppEntry, true> fApps;
+	bool fLoadIcons;
+};
+
+
+// The folders of shortcuts that mirror the catalog, in ~/config/settings/Nocturne/Applications.
+// Each application is a symbolic link in the folder of its group. A manifest in the same
+// folder lists what Nocturne made, so a scan never touches anything else and Remove() takes
+// away exactly that.
+class AppFolders {
+public:
+	// Makes the folders and links for the catalog, drops the links of applications that are
+	// gone and respects what the user moved or deleted.
+	static status_t Sync(const AppCatalog& catalog);
+
+	// Deletes the links and the folders Nocturne made. Anything else in there stays; its path
+	// is added to "left", one per line.
+	static status_t Remove(BString* left);
+
+	static status_t GetRoot(BString* path);
 };
 
 }	// namespace Nocturne

@@ -82,7 +82,7 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/dock" && ROOT="$R" make -s )
 	( cd "$R/src/vitals" && ROOT="$R" make -s )
 	( cd "$R/src/network" && ROOT="$R" make -s )
-	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" \
+	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
@@ -94,7 +94,7 @@ fi
 log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
 	"$np/add-ons/Screen Savers"
-cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" \
+cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall"
 for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork; do

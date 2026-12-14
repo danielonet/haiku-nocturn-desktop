@@ -43,6 +43,12 @@ hey application/x-vnd.Nocturne-Launcher quit 2>/dev/null
 hey application/x-vnd.Nocturne-Settings quit 2>/dev/null
 hey application/x-vnd.Nocturne-Vitals quit 2>/dev/null
 hey application/x-vnd.Nocturne-Network quit 2>/dev/null
+
+# the folders of application shortcuts the launcher made: only the links and folders Nocturne
+# made are deleted, never an application, and anything else found in there stays
+if [ "$keep_settings" = 0 ] && [ -n "$bin" ] && [ -x "$bin/nocturne_groups" ]; then
+	"$bin/nocturne_groups" --remove 2>/dev/null
+fi
 launch_roster stop x-vnd.Be-TSKB 2>/dev/null
 hey application/x-vnd.Be-TSKB quit 2>/dev/null
 sleep 2
