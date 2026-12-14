@@ -1473,6 +1473,16 @@ NocturneControlLook::_DrawButtonFrame(BView* view, BRect& rect,
 	rgb_color frameLightColor = customColor2;
 	rgb_color frameShadowColor = customColor2;
 
+	// Buttons (the callers pass a contrast, text controls do not) get the amber
+	// outline of the design: muted at rest, the full accent when hovered,
+	// focused, pressed or the default button.
+	if (contrast > 0) {
+		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		bool bright = (flags & (B_HOVER | B_FOCUSED | B_ACTIVATED | B_DEFAULT_BUTTON)) != 0;
+		frameLightColor = bright ? accent : mix_color(accent, background, 90);
+		frameShadowColor = frameLightColor;
+	}
+
 	if ((flags & B_DISABLED) != 0) {
 		float tint = (base.IsDark()) ? 1.1 : 0.9;
 		frameLightColor = tint_color(customColor2, tint);
