@@ -1382,11 +1382,11 @@ private:
 		g->AddView(new BStringView(NULL, "Dock (right-click the dock for the same options)"));
 		Settings dock("dock");
 		dock.Load();
-		BString size = dock.Get("size", "small");
+		BString size = dock.Get("size", "mini");
 		BPopUpMenu* sizes = new BPopUpMenu("sizes");
-		static const char* const kSizeNames[] = {"small", "medium", "large"};
-		static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
-		for (int32 i = 0; i < 3; i++) {
+		static const char* const kSizeNames[] = {"mini", "tiny", "small", "medium", "large"};
+		static const char* const kSizeLabels[] = {"Mini", "Tiny", "Small", "Medium", "Large"};
+		for (int32 i = 0; i < 5; i++) {
 			BMessage* m = new BMessage(kMsgDockSize);
 			m->AddString("value", kSizeNames[i]);
 			BMenuItem* item = new BMenuItem(kSizeLabels[i], m);

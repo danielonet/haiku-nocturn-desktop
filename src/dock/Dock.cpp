@@ -707,8 +707,18 @@ DockView::LoadItems()
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);
-	BString size = fSettings.Get("size", "small");
-	fTile = size == "small" ? 36 : (size == "large" ? 56 : 44);
+	// tile sizes in pixels, smallest first
+	BString size = fSettings.Get("size", "mini");
+	if (size == "mini")
+		fTile = 22;
+	else if (size == "tiny")
+		fTile = 28;
+	else if (size == "small")
+		fTile = 36;
+	else if (size == "large")
+		fTile = 56;
+	else
+		fTile = 44;
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
 	sIconBoost = std::max(0, std::min(100, fSettings.GetInt("iconboost", 50)));
@@ -1094,10 +1104,10 @@ DockView::_AddOptions(BMenu* menu)
 {
 	menu->AddSeparatorItem();
 	BMenu* sizes = new BMenu("Size");
-	static const char* const kSizeNames[] = {"small", "medium", "large"};
-	static const char* const kSizeLabels[] = {"Small", "Medium", "Large"};
-	BString current = fSettings.Get("size", "small");
-	for (int32 i = 0; i < 3; i++) {
+	static const char* const kSizeNames[] = {"mini", "tiny", "small", "medium", "large"};
+	static const char* const kSizeLabels[] = {"Mini", "Tiny", "Small", "Medium", "Large"};
+	BString current = fSettings.Get("size", "mini");
+	for (int32 i = 0; i < 5; i++) {
 		BMessage* message = new BMessage(kDockMsgSetSize);
 		message->AddString("size", kSizeNames[i]);
 		BMenuItem* item = new BMenuItem(kSizeLabels[i], message);
