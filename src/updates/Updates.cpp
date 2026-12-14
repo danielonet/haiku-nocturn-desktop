@@ -697,6 +697,12 @@ private:
 			float width = be_plain_font->StringWidth(label) + 24;
 			BRect shape(button.left, button.top, button.left + std::max(width, button.Width()),
 				button.bottom);
+			if (card.state == kCardIdle) {
+				// the primary button: a faint amber fill and a lighter outline
+				SetHighColor(labelColor.red, labelColor.green, labelColor.blue, 36);
+				FillRoundRect(shape, kButtonRadius, kButtonRadius);
+				SetHighColor(mix_color(labelColor, make_color(255, 255, 255), 70));
+			}
 			StrokeRoundRect(shape, kButtonRadius, kButtonRadius);
 			DrawString(label, BPoint(shape.left + 12, baseline));
 		} else {
@@ -739,6 +745,7 @@ public:
 
 		fUpdateAll = new BButton("updateAll", "Update all", new BMessage(kMsgUpdateAll));
 		fCheckAgain = new BButton("check", "Check again", new BMessage(kMsgCheck));
+		fUpdateAll->MakeDefault(true);
 
 		// the buttons stay on the left, as on every Nocturne window
 		BGroupView* buttonRow = new BGroupView(B_HORIZONTAL, 8);

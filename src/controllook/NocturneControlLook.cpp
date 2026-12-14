@@ -1451,13 +1451,13 @@ NocturneControlLook::_DrawButtonFrame(BView* view, BRect& rect,
 	drawing_mode oldMode = view->DrawingMode();
 
 	if ((flags & B_DEFAULT_BUTTON) != 0) {
-		float tint = (base.IsDark()) ? 1.4 : 0.8;
 		rect.InsetBy(1, 1);
 		rect.InsetBy(1, 1);
 
-		cornerBgColor = tint_color(ui_color(B_WINDOW_TAB_COLOR), tint);
+		// a soft amber glow around the primary button
+		cornerBgColor = mix_color(background, ui_color(B_CONTROL_HIGHLIGHT_COLOR), 60);
 
-		view->SetHighColor(tint_color(ui_color(B_WINDOW_TAB_COLOR), tint));
+		view->SetHighColor(cornerBgColor);
 		view->StrokeRoundRect(rect, leftTopRadius, leftTopRadius);
 		rect.InsetBy(1, 1);
 	} else {
@@ -1475,11 +1475,13 @@ NocturneControlLook::_DrawButtonFrame(BView* view, BRect& rect,
 
 	// Buttons (the callers pass a contrast, text controls do not) get the amber
 	// outline of the design: muted at rest, the full accent when hovered,
-	// focused, pressed or the default button.
+	// focused or pressed. The default button, the primary one, is lighter.
 	if (contrast > 0) {
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
-		bool bright = (flags & (B_HOVER | B_FOCUSED | B_ACTIVATED | B_DEFAULT_BUTTON)) != 0;
+		bool bright = (flags & (B_HOVER | B_FOCUSED | B_ACTIVATED)) != 0;
 		frameLightColor = bright ? accent : mix_color(accent, background, 90);
+		if ((flags & B_DEFAULT_BUTTON) != 0)
+			frameLightColor = mix_color(accent, make_color(255, 255, 255), 70);
 		frameShadowColor = frameLightColor;
 	}
 
