@@ -198,6 +198,11 @@ public:
 									const rgb_color& base, uint32 flags = 0,
 									uint32 borders = B_ALL_BORDERS);
 
+	virtual	void				DrawCheckBox(BView* view, BRect& rect,
+									const BRect& updateRect,
+									const rgb_color& base,
+									uint32 flags = 0);
+
 	virtual	void				DrawMenuFieldBackground(BView* view, BRect& rect,
 									const BRect& updateRect, const rgb_color& base,
 									bool popupIndicator, uint32 flags);

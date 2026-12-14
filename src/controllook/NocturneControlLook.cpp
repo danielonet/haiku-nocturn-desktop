@@ -24,6 +24,7 @@
 #include <GradientLinear.h>
 #include <Rect.h>
 #include <Region.h>
+#include <Shape.h>
 #include <View.h>
 #include <WindowPrivate.h>
 
@@ -194,6 +195,61 @@ NocturneControlLook::DrawMenuFieldFrame(BView* view, BRect& rect,
 {
 	_DrawButtonFrame(view, rect, updateRect, leftTopRadius, rightTopRadius, leftBottomRadius,
 		rightBottomRadius, base, background, 1.0, 1.0, flags, borders);
+}
+
+
+void
+NocturneControlLook::DrawCheckBox(BView* view, BRect& rect, const BRect& updateRect,
+	const rgb_color& base, uint32 flags)
+{
+	if (!ShouldDraw(view, rect, updateRect))
+		return;
+
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color text = ui_color(B_CONTROL_TEXT_COLOR);
+	bool disabled = (flags & B_DISABLED) != 0;
+	bool marked = (flags & (B_ACTIVATED | B_PARTIALLY_ACTIVATED)) != 0;
+
+	// a dark rounded box, outlined in amber when it is on
+	rgb_color outline = mix_color(base, text, 90);
+	if (marked || (flags & (B_HOVER | B_FOCUSED)) != 0)
+		outline = accent;
+	if (disabled)
+		outline = mix_color(base, text, 50);
+
+	view->PushState();
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+
+	BRect box = rect;
+	box.InsetBy(0.5f, 0.5f);
+	view->SetHighColor(text.red, text.green, text.blue, 14);
+	view->FillRoundRect(box, 3, 3);
+	view->SetHighColor(outline);
+	view->SetPenSize(1.5f);
+	view->StrokeRoundRect(box, 3, 3);
+
+	if (marked) {
+		view->SetHighColor(disabled ? outline : accent);
+		view->SetPenSize(2);
+		view->SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+		float width = box.Width();
+		float height = box.Height();
+		if ((flags & B_PARTIALLY_ACTIVATED) != 0) {
+			view->StrokeLine(BPoint(box.left + width * 0.28f, box.top + height * 0.5f),
+				BPoint(box.right - width * 0.28f, box.top + height * 0.5f));
+		} else {
+			BShape check;
+			check.MoveTo(BPoint(box.left + width * 0.25f, box.top + height * 0.52f));
+			check.LineTo(BPoint(box.left + width * 0.43f, box.top + height * 0.70f));
+			check.LineTo(BPoint(box.left + width * 0.76f, box.top + height * 0.30f));
+			view->MovePenTo(B_ORIGIN);
+			view->StrokeShape(&check);
+		}
+	}
+	view->PopState();
+
+	rect.InsetBy(2, 2);
 }
 
 
