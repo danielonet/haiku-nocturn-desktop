@@ -2,11 +2,14 @@
 # The folders show in this order. Four have a job of their own, marked with a line starting with @
 # (the name can be changed): @settings holds the applications of /boot/system/preferences, @demos
 # those of /boot/system/demos, @nocturne those whose name starts with Nocturne, and @other every
-# application that is not listed. The name of a folder can also be changed in the launcher.
+# application that is not listed. A line "@icon name" under a folder picks its glyph: globe,
+# speaker, camera, keyboard, wrench, disk, box, gear, gamepad, leaf, toolbox or folder (the glyph
+# of a folder that has no @icon line). The name of a folder can also be changed in the launcher.
 #
 # To sort your own way, copy this file to ~/config/settings/Nocturne/app-groups and edit it.
 
 [Internet and Mail]
+@icon globe
 WebPositive
 Mail
 Vision
@@ -14,6 +17,7 @@ People
 RemoteDesktop
 
 [Sound and Video]
+@icon speaker
 MediaPlayer
 MidiPlayer
 SoundRecorder
@@ -21,6 +25,7 @@ CodyCam
 MediaConverter
 
 [Images and Documents]
+@icon camera
 ShowImage
 BePDF
 Icon-O-Matic
@@ -28,6 +33,7 @@ WonderBrush
 Screenshot
 
 [Writing and Code]
+@icon keyboard
 StyledEdit
 Pe
 Terminal
@@ -36,6 +42,7 @@ TextSearch
 GLInfo
 
 [Tools]
+@icon wrench
 DeskCalc
 CharacterMap
 Expander
@@ -44,6 +51,7 @@ SerialConnect
 LaunchBox
 
 [Disks and System]
+@icon disk
 DriveSetup
 DiskUsage
 DiskProbe
@@ -60,19 +68,24 @@ AutoRaise
 PoorMan
 
 [Software]
+@icon box
 HaikuDepot
 SoftwareUpdater
 LegacyPackageInstaller
 
 [Settings]
+@icon gear
 @settings
 
 [Games and Demos]
+@icon gamepad
 @demos
 
 [Nocturne]
+@icon leaf
 @nocturne
 Vitals
 
 [Other]
+@icon toolbox
 @other

@@ -44,6 +44,22 @@ static const char* const kRoleMarks[kRoleCount] = {"@settings", "@demos", "@noct
 static const char* const kRoleNames[kRoleCount]
 	= {kSettingsGroup, kGamesGroup, kNocturneGroup, kOtherGroup};
 
+// The glyph of a folder when the table gives none: what the table that comes with Nocturne
+// uses for its folders, so a copy of an older table still gets them.
+static const char* const kDefaultIcons[][2] = {
+	{"Internet and Mail", "globe"},
+	{"Sound and Video", "speaker"},
+	{"Images and Documents", "camera"},
+	{"Writing and Code", "keyboard"},
+	{"Tools", "wrench"},
+	{"Disks and System", "disk"},
+	{"Software", "box"},
+	{"Settings", "gear"},
+	{"Games and Demos", "gamepad"},
+	{"Nocturne", "leaf"},
+	{"Other", "toolbox"}
+};
+
 
 static BBitmap*
 LoadIcon(const entry_ref& ref)
@@ -144,6 +160,23 @@ AppCatalog::GroupName(int32 group) const
 }
 
 
+// The glyph a folder shows: the @icon line of its group in the table, else the one that goes
+// with its name, else a plain folder (the glyph of a folder the user made).
+const char*
+AppCatalog::GroupIcon(int32 group) const
+{
+	BString* icon = fIcons.ItemAt(group);
+	if (icon != NULL && icon->Length() > 0)
+		return icon->String();
+	BString* name = fGroups.ItemAt(group);
+	for (size_t i = 0; name != NULL && i < sizeof(kDefaultIcons) / sizeof(kDefaultIcons[0]); i++) {
+		if (name->ICompare(kDefaultIcons[i][0]) == 0)
+			return kDefaultIcons[i][1];
+	}
+	return "folder";
+}
+
+
 int32
 AppCatalog::_FindGroup(const char* name) const
 {
@@ -162,6 +195,7 @@ AppCatalog::_AddGroup(const char* name)
 	if (index >= 0)
 		return index;
 	fGroups.AddItem(new BString(name));
+	fIcons.AddItem(new BString());
 	return fGroups.CountItems() - 1;
 }
 
@@ -187,6 +221,7 @@ void
 AppCatalog::_LoadTable()
 {
 	fGroups.MakeEmpty();
+	fIcons.MakeEmpty();
 	fTable.clear();
 	for (int32 i = 0; i < kRoleCount; i++)
 		fRoles[i] = -1;
@@ -209,6 +244,12 @@ AppCatalog::_LoadTable()
 				text.CopyInto(name, 1, text.Length() - 2);
 				group = _AddGroup(name.String());
 			} else if (group >= 0 && text.ByteAt(0) == '@') {
+				if (text.FindFirst("@icon ") == 0) {
+					BString key;
+					text.CopyInto(key, 6, text.Length() - 6);
+					key.Trim();
+					*fIcons.ItemAt(group) = key;
+				}
 				for (int32 role = 0; role < kRoleCount; role++) {
 					if (text == kRoleMarks[role])
 						fRoles[role] = group;

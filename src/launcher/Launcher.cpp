@@ -72,8 +72,8 @@ enum {
 	kFolderGap = 12,
 	kFolderHeight = 138,
 	kFolderWidth = 112,
-	kFolderBodyHeight = 76,
-	kFolderTabHeight = 8,
+	kFolderBodyHeight = 84,
+	kFolderTabHeight = 10,
 	kFolderTop = 8,
 	kFolderHeaderHeight = 40,
 	// the catalog is scanned again when the launcher opens and the last scan is older than this
@@ -674,6 +674,159 @@ ResultView::OpenSelected()
 }
 
 
+// -------------------------------------------------------------- folder glyphs
+
+// The first color with the given percent of the second mixed in.
+static rgb_color
+MixColor(rgb_color first, rgb_color second, int32 percent)
+{
+	rgb_color result = first;
+	result.red = static_cast<uint8>((first.red * (100 - percent) + second.red * percent) / 100);
+	result.green
+		= static_cast<uint8>((first.green * (100 - percent) + second.green * percent) / 100);
+	result.blue = static_cast<uint8>((first.blue * (100 - percent) + second.blue * percent) / 100);
+	return result;
+}
+
+
+// Draws the glyph of a folder in a square of the given size at a point: "accent" for the shapes,
+// "cut" for what is cut out of them. The glyphs are drawn on a grid of 40 by 40.
+static void
+DrawGroupGlyph(BView* view, const char* key, BPoint at, float size, rgb_color accent,
+	rgb_color cut)
+{
+	float scale = size / 40;
+	rgb_color light = tint_color(accent, B_LIGHTEN_1_TINT);
+	rgb_color dark = tint_color(accent, B_DARKEN_2_TINT);
+	BString name(key);
+
+	auto point = [&](float x, float y) {
+		return BPoint(at.x + x * scale, at.y + y * scale);
+	};
+	auto rect = [&](float left, float top, float right, float bottom) {
+		return BRect(at.x + left * scale, at.y + top * scale, at.x + right * scale,
+			at.y + bottom * scale);
+	};
+
+	view->SetDrawingMode(B_OP_COPY);
+	view->SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+	view->SetPenSize(2 * scale);
+	view->SetHighColor(accent);
+
+	if (name == "globe") {
+		view->StrokeEllipse(point(18, 21), 15 * scale, 15 * scale);
+		view->StrokeEllipse(point(18, 21), 6 * scale, 15 * scale);
+		view->StrokeLine(point(3, 21), point(33, 21));
+		view->StrokeLine(point(6, 13), point(30, 13));
+		view->StrokeLine(point(6, 29), point(30, 29));
+	} else if (name == "speaker") {
+		view->FillRect(rect(4, 15, 10, 25));
+		view->FillTriangle(point(9, 15), point(19, 7), point(19, 33));
+		view->FillTriangle(point(9, 25), point(19, 7), point(19, 33));
+		view->StrokeArc(point(20, 20), 8 * scale, 8 * scale, -45, 90);
+		view->StrokeArc(point(20, 20), 14 * scale, 14 * scale, -45, 90);
+	} else if (name == "camera") {
+		view->FillRect(rect(13, 6, 25, 12));
+		view->FillRoundRect(rect(3, 10, 37, 33), 4 * scale, 4 * scale);
+		view->SetHighColor(cut);
+		view->FillEllipse(point(20, 22), 8 * scale, 8 * scale);
+		view->SetHighColor(light);
+		view->StrokeEllipse(point(20, 22), 5 * scale, 5 * scale);
+	} else if (name == "keyboard") {
+		view->FillRoundRect(rect(2, 10, 38, 31), 4 * scale, 4 * scale);
+		view->SetHighColor(cut);
+		for (int32 row = 0; row < 2; row++) {
+			for (int32 key = 0; key < 6; key++) {
+				float x = 6 + key * 5.2f + (row == 1 ? 2.5f : 0);
+				view->FillRect(rect(x, 13.5f + row * 5, x + 3, 16 + row * 5));
+			}
+		}
+		view->FillRect(rect(10, 23.5f, 30, 26));
+	} else if (name == "wrench") {
+		view->SetPenSize(5 * scale);
+		view->StrokeLine(point(8, 33), point(24, 17));
+		view->SetPenSize(2 * scale);
+		view->FillEllipse(point(27, 13), 9 * scale, 9 * scale);
+		view->SetHighColor(cut);
+		view->FillTriangle(point(27, 13), point(37, 5), point(37, 13));
+	} else if (name == "disk") {
+		view->FillRoundRect(rect(6, 4, 34, 36), 4 * scale, 4 * scale);
+		view->SetHighColor(cut);
+		view->FillEllipse(point(20, 17), 9 * scale, 9 * scale);
+		view->FillRect(rect(12, 30, 28, 32));
+		view->SetHighColor(accent);
+		view->FillEllipse(point(20, 17), 3 * scale, 3 * scale);
+	} else if (name == "box") {
+		view->SetHighColor(light);
+		view->FillTriangle(point(20, 4), point(35, 12), point(20, 20));
+		view->FillTriangle(point(20, 4), point(5, 12), point(20, 20));
+		view->SetHighColor(accent);
+		view->FillTriangle(point(5, 13), point(20, 21), point(20, 36));
+		view->FillTriangle(point(5, 13), point(5, 28), point(20, 36));
+		view->SetHighColor(dark);
+		view->FillTriangle(point(35, 13), point(20, 21), point(20, 36));
+		view->FillTriangle(point(35, 13), point(35, 28), point(20, 36));
+	} else if (name == "gear") {
+		view->SetPenSize(5 * scale);
+		view->SetLineMode(B_BUTT_CAP, B_ROUND_JOIN);
+		for (int32 tooth = 0; tooth < 8; tooth++) {
+			float angle = tooth * M_PI / 4;
+			view->StrokeLine(point(20 + 11 * cosf(angle), 20 + 11 * sinf(angle)),
+				point(20 + 17 * cosf(angle), 20 + 17 * sinf(angle)));
+		}
+		view->FillEllipse(point(20, 20), 13 * scale, 13 * scale);
+		view->SetHighColor(cut);
+		view->FillEllipse(point(20, 20), 6 * scale, 6 * scale);
+	} else if (name == "gamepad") {
+		view->FillRoundRect(rect(2, 10, 38, 31), 9 * scale, 9 * scale);
+		view->SetHighColor(cut);
+		view->SetPenSize(3 * scale);
+		view->StrokeLine(point(11, 15), point(11, 26));
+		view->StrokeLine(point(6, 20.5f), point(16, 20.5f));
+		view->FillEllipse(point(27, 18), 2.2f * scale, 2.2f * scale);
+		view->FillEllipse(point(32, 23), 2.2f * scale, 2.2f * scale);
+	} else if (name == "leaf") {
+		// two curves from the stem to the tip, sampled into a polygon
+		const BPoint curves[2][4] = {
+			{point(6, 35), point(2, 14), point(18, 3), point(36, 4)},
+			{point(36, 4), point(38, 22), point(26, 36), point(6, 35)}
+		};
+		BPoint outline[24];
+		int32 count = 0;
+		for (int32 curve = 0; curve < 2; curve++) {
+			for (int32 step = 0; step < 12; step++) {
+				float t = step / 12.0f;
+				float u = 1 - t;
+				outline[count].x = u * u * u * curves[curve][0].x
+					+ 3 * u * u * t * curves[curve][1].x + 3 * u * t * t * curves[curve][2].x
+					+ t * t * t * curves[curve][3].x;
+				outline[count].y = u * u * u * curves[curve][0].y
+					+ 3 * u * u * t * curves[curve][1].y + 3 * u * t * t * curves[curve][2].y
+					+ t * t * t * curves[curve][3].y;
+				count++;
+			}
+		}
+		view->FillPolygon(outline, count);
+		view->SetHighColor(cut);
+		view->StrokeLine(point(5, 36), point(26, 14));
+	} else if (name == "toolbox") {
+		view->StrokeRoundRect(rect(13, 6, 27, 14), 3 * scale, 3 * scale);
+		view->FillRoundRect(rect(3, 12, 37, 35), 4 * scale, 4 * scale);
+		view->SetHighColor(cut);
+		view->StrokeLine(point(3, 23), point(37, 23));
+		view->FillRect(rect(17, 20, 23, 26));
+	} else {
+		// a plain folder
+		view->FillRoundRect(rect(3, 7, 17, 15), 2 * scale, 2 * scale);
+		view->FillRoundRect(rect(3, 11, 37, 33), 3 * scale, 3 * scale);
+		view->SetHighColor(light);
+		view->StrokeLine(point(5, 16), point(35, 16));
+	}
+	view->SetPenSize(1);
+	view->SetLineMode(B_BUTT_CAP, B_MITER_JOIN);
+}
+
+
 // -------------------------------------------------------------- folders
 
 FolderView::FolderView(LauncherWindow* owner)
@@ -999,30 +1152,41 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 	rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
-	rgb_color paper = tint_color(panel, panel.IsLight() ? B_DARKEN_1_TINT : B_LIGHTEN_2_TINT);
+	// the body is the panel with a little of the text color mixed in: a lighten tint would
+	// jump to gray on a dark panel
+	rgb_color paper = MixColor(panel, text, selected ? 22 : 12);
+
+	// the folder: a dark body with a rim and a tab, the glyph of its group on the left and
+	// the real icons of three of its applications on the right
+	BRect body(rect.left, rect.top + kFolderTabHeight, rect.right, 0);
+	body.bottom = body.top + kFolderBodyHeight - 1;
+	rgb_color rim = MixColor(panel, text, selected ? 0 : 30);
 	if (selected)
-		paper = tint_color(paper, panel.IsLight() ? B_DARKEN_1_TINT : B_LIGHTEN_1_TINT);
-
-	// the folder: a body with a tab, in the accent along the top edge, as in Tracker's
-	// folders on other desktops
-	BRect body(0, 0, kFolderWidth - 1, kFolderBodyHeight - 1);
-	body.OffsetTo(floorf((rect.left + rect.right - (kFolderWidth - 1)) / 2),
-		rect.top + kFolderTabHeight);
-	BRect tab(body.left, rect.top, body.left + 43, body.top + 4);
-	SetHighColor(accent);
-	FillRoundRect(tab, 4, 4);
+		rim = accent;
+	const BPoint tabPoints[] = {
+		BPoint(body.left + 1, body.top + 1), BPoint(body.left + 1, rect.top + 3),
+		BPoint(body.left + 2, rect.top + 1), BPoint(body.left + 4, rect.top),
+		BPoint(body.left + 40, rect.top), BPoint(body.left + 50, body.top + 1)
+	};
+	SetDrawingMode(B_OP_COPY);
 	SetHighColor(paper);
-	FillRoundRect(body, 5, 5);
-	SetHighColor(accent);
-	FillRect(BRect(body.left + 4, body.top, body.right - 4, body.top + 2));
+	FillPolygon(tabPoints, 6);
+	SetHighColor(rim);
+	StrokePolygon(tabPoints, 6, false);
+	SetHighColor(paper);
+	FillRoundRect(body, 10, 10);
+	SetHighColor(rim);
+	StrokeRoundRect(body, 10, 10);
+	SetHighColor(paper);
+	StrokeLine(BPoint(body.left + 2, body.top), BPoint(body.left + 49, body.top));
 
-	// up to four icons, two by two, on the folder
-	BRect preview(0, 0, 55, 55);
-	preview.OffsetTo(floorf((body.left + body.right - 55) / 2),
-		body.top + floorf((body.Height() - 55) / 2) + 2);
-	for (int32 i = 0; i < 4 && i < folder->apps.CountItems(); i++) {
-		BRect cell(0, 0, 25, 25);
-		cell.OffsetTo(preview.left + (i % 2) * 30, preview.top + (i / 2) * 30);
+	DrawGroupGlyph(this, fCatalog->GroupIcon(folder->group),
+		BPoint(body.left + 14, body.top + floorf((kFolderBodyHeight - 52) / 2)), 52, accent,
+		paper);
+
+	for (int32 i = 0; i < 3 && i < folder->apps.CountItems(); i++) {
+		BRect cell(0, 0, 21, 21);
+		cell.OffsetTo(body.right - 14 - 22, body.top + 6 + i * 26);
 		_DrawIcon(folder->apps.ItemAt(i), cell);
 	}
 

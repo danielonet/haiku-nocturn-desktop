@@ -48,6 +48,10 @@ public:
 	int32 CountGroups() const;
 	const char* GroupName(int32 group) const;
 
+	// The glyph of the folder of a group: globe, speaker, camera, keyboard, wrench, disk, box,
+	// gear, gamepad, leaf, toolbox, or folder for a group that has none of its own.
+	const char* GroupIcon(int32 group) const;
+
 	// Gives a group another name, in the user's copy of the table. The change shows in this
 	// catalog at once. B_BAD_VALUE for a name that is empty, too long, has a slash or a bracket,
 	// or is taken; B_NAME_IN_USE for the last.
@@ -66,6 +70,8 @@ private:
 	BObjectList<AppEntry, true> fApps;
 	bool fLoadIcons;
 	BObjectList<BString, true> fGroups;
+	// the glyph named for each group in the table, empty when there is none
+	BObjectList<BString, true> fIcons;
 	// application file name to group index
 	std::map<std::string, int32> fTable;
 	// the groups that applications are put in by where they live: see the @ lines in the table
