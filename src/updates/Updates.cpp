@@ -56,6 +56,10 @@ static const uint32 kMsgFilter = 'upfl';
 
 static const int32 kFilterAll = -1;
 
+static const float kCardRadius = 8;
+static const float kTileRadius = 6;
+static const float kButtonRadius = 4;
+
 enum CardState {
 	kCardIdle,
 	kCardQueued,
@@ -155,29 +159,50 @@ WrapText(const BFont& font, const BString& text, float width, int32 maxLines,
 }
 
 
+// The file called name (ignoring case) in folder. A package that ships several files puts its
+// application in a folder of the same name, so a folder is searched one level down.
+static bool
+FindFile(const BPath& folder, const char* name, entry_ref& ref, bool inside = false)
+{
+	BDirectory directory(folder.Path());
+	BEntry entry;
+	while (directory.GetNextEntry(&entry) == B_OK) {
+		char fileName[B_FILE_NAME_LENGTH];
+		if (entry.GetName(fileName) != B_OK || strcasecmp(fileName, name) != 0)
+			continue;
+		if (!entry.IsDirectory())
+			return entry.GetRef(&ref) == B_OK;
+		BPath subfolder;
+		if (!inside && entry.GetPath(&subfolder) == B_OK && FindFile(subfolder, name, ref, true))
+			return true;
+	}
+	return false;
+}
+
+
+// The icon of the installed application, or the package icon when the package has none.
 static BBitmap*
 LoadIcon(const UpdateItem& item)
 {
 	BBitmap* icon = new BBitmap(BRect(0, 0, 31, 31), B_RGBA32);
-	if (item.applicationName.Length() > 0) {
-		// the package provides "app:webpositive" while the file is called WebPositive
-		BPath path;
-		BDirectory directory;
-		if (find_directory(B_SYSTEM_APPS_DIRECTORY, &path) == B_OK
-			&& directory.SetTo(path.Path()) == B_OK) {
-			BEntry entry;
-			while (directory.GetNextEntry(&entry) == B_OK) {
-				char name[B_FILE_NAME_LENGTH];
-				entry_ref ref;
-				if (entry.GetName(name) != B_OK
-					|| strcasecmp(name, item.applicationName.String()) != 0
-					|| entry.IsDirectory() || entry.GetRef(&ref) != B_OK)
-					continue;
-				if (BNodeInfo::GetTrackerIcon(&ref, icon, B_LARGE_ICON) == B_OK)
-					return icon;
-			}
+
+	// the application's own name first, then the package's: "app:webpositive" is the file
+	// WebPositive, and a package called vision holds the application Vision
+	BString names[2] = {item.applicationName, item.name};
+	const directory_which folders[] = {B_SYSTEM_APPS_DIRECTORY, B_SYSTEM_PREFERENCES_DIRECTORY};
+	for (int32 n = 0; n < 2; n++) {
+		if (names[n].Length() == 0)
+			continue;
+		for (size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++) {
+			BPath path;
+			entry_ref ref;
+			if (find_directory(folders[i], &path) == B_OK
+				&& FindFile(path, names[n].String(), ref)
+				&& BNodeInfo::GetTrackerIcon(&ref, icon, B_LARGE_ICON) == B_OK)
+				return icon;
 		}
 	}
+
 	BMimeType type("application/x-vnd.haiku-package");
 	if (type.GetIcon(icon, B_LARGE_ICON) == B_OK)
 		return icon;
@@ -277,10 +302,12 @@ public:
 
 		SetLowColor(background);
 		FillRect(Bounds(), B_SOLID_LOW);
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
 		BRect tile(14, 14, 58, 58);
 		SetHighColor(Surface(background, 0.1f));
-		FillRect(tile);
+		FillRoundRect(tile, kTileRadius, kTileRadius);
 		SetHighColor(accent);
 		float centerX = (tile.left + tile.right) / 2;
 		FillRect(BRect(centerX - 3, tile.top + 9, centerX + 3, tile.top + 24));
@@ -363,6 +390,8 @@ public:
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		SetLowColor(background);
 		FillRect(Bounds(), B_SOLID_LOW);
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
 		font_height height;
 		be_plain_font->GetHeight(&height);
@@ -373,10 +402,10 @@ public:
 			bool active = fChips[i].filter == fCurrent;
 			if (active) {
 				SetHighColor(accent);
-				FillRect(fChips[i].frame);
+				FillRoundRect(fChips[i].frame, kButtonRadius, kButtonRadius);
 			} else {
 				SetHighColor(tint_color(background, B_DARKEN_2_TINT));
-				StrokeRect(fChips[i].frame);
+				StrokeRoundRect(fChips[i].frame, kButtonRadius, kButtonRadius);
 			}
 			SetHighColor(active ? make_color(0x1a, 0x16, 0x06) : text);
 			DrawString(fChips[i].label.String(),
@@ -592,21 +621,22 @@ private:
 		rgb_color dim = tint_color(text, dark ? B_DARKEN_1_TINT : B_LIGHTEN_1_TINT);
 		rgb_color surface = Surface(background, 0.05f);
 
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 		SetHighColor(surface);
-		FillRect(frame);
+		FillRoundRect(frame, kCardRadius, kCardRadius);
 		SetHighColor(Surface(background, 0.12f));
-		StrokeRect(frame);
+		StrokeRoundRect(frame, kCardRadius, kCardRadius);
 
 		BRect tile(frame.left + 12, frame.top + 12, frame.left + 52, frame.top + 52);
 		SetHighColor(Surface(surface, 0.08f));
-		FillRect(tile);
-		if (card.icon != NULL) {
-			SetDrawingMode(B_OP_ALPHA);
+		FillRoundRect(tile, kTileRadius, kTileRadius);
+		if (card.icon != NULL)
 			DrawBitmap(card.icon, BPoint(tile.left + 4, tile.top + 4));
-			SetDrawingMode(B_OP_COPY);
-		} else {
+		else {
 			SetHighColor(dim);
-			StrokeRect(BRect(tile.left + 10, tile.top + 12, tile.right - 10, tile.bottom - 10));
+			StrokeRoundRect(BRect(tile.left + 10, tile.top + 12, tile.right - 10,
+				tile.bottom - 10), 2, 2);
 		}
 
 		float textLeft = tile.right + 10;
@@ -667,7 +697,7 @@ private:
 			float width = be_plain_font->StringWidth(label) + 24;
 			BRect shape(button.left, button.top, button.left + std::max(width, button.Width()),
 				button.bottom);
-			StrokeRect(shape);
+			StrokeRoundRect(shape, kButtonRadius, kButtonRadius);
 			DrawString(label, BPoint(shape.left + 12, baseline));
 		} else {
 			SetHighColor(labelColor);
