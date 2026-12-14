@@ -585,8 +585,11 @@ private:
 		BDiscreteParameter* mute;
 	};
 
-	// The mixer's web holds the master gain and mute, and one group with a gain for each
-	// application that plays sound. The web is read again each time the panel opens.
+	// The mixer's web holds, under "Gain controls", one group for the master output (a gain of
+	// kind B_MASTER_GAIN and its mute, there only while the mixer is connected to a sound
+	// output) and one group for each application that plays sound. The groups have no name:
+	// an application's name is the label of a B_WEB_BUFFER_INPUT parameter in its group.
+	// The web is read again each time the panel opens.
 	void
 	_Connect()
 	{
@@ -602,8 +605,13 @@ private:
 				if (parameter->Type() == BParameter::B_CONTINUOUS_PARAMETER
 					&& strcmp(parameter->Kind(), B_MASTER_GAIN) == 0)
 					fMasterGain = static_cast<BContinuousParameter*>(parameter);
-				else if (parameter->Type() == BParameter::B_DISCRETE_PARAMETER
-					&& strcmp(parameter->Kind(), B_MUTE) == 0 && fMasterMute == NULL)
+			}
+			// the mute that sits with the master gain, not the first one in the web
+			BParameterGroup* masterGroup = fMasterGain != NULL ? fMasterGain->Group() : NULL;
+			for (int32 i = 0; masterGroup != NULL && i < masterGroup->CountParameters(); i++) {
+				BParameter* parameter = masterGroup->ParameterAt(i);
+				if (parameter->Type() == BParameter::B_DISCRETE_PARAMETER
+					&& strcmp(parameter->Kind(), B_MUTE) == 0)
 					fMasterMute = static_cast<BDiscreteParameter*>(parameter);
 			}
 			for (int32 i = 0; i < fMixerWeb->CountGroups(); i++)
@@ -626,35 +634,32 @@ private:
 		}
 	}
 
-	// A group named for an application, with a gain of its own.
+	// A group with a B_WEB_BUFFER_INPUT label and a B_GAIN of its own is an application. The
+	// channel mapping groups have gains too, but no such label.
 	void
 	_FindApplications(BParameterGroup* group)
 	{
 		for (int32 i = 0; i < group->CountGroups(); i++)
 			_FindApplications(group->GroupAt(i));
 
-		const char* name = group->Name();
-		if (name == NULL || name[0] == '\0' || strncmp(name, "Master", 6) == 0)
-			return;
 		Application application;
 		application.gain = NULL;
 		application.mute = NULL;
 		for (int32 i = 0; i < group->CountParameters(); i++) {
 			BParameter* parameter = group->ParameterAt(i);
-			if (parameter->Type() == BParameter::B_CONTINUOUS_PARAMETER
-				&& application.gain == NULL
-				&& strcmp(parameter->Kind(), B_MASTER_GAIN) != 0
-				&& (strcmp(parameter->Kind(), B_GAIN) == 0
-					|| strcmp(parameter->Kind(), B_LEVEL) == 0))
+			const char* kind = parameter->Kind();
+			if (parameter->Type() == BParameter::B_NULL_PARAMETER
+				&& strcmp(kind, B_WEB_BUFFER_INPUT) == 0 && application.name.Length() == 0)
+				application.name = parameter->Name();
+			else if (parameter->Type() == BParameter::B_CONTINUOUS_PARAMETER
+				&& application.gain == NULL && strcmp(kind, B_GAIN) == 0)
 				application.gain = static_cast<BContinuousParameter*>(parameter);
 			else if (parameter->Type() == BParameter::B_DISCRETE_PARAMETER
-				&& application.mute == NULL && strcmp(parameter->Kind(), B_MUTE) == 0)
+				&& application.mute == NULL && strcmp(kind, B_MUTE) == 0)
 				application.mute = static_cast<BDiscreteParameter*>(parameter);
 		}
-		if (application.gain == NULL)
-			return;
-		application.name = name;
-		fApplications.push_back(application);
+		if (application.gain != NULL && application.name.Length() > 0)
+			fApplications.push_back(application);
 	}
 
 	void
