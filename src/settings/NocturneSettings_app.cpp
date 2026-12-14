@@ -1187,6 +1187,7 @@ private:
 		for (int32 i = 0; i < 5; i++)
 			fLauncher.SetBool(kLauncherGroups[i], fLauncherChecks[i]->Value() == B_CONTROL_ON);
 		fLauncher.SetBool("footer", fLauncherFooter->Value() == B_CONTROL_ON);
+		fLauncher.SetBool("folders", fLauncherFolders->Value() == B_CONTROL_ON);
 		fLauncher.Save();
 
 		static const char* kGroups[] = {"night_sky", "lighthouses", "winter_forest", "rain", "forest"};
@@ -1764,6 +1765,9 @@ private:
 		fLauncherFooter = _Check(
 			"Show the BFS query in the footer", kMsgLauncher, fLauncher.GetBool("footer", true));
 		g->AddView(fLauncherFooter);
+		fLauncherFolders = _Check("Show the installed applications in folders when the box is empty",
+			kMsgLauncher, fLauncher.GetBool("folders", true));
+		g->AddView(fLauncherFolders);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -1992,6 +1996,7 @@ private:
 	BStringView* fFontNote;
 	BCheckBox* fLauncherChecks[5];
 	BCheckBox* fLauncherFooter;
+	BCheckBox* fLauncherFolders;
 	BCheckBox* fDockHide;
 	BCheckBox* fDockCover;
 	BSlider* fDockTransparency;

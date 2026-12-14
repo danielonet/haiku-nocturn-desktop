@@ -4,7 +4,7 @@ Status: written 2026-12-14. Built and checked on the VM: the application table a
 folder grid, folder view and narrowing in the launcher, the real folders of links with their
 manifest (`AppFolders` in `src/common/NocturneApps.cpp`), the `nocturne_groups` tool (`--scan`,
 `--list`, `--remove`) and the uninstall step. The launcher makes the folders when it starts.
-Not built yet: the Settings entries, the data file for the group table (it is compiled in), and
+Settings > Launcher has the checkbox (the `folders` key). Not built yet: the data file for the group table (it is compiled in), and
 a test of the whole `nocturne_uninstall` script. Differences from the design below: a folder the
 user renames is not followed (its links are found by their targets, so nothing is lost), and
 `--remove` lists the folder that still holds a stray file, not the file itself.
