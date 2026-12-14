@@ -16,12 +16,14 @@
 #include <time.h>
 #include <vector>
 
+#include <AutoLocker.h>
 #include <Bitmap.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Font.h>
+#include <Locker.h>
 #include <Path.h>
 #include <ScreenSaver.h>
 #include <String.h>
@@ -101,12 +103,15 @@ public:
 		fNext(NULL),
 		fOffscreen(NULL),
 		fIndex(0),
-		fHaiku(0)
+		fHaiku(0),
+		fRunning(false),
+		fLock("nocturne saver")
 	{
 	}
 
 	virtual ~NocturneSaver()
 	{
+		AutoLocker<BLocker> locker(fLock);
 		_Free();
 	}
 
@@ -119,6 +124,7 @@ public:
 	virtual status_t
 	StartSaver(BView* view, bool preview)
 	{
+		AutoLocker<BLocker> locker(fLock);
 		fPreview = preview;
 		fSettings.Load();
 		_ScanImages();
@@ -134,6 +140,7 @@ public:
 		fSwitchAt = system_time();
 		fFadeStart = 0;
 		fNext = NULL;
+		fRunning = true;
 		SetTickSize(preview ? 200000 : 50000);
 		return B_OK;
 	}
@@ -141,12 +148,19 @@ public:
 	virtual void
 	StopSaver()
 	{
+		// Draw() may still be running on the saver thread when the host stops the saver
+		AutoLocker<BLocker> locker(fLock);
+		fRunning = false;
 		_Free();
 	}
 
 	virtual void
 	Draw(BView* view, int32 frame)
 	{
+		AutoLocker<BLocker> locker(fLock);
+		if (!fRunning)
+			return;
+
 		bigtime_t now = system_time();
 		BRect b = view->Bounds();
 		bigtime_t interval = static_cast<bigtime_t>(fSettings.GetInt("seconds", 30)) * 1000000;
@@ -481,6 +495,8 @@ private:
 	time_t fStarted;
 	BRect fSize;
 	bool fPreview;
+	bool fRunning;
+	BLocker fLock;
 };
 
 
