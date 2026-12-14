@@ -387,7 +387,6 @@ public:
 	{
 		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
-		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		SetLowColor(background);
 		FillRect(Bounds(), B_SOLID_LOW);
 		SetDrawingMode(B_OP_ALPHA);
@@ -395,22 +394,37 @@ public:
 
 		font_height height;
 		be_plain_font->GetHeight(&height);
+
+		// one rounded track with a line between the segments, the current
+		// segment lifted inside it
 		float x = 14;
 		for (size_t i = 0; i < fChips.size(); i++) {
-			float width = be_plain_font->StringWidth(fChips[i].label.String()) + 20;
+			float width = be_plain_font->StringWidth(fChips[i].label.String()) + 24;
 			fChips[i].frame = BRect(x, 5, x + width, 27);
+			x += width;
+		}
+		if (fChips.empty())
+			return;
+
+		BRect track(14, 5, x, 27);
+		SetHighColor(text.red, text.green, text.blue, 10);
+		FillRoundRect(track, kButtonRadius, kButtonRadius);
+		SetHighColor(tint_color(background, B_DARKEN_2_TINT));
+		StrokeRoundRect(track, kButtonRadius, kButtonRadius);
+
+		for (size_t i = 0; i < fChips.size(); i++) {
+			BRect frame = fChips[i].frame;
 			bool active = fChips[i].filter == fCurrent;
 			if (active) {
-				SetHighColor(accent);
-				FillRoundRect(fChips[i].frame, kButtonRadius, kButtonRadius);
-			} else {
+				SetHighColor(text.red, text.green, text.blue, 28);
+				FillRoundRect(frame.InsetByCopy(2, 2), kButtonRadius - 1, kButtonRadius - 1);
+			} else if (i > 0 && fChips[i - 1].filter != fCurrent) {
 				SetHighColor(tint_color(background, B_DARKEN_2_TINT));
-				StrokeRoundRect(fChips[i].frame, kButtonRadius, kButtonRadius);
+				StrokeLine(BPoint(frame.left, frame.top + 4), BPoint(frame.left, frame.bottom - 4));
 			}
-			SetHighColor(active ? make_color(0x1a, 0x16, 0x06) : text);
+			SetHighColor(text);
 			DrawString(fChips[i].label.String(),
-				BPoint(x + 10, 16 + (height.ascent - height.descent) / 2));
-			x += width + 6;
+				BPoint(frame.left + 12, 16 + (height.ascent - height.descent) / 2));
 		}
 	}
 
