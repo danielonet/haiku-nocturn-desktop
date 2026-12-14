@@ -56,14 +56,14 @@ main(int argc, char** argv)
 		return 0;
 	}
 	if (strcmp(argv[1], "--list") == 0) {
-		for (int32 group = 0; group < kAppGroupCount; group++) {
+		for (int32 group = 0; group < catalog.CountGroups(); group++) {
 			bool first = true;
 			for (int32 i = 0; i < catalog.CountApps(); i++) {
 				const AppEntry* app = catalog.AppAt(i);
 				if (app->group != group)
 					continue;
 				if (first)
-					printf("%s\n", AppCatalog::GroupName(group));
+					printf("%s\n", catalog.GroupName(group));
 				first = false;
 				printf("\t%s\n", app->name.String());
 			}

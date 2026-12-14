@@ -121,6 +121,8 @@ rm -f "$np/add-ons/Screen Savers/Nocturne"; cp "$build_dir/Nocturne" "$np/add-on
 log "Installing Terminal themes"
 mkdir -p "$np/data/Terminal/Themes"
 cp "$here/packages/nocturne_theme/terminal/"* "$np/data/Terminal/Themes/"
+mkdir -p "$np/data/Nocturne"
+cp "$here/src/common/app-groups" "$np/data/Nocturne/"
 
 log "Installing screen saver photos"
 sd="$np/data/artwork/screensaver/nocturne"

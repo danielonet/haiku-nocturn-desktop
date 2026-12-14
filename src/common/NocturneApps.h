@@ -7,8 +7,12 @@
 
 
 // The installed applications, sorted into named groups for the launcher's folders.
-// Haiku has no application categories, so the groups come from a table of Haiku's own
-// applications (by file name) and from the folder an application lives in.
+// Haiku has no application categories, so the groups come from a table of applications by file
+// name, kept in a text file (data/Nocturne/app-groups, see src/common/app-groups), and from the
+// folder an application lives in.
+
+#include <map>
+#include <string>
 
 #include <Bitmap.h>
 #include <Entry.h>
@@ -17,26 +21,11 @@
 
 namespace Nocturne {
 
-enum {
-	kAppGroupInternet,
-	kAppGroupMedia,
-	kAppGroupDocuments,
-	kAppGroupWriting,
-	kAppGroupTools,
-	kAppGroupSystem,
-	kAppGroupSoftware,
-	kAppGroupSettings,
-	kAppGroupGames,
-	kAppGroupNocturne,
-	kAppGroupOther,
-	kAppGroupCount
-};
-
-
 struct AppEntry {
 	BString name;
 	BString signature;
 	entry_ref ref;
+	// index into the catalog's groups
 	int32 group;
 	// 32 by 32, or NULL when the application has no icon
 	BBitmap* icon;
@@ -48,14 +37,21 @@ public:
 	AppCatalog(bool loadIcons = true);
 	~AppCatalog();
 
+	// Reads the group table, then the application folders.
 	void Scan();
 
 	int32 CountApps() const;
 	const AppEntry* AppAt(int32 index) const;
 
-	static const char* GroupName(int32 group);
+	// The groups in the order of the table. Settings, Games and Demos, Nocturne and Other are
+	// always there.
+	int32 CountGroups() const;
+	const char* GroupName(int32 group) const;
 
 private:
+	void _LoadTable();
+	int32 _AddGroup(const char* name);
+	int32 _FindGroup(const char* name) const;
 	void _ScanFolder(const char* path, int32 forcedGroup, int32 depth);
 	void _AddApp(const entry_ref& ref, int32 forcedGroup);
 	bool _HasSignature(const BString& signature) const;
@@ -63,6 +59,9 @@ private:
 private:
 	BObjectList<AppEntry, true> fApps;
 	bool fLoadIcons;
+	BObjectList<BString, true> fGroups;
+	// application file name to group index
+	std::map<std::string, int32> fTable;
 };
 
 

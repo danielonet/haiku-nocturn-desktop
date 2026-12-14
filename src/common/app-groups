@@ -1,0 +1,73 @@
+# The folders of the Nocturne launcher: [Folder name], then the file names of its applications.
+# The folders show in this order. Applications that are not listed go to "Other", the ones in
+# /boot/system/preferences to "Settings", the ones in /boot/system/demos to "Games and Demos"
+# and those whose name starts with Nocturne to "Nocturne".
+#
+# To sort your own way, copy this file to ~/config/settings/Nocturne/app-groups and edit it.
+
+[Internet and Mail]
+WebPositive
+Mail
+Vision
+People
+RemoteDesktop
+
+[Sound and Video]
+MediaPlayer
+MidiPlayer
+SoundRecorder
+CodyCam
+MediaConverter
+
+[Images and Documents]
+ShowImage
+BePDF
+Icon-O-Matic
+WonderBrush
+Screenshot
+
+[Writing and Code]
+StyledEdit
+Pe
+Terminal
+Debugger
+TextSearch
+GLInfo
+
+[Tools]
+DeskCalc
+CharacterMap
+Expander
+Magnify
+SerialConnect
+LaunchBox
+
+[Disks and System]
+DriveSetup
+DiskUsage
+DiskProbe
+Installer
+BootManager
+Devices
+ActivityMonitor
+ProcessController
+PowerStatus
+NetworkStatus
+AboutSystem
+Workspaces
+AutoRaise
+PoorMan
+
+[Software]
+HaikuDepot
+SoftwareUpdater
+LegacyPackageInstaller
+
+[Settings]
+
+[Games and Demos]
+
+[Nocturne]
+Vitals
+
+[Other]

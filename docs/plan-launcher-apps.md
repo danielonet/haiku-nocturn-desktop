@@ -4,8 +4,9 @@ Status: written 2026-12-14. Built and checked on the VM: the application table a
 folder grid, folder view and narrowing in the launcher, the real folders of links with their
 manifest (`AppFolders` in `src/common/NocturneApps.cpp`), the `nocturne_groups` tool (`--scan`,
 `--list`, `--remove`) and the uninstall step. The launcher makes the folders when it starts.
-Settings > Launcher has the checkbox (the `folders` key). Not built yet: the data file for the group table (it is compiled in), and
-a test of the whole `nocturne_uninstall` script. Differences from the design below: a folder the
+Settings > Launcher has the checkbox (the `folders` key). The group table is a data file (`src/common/app-groups`, installed to
+`data/Nocturne/app-groups`; a copy in `~/config/settings/Nocturne` wins). Not built yet: a test of
+the whole `nocturne_uninstall` script. Differences from the design below: a folder the
 user renames is not followed (its links are found by their targets, so nothing is lost), and
 `--remove` lists the folder that still holds a stray file, not the file itself.
 
@@ -112,9 +113,13 @@ Rules for sorting an app, in this order:
 The user can move a shortcut to another folder in Tracker. A move is remembered (see
 "Keeping the user's changes") and the scan never undoes it.
 
-The table is one text file, `/boot/system/data/Nocturne/app-groups`, shipped in the package,
-one line per app (`group<TAB>signature<TAB>name`) plus the folder names and their order. Adding
-a group later needs no code change.
+The table is one text file, `data/Nocturne/app-groups` (`/boot/system/data/Nocturne` for the
+package, `~/config/non-packaged/data/Nocturne` for a home install), written as `[Folder name]`
+lines each followed by the file names of its applications. The order of the sections is the
+order of the folders. A copy at `~/config/settings/Nocturne/app-groups` wins, so people can sort
+their own way. Adding a group later needs no code change. Without any file everything goes to
+Other, except the Settings, Games and Demos and Nocturne folders, which come from where the
+application lives.
 
 ### The folders and shortcuts
 

@@ -6,6 +6,7 @@
 
 #include "NocturneApps.h"
 
+#include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -25,76 +26,11 @@
 
 namespace Nocturne {
 
-static const char* const kGroupNames[kAppGroupCount] = {
-	"Internet and Mail",
-	"Sound and Video",
-	"Images and Documents",
-	"Writing and Code",
-	"Tools",
-	"Disks and System",
-	"Software",
-	"Settings",
-	"Games and Demos",
-	"Nocturne",
-	"Other"
-};
-
-
-struct KnownApp {
-	const char* name;
-	int32 group;
-};
-
-
-static const KnownApp kKnownApps[] = {
-	{"WebPositive", kAppGroupInternet},
-	{"Mail", kAppGroupInternet},
-	{"Vision", kAppGroupInternet},
-	{"People", kAppGroupInternet},
-	{"RemoteDesktop", kAppGroupInternet},
-	{"MediaPlayer", kAppGroupMedia},
-	{"MidiPlayer", kAppGroupMedia},
-	{"SoundRecorder", kAppGroupMedia},
-	{"CodyCam", kAppGroupMedia},
-	{"MediaConverter", kAppGroupMedia},
-	{"ShowImage", kAppGroupDocuments},
-	{"BePDF", kAppGroupDocuments},
-	{"Icon-O-Matic", kAppGroupDocuments},
-	{"WonderBrush", kAppGroupDocuments},
-	{"Screenshot", kAppGroupDocuments},
-	{"StyledEdit", kAppGroupWriting},
-	{"Pe", kAppGroupWriting},
-	{"Terminal", kAppGroupWriting},
-	{"Debugger", kAppGroupWriting},
-	{"TextSearch", kAppGroupWriting},
-	{"GLInfo", kAppGroupWriting},
-	{"DeskCalc", kAppGroupTools},
-	{"CharacterMap", kAppGroupTools},
-	{"Expander", kAppGroupTools},
-	{"Magnify", kAppGroupTools},
-	{"SerialConnect", kAppGroupTools},
-	{"LaunchBox", kAppGroupTools},
-	{"DriveSetup", kAppGroupSystem},
-	{"DiskUsage", kAppGroupSystem},
-	{"DiskProbe", kAppGroupSystem},
-	{"Installer", kAppGroupSystem},
-	{"BootManager", kAppGroupSystem},
-	{"Devices", kAppGroupSystem},
-	{"ActivityMonitor", kAppGroupSystem},
-	{"ProcessController", kAppGroupSystem},
-	{"PowerStatus", kAppGroupSystem},
-	{"NetworkStatus", kAppGroupSystem},
-	{"AboutSystem", kAppGroupSystem},
-	{"Workspaces", kAppGroupSystem},
-	{"AutoRaise", kAppGroupSystem},
-	{"PoorMan", kAppGroupSystem},
-	{"HaikuDepot", kAppGroupSoftware},
-	{"SoftwareUpdater", kAppGroupSoftware},
-	{"LegacyPackageInstaller", kAppGroupSoftware},
-	{"Vitals", kAppGroupNocturne}
-};
-
-static const int32 kKnownAppCount = sizeof(kKnownApps) / sizeof(kKnownApps[0]);
+// groups that applications are put in by the folder they live in, not by the table
+static const char* const kSettingsGroup = "Settings";
+static const char* const kGamesGroup = "Games and Demos";
+static const char* const kNocturneGroup = "Nocturne";
+static const char* const kOtherGroup = "Other";
 
 
 static BBitmap*
@@ -123,7 +59,8 @@ CompareApps(const AppEntry* first, const AppEntry* second)
 AppCatalog::AppCatalog(bool loadIcons)
 	:
 	fApps(100),
-	fLoadIcons(loadIcons)
+	fLoadIcons(loadIcons),
+	fGroups(16)
 {
 }
 
@@ -142,9 +79,10 @@ AppCatalog::Scan()
 		delete fApps.ItemAt(i)->icon;
 	fApps.MakeEmpty();
 
+	_LoadTable();
 	_ScanFolder("/boot/system/apps", -1, 0);
-	_ScanFolder("/boot/system/preferences", kAppGroupSettings, 0);
-	_ScanFolder("/boot/system/demos", kAppGroupGames, 0);
+	_ScanFolder("/boot/system/preferences", _FindGroup(kSettingsGroup), 0);
+	_ScanFolder("/boot/system/demos", _FindGroup(kGamesGroup), 0);
 
 	BPath path;
 	if (find_directory(B_USER_DIRECTORY, &path) == B_OK) {
@@ -177,12 +115,88 @@ AppCatalog::AppAt(int32 index) const
 }
 
 
-const char*
-AppCatalog::GroupName(int32 group)
+int32
+AppCatalog::CountGroups() const
 {
-	if (group < 0 || group >= kAppGroupCount)
-		return "";
-	return kGroupNames[group];
+	return fGroups.CountItems();
+}
+
+
+const char*
+AppCatalog::GroupName(int32 group) const
+{
+	BString* name = fGroups.ItemAt(group);
+	return name != NULL ? name->String() : "";
+}
+
+
+int32
+AppCatalog::_FindGroup(const char* name) const
+{
+	for (int32 i = 0; i < fGroups.CountItems(); i++) {
+		if (*fGroups.ItemAt(i) == name)
+			return i;
+	}
+	return -1;
+}
+
+
+int32
+AppCatalog::_AddGroup(const char* name)
+{
+	int32 index = _FindGroup(name);
+	if (index >= 0)
+		return index;
+	fGroups.AddItem(new BString(name));
+	return fGroups.CountItems() - 1;
+}
+
+
+// The table is a text file of [Group] lines, each followed by the file names of its applications.
+// A file in the settings folder wins over the one that comes with Nocturne, so people can sort
+// their own way.
+void
+AppCatalog::_LoadTable()
+{
+	fGroups.MakeEmpty();
+	fTable.clear();
+
+	BString paths[3];
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK)
+		paths[0] << path.Path() << "/Nocturne/app-groups";
+	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK)
+		paths[1] << path.Path() << "/Nocturne/app-groups";
+	if (find_directory(B_SYSTEM_DATA_DIRECTORY, &path) == B_OK)
+		paths[2] << path.Path() << "/Nocturne/app-groups";
+
+	for (int32 i = 0; i < 3; i++) {
+		FILE* file = paths[i].Length() > 0 ? fopen(paths[i].String(), "r") : NULL;
+		if (file == NULL)
+			continue;
+		int32 group = -1;
+		char line[512];
+		while (fgets(line, sizeof(line), file) != NULL) {
+			BString text(line);
+			text.Trim();
+			if (text.Length() == 0 || text.ByteAt(0) == '#')
+				continue;
+			if (text.ByteAt(0) == '[' && text.ByteAt(text.Length() - 1) == ']') {
+				BString name;
+				text.CopyInto(name, 1, text.Length() - 2);
+				group = _AddGroup(name.String());
+			} else if (group >= 0)
+				fTable[text.String()] = group;
+		}
+		fclose(file);
+		break;
+	}
+
+	// the folder-based groups exist even when the table does not name them
+	_AddGroup(kSettingsGroup);
+	_AddGroup(kGamesGroup);
+	_AddGroup(kNocturneGroup);
+	_AddGroup(kOtherGroup);
 }
 
 
@@ -229,13 +243,13 @@ AppCatalog::_AddApp(const entry_ref& ref, int32 forcedGroup)
 
 	int32 group = forcedGroup;
 	if (group < 0) {
-		group = kAppGroupOther;
-		if (strncmp(ref.name, "Nocturne", 8) == 0)
-			group = kAppGroupNocturne;
-		for (int32 i = 0; i < kKnownAppCount; i++) {
-			if (strcmp(kKnownApps[i].name, ref.name) == 0)
-				group = kKnownApps[i].group;
-		}
+		std::map<std::string, int32>::const_iterator known = fTable.find(ref.name);
+		if (known != fTable.end())
+			group = known->second;
+		else if (strncmp(ref.name, "Nocturne", 8) == 0)
+			group = _FindGroup(kNocturneGroup);
+		else
+			group = _FindGroup(kOtherGroup);
 	}
 
 	AppEntry* app = new AppEntry;
@@ -412,7 +426,7 @@ AppFolders::Sync(const AppCatalog& catalog)
 			continue;
 		}
 
-		std::string folderName = AppCatalog::GroupName(app->group);
+		std::string folderName = catalog.GroupName(app->group);
 		BString folderPath(root);
 		folderPath << '/' << folderName.c_str();
 		struct stat folderStat;

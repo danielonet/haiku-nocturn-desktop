@@ -735,7 +735,7 @@ FolderView::_Rebuild()
 {
 	fFolders.MakeEmpty();
 	if (fCatalog != NULL) {
-		for (int32 group = 0; group < Nocturne::kAppGroupCount; group++) {
+		for (int32 group = 0; group < fCatalog->CountGroups(); group++) {
 			Folder* folder = new Folder;
 			folder->group = group;
 			folder->total = 0;
@@ -932,7 +932,7 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	BFont title(be_plain_font);
 	title.SetSize(13);
 	SetFont(&title);
-	BString name(Nocturne::AppCatalog::GroupName(folder->group));
+	BString name(fCatalog->GroupName(folder->group));
 	TruncateString(&name, B_TRUNCATE_END, rect.Width() - 12);
 	float nameWidth = StringWidth(name.String());
 	float nameLeft = floorf((rect.left + rect.right - nameWidth) / 2);
@@ -986,7 +986,7 @@ FolderView::Draw(BRect)
 	SetFont(&title);
 	SetHighColor(text);
 	BString header("\xE2\x80\xB9  ");
-	header << Nocturne::AppCatalog::GroupName(open->group);
+	header << fCatalog->GroupName(open->group);
 	DrawString(header.String(), BPoint(22, kFolderTop + 26));
 	SetFont(&small);
 	SetHighColor(dim);

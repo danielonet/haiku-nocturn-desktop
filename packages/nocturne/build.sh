@@ -25,7 +25,7 @@ sh install.sh --build-only "$built"
 
 mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" \
-	"$staging/data/Terminal/Themes" "$staging/data/artwork/nocturne" \
+	"$staging/data/Terminal/Themes" "$staging/data/Nocturne" "$staging/data/artwork/nocturne" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
@@ -36,6 +36,7 @@ cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
 cp "$built/NocturneControlLook" "$staging/add-ons/control_look/NocturneControlLook"
 cp "$built/Nocturne" "$staging/add-ons/Screen Savers/Nocturne"
 cp packages/nocturne_theme/terminal/* "$staging/data/Terminal/Themes/"
+cp src/common/app-groups "$staging/data/Nocturne/"
 cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/data/artwork/nocturne/"
 cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
 cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
