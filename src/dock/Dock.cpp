@@ -82,6 +82,7 @@ static const char* kSignature = kDeskbarSignature;
 static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const char* kWeatherAppSignature = "application/x-vnd.przemub.Weather";
 static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
+static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
 static const char* kDepotSignature = "application/x-vnd.Haiku-HaikuDepot";
 static const float kGap = 10;
 
@@ -243,6 +244,21 @@ IconForRef(const entry_ref& ref, int32 size)
 	const char* type = entry.IsDirectory() ? "application/x-vnd.Be-directory"
 										   : "application/x-vnd.Be-elfexecutable";
 	BMimeType mimeType(type);
+	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
+		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+		return icon;
+	}
+	delete icon;
+	return NULL;
+}
+
+
+// The icon of a folder window: Tracker's own icon is a dog, and the window is a folder.
+static BBitmap*
+FolderIcon(int32 size)
+{
+	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+	BMimeType mimeType("application/x-vnd.Be-directory");
 	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
 		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
 		return icon;
@@ -656,7 +672,7 @@ DockView::LoadItems()
 	BString items = fSettings.Get("items", "");
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
-				"application/x-vnd.Nocturne-Settings,application/x-vnd.Haiku-HaikuDepot,application/x-vnd.Be-TRAK,"
+				"application/x-vnd.Nocturne-Settings,application/x-vnd.Haiku-HaikuDepot,"
 				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
 				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
 				"application/x-vnd.Haiku-MediaPlayer");
@@ -722,10 +738,17 @@ DockView::LoadItems()
 		{ kSettingsSignature, 1 },
 		{ kDepotSignature, 3 }
 	};
-	static const int32 kSeededLevel = 3;
+	static const int32 kSeededLevel = 4;
 
 	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
 	if (seededLevel < kSeededLevel) {
+		// level 4: Tracker is not pinned any more, its folder windows show on the right
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i].isApp && fItems[i].key == kTrackerSignature) {
+				fItems.erase(fItems.begin() + i);
+				break;
+			}
+		}
 		size_t position = 0;
 		for (size_t i = 0; i < fItems.size(); i++) {
 			for (size_t app = 0; app < sizeof(kSeededApps) / sizeof(kSeededApps[0]); app++) {
@@ -969,14 +992,6 @@ DockView::Rebuild()
 		app_info info;
 		bool hasInfo = be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK;
 
-		// A pinned app that is running already shows it on its own tile, as the line under it. Its
-		// windows get no tile of their own, except a minimized one: that tile is the way back.
-		bool pinned = false;
-		for (size_t k = 0; hasInfo && k < pinnedSignatures.size(); k++)
-			pinned = pinned || pinnedSignatures[k] == info.signature;
-		if (pinned && !windows[i].minimized)
-			continue;
-
 		if (!separated) {
 			fTiles.push_back(separator);
 			separated = true;
@@ -990,7 +1005,9 @@ DockView::Rebuild()
 		tile.team = windows[i].team;
 		if (hasInfo) {
 			tile.signature = info.signature;
-			tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
+			tile.icon = tile.signature == kTrackerSignature
+				? FolderIcon(static_cast<int32>(fTile) - 4)
+				: IconForRef(info.ref, static_cast<int32>(fTile) - 4);
 			tile.active = info.team == active.team;
 		}
 		fTiles.push_back(tile);
@@ -1007,7 +1024,8 @@ DockView::Rebuild()
 		if ((info.flags & B_BACKGROUND_APP) != 0)
 			continue;
 		BString signature(info.signature);
-		if (signature.Length() == 0 || signature == kSignature)
+		// Tracker has no tile of its own, only its windows do
+		if (signature.Length() == 0 || signature == kSignature || signature == kTrackerSignature)
 			continue;
 		bool known = false;
 		for (size_t k = 0; k < windows.size(); k++)
