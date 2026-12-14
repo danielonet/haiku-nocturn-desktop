@@ -1,6 +1,8 @@
 # Plan: an updates widget in the top bar
 
-Status: researched and planned 2026-12-14, nothing built yet.
+Status: first slice built 2026-12-14 (option C, cards): the top bar mark, the check and the
+Updates app in `src/updates` (signature `application/x-vnd.Nocturne-Updates`). See "What is built"
+at the end.
 
 ## What is wanted
 
@@ -132,3 +134,34 @@ roll back.
 - The mark: plain accent "!" or "!" in a circle?
 - Count all packages (recommended) or only the Haiku repository by default?
 - Should the right click menu exist, or is click-only enough?
+
+## What is built (2026-12-14)
+
+- `src/common/NocturneUpdates.h/.cpp`: runs `echo n | timeout 120 pkgman update`, reads the
+  "upgrade package" lines, then fills the summary, the kind (system, app, tool, library, other) and the
+  application name from the repository caches (`BRepositoryCache`). Sorted system first. The last
+  answer is saved in `~/config/settings/Nocturne/updates` (`count`, `checked`).
+- Top bar (`src/dock/Dock.cpp`): a filled accent dot with "!" appears left of the clock cluster's
+  first item when the saved count is above zero, and nothing is drawn otherwise. A check starts two
+  minutes after the bar starts and then every six hours; the bar follows the settings file, so the
+  Updates app's own checks and installs change the mark too. "Updates" is in the "Show in the bar"
+  menu. A click opens the Updates app.
+- Updates app: header with what is going on, Update all and Check again (left aligned), filter
+  chips with counts (All, Apps, System, Tools, Libraries, Other), and a card grid (icon, name,
+  version change, summary, Update button; "Restart needed" for the boot loader and the `haiku`
+  package). Install uses `pkgman update -y NAMES`: the lines `100% NAME-...hpkg` count the downloads
+  for the progress bar, "upgrade package" lines add packages pkgman pulls in on its own.
+- Checked on the VM: 39 updates found with summaries and kinds, WebPositive's real icon, one card
+  installed (the card turned to "Installed" and the count dropped to 38), filter chips, the mark
+  appearing and opening the app from the installed 0.5-28 package.
+
+Differences from the mockup, and what is left:
+
+- No download sizes: pkgman only prints them after a package has been downloaded.
+- The window cannot be closed while installing, and there is no Cancel (that needs the package kit).
+- The progress bar counts downloaded packages, not bytes.
+- The check on "network came back" and "SoftwareUpdater quit" is not done; the six-hour timer and
+  the Check again button cover it.
+- Not tried: Update all on all 38 packages (it includes the boot loader and the system package),
+  a failed install, and an offline check.
+- The mark is the filled dot; the other three drawn marks are not built.

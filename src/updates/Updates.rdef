@@ -1,0 +1,27 @@
+resource app_signature "application/x-vnd.Nocturne-Updates";
+
+resource app_flags B_SINGLE_LAUNCH;
+
+resource app_version {
+	major = 0,
+	middle = 1,
+	minor = 0,
+	variety = B_APPV_DEVELOPMENT,
+	internal = 0,
+	short_info = "Nocturne Updates",
+	long_info = "Nocturne Updates, the software updates of the Nocturne desktop"
+};
+
+// begin icon (made by design/tools/make_app_icons.py)
+resource vector_icon {
+	$"6e63696604033a3f4b031d202703f5c54203aab2bf050a1c5122c7ddb3f9c91d"
+	$"b47eca30b550cb02b663cb87b7a35e2f5e51cb87c7ddcb02c91dca30ca30c91d"
+	$"cb02c7ddcb87515e2f5eb7a3cb87b663cb02b550ca30b47ec91db3f9c7dd2251"
+	$"222fb3f9b7a3b47eb663b550b550b663b47eb7a3b3f92f220a1c5123c7c3b45c"
+	$"57b4d6c9e7b599caaa29cb24b7bd5d2f5d51cb24c7c3caaa57c9e7c9e757caaa"
+	$"c7c3cb24515d2f5db7bdcb2429caaab599c9e7b4d657b45cc7c32351232fb45c"
+	$"b7bdb4d629b599b59929b4d6b7bdb45c2f230a043c2e442e44443c440a033242"
+	$"4e4240520a043054505450573057050a000100000a010101000a020102000a02"
+	$"0103000a03010400"
+};
+// end icon

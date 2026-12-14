@@ -29,7 +29,7 @@ mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 	"$built/nocturne_icons" "$built/nocturne_groups" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_uninstall "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
@@ -43,6 +43,7 @@ cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/n
 cp packages/nocturne_desktop/desktops/*.png "$staging/data/artwork/wallpaper/nocturne/"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$staging/data/deskbar/menu/Applications/Nocturne Network"
+ln -s ../../../../apps/Nocturne/NocturneUpdates "$staging/data/deskbar/menu/Applications/Nocturne Updates"
 ln -s ../../../../apps/Nocturne/Vitals "$staging/data/deskbar/menu/Applications/Vitals"
 chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"*
 

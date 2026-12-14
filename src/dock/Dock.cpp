@@ -68,6 +68,7 @@
 #include "NetworkPopover.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
+#include "NocturneUpdates.h"
 #include "NocturneWeather.h"
 #include "VolumePopover.h"
 
@@ -2431,9 +2432,23 @@ DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb
 }
 
 
+// A filled dot with an exclamation mark: there is something to update.
+static void
+DrawUpdatesMark(BView* view, BPoint at, rgb_color accent)
+{
+	view->SetHighColor(accent);
+	view->SetDrawingMode(B_OP_COPY);
+	view->FillEllipse(BRect(at.x, at.y, at.x + 17, at.y + 17));
+	view->SetHighColor(make_color(0x1a, 0x16, 0x06));
+	view->FillRect(BRect(at.x + 8, at.y + 4, at.x + 9, at.y + 10));
+	view->FillRect(BRect(at.x + 8, at.y + 12, at.x + 9, at.y + 13));
+}
+
+
 static const uint32 kTopBarMsgToggle = 'tbtg';
 static const uint32 kTopBarMsgWeather = 'twth';
 static const uint32 kTopBarMsgWeatherRefresh = 'twrf';
+static const uint32 kTopBarMsgUpdates = 'tupd';
 static const uint32 kTopBarMsgWeatherSettings = 'twst';
 static const uint32 kTopBarMsgWeatherForecast = 'twfc';
 static const uint32 kTopBarMsgWeatherUnits = 'twun';
@@ -2447,6 +2462,24 @@ struct WeatherJob {
 	BMessenger target;
 	bool force;
 };
+
+
+// Runs the update check away from the window thread, because pkgman waits for the network.
+static int32
+UpdateCheckThread(void* data)
+{
+	BMessenger* target = static_cast<BMessenger*>(data);
+	std::vector<UpdateItem> items;
+	BString error;
+	status_t status = CheckForUpdates(items, error);
+	if (status == B_OK)
+		SaveUpdateState(static_cast<int32>(items.size()));
+	BMessage done(kTopBarMsgUpdates);
+	done.AddInt32("status", status);
+	target->SendMessage(&done);
+	delete target;
+	return 0;
+}
 
 
 static int32
@@ -2480,6 +2513,9 @@ static const uint32 kTopBarMsgWorkspacePrefs = 'twpr';
 static const int32 kMaxWorkspaces = 32;
 static const int32 kNetworkPulseInterval = 5;
 static const int32 kPowerPulseInterval = 3;
+// the first look for updates comes two minutes after the bar starts, then every six hours
+static const bigtime_t kFirstUpdateCheck = 120000000LL;
+static const bigtime_t kUpdateCheckInterval = 6 * 3600 * 1000000LL;
 // seconds between network checks, as a backup for the notifications
 
 class TopBarView : public BView {
@@ -2499,6 +2535,10 @@ public:
 		fKeyboardRect(0, 0, -1, -1),
 		fMeterRect(0, 0, -1, -1),
 		fWeatherRect(0, 0, -1, -1),
+		fUpdatesRect(0, 0, -1, -1),
+		fUpdateCount(0),
+		fUpdateChecking(false),
+		fNextUpdateCheck(system_time() + kFirstUpdateCheck),
 		fWeatherFetching(false),
 		fWeatherStamp(0),
 		fWeatherConfig("weather"),
@@ -2529,6 +2569,7 @@ public:
 		fClockText = _ClockText();
 		_LoadWeather();
 		_StartWeather(false);
+		fUpdateCount = LoadUpdateCount();
 	}
 
 	virtual void
@@ -2559,6 +2600,10 @@ public:
 			changed = _UpdateExtras() || changed;
 		if (fPulses % kWeatherPulseInterval == 0)
 			_StartWeather(false);
+		if (system_time() >= fNextUpdateCheck)
+			_StartUpdateCheck();
+		if (_UpdateCountChanged())
+			changed = true;
 		if (_WeatherFilesChanged()) {
 			_LoadWeather();
 			// a new city or a first fetch: look at once instead of waiting for the next check
@@ -2573,6 +2618,11 @@ public:
 	MessageReceived(BMessage* message)
 	{
 		switch (message->what) {
+		case kTopBarMsgUpdates:
+			fUpdateChecking = false;
+			_UpdateCountChanged();
+			Invalidate();
+			break;
 		case kTopBarMsgWeather:
 			fWeatherFetching = false;
 			message->FindString("error", &fWeatherError);
@@ -2657,6 +2707,7 @@ public:
 		float cursor = clockLeft - 14;
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
+		fUpdatesRect = none;
 		fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
 		fWorkspacesLeft = -1000;
 
@@ -2671,6 +2722,13 @@ public:
 			DrawString(temperature.String(), BPoint(left + 24, 20));
 			fWeatherRect = BRect(left - 6, 0, left + 24 + width + 6, bounds.bottom - 1);
 			cursor = left - 14;
+		}
+
+		if (fUpdateCount > 0 && _Shown("updates")) {
+			float updatesLeft = cursor - 18;
+			DrawUpdatesMark(this, BPoint(updatesLeft, 6), accent);
+			fUpdatesRect = BRect(updatesLeft - 6, 0, updatesLeft + 24, bounds.bottom - 1);
+			cursor = updatesLeft - 12;
 		}
 
 		if (fBattery.present && _Shown("battery")) {
@@ -2809,6 +2867,10 @@ public:
 			_OpenNetwork();
 			return;
 		}
+		if (fUpdatesRect.Contains(where)) {
+			_OpenUpdates();
+			return;
+		}
 		if (fAppNameRect.Contains(where)) {
 			_ShowWindowMenu();
 			return;
@@ -2900,7 +2962,7 @@ private:
 			const char* label;
 		} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
 			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
-			{"volume", "Volume"}, {"battery", "Battery"},
+			{"volume", "Volume"}, {"battery", "Battery"}, {"updates", "Updates"},
 			{"capture", "Screenshot"}};
 
 		for (size_t i = 0; i < sizeof(kItems) / sizeof(kItems[0]); i++) {
@@ -3268,6 +3330,45 @@ private:
 	// The network widget opens a small panel with the connection and the Wi-Fi networks; its
 	// button opens Nocturne Network, which replaces Haiku's Network preferences.
 	void
+	_OpenUpdates()
+	{
+		BPath path;
+		Nocturne::FindNocturneFile("apps/Nocturne/NocturneUpdates", path);
+		entry_ref ref;
+		if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
+			return;
+		be_roster->Launch("application/x-vnd.Nocturne-Updates");
+	}
+
+	void
+	_StartUpdateCheck()
+	{
+		fNextUpdateCheck = system_time() + kUpdateCheckInterval;
+		if (fUpdateChecking)
+			return;
+		fUpdateChecking = true;
+		BMessenger* target = new BMessenger(this);
+		thread_id thread = spawn_thread(UpdateCheckThread, "updates", B_LOW_PRIORITY, target);
+		if (thread < 0) {
+			delete target;
+			fUpdateChecking = false;
+			return;
+		}
+		resume_thread(thread);
+	}
+
+	// The Updates app and the check above both save their answer; the bar follows the file.
+	bool
+	_UpdateCountChanged()
+	{
+		int32 count = LoadUpdateCount();
+		if (count == fUpdateCount)
+			return false;
+		fUpdateCount = count;
+		return true;
+	}
+
+	void
 	_OpenNetwork()
 	{
 		BPoint point = ConvertToScreen(BPoint(fNetworkRect.left - 130, 30));
@@ -3431,6 +3532,10 @@ private:
 	float fWorkspacesLeft;
 	BRect fClockRect;
 	BRect fNetworkRect;
+	BRect fUpdatesRect;
+	int32 fUpdateCount;
+	bool fUpdateChecking;
+	bigtime_t fNextUpdateCheck;
 	BRect fBatteryRect;
 	BRect fVolumeRect;
 	BRect fCaptureRect;

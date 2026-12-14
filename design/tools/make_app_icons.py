@@ -163,6 +163,14 @@ def network_icon():
     return layers
 
 
+def updates_icon():
+    layers = base()
+    layers.append((YELLOW, rect(28, 14, 36, 36)))
+    layers.append((YELLOW, [(18, 34), (46, 34), (32, 50)]))
+    layers.append((GRAY, rect(16, 52, 48, 55)))
+    return layers
+
+
 def clip_y(points, low, high):
     """Clip a polygon to the band low <= y <= high (Sutherland-Hodgman)."""
     def clip(points, inside, cross):
@@ -265,6 +273,7 @@ ICONS = {
     "src/dock/NocturneDock.rdef": dock_icon,
     "src/vitals/Vitals.rdef": vitals_icon,
     "src/network/Network.rdef": network_icon,
+    "src/updates/Updates.rdef": updates_icon,
 }
 
 
