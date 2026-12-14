@@ -589,7 +589,7 @@ private:
 };
 
 
-// A flat progress bar in the palette's colors; BStatusBar draws its own light bar.
+// A progress bar in the palette's colors; BStatusBar draws its own light bar.
 class ProgressBar : public BView {
 public:
 	ProgressBar()
@@ -613,14 +613,25 @@ public:
 	virtual void
 	Draw(BRect updateRect)
 	{
-		BRect bounds = Bounds();
-		SetHighUIColor(B_CONTROL_BACKGROUND_COLOR);
-		FillRect(bounds);
-		SetHighUIColor(B_CONTROL_HIGHLIGHT_COLOR);
-		BRect fill = bounds;
-		fill.right = fill.left + floorf(bounds.Width() * fPercent / 100);
-		if (fPercent > 0)
-			FillRect(fill);
+		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		SetLowColor(background);
+		FillRect(Bounds(), B_SOLID_LOW);
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+
+		// the bar of the design: a dark rounded track with an amber fill
+		BRect track = Bounds();
+		SetHighColor(text.red, text.green, text.blue, 14);
+		FillRoundRect(track, 4, 4);
+		if (fPercent > 0) {
+			BRect fill = track;
+			fill.right = fill.left + std::max(track.Height(), floorf(track.Width() * fPercent / 100));
+			SetHighUIColor(B_CONTROL_HIGHLIGHT_COLOR);
+			FillRoundRect(fill, 4, 4);
+		}
+		SetHighColor(mix_color(background, text, 70));
+		StrokeRoundRect(track.InsetByCopy(0.5f, 0.5f), 4, 4);
 	}
 
 private:

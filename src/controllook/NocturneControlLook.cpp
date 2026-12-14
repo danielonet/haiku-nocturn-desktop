@@ -222,7 +222,7 @@ NocturneControlLook::DrawCheckBox(BView* view, BRect& rect, const BRect& updateR
 	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
 	BRect box = rect;
-	box.InsetBy(0.5f, 0.5f);
+	box.InsetBy(1, 1);
 	view->SetHighColor(text.red, text.green, text.blue, 14);
 	view->FillRoundRect(box, 3, 3);
 	view->SetHighColor(outline);
@@ -788,40 +788,7 @@ NocturneControlLook::DrawSliderBar(BView* view, BRect rect, const BRect& updateR
 	if (!ShouldDraw(view, rect, updateRect))
 		return;
 
-	// separate the bar in two sides
-	float sliderPosition;
-	BRect leftBarSide = rect;
-	BRect rightBarSide = rect;
-
-	if (orientation == B_HORIZONTAL) {
-		sliderPosition = floorf(rect.left + 2 + (rect.Width() - 2)
-			* sliderScale);
-		leftBarSide.right = sliderPosition - 1;
-		rightBarSide.left = sliderPosition;
-	} else {
-		// NOTE: position is reverse of coords
-		sliderPosition = floorf(rect.top + 2 + (rect.Height() - 2)
-			* (1.0 - sliderScale));
-		leftBarSide.top = sliderPosition;
-		rightBarSide.bottom = sliderPosition - 1;
-	}
-
-	// fill the background for the corners, exclude the middle bar for now
-	view->PushState();
-	view->ClipToRect(rightBarSide);
-
-	DrawSliderBar(view, rect, updateRect, base, leftFillColor, flags, orientation);
-
-	view->PopState();
-
-	view->PushState();
-	view->ClipToRect(leftBarSide);
-
-	DrawSliderBar(view, rect, updateRect, base, rightFillColor, flags,
-		orientation);
-
-	// restore the clipping constraints of the view
-	view->PopState();
+	_DrawSliderTrack(view, rect, base, sliderScale, flags, orientation);
 }
 
 
@@ -833,151 +800,49 @@ NocturneControlLook::DrawSliderBar(BView* view, BRect rect, const BRect& updateR
 	if (!ShouldDraw(view, rect, updateRect))
 		return;
 
-	// separate the rect into corners
-	BRect leftCorner(rect);
-	BRect rightCorner(rect);
-	BRect barRect(rect);
+	_DrawSliderTrack(view, rect, base, 0, flags, orientation);
+}
 
+
+// The track of the design: a thin dark rounded bar, filled in amber up to the knob.
+void
+NocturneControlLook::_DrawSliderTrack(BView* view, BRect rect, const rgb_color& base,
+	float scale, uint32 flags, orientation orientation)
+{
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color text = ui_color(B_CONTROL_TEXT_COLOR);
+	bool disabled = (flags & B_DISABLED) != 0;
+
+	BRect track = rect;
+	const float kThickness = 6;
 	if (orientation == B_HORIZONTAL) {
-		leftCorner.right = leftCorner.left + leftCorner.Height();
-		rightCorner.left = rightCorner.right - rightCorner.Height();
-		barRect.left += ceilf(barRect.Height() / 2);
-		barRect.right -= ceilf(barRect.Height() / 2);
+		track.top = floorf((rect.top + rect.bottom - kThickness) / 2);
+		track.bottom = track.top + kThickness;
 	} else {
-		leftCorner.bottom = leftCorner.top + leftCorner.Width();
-		rightCorner.top = rightCorner.bottom - rightCorner.Width();
-		barRect.top += ceilf(barRect.Width() / 2);
-		barRect.bottom -= ceilf(barRect.Width() / 2);
+		track.left = floorf((rect.left + rect.right - kThickness) / 2);
+		track.right = track.left + kThickness;
 	}
 
-	// fill the background for the corners, exclude the middle bar for now
 	view->PushState();
-	view->ClipToRect(rect);
-	view->ClipToInverseRect(barRect);
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	view->SetHighColor(text.red, text.green, text.blue, 14);
+	view->FillRoundRect(track, 3, 3);
 
-	if ((flags & B_BLEND_FRAME) == 0) {
-		view->SetHighColor(base);
-		view->FillRect(rect);
+	BRect fill = track;
+	if (orientation == B_HORIZONTAL)
+		fill.right = floorf(track.left + track.Width() * scale);
+	else
+		fill.top = floorf(track.bottom - track.Height() * scale);
+	if (scale > 0) {
+		view->SetHighColor(disabled ? mix_color(base, text, 90) : accent);
+		view->FillRoundRect(fill, 3, 3);
 	}
 
-	// figure out the tints to be used
-	float edgeLightTint;
-	float edgeShadowTint;
-	float frameLightTint;
-	float frameShadowTint;
-	float fillLightTint;
-	float fillShadowTint;
-	uint8 edgeLightAlpha;
-	uint8 edgeShadowAlpha;
-	uint8 frameLightAlpha;
-	uint8 frameShadowAlpha;
-
-	if ((flags & B_DISABLED) != 0) {
-		edgeLightTint = 1.0;
-		edgeShadowTint = 1.0;
-		frameLightTint = 1.05;
-		frameShadowTint = 1.05;
-		fillLightTint = 0.8;
-		fillShadowTint = 0.8;
-		edgeLightAlpha = 12;
-		edgeShadowAlpha = 12;
-		frameLightAlpha = 40;
-		frameShadowAlpha = 45;
-
-		fillColor.red = uint8(fillColor.red * 0.4 + base.red * 0.6);
-		fillColor.green = uint8(fillColor.green * 0.4 + base.green * 0.6);
-		fillColor.blue = uint8(fillColor.blue * 0.4 + base.blue * 0.6);
-	} else {
-		edgeLightTint = 1.1;
-		edgeShadowTint = 1.1;
-		if (base.IsDark()) {
-			frameLightTint = 0.8;
-			frameShadowTint = 0.8;
-		} else {
-			frameLightTint = 1.2;
-			frameShadowTint = 1.2;
-		}
-		fillLightTint = 0.85;
-		fillShadowTint = 0.9;
-		edgeLightAlpha = 15;
-		edgeShadowAlpha = 15;
-		frameLightAlpha = 102;
-		frameShadowAlpha = 117;
-	}
-
-	rgb_color edgeLightColor;
-	rgb_color edgeShadowColor;
-	rgb_color frameLightColor;
-	rgb_color frameShadowColor;
-	rgb_color fillLightColor = tint_color(fillColor, fillLightTint);
-	rgb_color fillShadowColor = tint_color(fillColor, fillShadowTint);
-
-	drawing_mode oldMode = view->DrawingMode();
-
-	if ((flags & B_BLEND_FRAME) != 0) {
-		edgeLightColor = (rgb_color){ 255, 255, 255, edgeLightAlpha };
-		edgeShadowColor = (rgb_color){ 0, 0, 0, edgeShadowAlpha };
-		frameLightColor = (rgb_color){ 0, 0, 0, frameLightAlpha };
-		frameShadowColor = (rgb_color){ 0, 0, 0, frameShadowAlpha };
-
-		view->SetDrawingMode(B_OP_ALPHA);
-	} else {
-		edgeLightColor = tint_color(base, edgeLightTint);
-		edgeShadowColor = tint_color(base, edgeShadowTint);
-		frameLightColor = tint_color(fillColor, frameLightTint);
-		frameShadowColor = tint_color(fillColor, frameShadowTint);
-	}
-
-	if (orientation == B_HORIZONTAL) {
-		_DrawRoundBarCorner(view, leftCorner, updateRect, edgeLightColor,
-			edgeShadowColor, frameLightColor, frameShadowColor, fillLightColor,
-			fillShadowColor, 1.0, 1.0, 0.0, -1.0, orientation);
-
-		_DrawRoundBarCorner(view, rightCorner, updateRect, edgeLightColor,
-			edgeShadowColor, frameLightColor, frameShadowColor, fillLightColor,
-			fillShadowColor, 0.0, 1.0, -1.0, -1.0, orientation);
-	} else {
-		_DrawRoundBarCorner(view, leftCorner, updateRect, edgeLightColor,
-			edgeShadowColor, frameLightColor, frameShadowColor, fillLightColor,
-			fillShadowColor, 1.0, 1.0, -1.0, 0.0, orientation);
-
-		_DrawRoundBarCorner(view, rightCorner, updateRect, edgeLightColor,
-			edgeShadowColor, frameLightColor, frameShadowColor, fillLightColor,
-			fillShadowColor, 1.0, 0.0, -1.0, -1.0, orientation);
-	}
-
+	view->SetHighColor(mix_color(base, text, disabled ? 40 : 70));
+	view->SetPenSize(1);
+	view->StrokeRoundRect(track.InsetByCopy(0.5f, 0.5f), 3, 3);
 	view->PopState();
-
-	view->BeginLineArray(4);
-	if (orientation == B_HORIZONTAL) {
-		view->AddLine(barRect.LeftTop(), barRect.RightTop(),
-			edgeShadowColor);
-		view->AddLine(barRect.LeftBottom(), barRect.RightBottom(),
-			edgeLightColor);
-		barRect.InsetBy(0, 1);
-		view->AddLine(barRect.LeftTop(), barRect.RightTop(),
-			frameShadowColor);
-		view->AddLine(barRect.LeftBottom(), barRect.RightBottom(),
-			frameLightColor);
-		barRect.InsetBy(0, 1);
-	} else {
-		view->AddLine(barRect.LeftTop(), barRect.LeftBottom(),
-			edgeShadowColor);
-		view->AddLine(barRect.RightTop(), barRect.RightBottom(),
-			edgeLightColor);
-		barRect.InsetBy(1, 0);
-		view->AddLine(barRect.LeftTop(), barRect.LeftBottom(),
-			frameShadowColor);
-		view->AddLine(barRect.RightTop(), barRect.RightBottom(),
-			frameLightColor);
-		barRect.InsetBy(1, 0);
-	}
-	view->EndLineArray();
-
-	view->SetDrawingMode(oldMode);
-
-	_FillGradient(view, barRect, fillColor, fillShadowTint, fillLightTint,
-		orientation);
 }
 
 
@@ -988,74 +853,32 @@ NocturneControlLook::DrawSliderThumb(BView* view, BRect& rect, const BRect& upda
 	if (!ShouldDraw(view, rect, updateRect))
 		return;
 
-	rgb_color thumbColor = tint_color(ui_color(B_SCROLL_BAR_THUMB_COLOR), 1.0);
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color text = ui_color(B_CONTROL_TEXT_COLOR);
+	bool disabled = (flags & B_DISABLED) != 0;
 
-	// figure out frame color
-	rgb_color frameLightColor;
-	rgb_color frameShadowColor;
-	rgb_color shadowColor;
+	// a round amber knob in a dark ring
+	float size = std::min(rect.Width(), rect.Height()) - 1;
+	float left = floorf((rect.left + rect.right - size) / 2);
+	float top = floorf((rect.top + rect.bottom - size) / 2);
+	BRect knob(left, top, left + size, top + size);
 
-	if (base.IsLight())
-		shadowColor = tint_color(ui_color(B_CONTROL_TEXT_COLOR), 0.5);
-	else
-		shadowColor = tint_color(ui_color(B_CONTROL_TEXT_COLOR), 1.55);
-
+	view->PushState();
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	view->SetHighColor(0, 0, 0, 90);
+	view->FillEllipse(knob.OffsetByCopy(0, 1));
+	view->SetHighColor(disabled ? mix_color(base, text, 90) : accent);
+	view->FillEllipse(knob);
+	view->SetHighColor(disabled ? mix_color(base, text, 50) : tint_color(accent, B_DARKEN_2_TINT));
+	view->SetPenSize(1.5f);
+	view->StrokeEllipse(knob.InsetByCopy(0.5f, 0.5f));
 	if ((flags & B_FOCUSED) != 0) {
-		// focused
-		frameLightColor = ui_color(B_KEYBOARD_NAVIGATION_COLOR);
-		frameShadowColor = frameLightColor;
-	} else {
-		// figure out the tints to be used
-		float frameLightTint;
-		float frameShadowTint;
-
-		if ((flags & B_DISABLED) != 0) {
-			frameLightTint = 1.30;
-			frameShadowTint = 1.35;
-			shadowColor.alpha = 30;
-		} else {
-			frameLightTint = 1.6;
-			frameShadowTint = 1.65;
-		}
-
-		frameLightColor = tint_color(base, frameLightTint);
-		frameShadowColor = tint_color(base, frameShadowTint);
+		view->SetHighColor(mix_color(accent, make_color(255, 255, 255), 90));
+		view->SetPenSize(1);
+		view->StrokeEllipse(knob.InsetByCopy(-1, -1));
 	}
-
-	BRect originalRect(rect);
-	rect.right--;
-	rect.bottom--;
-
-	_DrawFrame(view, rect, shadowColor, shadowColor, shadowColor, shadowColor);
-
-	flags &= ~B_ACTIVATED;
-	flags &= ~B_FLAT;
-	DrawScrollBarBackground(view, rect, updateRect, base, flags, orientation);
-
-	// thumb edge
-	if (orientation == B_HORIZONTAL) {
-		rect.InsetBy(0, floorf(rect.Height() / 4));
-		rect.left = floorf((rect.left + rect.right) / 2);
-		rect.right = rect.left;
-		shadowColor = tint_color(thumbColor, 1.5);
-		view->SetHighColor(shadowColor);
-		view->StrokeLine(rect.LeftTop(), rect.LeftBottom());
-		rgb_color lightColor = tint_color(thumbColor, 1.0);
-		view->SetHighColor(lightColor);
-		view->StrokeLine(rect.RightTop(), rect.RightBottom());
-	} else {
-		rect.InsetBy(floorf(rect.Width() / 4), 0);
-		rect.top = floorf((rect.top + rect.bottom) / 2);
-		rect.bottom = rect.top + 1;
-		shadowColor = tint_color(thumbColor, 1.5);
-		view->SetHighColor(shadowColor);
-		view->StrokeLine(rect.LeftTop(), rect.RightTop());
-		rgb_color lightColor = tint_color(thumbColor, 1.0);
-		view->SetHighColor(lightColor);
-		view->StrokeLine(rect.LeftBottom(), rect.RightBottom());
-	}
-
-	view->SetDrawingMode(B_OP_COPY);
+	view->PopState();
 }
 
 

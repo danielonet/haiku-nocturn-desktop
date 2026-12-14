@@ -271,6 +271,9 @@ protected:
 									const rgb_color& base, const rgb_color& background, float contrast,
 									float brightness = 1.0, uint32 flags = 0, uint32 borders = B_ALL_BORDERS);
 
+	void						_DrawSliderTrack(BView* view, BRect rect, const rgb_color& base,
+									float scale, uint32 flags, orientation orientation);
+
 	void						_DrawPopUpMarker(BView* view, const BRect& rect,
 									const rgb_color& base, uint32 flags);
 

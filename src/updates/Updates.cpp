@@ -326,12 +326,15 @@ public:
 		DrawString(fSubtitle.String(), BPoint(72, 54));
 
 		if (fProgress >= 0) {
-			BRect track(14, Bounds().bottom - 6, Bounds().right - 14, Bounds().bottom - 3);
-			SetHighColor(tint_color(background, B_DARKEN_2_TINT));
-			FillRect(track);
+			// the bar of the design: a dark rounded track with an amber fill
+			BRect track(14, Bounds().bottom - 11, Bounds().right - 14, Bounds().bottom - 3);
+			SetHighColor(text.red, text.green, text.blue, 14);
+			FillRoundRect(track, 4, 4);
+			float width = std::max(track.Height(), track.Width() * std::min(fProgress, 1.0f));
 			SetHighColor(accent);
-			FillRect(BRect(track.left, track.top,
-				track.left + (track.Width() * std::min(fProgress, 1.0f)), track.bottom));
+			FillRoundRect(BRect(track.left, track.top, track.left + width, track.bottom), 4, 4);
+			SetHighColor(mix_color(background, text, 70));
+			StrokeRoundRect(track.InsetByCopy(0.5f, 0.5f), 4, 4);
 		}
 	}
 
