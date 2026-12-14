@@ -267,8 +267,12 @@ DrawLeaf(BView* view, BPoint at, float size, rgb_color color)
 	shape.Close();
 
 	BGradientLinear gradient;
-	gradient.AddColor(tint_color(color, B_LIGHTEN_2_TINT), 0);
-	gradient.AddColor(tint_color(color, B_DARKEN_2_TINT), 255);
+	rgb_color light = color;
+	light.red = color.red + (255 - color.red) * 6 / 10;
+	light.green = color.green + (255 - color.green) * 6 / 10;
+	light.blue = color.blue + (255 - color.blue) * 6 / 10;
+	gradient.AddColor(light, 0);
+	gradient.AddColor(color, 255);
 	gradient.SetStart(BPoint(at.x + 20 * scale, at.y + 4 * scale));
 	gradient.SetEnd(BPoint(at.x + 5 * scale, at.y + 20 * scale));
 
@@ -278,7 +282,7 @@ DrawLeaf(BView* view, BPoint at, float size, rgb_color color)
 	view->MovePenTo(B_ORIGIN);
 	view->FillShape(&shape, gradient);
 
-	view->SetHighColor(tint_color(color, B_DARKEN_4_TINT));
+	view->SetHighColor(tint_color(color, B_DARKEN_3_TINT));
 	view->SetPenSize(1.4f * scale < 1 ? 1 : 1.4f * scale);
 	view->StrokeLine(BPoint(at.x + 6 * scale, at.y + 19 * scale),
 		BPoint(at.x + 16 * scale, at.y + 8 * scale));
@@ -1465,7 +1469,7 @@ DockView::Draw(BRect)
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart)
 			{
-			float leaf = floorf(fTile * 28 / 44);
+			float leaf = floorf(fTile * 36 / 44);
 			DrawLeaf(this, BPoint(r.left + floorf((fTile - leaf) / 2), r.top + floorf((fTile - leaf) / 2)),
 				leaf, accent);
 		}

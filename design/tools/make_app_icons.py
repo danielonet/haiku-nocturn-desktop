@@ -151,17 +151,29 @@ def launcher_icon():
     return layers
 
 
+def bezier(p0, p1, p2, p3, steps=14):
+    points = []
+    for i in range(steps + 1):
+        t = i / steps
+        u = 1 - t
+        points.append((u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
+                       u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1]))
+    return points
+
+
 def dock_icon():
+    """The Nocturne leaf, the same shape the dock and the top bar draw in code."""
+    def at(x, y):
+        return (4 + x * 2.4, 2 + y * 2.4)
+
+    first = bezier(at(5, 20), at(5, 11), at(11, 5), at(20, 4))
+    second = bezier(at(20, 4), at(19, 13), at(13, 19), at(5, 20))
+    leaf = first + second[1:-1]
     layers = base()
-    layers += gold(rounded(7, 22, 57, 43, 7), 22, 43)
-    layers.append((vertical((0x2a, 0x31, 0x4a), (0x18, 0x1c, 0x2c), 24, 41), rounded(9, 24, 55, 41, 5)))
-    for dx in (0, 5):
-        for dy in (0, 5):
-            layers.append((vertical(GOLD_TOP, GOLD_BOTTOM, 27, 38), rect(12 + dx, 27 + dy, 15.5 + dx, 30.5 + dy)))
-    layers.append((vertical(GOLD_TOP, GOLD_BOTTOM, 27, 38), rounded(24, 28, 33, 37, 1.5)))
-    layers.append((vertical(GOLD_TOP, GOLD_BOTTOM, 27, 38), rounded(36, 27.5, 44, 37.5, 1.5)))
-    layers.append((GRID, rect(46.2, 27, 47, 38)))
-    layers += [(vertical(GOLD_TOP, GOLD_BOTTOM, 27, 38), arc(51, 32.5, 3, 5, 0, 360, 16))]
+    layers += gold(leaf, 12, 50, 1.6)
+    vein = (0x7a, 0x4c, 0x04)
+    layers.append((vein, line(*at(6, 19), *at(16, 8), 2.2)))
+    layers.append((vein, line(*at(6, 19), *at(3, 22), 2.2)))
     return layers
 
 
