@@ -713,6 +713,14 @@ public:
 	~SaverTestWindow()
 	{
 		be_app->ShowCursor();
+		// The view stops the saver when it detaches, so it has to go before the saver does.
+		for (;;) {
+			BView* child = ChildAt(0);
+			if (child == NULL)
+				break;
+			RemoveChild(child);
+			delete child;
+		}
 		delete fSaver;
 		unload_add_on(fImage);
 	}
