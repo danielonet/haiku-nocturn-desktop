@@ -89,6 +89,7 @@ static const char* kWebPositiveSignature = "application/x-vnd.Haiku-WebPositive"
 // The pinned item for the web browser: Firefox when it is installed, else Haiku's WebPositive.
 // It is looked up each time the dock is built, so installing Firefox changes the tile.
 static const char* kBrowserKey = "browser";
+static const char* kCalculatorSignature = "application/x-vnd.Nocturne-Calculator";
 static const float kGap = 10;
 
 static const int32 kMaxTiles = 15;
@@ -773,9 +774,9 @@ DockView::LoadItems()
 
 	// "seeded" says how far the list got. Level 5 keeps only Nocturne Settings and the Downloads
 	// folder: an older dock had more pinned apps, the Trash and, at some point, HaikuDepot.
-	// Level 6 adds the web browser after Settings. Each step runs once, so anything the user pins
-	// or removes afterwards stays.
-	static const int32 kSeededLevel = 6;
+	// Level 6 adds the web browser after Settings, level 7 adds the Calculator after the browser.
+	// Each step runs once, so anything the user pins or removes afterwards stays.
+	static const int32 kSeededLevel = 7;
 
 	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
 	if (seededLevel < kSeededLevel) {
@@ -811,6 +812,23 @@ DockView::LoadItems()
 			browser.isApp = true;
 			browser.key = kBrowserKey;
 			fItems.insert(fItems.begin() + afterSettings, browser);
+		}
+
+		bool hasCalculator = false;
+		size_t afterBrowser = 0;
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i].isApp && fItems[i].key == kCalculatorSignature)
+				hasCalculator = true;
+			if (fItems[i].isApp && fItems[i].key == kBrowserKey)
+				afterBrowser = i + 1;
+		}
+		if (!hasCalculator && seededLevel < 7) {
+			DockItem calculator;
+			calculator.isApp = true;
+			calculator.key = kCalculatorSignature;
+			if (afterBrowser == 0)
+				afterBrowser = afterSettings + 1;
+			fItems.insert(fItems.begin() + std::min(afterBrowser, fItems.size()), calculator);
 		}
 
 		BString level;
