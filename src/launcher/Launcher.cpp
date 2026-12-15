@@ -79,7 +79,8 @@ enum {
 	kFolderTabHeight = 10,
 	kFolderTop = 8,
 	// the catalog is scanned again when the launcher opens and the last scan is older than this
-	kCatalogMaxAge = 60000000
+	kCatalogMaxAge = 60000000,
+	kShowGraceTime = 400000
 };
 
 
@@ -382,6 +383,7 @@ private:
 	Nocturne::AppCatalog* fCatalog;
 	bool fScanning;
 	bigtime_t fScanTime;
+	bigtime_t fShownTime;
 	bool fResultsShown;
 	bool fFoldersShown;
 };
@@ -1606,6 +1608,7 @@ LauncherWindow::LauncherWindow()
 	fCatalog(NULL),
 	fScanning(false),
 	fScanTime(0),
+	fShownTime(0),
 	fResultsShown(true),
 	fFoldersShown(true)
 {
@@ -1652,6 +1655,7 @@ LauncherWindow::Toggle()
 		_ShowResults();
 		CenterOnScreen();
 		MoveTo(Frame().left, 120);
+		fShownTime = system_time();
 		Show();
 		Activate();
 		fInput->MakeFocus(true);
@@ -1665,7 +1669,13 @@ LauncherWindow::WindowActivated(bool active)
 {
 	if (getenv("NOCTURNE_DEBUG"))
 		fprintf(stderr, "activated %d hidden %d\n", active, IsHidden());
-	if (!active && !IsHidden())
+	if (active || IsHidden())
+		return;
+	// Some machines send a deactivation while the window is still being shown, which would hide
+	// it again at once. Ask for the focus back instead of hiding in that first moment.
+	if (system_time() - fShownTime < kShowGraceTime)
+		Activate();
+	else
 		Hide();
 }
 
