@@ -66,6 +66,7 @@
 #include <Window.h>
 #include <WindowInfo.h>
 
+#include "BluetoothPopover.h"
 #include "NetworkPopover.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
@@ -83,6 +84,11 @@ static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const char* kWeatherAppSignature = "application/x-vnd.przemub.Weather";
 static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
+static const char* kFirefoxSignature = "application/x-vnd.Mozilla-Firefox";
+static const char* kWebPositiveSignature = "application/x-vnd.Haiku-WebPositive";
+// The pinned item for the web browser: Firefox when it is installed, else Haiku's WebPositive.
+// It is looked up each time the dock is built, so installing Firefox changes the tile.
+static const char* kBrowserKey = "browser";
 static const float kGap = 10;
 
 static const int32 kMaxTiles = 15;
@@ -209,6 +215,16 @@ DownloadsIcon(int32 size)
 	icon->RemoveChild(view);
 	delete view;
 	return icon;
+}
+
+
+static BString
+BrowserSignature()
+{
+	entry_ref ref;
+	if (be_roster->FindApp(kFirefoxSignature, &ref) == B_OK)
+		return kFirefoxSignature;
+	return kWebPositiveSignature;
 }
 
 
@@ -756,26 +772,46 @@ DockView::LoadItems()
 	}
 
 	// "seeded" says how far the list got. Level 5 keeps only Nocturne Settings and the Downloads
-	// folder: an older dock had more pinned apps, the Trash and, at some point, HaikuDepot. This
-	// runs once, so anything the user pins afterwards stays.
-	static const int32 kSeededLevel = 5;
+	// folder: an older dock had more pinned apps, the Trash and, at some point, HaikuDepot.
+	// Level 6 adds the web browser after Settings. Each step runs once, so anything the user pins
+	// or removes afterwards stays.
+	static const int32 kSeededLevel = 6;
 
 	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
 	if (seededLevel < kSeededLevel) {
-		BPath downloads;
-		find_directory(B_USER_DIRECTORY, &downloads);
-		downloads.Append("Downloads");
-		create_directory(downloads.Path(), 0755);
+		if (seededLevel < 5) {
+			BPath downloads;
+			find_directory(B_USER_DIRECTORY, &downloads);
+			downloads.Append("Downloads");
+			create_directory(downloads.Path(), 0755);
 
-		fItems.clear();
-		DockItem settings;
-		settings.isApp = true;
-		settings.key = kSettingsSignature;
-		fItems.push_back(settings);
-		DockItem folder;
-		folder.isApp = false;
-		folder.key = downloads.Path();
-		fItems.push_back(folder);
+			fItems.clear();
+			DockItem settings;
+			settings.isApp = true;
+			settings.key = kSettingsSignature;
+			fItems.push_back(settings);
+			DockItem folder;
+			folder.isApp = false;
+			folder.key = downloads.Path();
+			fItems.push_back(folder);
+		}
+
+		bool hasBrowser = false;
+		size_t afterSettings = 0;
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i].isApp && fItems[i].key == kSettingsSignature)
+				afterSettings = i + 1;
+			if (fItems[i].isApp && (fItems[i].key == kBrowserKey
+					|| fItems[i].key == kFirefoxSignature
+					|| fItems[i].key == kWebPositiveSignature))
+				hasBrowser = true;
+		}
+		if (!hasBrowser) {
+			DockItem browser;
+			browser.isApp = true;
+			browser.key = kBrowserKey;
+			fItems.insert(fItems.begin() + afterSettings, browser);
+		}
 
 		BString level;
 		level << kSeededLevel;
@@ -959,13 +995,14 @@ DockView::Rebuild()
 		tile.minimized = false;
 		tile.team = -1;
 		if (fItems[i].isApp) {
-			pinnedSignatures.push_back(fItems[i].key);
-			if (be_roster->FindApp(fItems[i].key.String(), &ref) != B_OK)
+			BString signature = fItems[i].key == kBrowserKey ? BrowserSignature() : fItems[i].key;
+			pinnedSignatures.push_back(signature);
+			if (be_roster->FindApp(signature.String(), &ref) != B_OK)
 				continue;
 			tile.label = ref.name;
-			tile.signature = fItems[i].key;
-			tile.running = be_roster->IsRunning(fItems[i].key.String());
-			tile.active = tile.running && fItems[i].key == active.signature;
+			tile.signature = signature;
+			tile.running = be_roster->IsRunning(signature.String());
+			tile.active = tile.running && signature == active.signature;
 		} else {
 			if (get_ref_for_path(fItems[i].key.String(), &ref) != B_OK || !BEntry(&ref).Exists())
 				continue;
@@ -2611,6 +2648,7 @@ public:
 		fWorkspacesLeft(0),
 		fClockRect(0, 0, -1, -1),
 		fNetworkRect(0, 0, -1, -1),
+		fBluetoothRect(0, 0, -1, -1),
 		fBatteryRect(0, 0, -1, -1),
 		fVolumeRect(0, 0, -1, -1),
 		fCaptureRect(0, 0, -1, -1),
@@ -2648,6 +2686,7 @@ public:
 				| B_WATCH_NETWORK_WLAN_CHANGES);
 		Window()->SetPulseRate(1000000);
 		fNetwork = ReadNetworkStatus();
+		fBluetooth = ReadBluetoothStatus();
 		fBattery = ReadBatteryStatus();
 		_UpdateExtras();
 		fClockText = _ClockText();
@@ -2676,8 +2715,10 @@ public:
 		if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount)
 			changed = true;
 		fPulses++;
-		if (fPulses % kNetworkPulseInterval == 0)
+		if (fPulses % kNetworkPulseInterval == 0) {
 			changed = _UpdateNetwork() || changed;
+			changed = _UpdateBluetooth() || changed;
+		}
 		if (fPulses % kPowerPulseInterval == 0)
 			changed = _UpdatePower() || changed;
 		if (fPulses % kExtrasPulseInterval == 0)
@@ -2790,7 +2831,7 @@ public:
 		// the items from the clock leftwards; each can be turned off from the bar's menu
 		float cursor = clockLeft - 14;
 		BRect none(0, 0, -1, -1);
-		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = none;
+		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = fBluetoothRect = none;
 		fUpdatesRect = none;
 		fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
 		fWorkspacesLeft = -1000;
@@ -2830,6 +2871,12 @@ public:
 			DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
 			fNetworkRect = BRect(networkLeft - 6, 0, networkLeft + 28, bounds.bottom - 1);
 			cursor = networkLeft - 14;
+		}
+		if (fBluetooth.present && _Shown("bluetooth")) {
+			float bluetoothLeft = cursor - 14;
+			DrawBluetoothGlyph(this, BPoint(bluetoothLeft, 7), fBluetooth, text, dim, accent);
+			fBluetoothRect = BRect(bluetoothLeft - 8, 0, bluetoothLeft + 20, bounds.bottom - 1);
+			cursor = bluetoothLeft - 14;
 		}
 		if (fKeymapName.Length() > 0 && _Shown("keyboard")) {
 			BFont small(be_bold_font);
@@ -2951,6 +2998,10 @@ public:
 			_OpenNetwork();
 			return;
 		}
+		if (fBluetoothRect.Contains(where)) {
+			_OpenBluetooth();
+			return;
+		}
 		if (fUpdatesRect.Contains(where)) {
 			_OpenUpdates();
 			return;
@@ -3018,6 +3069,18 @@ private:
 		return BString(buffer);
 	}
 
+	// Whether an adapter exists and how many devices are connected. The bar shows the glyph only
+	// with an adapter.
+	bool
+	_UpdateBluetooth()
+	{
+		BluetoothStatus status = ReadBluetoothStatus();
+		bool changed = status.present != fBluetooth.present
+			|| status.connected != fBluetooth.connected;
+		fBluetooth = status;
+		return changed;
+	}
+
 	bool
 	_UpdateNetwork()
 	{
@@ -3046,7 +3109,7 @@ private:
 			const char* label;
 		} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
 			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
-			{"volume", "Volume"}, {"battery", "Battery"}, {"updates", "Updates"},
+			{"bluetooth", "Bluetooth"}, {"volume", "Volume"}, {"battery", "Battery"}, {"updates", "Updates"},
 			{"capture", "Screenshot"}};
 
 		for (size_t i = 0; i < sizeof(kItems) / sizeof(kItems[0]); i++) {
@@ -3460,6 +3523,13 @@ private:
 	}
 
 	void
+	_OpenBluetooth()
+	{
+		BPoint point = ConvertToScreen(BPoint(fBluetoothRect.left - 130, 30));
+		(new BluetoothPopover(point))->Show();
+	}
+
+	void
 	_ShowWorkspaceMenu(BPoint where)
 	{
 		int32 count = count_workspaces();
@@ -3616,6 +3686,7 @@ private:
 	float fWorkspacesLeft;
 	BRect fClockRect;
 	BRect fNetworkRect;
+	BRect fBluetoothRect;
 	BRect fUpdatesRect;
 	int32 fUpdateCount;
 	bool fUpdateChecking;
@@ -3638,6 +3709,7 @@ private:
 	int32 fPulses;
 	BString fClockText;
 	NetworkStatus fNetwork;
+	BluetoothStatus fBluetooth;
 	BatteryStatus fBattery;
 	BString fKeymapName;
 	time_t fKeymapModified;
