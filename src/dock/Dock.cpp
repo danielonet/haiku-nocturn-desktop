@@ -83,7 +83,6 @@ static const char* kLauncherSignature = "application/x-vnd.Nocturne-Launcher";
 static const char* kWeatherAppSignature = "application/x-vnd.przemub.Weather";
 static const char* kSettingsSignature = "application/x-vnd.Nocturne-Settings";
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
-static const char* kDepotSignature = "application/x-vnd.Haiku-HaikuDepot";
 static const float kGap = 10;
 
 static const int32 kMaxTiles = 15;
@@ -139,12 +138,31 @@ struct Tile {
 };
 
 
-// A folder with a down arrow for the Downloads folder. Drawn here because
-// Haiku has no special icon for it. Colors are the Nocturne accent family.
-static BBitmap*
-DownloadsIcon()
+// One polygon of the Downloads icon. The points are in the 64 by 64 grid of the design icon
+// (design/icons/32/downloads-folder.svg) and are scaled to the bitmap.
+static void
+DrawDownloadsShape(BView* view, const float (*points)[2], int32 count, float scale,
+	rgb_color color, bool outline)
 {
-	BBitmap* icon = new BBitmap(BRect(0, 0, 31, 31), B_RGBA32, true);
+	BPoint polygon[16];
+	for (int32 i = 0; i < count && i < 16; i++)
+		polygon[i].Set(points[i][0] * scale, points[i][1] * scale);
+	view->SetHighColor(color);
+	if (outline) {
+		view->SetPenSize(std::max(1.0f, 4 * scale));
+		view->StrokePolygon(polygon, count);
+	} else
+		view->FillPolygon(polygon, count);
+}
+
+
+// The Downloads folder as in the design: an open folder with papers, a blue box in front and a
+// green arrow pointing down. Drawn here because Haiku has no special icon for it. The gradients
+// of the design icon are flat colors here.
+static BBitmap*
+DownloadsIcon(int32 size)
+{
+	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32, true);
 	BView* view = new BView(icon->Bounds(), "icon", B_FOLLOW_NONE, B_WILL_DRAW);
 	icon->AddChild(view);
 	icon->Lock();
@@ -153,22 +171,38 @@ DownloadsIcon()
 	view->FillRect(icon->Bounds());
 	view->SetDrawingMode(B_OP_ALPHA);
 	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-	view->SetPenSize(1);
+	view->SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
 
-	// back of the folder with its tab
-	view->SetHighColor(190, 134, 24);
-	view->FillRoundRect(BRect(2, 5, 13, 12), 2, 2);
-	view->FillRoundRect(BRect(2, 8, 29, 27), 3, 3);
-	// front of the folder
-	view->SetHighColor(224, 160, 16);
-	view->FillRoundRect(BRect(2, 11, 29, 27), 3, 3);
-	view->SetHighColor(243, 205, 126);
-	view->StrokeLine(BPoint(4, 11), BPoint(27, 11));
+	float scale = size / 64.0f;
+	const rgb_color kOutline = {10, 10, 12, 255};
+	static const float kShadow[][2] = {{42, 61}, {48, 61}, {52, 57}, {56, 57}, {62, 51}, {48, 47}};
+	static const float kFolderOutline[][2] = {{3, 15}, {13, 41}, {42, 59}, {60, 12}, {48, 10},
+		{44, 12}, {26, 8}, {24, 13}, {16, 11}, {16, 19}};
+	static const float kBack[][2] = {{26, 8}, {14, 41}, {42, 58}, {60, 12}, {48, 10}, {44, 12}};
+	static const float kPaper[][2] = {{16, 11}, {16, 41}, {42, 57}, {49, 22}};
+	static const float kPaperEdge[][2] = {{16, 11}, {49, 22}, {42, 57}, {52, 20}};
+	static const float kFront[][2] = {{3, 15}, {13, 41}, {42, 59}, {38, 30}};
+	static const float kFrontFold[][2] = {{3, 15}, {38, 30}, {42, 59}, {40.5, 28}};
+	static const float kBox[][2] = {{2, 38}, {2, 58}, {22, 58}, {22, 38}};
+	static const float kLabel[][2] = {{4, 38}, {4, 47}, {19, 48}, {19, 38}};
+	static const float kFoot[][2] = {{4, 58}, {4, 52}, {5, 50}, {17, 50}, {18, 52}, {18, 58},
+		{12, 58}, {12, 53}, {8, 53}, {8, 58}};
+	static const float kArrow[][2] = {{14, 36}, {14, 46}, {24, 46}, {21, 43}, {26, 38}, {22, 34},
+		{17, 39}};
 
-	// down arrow
-	view->SetHighColor(20, 22, 27);
-	view->FillRect(BRect(13, 13, 18, 19));
-	view->FillTriangle(BPoint(8, 19), BPoint(23, 19), BPoint(15.5, 25.5));
+	DrawDownloadsShape(view, kShadow, 6, scale, (rgb_color){0, 0, 0, 100}, false);
+	DrawDownloadsShape(view, kFolderOutline, 10, scale, kOutline, true);
+	DrawDownloadsShape(view, kBack, 6, scale, (rgb_color){216, 112, 34, 255}, false);
+	DrawDownloadsShape(view, kPaper, 4, scale, (rgb_color){222, 222, 222, 255}, false);
+	DrawDownloadsShape(view, kPaperEdge, 4, scale, (rgb_color){112, 112, 112, 255}, false);
+	DrawDownloadsShape(view, kFront, 4, scale, (rgb_color){248, 187, 79, 255}, false);
+	DrawDownloadsShape(view, kFrontFold, 4, scale, (rgb_color){160, 61, 3, 255}, false);
+	DrawDownloadsShape(view, kBox, 4, scale, kOutline, true);
+	DrawDownloadsShape(view, kBox, 4, scale, (rgb_color){64, 52, 220, 255}, false);
+	DrawDownloadsShape(view, kLabel, 4, scale, (rgb_color){241, 241, 241, 255}, false);
+	DrawDownloadsShape(view, kFoot, 10, scale, (rgb_color){176, 176, 176, 255}, false);
+	DrawDownloadsShape(view, kArrow, 7, scale, kOutline, true);
+	DrawDownloadsShape(view, kArrow, 7, scale, (rgb_color){94, 226, 80, 255}, false);
 
 	view->Sync();
 	icon->Unlock();
@@ -672,17 +706,12 @@ DockView::LoadItems()
 	BString items = fSettings.Get("items", "");
 	if (items.Length() == 0) {
 		BString pinned = fSettings.Get("pinned",
-				"application/x-vnd.Nocturne-Settings,application/x-vnd.Haiku-HaikuDepot,"
-				"application/x-vnd.Haiku-WebPositive,application/x-vnd.Be-MAIL,"
-				"application/x-vnd.Haiku-Terminal,application/x-vnd.Haiku-StyledEdit,"
-				"application/x-vnd.Haiku-MediaPlayer");
+				"application/x-vnd.Nocturne-Settings");
 		BPath downloads;
 		find_directory(B_USER_DIRECTORY, &downloads);
 		downloads.Append("Downloads");
 		// a fresh Haiku install has no Downloads folder
 		create_directory(downloads.Path(), 0755);
-		BPath trash;
-		find_directory(B_TRASH_DIRECTORY, &trash);
 
 		items = "";
 		int32 position = 0;
@@ -700,7 +729,7 @@ DockView::LoadItems()
 			}
 			position = comma + 1;
 		}
-		items << "|path:" << downloads.Path() << "|path:" << trash.Path();
+		items << "|path:" << downloads.Path();
 	}
 
 	int32 position = 0;
@@ -726,57 +755,28 @@ DockView::LoadItems()
 			fItems.push_back(item);
 	}
 
-	// The desktop's own apps are pinned first once, and stay removable. "seeded" says how far the
-	// list got: 1 had Settings, 2 added the Launcher (no longer pinned, the start button opens
-	// it), 3 added HaikuDepot. A dock that is behind gets only the apps it has not seen, right
-	// after the ones it already has.
-	struct SeededApp {
-		const char* signature;
-		int32 level;
-	};
-	static const SeededApp kSeededApps[] = {
-		{ kSettingsSignature, 1 },
-		{ kDepotSignature, 3 }
-	};
-	static const int32 kSeededLevel = 4;
+	// "seeded" says how far the list got. Level 5 keeps only Nocturne Settings and the Downloads
+	// folder: an older dock had more pinned apps, the Trash and, at some point, HaikuDepot. This
+	// runs once, so anything the user pins afterwards stays.
+	static const int32 kSeededLevel = 5;
 
 	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
 	if (seededLevel < kSeededLevel) {
-		// level 4: Tracker is not pinned any more, its folder windows show on the right
-		for (size_t i = 0; i < fItems.size(); i++) {
-			if (fItems[i].isApp && fItems[i].key == kTrackerSignature) {
-				fItems.erase(fItems.begin() + i);
-				break;
-			}
-		}
-		size_t position = 0;
-		for (size_t i = 0; i < fItems.size(); i++) {
-			for (size_t app = 0; app < sizeof(kSeededApps) / sizeof(kSeededApps[0]); app++) {
-				if (fItems[i].isApp && fItems[i].key == kSeededApps[app].signature
-					&& kSeededApps[app].level <= seededLevel) {
-					position = i + 1;
-				}
-			}
-		}
-		for (size_t app = 0; app < sizeof(kSeededApps) / sizeof(kSeededApps[0]); app++) {
-			if (kSeededApps[app].level <= seededLevel)
-				continue;
-			for (size_t i = 0; i < fItems.size(); i++) {
-				if (fItems[i].isApp && fItems[i].key == kSeededApps[app].signature) {
-					fItems.erase(fItems.begin() + i);
-					if (i < position)
-						position--;
-					break;
-				}
-			}
-			DockItem item;
-			item.isApp = true;
-			item.key = kSeededApps[app].signature;
-			fItems.insert(fItems.begin() + position, item);
-			position++;
-		}
-		while (static_cast<int32>(fItems.size()) > kMaxTiles - 1)
-			fItems.pop_back();
+		BPath downloads;
+		find_directory(B_USER_DIRECTORY, &downloads);
+		downloads.Append("Downloads");
+		create_directory(downloads.Path(), 0755);
+
+		fItems.clear();
+		DockItem settings;
+		settings.isApp = true;
+		settings.key = kSettingsSignature;
+		fItems.push_back(settings);
+		DockItem folder;
+		folder.isApp = false;
+		folder.key = downloads.Path();
+		fItems.push_back(folder);
+
 		BString level;
 		level << kSeededLevel;
 		fSettings.Set("seeded", level.String());
@@ -979,7 +979,7 @@ DockView::Rebuild()
 		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 4);
 		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
 			delete tile.icon;
-			tile.icon = DownloadsIcon();
+			tile.icon = DownloadsIcon(static_cast<int32>(fTile) - 4);
 		}
 		fTiles.push_back(tile);
 	}
