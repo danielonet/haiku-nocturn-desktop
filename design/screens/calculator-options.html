@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Calculator: options</title>
+<style>
+:root{--bg:#14161b;--panel:#1d2027;--raised:#262a33;--line:#2c313b;--text:#f5f5e9;--muted:#aab2bf;--dim:#8b93a1;--yellow:#e0a010;--green:#4cc27a;--red:#e5604d}
+*{box-sizing:border-box}
+body{margin:0;background:#0e1014;color:var(--text);font:13px/1.4 Inter,system-ui,sans-serif;padding:28px}
+h1{font-size:18px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 22px;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(380px,520px));gap:34px 40px;align-items:start}
+.opt h2{font-size:14px;margin:0 0 2px;color:var(--yellow)}.opt p{color:var(--dim);margin:0 0 10px;font-size:12px;min-height:34px;max-width:500px}
+.win{background:var(--panel);border:1px solid var(--yellow);box-shadow:0 14px 40px #0009;display:inline-block;vertical-align:top}
+.tab{height:26px;background:#262a33;display:flex;align-items:center;gap:6px;padding:0 8px;font-weight:600;font-size:12px}
+.tab .strip{background:#b07d0c;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 8px;margin-left:-8px}
+.tab .strip i{width:10px;height:10px;border:1.5px solid #1a1606;display:block}.tab .strip i.m{border:0;border-bottom:2px solid #1a1606;height:8px}
+.tab .ttl{background:var(--yellow);color:#1a1606;align-self:stretch;display:flex;align-items:center;padding:0 14px}
+.body{padding:10px}
+.disp{background:#14161b;border:1px solid var(--line);padding:8px 10px;text-align:right;margin-bottom:8px}
+.disp small{display:block;color:var(--dim);font-size:11px;min-height:15px}
+.disp b{display:block;font-size:30px;font-weight:300;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.keys{display:grid;gap:6px}
+.k{background:var(--raised);border:1px solid var(--line);text-align:center;padding:9px 0;font-size:14px;color:var(--text)}
+.k.op{background:#2f3340;color:var(--yellow)}.k.fn{background:#20242c;color:var(--muted);font-size:12px;padding:8px 0}
+.k.eq{background:var(--yellow);border-color:var(--yellow);color:#1a1606;font-weight:600}
+.k.on{background:var(--yellow);color:#1a1606;border-color:var(--yellow)}
+.k.sm{font-size:11px;padding:5px 0}.k.wide{grid-column:span 2}.k.tall{grid-row:span 3;display:flex;align-items:center;justify-content:center;font-size:20px}
+.seg{display:flex;background:#14161b;border:1px solid var(--line);margin-bottom:8px}.seg span{flex:1;text-align:center;padding:4px 8px;color:var(--muted);font-size:12px}.seg span.a{background:var(--raised);color:var(--text)}
+.tape{background:#14161b;border:1px solid var(--line);padding:6px 10px;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+.tape div{display:flex;justify-content:space-between;gap:20px;padding:1px 0}.tape div b{color:var(--text);font-weight:500}
+.side{background:#171a20;border-left:1px solid var(--line);padding:8px 10px;font-size:12px;color:var(--muted);width:150px}
+.side h3{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600}
+.side div{padding:2px 0}.side .v{color:var(--text)}
+.row{display:flex}
+.expr{background:#14161b;border:1px solid var(--line);padding:6px 10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.expr .res{color:var(--yellow);float:right}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{padding:2px 9px;border:1px solid var(--line);background:var(--raised);color:var(--muted);font-size:11px}
+.note{color:var(--dim);font-size:11px;margin-top:8px;max-width:500px}
+.wide-note{margin-top:30px;max-width:900px;color:var(--muted)}.wide-note h2{font-size:14px;color:var(--yellow);margin:0 0 4px}
+.wide-note li{margin:3px 0}
+</style></head><body>
+<h1>Calculator: four options</h1>
+<p class="sub">Today Nocturne only restyles Haiku's DeskCalc (its keys use the control look). These options are a new app, Nocturne Calculator, with the same flat look as the other Nocturne apps: amber tab, panel body, raised keys, amber for the operators and the equals key. B, C and D add a scientific side. All values are from the Nocturne palette.</p>
+<div class="grid" id="grid">
+
+<div class="opt"><h2>A. Compact</h2><p>The everyday calculator. A small window, big display, one keypad. Memory keys in a thin row, percent and sign change. Keyboard works as well.</p>
+<div class="win" style="width:260px"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Calculator</span></div>
+<div class="body"><div class="disp"><small>12 × 8 =</small><b>96</b></div>
+<div class="keys" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px"><div class="k fn sm">MC</div><div class="k fn sm">MR</div><div class="k fn sm">M+</div><div class="k fn sm">M−</div></div>
+<div class="keys" style="grid-template-columns:repeat(4,1fr)" data-pad="basic"></div></div></div></div>
+
+<div class="opt"><h2>B. With a tape</h2><p>The same keypad with a paper tape on the right that keeps every result. Click a line to use it again, copy the whole tape as text. Good for adding up bills.</p>
+<div class="win"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Calculator</span></div>
+<div class="row"><div class="body" style="width:260px"><div class="disp"><small>96 + 18.5 =</small><b>114.5</b></div>
+<div class="keys" style="grid-template-columns:repeat(4,1fr)" data-pad="basic"></div></div>
+<div class="side" style="width:190px"><h3>Tape</h3><div class="tape" style="background:none;border:0;padding:0"><div>12 × 8<b>96</b></div><div>96 + 18.5<b>114.5</b></div><div>114.5 ÷ 3<b>38.17</b></div><div>38.17 × 1.19<b>45.42</b></div></div><div class="note" style="margin-top:12px">Clear tape · Copy</div></div></div></div></div>
+
+<div class="opt"><h2>C. Scientific</h2><p>A scientific keypad: trig and inverse trig, logs, powers, roots, factorial, pi and e, parentheses, Deg and Rad. “2nd” swaps sin for asin and so on. The answer history is a column on the right that can be hidden.</p>
+<div class="win"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Calculator: scientific</span></div>
+<div class="row"><div class="body" style="width:380px"><div class="seg"><span>Standard</span><span class="a">Scientific</span><span>Programmer</span></div>
+<div class="disp"><small>sin(30°) × 2 + log(1000) =</small><b>4</b></div>
+<div class="keys" style="grid-template-columns:repeat(6,1fr)" data-pad="sci"></div></div>
+<div class="side"><h3>Angle</h3><div class="v">● Degrees</div><div>○ Radians</div><h3 style="margin-top:10px">Memory</h3><div class="v">12.5</div><h3 style="margin-top:10px">History</h3><div>sin(30) × 2 …<div class="v">4</div></div><div>√144<div class="v">12</div></div></div></div></div></div>
+
+<div class="opt"><h2>D. Type it</h2><p>No keypad first. A line editor that understands full expressions: 2^10, sqrt(2), sin(pi/6), 5!, 12% of 80, 0x1F, units later. Each line shows its answer, “ans” is the last one, variables like x = 4 stay. A keypad can be shown for those who want it.</p>
+<div class="win" style="width:440px"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Calculator: expression</span></div>
+<div class="body"><div class="expr" style="margin-bottom:6px;min-height:150px;line-height:1.9">
+<div>x = 4 <span class="res">4</span></div>
+<div>sqrt(x) × 2^10 <span class="res">2048</span></div>
+<div>sin(pi / 6) <span class="res">0.5</span></div>
+<div>12% of 80 <span class="res">9.6</span></div>
+<div>5! + ans <span class="res">129.6</span></div>
+<div style="color:var(--text)">log(1000) × 3▌</div></div>
+<div class="chips"><span class="chip">sin</span><span class="chip">cos</span><span class="chip">tan</span><span class="chip">log</span><span class="chip">ln</span><span class="chip">sqrt</span><span class="chip">abs</span><span class="chip">pi</span><span class="chip">e</span><span class="chip">ans</span><span class="chip a" style="background:var(--yellow);color:#1a1606">Rad</span></div>
+<div class="note">Clicking a chip types the function. The answer follows as you type. Enter keeps the line.</div></div></div></div>
+
+</div>
+
+<div class="wide-note"><h2>Can we build a scientific calculator?</h2>
+<ul><li>Yes. It is a normal Haiku app (about the size of Vitals): a window, a display, a keypad grid, plus an expression parser for the formulas. Haiku has no ready scientific calculator to restyle. DeskCalc only parses expressions, and its source is not meant to be changed here.</li>
+<li>The math is the C library's: sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, log, log10, exp, pow, sqrt, cbrt, tgamma for the factorial. Results are shown with up to 15 digits, with an exponent for very large or small numbers.</li>
+<li>Keys use Nocturne's control look and fonts (Inter for text, JetBrains Mono for the display and the expression line). Keyboard input and copy/paste of the result work everywhere.</li>
+<li>C and D can share one engine, so “C with the history of D” is possible, and A can be the same app with only the keypad that A shows.</li></ul></div>
+
+<script>
+const basic=[["C","fn"],["±","fn"],["%","fn"],["÷","op"],["7"],["8"],["9"],["×","op"],["4"],["5"],["6"],["−","op"],["1"],["2"],["3"],["+","op"],["0","","wide"],[".",""],["=","eq"]];
+const sci=[["2nd","fn"],["π","fn"],["e","fn"],["C","fn"],["⌫","fn"],["÷","op"],
+["sin","fn"],["cos","fn"],["tan","fn"],["(","fn"],[")","fn"],["×","op"],
+["ln","fn"],["log","fn"],["x²","fn"],["xʸ","fn"],["n!","fn"],["−","op"],
+["√","fn"],["7"],["8"],["9"],["%","fn"],["+","op"],
+["1/x","fn"],["4"],["5"],["6"],["EXP","fn"],["=","eq","tall"],
+["|x|","fn"],["1"],["2"],["3"],["±","fn"],
+["Deg","fn on"],["0","","wide"],["."],["Rad","fn"]];
+document.querySelectorAll("[data-pad]").forEach(el=>{
+ const keys=el.dataset.pad=="sci"?sci:basic;
+ el.innerHTML=keys.map(k=>`<div class="k ${k[1]||""} ${k[2]||""}">${k[0]}</div>`).join("");
+});
+</script></body></html>

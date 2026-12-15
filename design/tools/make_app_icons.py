@@ -242,6 +242,20 @@ def settings_icon():
     return layers
 
 
+def calculator_icon():
+    layers = base()
+    layers += gold(rounded(9, 8, 55, 56, 8), 8, 56)
+    layers.append((vertical((0x20, 0x26, 0x3a), (0x12, 0x15, 0x22), 10, 54),
+                   rounded(11.5, 10.5, 52.5, 53.5, 6)))
+    layers.append((GRID, rounded(15, 14, 49, 24, 2)))
+    layers += gold(rect(37, 17, 46, 21), 17, 21, 0.4)
+    for row, y in enumerate((29, 38, 47)):
+        for column, x in enumerate((16, 26, 36)):
+            layers += gold(rounded(x, y, x + 8, y + 6, 1.5, 3), y, y + 6, 0.6)
+        layers += gold(rounded(44, y, 49, y + 6, 1.5, 3), y, y + 6, 0.6)
+    return layers
+
+
 ICONS = {
     "src/settings/NocturneSettings.rdef": settings_icon,
     "src/launcher/NocturneLauncher.rdef": launcher_icon,
@@ -249,6 +263,7 @@ ICONS = {
     "src/vitals/Vitals.rdef": vitals_icon,
     "src/network/Network.rdef": network_icon,
     "src/updates/Updates.rdef": updates_icon,
+    "src/calculator/Calculator.rdef": calculator_icon,
 }
 
 

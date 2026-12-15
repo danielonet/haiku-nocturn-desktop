@@ -83,11 +83,12 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/vitals" && ROOT="$R" make -s )
 	( cd "$R/src/network" && ROOT="$R" make -s )
 	( cd "$R/src/updates" && ROOT="$R" make -s )
+	( cd "$R/src/calculator" && ROOT="$R" make -s )
 	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
-		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$build_dir/"
+		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$R/src/calculator/NocturneCalculator" "$build_dir/"
 fi
 [ -n "$build_only" ] && { echo "Built into $build_dir"; exit 0; }
 
@@ -98,12 +99,12 @@ mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/con
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall"
-for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates; do
+for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
 # a copy that went through tar has lost its attributes (icon, signature); the dock must not
 # be mimeset, it shares the Deskbar's signature
-for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates; do
+for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates NocturneCalculator; do
 	mimeset -f "$np/apps/Nocturne/$app" >/dev/null 2>&1 || true
 done
 
