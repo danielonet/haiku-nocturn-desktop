@@ -65,6 +65,10 @@ public:
 	status_t MoveGroup(int32 group, int32 position);
 	// An application goes to another group.
 	status_t MoveApp(const AppEntry* app, int32 group);
+	// A file, an application or a folder dropped on a group. An application that is in the
+	// catalog moves there; anything else is added, is remembered in the user's settings, and
+	// starts as a file does, with the program that handles it.
+	status_t AddItem(const entry_ref& ref, int32 group);
 	// A glyph (see GroupIcon()) or "none" for a folder without one.
 	status_t SetGroupIcon(int32 group, const char* icon);
 	// The group goes; its applications return to the group where they live.
@@ -84,6 +88,9 @@ private:
 	int32 _FindGroup(const char* name) const;
 	void _ScanFolder(const char* path, int32 forcedGroup, int32 depth);
 	void _AddApp(const entry_ref& ref, int32 forcedGroup);
+	AppEntry* _AddExtra(const entry_ref& ref);
+	void _LoadExtras();
+	status_t _SaveExtra(const entry_ref& ref);
 	bool _HasSignature(const BString& signature) const;
 
 private:

@@ -129,6 +129,7 @@ AppCatalog::Scan()
 		BPath apps(path.Path(), "apps");
 		_ScanFolder(apps.Path(), -1, 0);
 	}
+	_LoadExtras();
 	fApps.SortItems(CompareApps);
 }
 
@@ -255,6 +256,136 @@ AppCatalog::MoveApp(const AppEntry* app, int32 group)
 		return _SaveTable();
 	}
 	return B_ENTRY_NOT_FOUND;
+}
+
+
+// The things a person dropped on a folder that are not applications of the catalog: one path
+// per line in ~/config/settings/Nocturne/app-extras.
+static status_t
+ExtrasPath(BString* path)
+{
+	BPath settings;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &settings) != B_OK)
+		return B_ERROR;
+	*path = settings.Path();
+	*path << "/Nocturne/app-extras";
+	return B_OK;
+}
+
+
+status_t
+AppCatalog::AddItem(const entry_ref& ref, int32 group)
+{
+	if (group < 0 || group >= fGroups.CountItems())
+		return B_BAD_VALUE;
+
+	// a link stands for what it points to
+	entry_ref real = ref;
+	BEntry entry(&ref, true);
+	if (entry.GetRef(&real) != B_OK || !entry.Exists())
+		return B_ENTRY_NOT_FOUND;
+
+	for (int32 i = 0; i < fApps.CountItems(); i++) {
+		if (fApps.ItemAt(i)->ref == real)
+			return MoveApp(fApps.ItemAt(i), group);
+	}
+
+	AppEntry* item = _AddExtra(real);
+	if (item == NULL)
+		return B_ERROR;
+	item->group = group;
+	fTable[item->name.String()] = group;
+	fApps.SortItems(CompareApps);
+	_SaveExtra(real);
+	return _SaveTable();
+}
+
+
+AppEntry*
+AppCatalog::_AddExtra(const entry_ref& ref)
+{
+	for (int32 i = 0; i < fApps.CountItems(); i++) {
+		if (fApps.ItemAt(i)->ref == ref)
+			return NULL;
+	}
+	BString signature;
+	BFile file(&ref, B_READ_ONLY);
+	BAppFileInfo appFileInfo(&file);
+	char buffer[B_MIME_TYPE_LENGTH];
+	if (file.InitCheck() == B_OK && appFileInfo.GetSignature(buffer) == B_OK)
+		signature = buffer;
+
+	int32 group = fRoles[kRoleOther];
+	std::map<std::string, int32>::const_iterator known = fTable.find(ref.name);
+	if (known != fTable.end())
+		group = known->second;
+
+	AppEntry* item = new AppEntry;
+	item->name = ref.name;
+	item->signature = signature;
+	item->ref = ref;
+	item->group = group;
+	item->fallbackGroup = fRoles[kRoleOther];
+	item->icon = fLoadIcons ? LoadIcon(ref) : NULL;
+	fApps.AddItem(item);
+	return item;
+}
+
+
+void
+AppCatalog::_LoadExtras()
+{
+	BString path;
+	if (ExtrasPath(&path) != B_OK)
+		return;
+	FILE* file = fopen(path.String(), "r");
+	if (file == NULL)
+		return;
+	char line[B_PATH_NAME_LENGTH + 2];
+	while (fgets(line, sizeof(line), file) != NULL) {
+		size_t length = strlen(line);
+		if (length > 0 && line[length - 1] == '\n')
+			line[length - 1] = '\0';
+		entry_ref ref;
+		if (line[0] == '\0' || get_ref_for_path(line, &ref) != B_OK || !BEntry(&ref).Exists())
+			continue;
+		_AddExtra(ref);
+	}
+	fclose(file);
+}
+
+
+status_t
+AppCatalog::_SaveExtra(const entry_ref& ref)
+{
+	BString path;
+	if (ExtrasPath(&path) != B_OK)
+		return B_ERROR;
+	BPath target(&ref);
+	if (target.InitCheck() != B_OK)
+		return B_ERROR;
+
+	// each path once
+	FILE* file = fopen(path.String(), "r");
+	if (file != NULL) {
+		char line[B_PATH_NAME_LENGTH + 2];
+		while (fgets(line, sizeof(line), file) != NULL) {
+			size_t length = strlen(line);
+			if (length > 0 && line[length - 1] == '\n')
+				line[length - 1] = '\0';
+			if (strcmp(line, target.Path()) == 0) {
+				fclose(file);
+				return B_OK;
+			}
+		}
+		fclose(file);
+	}
+	file = fopen(path.String(), "a");
+	if (file == NULL)
+		return B_ERROR;
+	fprintf(file, "%s\n", target.Path());
+	fclose(file);
+	return B_OK;
 }
 
 

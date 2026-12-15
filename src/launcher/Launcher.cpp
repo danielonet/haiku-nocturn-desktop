@@ -272,6 +272,7 @@ private:
 	void _DrawTile(const Folder* folder, BRect rect, bool selected);
 	void _DrawIcon(const Nocturne::AppEntry* app, BRect rect);
 	void _DrawPlusTile(BRect rect, bool selected);
+	static bool _IsFileDrag(const BMessage* message);
 	void _DrawDrag();
 	bool _HasPlusTile() const;
 	int32 _TileCount() const;
@@ -300,6 +301,8 @@ private:
 	BPoint fDragPoint;
 	bool fDragging;
 	int32 fDropIndex;
+	// the folder that files dragged in from outside are over, -1 for none
+	int32 fRefDropIndex;
 	float fMaxHeight;
 	float fScrollY;
 };
@@ -343,6 +346,7 @@ public:
 	void MoveFolder(int32 group, int32 position);
 	void DeleteFolder(int32 group);
 	void MoveApp(const Nocturne::AppEntry* app, int32 group);
+	void AddItems(int32 group, BMessage* refs);
 	void FocusInput();
 
 	void
@@ -910,6 +914,7 @@ FolderView::FolderView(LauncherWindow* owner)
 	fPressApp(NULL),
 	fDragging(false),
 	fDropIndex(-1),
+	fRefDropIndex(-1),
 	fMaxHeight(0),
 	fScrollY(0)
 {
@@ -998,9 +1003,27 @@ FolderView::_ScrollToSelected()
 }
 
 
+// Tracker drags files as a message with refs; other programs use B_SIMPLE_DATA for the same.
+bool
+FolderView::_IsFileDrag(const BMessage* message)
+{
+	return (message->what == B_REFS_RECEIVED || message->what == B_SIMPLE_DATA)
+		&& message->HasRef("refs");
+}
+
+
 void
 FolderView::MessageReceived(BMessage* message)
 {
+	if (_IsFileDrag(message) && message->WasDropped()) {
+		// files, applications or folders dragged in from Tracker land in the folder they are over
+		fRefDropIndex = -1;
+		Invalidate();
+		int32 index = _IndexAt(ConvertFromScreen(message->DropPoint()));
+		if (index >= 0 && index < fFolders.CountItems())
+			fOwner->AddItems(fFolders.ItemAt(index)->group, message);
+		return;
+	}
 	if (message->what != B_MOUSE_WHEEL_CHANGED) {
 		BView::MessageReceived(message);
 		return;
@@ -1114,8 +1137,22 @@ FolderView::_IndexAt(BPoint where) const
 
 
 void
-FolderView::MouseMoved(BPoint where, uint32, const BMessage*)
+FolderView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 {
+	if (dragMessage != NULL && _IsFileDrag(dragMessage)) {
+		int32 over = transit == B_EXITED_VIEW ? -1 : _IndexAt(where);
+		if (over >= fFolders.CountItems())
+			over = -1;
+		if (over != fRefDropIndex) {
+			fRefDropIndex = over;
+			Invalidate();
+		}
+		return;
+	}
+	if (fRefDropIndex >= 0) {
+		fRefDropIndex = -1;
+		Invalidate();
+	}
 	if (fPressIndex >= 0) {
 		const float kDragDistance = 6;
 		if (!fDragging
@@ -1542,6 +1579,12 @@ FolderView::Draw(BRect)
 		_DrawTile(fFolders.ItemAt(i), _TileRect(i), i == fSelected);
 	if (_HasPlusTile())
 		_DrawPlusTile(_TileRect(fFolders.CountItems()), fSelected == fFolders.CountItems());
+	if (fRefDropIndex >= 0) {
+		SetHighColor(ui_color(B_CONTROL_HIGHLIGHT_COLOR));
+		SetPenSize(2);
+		StrokeRoundRect(_TileRect(fRefDropIndex).InsetByCopy(-3, -3), 12, 12);
+		SetPenSize(1);
+	}
 	if (fDragging)
 		_DrawDrag();
 }
@@ -1898,6 +1941,23 @@ LauncherWindow::MoveApp(const Nocturne::AppEntry* app, int32 group)
 {
 	if (fCatalog != NULL && fCatalog->MoveApp(app, group) == B_OK)
 		fFolders->SetCatalog(fCatalog);
+}
+
+
+// What was dragged in from Tracker goes to the folder it was dropped on.
+void
+LauncherWindow::AddItems(int32 group, BMessage* refs)
+{
+	if (fCatalog == NULL)
+		return;
+	bool added = false;
+	entry_ref ref;
+	for (int32 i = 0; refs->FindRef("refs", i, &ref) == B_OK; i++)
+		added = fCatalog->AddItem(ref, group) == B_OK || added;
+	if (added) {
+		fFolders->SetCatalog(fCatalog);
+		fFolders->Select(group);
+	}
 }
 
 
