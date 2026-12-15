@@ -256,6 +256,20 @@ def calculator_icon():
     return layers
 
 
+def player_icon():
+    layers = base()
+    layers += gold(rounded(9, 8, 55, 56, 8), 8, 56)
+    layers.append((vertical((0x20, 0x26, 0x3a), (0x12, 0x15, 0x22), 10, 54),
+                   rounded(11.5, 10.5, 52.5, 53.5, 6)))
+    # a music note: two heads joined by a beam
+    layers += gold(circle(24, 43, 5.2), 38, 49, 0.8)
+    layers += gold(circle(40, 40, 5.2), 35, 46, 0.8)
+    layers += gold(rect(27.6, 19, 30.4, 43), 19, 43, 0.8)
+    layers += gold(rect(43.6, 16, 46.4, 40), 16, 40, 0.8)
+    layers += gold([(27.6, 18), (46.4, 14), (46.4, 21), (27.6, 25)], 14, 25, 0.8)
+    return layers
+
+
 ICONS = {
     "src/settings/NocturneSettings.rdef": settings_icon,
     "src/launcher/NocturneLauncher.rdef": launcher_icon,
@@ -264,6 +278,7 @@ ICONS = {
     "src/network/Network.rdef": network_icon,
     "src/updates/Updates.rdef": updates_icon,
     "src/calculator/Calculator.rdef": calculator_icon,
+    "src/player/Player.rdef": player_icon,
 }
 
 

@@ -45,6 +45,7 @@ hey application/x-vnd.Nocturne-Vitals quit 2>/dev/null
 hey application/x-vnd.Nocturne-Network quit 2>/dev/null
 hey application/x-vnd.Nocturne-Updates quit 2>/dev/null
 hey application/x-vnd.Nocturne-Calculator quit 2>/dev/null
+hey application/x-vnd.Nocturne-Player quit 2>/dev/null
 
 # the folders of application shortcuts the launcher made: only the links and folders Nocturne
 # made are deleted, never an application, and anything else found in there stays
