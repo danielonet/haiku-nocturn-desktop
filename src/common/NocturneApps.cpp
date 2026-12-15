@@ -20,9 +20,11 @@
 #include <Directory.h>
 #include <File.h>
 #include <FindDirectory.h>
-#include <SymLink.h>
+#include <fs_attr.h>
+#include <Node.h>
 #include <NodeInfo.h>
 #include <Path.h>
+#include <SymLink.h>
 
 namespace Nocturne {
 
@@ -822,6 +824,30 @@ AppFolders::Sync(const AppCatalog& catalog)
 }
 
 
+// Tracker keeps the view of a folder window in the "_trk/viewstate_le" attribute. A folder without
+// it opens in the view set in Tracker's default template, often the list. This is Tracker's own
+// layout for an untouched window (a marker, the view mode 'Ticn' for icons, two empty scroll
+// positions, the sort order by name and the 32 pixel icon size), so the first window of a
+// shortcut folder shows icons. Tracker rewrites the attribute when the window closes, and a view
+// the user picked is kept.
+static void
+SetIconView(const char* path)
+{
+	static const uint8 kIconViewState[57] = {0x52, 0xf5, 0x5e, 0x6f, 0x0b, 0x00, 0x00, 0x00, 0x6e,
+		0x63, 0x69, 0x54, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x52, 0xdd, 0xd3, 0xef, 0x52, 0x54, 0x53,
+		0x43, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x20,
+		0x00, 0x00, 0x00};
+	static const char* const kViewStateAttribute = "_trk/viewstate_le";
+
+	BNode node(path);
+	attr_info info;
+	if (node.InitCheck() != B_OK || node.GetAttrInfo(kViewStateAttribute, &info) == B_OK)
+		return;
+	node.WriteAttr(kViewStateAttribute, B_RAW_TYPE, 0, kIconViewState, sizeof(kIconViewState));
+}
+
+
 // The folder of a group, made to match the group: the shortcuts Nocturne made follow their
 // applications to the group they are in now, and the folder exists even when it is empty.
 status_t
@@ -887,6 +913,7 @@ AppFolders::Prepare(const AppCatalog& catalog, int32 group, BString* path)
 			return B_ERROR;
 		state.folders.insert(catalog.GroupName(group));
 	}
+	SetIconView(folderPath.String());
 	*path = folderPath;
 	return WriteManifest(root, state);
 }
