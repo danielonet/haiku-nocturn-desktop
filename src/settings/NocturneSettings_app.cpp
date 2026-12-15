@@ -1332,7 +1332,7 @@ private:
 		BAlert* a = new BAlert("Reset",
 			stock ? "Haiku is back to its stock look. Apps that are already open "
 					"change when you reopen them."
-				  : "Nocturne defaults are back: dark palette, yellow accent, Inter "
+				  : "Nocturne defaults are back: dark palette, amber accent, Inter "
 					"fonts and the dock. Reopen apps to see the controls.",
 			"OK");
 		a->Go(NULL);
@@ -1415,7 +1415,7 @@ private:
 			NULL, "How windows and controls look, the palette, the accent color and fonts."));
 		BString pal = fAppearance.Get("palette", "dark");
 		g->AddView(
-			_Radio("Nocturne Dark: night colors, yellow tab", kMsgPalette, "dark", pal == "dark"));
+			_Radio("Nocturne Dark: night colors, light text", kMsgPalette, "dark", pal == "dark"));
 		g->AddView(
 			_Radio("Nocturne Sepia: warm paper, brown ink", kMsgPalette, "sepia", pal == "sepia"));
 		g->AddView(_Radio(
@@ -2056,7 +2056,7 @@ private:
 		haikuPath.Append("AboutSystem");
 		get_ref_for_path(haikuPath.Path(), &haikuRef);
 
-		static const char* const kNocturneLines[] = {"Dark palette and yellow accent,",
+		static const char* const kNocturneLines[] = {"Dark palette and amber accent,",
 			"Inter fonts, the top bar and dock,", "and the Nocturne wallpaper."};
 		static const char* const kHaikuLines[] = {"Haiku's own colors and windows,",
 			"fonts, Deskbar and start menu,", "and its blue wallpaper."};
