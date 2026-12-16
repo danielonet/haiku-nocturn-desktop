@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draw the icons of the Nocturne apps and put them in the apps' .rdef files.
 
-Each icon is a vector icon (HVIF) on a 64 by 64 grid: an amber line drawing with no tile
-and no gloss (option C of design/screens/app-icon-flat-options.html). The script
+Each icon is a vector icon (HVIF) on a 64 by 64 grid: bold amber shapes with a cream detail, no tile
+and no gloss (a bolder cut of option C of design/screens/app-icon-flat-options.html). The script
 writes the icon as a `resource vector_icon` block between two marker comments in
 src/<app>/<name>.rdef, and a preview page to design/icons/nocturne-apps.html.
 
@@ -153,16 +153,46 @@ def arc_line(cx, cy, radius, start, end, width, steps=14):
     return polygons
 
 
-# The icons are line drawings in amber on nothing: no tile, no frame, no gloss. A small second
-# part is cream. They are drawn on the 64 by 64 grid with a 4 wide line.
+# The icons are bold amber shapes on nothing: no tile, no frame, no gloss, and nothing thinner
+# than 7 on the 64 by 64 grid, so they hold together at the dock's smallest size (18 pixels).
+# A cream part picks out one detail of each.
 AMBER = (0xf0, 0xb3, 0x23)
 CREAM = (0xf5, 0xf5, 0xe9)
-WIDTH = 4.0
+
+
+def crescent(cx, cy, radius, cut_x, cut_y, cut_radius, steps=30):
+    """The part of a circle that a second circle does not cover, as one polygon."""
+    dx, dy = cut_x - cx, cut_y - cy
+    distance = math.hypot(dx, dy)
+    along = (radius ** 2 - cut_radius ** 2 + distance ** 2) / (2 * distance)
+    height = math.sqrt(radius ** 2 - along ** 2)
+    base = math.atan2(dy, dx)
+    # the angle of the tips seen from each circle's own center
+    outer_half = math.atan2(height, along)
+    inner_half = math.atan2(height, along - distance)
+    points = []
+    for i in range(steps + 1):
+        angle = base + outer_half + (2 * math.pi - 2 * outer_half) * i / steps
+        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    for i in range(steps + 1):
+        angle = base - inner_half + (2 * inner_half - 2 * math.pi) * i / steps
+        points.append((cut_x + cut_radius * math.cos(angle), cut_y + cut_radius * math.sin(angle)))
+    return points
+
+
+def sparkle(cx, cy, radius, waist=0.38):
+    """A four pointed star."""
+    points = []
+    for i in range(8):
+        angle = math.radians(45 * i - 90)
+        r = radius if i % 2 == 0 else radius * waist
+        points.append((cx + r * math.cos(angle), cy + r * math.sin(angle)))
+    return points
 
 
 def launcher_icon():
-    layers = flat(AMBER, [ring(28, 28, 14, WIDTH)])
-    layers += flat(CREAM, stroke([(39, 39), (52, 52)], 5))
+    layers = flat(AMBER, [ring(27, 27, 15, 9)])
+    layers += flat(CREAM, stroke([(40, 40), (52, 52)], 10))
     return layers
 
 
@@ -184,54 +214,54 @@ def dock_icon():
     first = bezier(at(5, 20), at(5, 11), at(11, 5), at(20, 4))
     second = bezier(at(20, 4), at(19, 13), at(13, 19), at(5, 20))
     leaf = first + second[1:-1]
-    layers = flat(AMBER, stroke(leaf, WIDTH, True))
-    layers += flat(CREAM, stroke([at(6, 19), at(16, 8)], 3))
-    layers += flat(AMBER, stroke([at(6, 19), at(3, 22)], WIDTH))
+    layers = flat(AMBER, [leaf])
+    layers += flat(CREAM, stroke([at(7, 18), at(16, 8)], 5))
+    layers += flat(AMBER, stroke([at(6, 19), at(3, 22)], 7))
     return layers
 
 
 def vitals_icon():
-    trace = [(6, 34), (19, 34), (26, 15), (35, 50), (42, 26), (47, 34), (58, 34)]
-    return flat(AMBER, stroke(trace, WIDTH))
+    layers = []
+    for x, top in ((9, 30), (21.5, 12), (34, 24), (46.5, 6)):
+        color = CREAM if x == 21.5 else AMBER
+        layers += flat(color, [rounded(x, top, x + 11, 56, 5.5, 4)])
+    return layers
 
 
 def network_icon():
     layers = []
-    for radius in (11, 21, 31):
-        layers += flat(AMBER, arc_line(32, 48, radius, 225, 315, WIDTH))
-    layers += flat(CREAM, [circle(32, 49, 3.5, 16)])
+    for radius in (11, 22, 33):
+        layers += flat(AMBER, arc_line(32, 50, radius, 225, 315, 8))
+    layers += flat(CREAM, [circle(32, 51, 6, 16)])
     return layers
 
 
 def updates_icon():
-    layers = flat(AMBER, stroke([(32, 9), (32, 38)], WIDTH))
-    layers += flat(AMBER, stroke([(20, 28), (32, 40), (44, 28)], WIDTH))
-    layers += flat(AMBER, stroke([(13, 47), (13, 55), (51, 55), (51, 47)], WIDTH))
+    layers = flat(AMBER, [rounded(26, 6, 38, 30, 3, 3)])
+    layers += flat(AMBER, [[(12, 26), (52, 26), (32, 48)]])
+    layers += flat(CREAM, [rounded(10, 52, 54, 60, 4, 3)])
     return layers
 
 
 def settings_icon():
-    layers = flat(AMBER, [ring(32, 32, 13, WIDTH)])
-    for i in range(8):
-        a = math.radians(45 * i)
-        layers += flat(AMBER, stroke([(32 + 20 * math.cos(a), 32 + 20 * math.sin(a)),
-                                      (32 + 26 * math.cos(a), 32 + 26 * math.sin(a))], WIDTH))
-    layers += flat(CREAM, [circle(32, 32, 3.5, 16)])
+    """A crescent moon with a star in its opening."""
+    layers = flat(AMBER, [crescent(28, 34, 24, 41, 25, 19)])
+    layers += flat(CREAM, [sparkle(46, 20, 11)])
     return layers
 
 
 def calculator_icon():
-    layers = flat(AMBER, [band(rounded(11, 6, 53, 58, 11), rounded(15, 10, 49, 54, 7))])
-    layers += flat(AMBER, stroke([(21, 21), (43, 21)], WIDTH))
-    for y in (33, 44):
-        for x in (23, 32, 41):
-            layers += flat(CREAM, [circle(x, y, 2.8, 12)])
+    layers = flat(AMBER, [rounded(10, 4, 54, 60, 10, 6)])
+    layers += flat(CREAM, [rounded(17, 11, 47, 24, 3, 3)])
+    for x, y in ((17, 31), (35.5, 31), (17, 45), (35.5, 45)):
+        layers += flat(CREAM, [rounded(x, y, x + 11.5, y + 9, 3, 3)])
     return layers
 
 
 def player_icon():
-    layers = flat(AMBER, [ring(19, 46, 6, WIDTH, 24), ring(43, 42, 6, WIDTH, 24)])
-    layers += flat(AMBER, stroke([(25, 46), (25, 16), (49, 12), (49, 42)], WIDTH))
+    layers = flat(AMBER, [circle(19, 47, 9, 20), circle(43, 43, 9, 20)])
+    layers += flat(AMBER, [rect(24, 14, 31, 47), rect(48, 10, 55, 43)])
+    layers += flat(CREAM, [[(24, 14), (55, 8), (55, 19), (24, 25)]])
     return layers
 
 
@@ -271,10 +301,10 @@ def write_rdef(path, block):
 
 
 def preview(drawn):
-    """A page with every icon at 128, 64, 32 and 16 pixels, drawn from the written bytes."""
+    """A page with every icon at 64 and at the dock's four icon sizes (30, 26, 22, 18), drawn from the written bytes."""
     cells = []
     for name, data in drawn.items():
-        sizes = "".join(make_icons.to_svg(data, size) for size in (128, 64, 32, 16))
+        sizes = "".join(make_icons.to_svg(data, size) for size in (64, 30, 26, 22, 18))
         cells.append("<div><div class=\"sizes\">%s</div><p>%s</p></div>" % (sizes, name))
     page = ("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Nocturne app icons</title>"
             "<style>body{margin:0;padding:24px;background:#14161b;color:#aab2bf;font:12px Inter,"
