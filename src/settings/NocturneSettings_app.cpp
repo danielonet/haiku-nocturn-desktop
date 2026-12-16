@@ -1495,10 +1495,13 @@ private:
 		Settings dock("dock");
 		dock.Load();
 		BString size = dock.Get("size", "mini");
+		// "tiny" is what small used to be called
+		if (size == "tiny")
+			size = "small";
 		BPopUpMenu* sizes = new BPopUpMenu("sizes");
-		static const char* const kSizeNames[] = {"mini", "tiny", "small", "medium", "large"};
-		static const char* const kSizeLabels[] = {"Mini", "Tiny", "Small", "Medium", "Large"};
-		for (int32 i = 0; i < 5; i++) {
+		static const char* const kSizeNames[] = {"mini", "small", "medium", "large"};
+		static const char* const kSizeLabels[] = {"Mini", "Small", "Medium", "Large"};
+		for (int32 i = 0; i < 4; i++) {
 			BMessage* m = new BMessage(kMsgDockSize);
 			m->AddString("value", kSizeNames[i]);
 			BMenuItem* item = new BMenuItem(kSizeLabels[i], m);

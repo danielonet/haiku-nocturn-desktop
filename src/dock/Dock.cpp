@@ -103,6 +103,8 @@ static const bigtime_t kWatchInterval = 500000; // how often the window list is 
 static const float kHiddenStrip = 4; // what shows of a hidden dock, to reach it with the mouse
 static const float kHandleLeft = 8, kHandleWidth = 10, kStartLeft = 24;
 static const float kCornerRadius = 14;
+static const float kBarPadding = 8; // between the tiles and the edge of the bar
+static const float kBarGap = 9; // between the bar and the bottom of the screen
 
 enum {
 	kMsgClock = 'clck',
@@ -594,6 +596,8 @@ private:
 	void _ScrollBy(int32 steps);
 	int32 _ArrowAt(BPoint where) const;
 	void _AddOptions(BMenu* menu);
+	void _TakeWindows(Tile& tile, const std::vector<WindowEntry>& windows,
+		std::vector<bool>& taken, const BString& signature, const char* title = NULL);
 	BPoint _MenuPoint(BPoint where) const;
 	bool _HandleOption(const BMessage* message);
 	void _WatchTick();
@@ -860,16 +864,14 @@ DockView::LoadItems()
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);
-	// tile sizes in pixels, smallest first
+	// tile sizes in pixels, smallest first; "tiny" is what small used to be called
 	BString size = fSettings.Get("size", "mini");
 	if (size == "mini")
 		fTile = 22;
-	else if (size == "tiny")
+	else if (size == "tiny" || size == "small")
 		fTile = 28;
-	else if (size == "small")
-		fTile = 36;
-	else if (size == "large")
-		fTile = 56;
+	else if (size == "medium")
+		fTile = 34;
 	else
 		fTile = 40;
 	fAutoHide = fSettings.GetBool("autohide", false);
@@ -1019,6 +1021,12 @@ DockView::Rebuild()
 	app_info active;
 	be_roster->GetActiveAppInfo(&active);
 
+	// the open windows; the ones that belong to a pinned item show on its tile, not on a tile of
+	// their own
+	std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+	fWindowSignature = WindowSignature(windows);
+	std::vector<bool> onPinnedTile(windows.size(), false);
+
 	// the pinned items, in the order the user chose
 	std::vector<BString> pinnedSignatures;
 	BPath downloadsPath;
@@ -1042,8 +1050,11 @@ DockView::Rebuild()
 				continue;
 			tile.label = ref.name;
 			tile.signature = signature;
-			tile.running = be_roster->IsRunning(signature.String());
+			// the launcher always runs, hidden, so its tile shows nothing
+			tile.running = signature != kLauncherSignature
+				&& be_roster->IsRunning(signature.String());
 			tile.active = tile.running && signature == active.signature;
+			_TakeWindows(tile, windows, onPinnedTile, signature);
 		} else {
 			if (get_ref_for_path(fItems[i].key.String(), &ref) != B_OK || !BEntry(&ref).Exists())
 				continue;
@@ -1053,6 +1064,8 @@ DockView::Rebuild()
 			find_directory(B_TRASH_DIRECTORY, &trash);
 			if (fItems[i].key == trash.Path())
 				tile.label = "Trash";
+			// a folder that is open in Tracker counts as running
+			_TakeWindows(tile, windows, onPinnedTile, kTrackerSignature, tile.label.String());
 		}
 		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 4);
 		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
@@ -1062,11 +1075,11 @@ DockView::Rebuild()
 		fTiles.push_back(tile);
 	}
 
-	// every open window comes after the pinned items, then the running apps that have none
-	std::vector<WindowEntry> windows = ListWindows(be_app->Team());
-	fWindowSignature = WindowSignature(windows);
+	// the other open windows come after the pinned items, then the running apps that have none
 	bool separated = false;
 	for (size_t i = 0; i < windows.size(); i++) {
+		if (onPinnedTile[i])
+			continue;
 		app_info info;
 		bool hasInfo = be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK;
 
@@ -1125,13 +1138,38 @@ DockView::Rebuild()
 		tile.label = info.ref.name;
 		tile.signature = signature;
 		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
-		tile.running = true;
-		tile.active = team == active.team;
+		// the launcher always runs, hidden, so its tile shows nothing
+		tile.running = signature != kLauncherSignature;
+		tile.active = tile.running && team == active.team;
 		fTiles.push_back(tile);
 	}
 
 	_Layout();
 	_Place();
+}
+
+
+// Gives a pinned tile the windows that are its own: those of the app with the signature, or when
+// a title is given only the one with that title. The tile brings the first one that is not
+// minimized to the front.
+void
+DockView::_TakeWindows(Tile& tile, const std::vector<WindowEntry>& windows,
+	std::vector<bool>& taken, const BString& signature, const char* title)
+{
+	for (size_t i = 0; i < windows.size(); i++) {
+		app_info info;
+		if (be_roster->GetRunningAppInfo(windows[i].team, &info) != B_OK
+			|| signature != info.signature
+			|| (title != NULL && windows[i].name != title))
+			continue;
+		taken[i] = true;
+		tile.running = true;
+		if (tile.windowToken < 0 || (tile.minimized && !windows[i].minimized)) {
+			tile.windowToken = windows[i].token;
+			tile.team = windows[i].team;
+			tile.minimized = windows[i].minimized;
+		}
+	}
 }
 
 
@@ -1226,9 +1264,9 @@ DockView::_Place()
 	BScreen screen;
 	float left = floorf((screen.Frame().Width() - width) / 2) + fOffset;
 	left = std::max(0.0f, std::min(left, screen.Frame().Width() - width));
-	float height = fTile + 22;
+	float height = fTile + 2 * kBarPadding;
 	float top = fHidden ? screen.Frame().Height() - kHiddenStrip
-						: screen.Frame().Height() - height - 14;
+						: screen.Frame().Height() - height - kBarGap;
 	BRect frame(left, top, 0, 0);
 	frame.right = frame.left + width - 1;
 	frame.bottom = frame.top + height - 1;
@@ -1261,10 +1299,12 @@ DockView::_AddOptions(BMenu* menu)
 {
 	menu->AddSeparatorItem();
 	BMenu* sizes = new BMenu("Size");
-	static const char* const kSizeNames[] = {"mini", "tiny", "small", "medium", "large"};
-	static const char* const kSizeLabels[] = {"Mini", "Tiny", "Small", "Medium", "Large"};
+	static const char* const kSizeNames[] = {"mini", "small", "medium", "large"};
+	static const char* const kSizeLabels[] = {"Mini", "Small", "Medium", "Large"};
 	BString current = fSettings.Get("size", "mini");
-	for (int32 i = 0; i < 5; i++) {
+	if (current == "tiny")
+		current = "small";
+	for (int32 i = 0; i < 4; i++) {
 		BMessage* message = new BMessage(kDockMsgSetSize);
 		message->AddString("size", kSizeNames[i]);
 		BMenuItem* item = new BMenuItem(kSizeLabels[i], message);
@@ -1337,7 +1377,7 @@ DockView::_SetHidden(bool hidden)
 	fOutsideTicks = 0;
 	BScreen screen;
 	_SlideTo(hidden ? screen.Frame().Height() - kHiddenStrip
-					: screen.Frame().Height() - (fTile + 22) - 14);
+					: screen.Frame().Height() - (fTile + 2 * kBarPadding) - kBarGap);
 	if (!hidden && fCornersWanted)
 		Window()->PostMessage(kDockMsgCaptureCorners, this);
 }
@@ -1372,9 +1412,9 @@ DockView::_WatchTick()
 
 	// the rectangle the dock fills when it is shown, whether or not it is hidden now
 	BScreen screen;
-	float shownTop = screen.Frame().Height() - (fTile + 22) - 14;
+	float shownTop = screen.Frame().Height() - (fTile + 2 * kBarPadding) - kBarGap;
 	BRect shown(Window()->Frame().left, shownTop, Window()->Frame().right,
-		shownTop + fTile + 22);
+		shownTop + fTile + 2 * kBarPadding);
 	bool covered = fCoverHide && !fAutoHide && WindowCovers(be_app->Team(), shown);
 	if (fHidden && !fAutoHide && fCoverHide && !covered && !busy) {
 		// the window that covered the dock has gone or moved away
@@ -1627,7 +1667,16 @@ DockView::Draw(BRect)
 		float radius = floorf(fTile * 11 / 40);
 		SetHighColor(255, 255, 255, lit ? 64 : 40);
 		FillRoundRect(r, radius, radius);
-		SetHighColor(255, 255, 255, 87);
+		if (t.running && t.active) {
+			// the app in front: its box is washed with the accent
+			SetHighColor(accent.red, accent.green, accent.blue, 72);
+			FillRoundRect(r, radius, radius);
+		}
+		// an open app has an accent edge, the others a white one
+		if (t.running)
+			SetHighColor(accent.red, accent.green, accent.blue, t.active ? 255 : 150);
+		else
+			SetHighColor(255, 255, 255, 87);
 		StrokeRoundRect(r.InsetByCopy(0.5f, 0.5f), radius, radius);
 		SetHighColor(255, 255, 255, 70);
 		StrokeLine(BPoint(r.left + radius, r.top + 1), BPoint(r.right - radius, r.top + 1));
@@ -1663,21 +1712,6 @@ DockView::Draw(BRect)
 			DrawString(letter.String(),
 				BPoint(r.left + floorf((fTile - StringWidth(letter.String())) / 2),
 					r.top + floorf(fTile * 27 / 40)));
-		}
-		SetDrawingMode(B_OP_ALPHA);
-		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-		if (t.running) {
-			// a faint glow of the accent under the marker
-			float middle = r.left + fTile / 2;
-			for (int32 k = 0; k < 4; k++) {
-				SetHighColor(accent.red, accent.green, accent.blue, 16);
-				FillEllipse(BPoint(middle, r.bottom + 5), 20 - k * 4.0f, 9 - k * 2.0f);
-			}
-			SetHighColor(t.active ? accent : mark);
-			{
-				float left = r.left + floorf((fTile - 18) / 2);
-				FillRoundRect(BRect(left, r.bottom + 4, left + 17, r.bottom + 6), 1, 1);
-			}
 		}
 	}
 
