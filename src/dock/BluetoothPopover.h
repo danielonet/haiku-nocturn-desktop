@@ -34,6 +34,8 @@
 #include <bluetooth/RemoteDevice.h>
 #include <bluetooth/bdaddrUtils.h>
 
+#include "GlassPanel.h"
+
 
 namespace {
 
@@ -361,9 +363,24 @@ public:
 		fScanning(false),
 		fPairing(false),
 		fSpin(0),
-		fHover(-1)
+		fHover(-1),
+		fBackdrop(NULL)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual ~BluetoothView()
+	{
+		delete fBackdrop;
+	}
+
+	// the copy of the desktop behind the panel, see GlassPanel.h; the view owns it
+	void
+	SetBackdrop(BBitmap* backdrop)
+	{
+		delete fBackdrop;
+		fBackdrop = backdrop;
+		Invalidate();
 	}
 
 	void
@@ -418,15 +435,26 @@ public:
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		rgb_color raised = BluetoothBlend(panel, text, 0.08f);
 		rgb_color line = BluetoothBlend(panel, text, 0.16f);
+		if (fBackdrop != NULL) {
+			// over the glass the boxes and lines are the text color, faint
+			raised = text;
+			raised.alpha = 30;
+			line = text;
+			line.alpha = 44;
+		}
 		rgb_color quiet = BluetoothBlend(text, panel, 0.45f);
 		rgb_color faint = BluetoothBlend(text, panel, 0.8f);
 		BRect bounds = Bounds();
 
-		SetDrawingMode(B_OP_COPY);
-		SetHighColor(panel);
-		FillRect(bounds);
-		SetHighColor(line);
-		StrokeRect(bounds);
+		if (fBackdrop != NULL)
+			DrawGlassPanel(this, fBackdrop, panel);
+		else {
+			SetDrawingMode(B_OP_COPY);
+			SetHighColor(panel);
+			FillRect(bounds);
+			SetHighColor(line);
+			StrokeRect(bounds);
+		}
 
 		// the adapter: a tile, its name, and the switch for being visible
 		float y = 14;
@@ -666,7 +694,10 @@ private:
 		SetHighColor(quiet);
 		DrawString("If it asks for a PIN, Haiku opens a window for it.", BPoint(28, top + 46));
 		fCancelRect = BRect(Bounds().right - 14 - 90, top + 54, Bounds().right - 24, top + 78);
-		SetHighColor(BluetoothBlend(raised, text, 0.12f));
+		rgb_color button = BluetoothBlend(raised, text, 0.12f);
+		if (fBackdrop != NULL)
+			button = make_color(text.red, text.green, text.blue, 56);
+		SetHighColor(button);
 		FillRoundRect(fCancelRect, 6, 6);
 		SetHighColor(text);
 		DrawString("Cancel", BPoint(fCancelRect.left + 22, fCancelRect.top + 17));
@@ -748,6 +779,7 @@ private:
 	std::vector<BluetoothDeviceRow> fNearby;
 	int32 fHover;
 	BRect fLinkRect;
+	BBitmap* fBackdrop;
 	BRect fCancelRect;
 };
 
@@ -774,6 +806,8 @@ public:
 		_ReadVisible();
 		_Refresh();
 		_StartScan();
+		// the panel is not shown yet, so the screen behind it can be copied now
+		fView->SetBackdrop(CaptureGlassBackdrop(Frame(), kBluetoothWidth));
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kBluetoothMsgTick), 250000);
 	}
 

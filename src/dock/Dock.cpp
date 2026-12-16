@@ -70,6 +70,7 @@
 #include <WindowInfo.h>
 
 #include "BluetoothPopover.h"
+#include "GlassMenu.h"
 #include "NetworkPopover.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
@@ -3648,7 +3649,9 @@ private:
 		_AddItemsMenu(itemsMenu);
 		menu->AddItem(itemsMenu);
 
-		BMenuItem* chosen = _Go(menu, fClockRect);
+		BMenuItem* chosen
+			= GoGlassMenu(menu, ConvertToScreen(BPoint(fClockRect.Width() / 2 + fClockRect.left, 35)),
+				true);
 		if (_HandleToggle(chosen)) {
 			delete menu;
 			return;
@@ -3729,7 +3732,7 @@ private:
 	void
 	_OpenBluetooth()
 	{
-		BPoint point = ConvertToScreen(BPoint(fBluetoothRect.left - 130, 30));
+		BPoint point = ConvertToScreen(BPoint(fBluetoothRect.left - 130, 35));
 		(new BluetoothPopover(point))->Show();
 	}
 
@@ -3851,7 +3854,8 @@ private:
 		_AddItemsMenu(itemsMenu);
 		menu->AddItem(itemsMenu);
 
-		BMenuItem* chosen = _Go(menu, fWeatherRect);
+		BMenuItem* chosen
+			= GoGlassMenu(menu, ConvertToScreen(BPoint(fWeatherRect.left, 35)), false);
 		if (!_HandleToggle(chosen) && chosen != NULL && chosen->Message() != NULL) {
 			switch (chosen->Message()->what) {
 				case kTopBarMsgWeatherRefresh:
