@@ -45,6 +45,7 @@
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "GlassPanel.h"
 #include "NocturneApps.h"
 #include "NocturneSettings.h"
 
@@ -165,6 +166,27 @@ IconForAction(const Action& action)
 	if (get_ref_for_path(action.path, &ref) != B_OK)
 		return NULL;
 	return IconFor(ref);
+}
+
+
+// The first color with the given percent of the second mixed in.
+static rgb_color
+MixColor(rgb_color first, rgb_color second, int32 percent)
+{
+	rgb_color result = first;
+	result.red = static_cast<uint8>((first.red * (100 - percent) + second.red * percent) / 100);
+	result.green
+		= static_cast<uint8>((first.green * (100 - percent) + second.green * percent) / 100);
+	result.blue = static_cast<uint8>((first.blue * (100 - percent) + second.blue * percent) / 100);
+	return result;
+}
+
+
+// The color of the search field: the panel with a little of the text color in it.
+static rgb_color
+FieldColor()
+{
+	return MixColor(ui_color(B_MENU_BACKGROUND_COLOR), ui_color(B_MENU_ITEM_TEXT_COLOR), 10);
 }
 
 
@@ -356,6 +378,13 @@ public:
 		Hide();
 	}
 
+	// the blurred copy of the desktop behind the window, see GlassPanel.h
+	const BBitmap*
+	Backdrop() const
+	{
+		return fBackdrop;
+	}
+
 	Settings fSettings;
 
 private:
@@ -384,6 +413,7 @@ private:
 	bool fScanning;
 	bigtime_t fScanTime;
 	bigtime_t fShownTime;
+	BBitmap* fBackdrop;
 	bool fResultsShown;
 	bool fFoldersShown;
 };
@@ -400,8 +430,9 @@ InputView::InputView(BRect frame, LauncherWindow* owner)
 	BFont font(be_plain_font);
 	font.SetSize(22);
 	SetFontAndColor(&font);
-	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
-	SetLowUIColor(B_MENU_BACKGROUND_COLOR);
+	// the search field is the one solid part of the glass: a text view cannot be see-through
+	SetViewColor(FieldColor());
+	SetLowColor(FieldColor());
 	SetHighUIColor(B_MENU_ITEM_TEXT_COLOR);
 	MakeResizable(false);
 	SetWordWrap(false);
@@ -441,7 +472,8 @@ ResultView::ResultView(LauncherWindow* owner)
 	fFilter(-1),
 	fSearching(false)
 {
-	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
+	// the view paints the glass itself, see Draw()
+	SetViewColor(B_TRANSPARENT_COLOR);
 }
 
 
@@ -533,7 +565,6 @@ ResultView::Draw(BRect update)
 	rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
 	rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
-	rgb_color tile = ui_color(B_CONTROL_BACKGROUND_COLOR);
 	BFont small(be_plain_font);
 	small.SetSize(11);
 	BFont title(be_plain_font);
@@ -541,6 +572,8 @@ ResultView::Draw(BRect update)
 	BFont sub(be_plain_font);
 	sub.SetSize(12);
 	font_height fh;
+
+	DrawGlassBase(this, fOwner->Backdrop(), ui_color(B_MENU_BACKGROUND_COLOR));
 
 	float y = 6;
 	for (int32 i = 0; i < fRowCount; i++) {
@@ -554,20 +587,19 @@ ResultView::Draw(BRect update)
 		Result* r = fShown.ItemAt(fRows[i].result);
 		BRect row(0, y, Bounds().right, y + kRowHeight - 1);
 		if (i == fSelected) {
-			SetHighUIColor(B_MENU_SELECTED_BACKGROUND_COLOR);
-			FillRect(row);
+			SetHighColor(text.red, text.green, text.blue, 30);
+			FillRoundRect(row.InsetByCopy(8, 1), 10, 10);
 			SetHighColor(accent);
-			FillRect(BRect(0, row.top, 2, row.bottom));
+			FillRoundRect(BRect(row.left + 8, row.top + 9, row.left + 10, row.bottom - 9), 1, 1);
 		}
-		// icon on a neutral tile
+		// the icon in a soft white box, as in the dock
 		BRect tileRect(22, y + 5, 22 + 39, y + 44);
-		SetHighColor(tile);
-		FillRect(tileRect);
+		SetHighColor(255, 255, 255, 40);
+		FillRoundRect(tileRect, 11, 11);
+		SetHighColor(255, 255, 255, 87);
+		StrokeRoundRect(tileRect.InsetByCopy(0.5f, 0.5f), 11, 11);
 		if (r->icon != NULL) {
-			SetDrawingMode(B_OP_ALPHA);
-			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 			DrawBitmap(r->icon, BPoint(tileRect.left + 4, tileRect.top + 4));
-			SetDrawingMode(B_OP_COPY);
 		} else {
 			SetHighColor(text);
 			SetFont(&title);
@@ -748,19 +780,6 @@ PreviewCell(BRect tile, int32 index, int32 count, bool glyph)
 }
 
 
-// The first color with the given percent of the second mixed in.
-static rgb_color
-MixColor(rgb_color first, rgb_color second, int32 percent)
-{
-	rgb_color result = first;
-	result.red = static_cast<uint8>((first.red * (100 - percent) + second.red * percent) / 100);
-	result.green
-		= static_cast<uint8>((first.green * (100 - percent) + second.green * percent) / 100);
-	result.blue = static_cast<uint8>((first.blue * (100 - percent) + second.blue * percent) / 100);
-	return result;
-}
-
-
 // Draws the glyph of a folder in a square of the given size at a point: "accent" for the shapes,
 // "cut" for what is cut out of them. The glyphs are drawn on a grid of 40 by 40.
 static void
@@ -920,7 +939,7 @@ FolderView::FolderView(LauncherWindow* owner)
 	fMaxHeight(0),
 	fScrollY(0)
 {
-	SetViewUIColor(B_MENU_BACKGROUND_COLOR);
+	SetViewColor(B_TRANSPARENT_COLOR);
 }
 
 
@@ -1577,6 +1596,8 @@ FolderView::_DrawDrag()
 void
 FolderView::Draw(BRect)
 {
+	DrawGlassBase(this, fOwner->Backdrop(), ui_color(B_MENU_BACKGROUND_COLOR));
+	SetDrawingMode(B_OP_COPY);
 	for (int32 i = 0; i < fFolders.CountItems(); i++)
 		_DrawTile(fFolders.ItemAt(i), _TileRect(i), i == fSelected);
 	if (_HasPlusTile())
@@ -1594,6 +1615,45 @@ FolderView::Draw(BRect)
 
 // --------------------------------------------------------------- window
 
+// The bottom layer of the window: the glass, and the field the search text is typed in.
+class BackView : public BView {
+public:
+	BackView(BRect frame, LauncherWindow* owner)
+		:
+		BView(frame, "back", B_FOLLOW_ALL, B_WILL_DRAW),
+		fOwner(owner)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		DrawGlassBase(this, fOwner->Backdrop(), ui_color(B_MENU_BACKGROUND_COLOR));
+		SetDrawingMode(B_OP_COPY);
+		SetHighColor(FieldColor());
+		FillRoundRect(BRect(16, 12, kWidth - 17, 4 + kInputHeight - 8), 10, 10);
+		SetHighColor(255, 255, 255, 46);
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		StrokeRoundRect(BRect(16.5f, 12.5f, kWidth - 16.5f, 4 + kInputHeight - 8.5f), 10, 10);
+
+		// the magnifying glass at the start of the field
+		rgb_color text = ui_color(B_MENU_ITEM_TEXT_COLOR);
+		SetHighColor(text.red, text.green, text.blue, 150);
+		SetPenSize(2);
+		StrokeEllipse(BPoint(32, 36), 6.5f, 6.5f);
+		SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+		StrokeLine(BPoint(37, 41), BPoint(42, 46));
+		SetPenSize(1);
+		SetLineMode(B_BUTT_CAP, B_MITER_JOIN);
+	}
+
+private:
+	LauncherWindow* fOwner;
+};
+
+
 LauncherWindow::LauncherWindow()
 	:
 	BWindow(BRect(0, 0, kWidth - 1, 200), "Nocturne Launcher", B_NO_BORDER_WINDOW_LOOK,
@@ -1609,6 +1669,7 @@ LauncherWindow::LauncherWindow()
 	fScanning(false),
 	fScanTime(0),
 	fShownTime(0),
+	fBackdrop(NULL),
 	fResultsShown(true),
 	fFoldersShown(true)
 {
@@ -1616,16 +1677,10 @@ LauncherWindow::LauncherWindow()
 	for (int32 i = 0; i < kGroupCount; i++)
 		fLiveQuery[i] = NULL;
 
-	BView* back = new BView(Bounds(), "back", B_FOLLOW_ALL, B_WILL_DRAW);
-	back->SetViewUIColor(B_MENU_BACKGROUND_COLOR);
+	BView* back = new BackView(Bounds(), this);
 	AddChild(back);
 
-	// 4px accent bar, search icon, input line, hairline
-	BView* bar = new BView(BRect(0, 0, kWidth - 1, 3), "bar", B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW);
-	bar->SetViewUIColor(B_CONTROL_HIGHLIGHT_COLOR);
-	back->AddChild(bar);
-
-	fInput = new InputView(BRect(52, 4 + 18, kWidth - 24, 4 + 18 + 30), this);
+	fInput = new InputView(BRect(56, 4 + 18, kWidth - 24, 4 + 18 + 30), this);
 	back->AddChild(fInput);
 
 	fFolders = new FolderView(this);
@@ -1655,6 +1710,11 @@ LauncherWindow::Toggle()
 		_ShowResults();
 		CenterOnScreen();
 		MoveTo(Frame().left, 120);
+		// the window is hidden, so the screen behind it can be copied; the pause lets the
+		// windows behind it paint again after the last time it was hidden
+		snooze(80000);
+		delete fBackdrop;
+		fBackdrop = CaptureGlassBackdrop(Frame(), kWidth, 720);
 		fShownTime = system_time();
 		Show();
 		Activate();

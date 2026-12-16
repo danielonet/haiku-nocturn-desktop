@@ -70,11 +70,11 @@ BlurBackdrop(BBitmap* bitmap)
 // The screen behind a panel that is about to open: its left edge and top, the given width, and
 // room for the panel to grow downwards. NULL when the screen cannot be read.
 static BBitmap*
-CaptureGlassBackdrop(BRect frame, float width)
+CaptureGlassBackdrop(BRect frame, float width, float height = kGlassCaptureHeight)
 {
 	BScreen screen;
 	BRect area(frame.left, frame.top, frame.left + width - 1,
-		std::min(frame.top + kGlassCaptureHeight, screen.Frame().bottom));
+		std::min(frame.top + height, screen.Frame().bottom));
 	BBitmap* backdrop = new BBitmap(BRect(0, 0, area.Width(), area.Height()), B_RGB32);
 	if (screen.ReadBitmap(backdrop, false, &area) != B_OK) {
 		delete backdrop;
@@ -105,6 +105,37 @@ DrawGlassPanel(BView* view, const BBitmap* backdrop, rgb_color tint)
 	bounds.InsetBy(0.5f, 0.5f);
 	view->SetHighColor(255, 255, 255, 46);
 	view->StrokeRoundRect(bounds, kGlassRadius, kGlassRadius);
+}
+
+
+// The glass under a child view of a panel window: the part of the copy of the desktop behind the
+// view, the panel color over it and the rounded edge of the whole window. Every view that
+// paints a part of the panel draws this first, so each one repaints cleanly by itself. The
+// view is left in alpha mode.
+static void
+DrawGlassBase(BView* view, const BBitmap* backdrop, rgb_color tint)
+{
+	BRect bounds = view->Bounds();
+	// the window's frame in this view's coordinates
+	BRect window
+		= view->ConvertFromScreen(view->Window()->ConvertToScreen(view->Window()->Bounds()));
+	view->SetDrawingMode(B_OP_COPY);
+	if (backdrop != NULL) {
+		BRect source = bounds.OffsetByCopy(-window.left, -window.top);
+		source.right = std::min(source.right, backdrop->Bounds().right);
+		source.bottom = std::min(source.bottom, backdrop->Bounds().bottom);
+		BRect target(bounds.left, bounds.top, bounds.left + source.Width(),
+			bounds.top + source.Height());
+		view->DrawBitmap(backdrop, source, target);
+	}
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	tint.alpha = static_cast<uint8>(255 * (backdrop != NULL ? kGlassOpacity : 1.0f));
+	view->SetHighColor(tint);
+	view->FillRoundRect(window, kGlassRadius, kGlassRadius);
+	window.InsetBy(0.5f, 0.5f);
+	view->SetHighColor(255, 255, 255, 46);
+	view->StrokeRoundRect(window, kGlassRadius, kGlassRadius);
 }
 
 
