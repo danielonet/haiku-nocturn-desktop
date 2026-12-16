@@ -100,6 +100,7 @@ enum {
 	kMsgSaverTest = 'stst',
 	kMsgTurnOn = 'tnon',
 	kMsgDockTransparency = 'dktr',
+	kMsgTopBarTransparency = 'tbtr',
 	kMsgDockIconBoost = 'dkib',
 	kMsgInstall = 'inst',
 	kMsgInstallProgress = 'ipro',
@@ -1063,6 +1064,13 @@ public:
 			}
 			break;
 		}
+		case kMsgTopBarTransparency: {
+			Settings topBar("topbar");
+			topBar.Load();
+			topBar.SetInt("transparency", fTopBarTransparency->Value());
+			topBar.Save();
+			break;
+		}
 		case kMsgDockTransparency:
 		case kMsgDockIconBoost: {
 			Settings dock("dock");
@@ -1504,9 +1512,19 @@ private:
 		fDockCover = _Check("Hide the dock while a window covers it", kMsgDockHide,
 			dock.GetBool("coverhide", true));
 		g->AddView(fDockCover);
+		Settings topBar("topbar");
+		topBar.Load();
+		fTopBarTransparency = new BSlider("topbartransparency", "Top bar transparency",
+			new BMessage(kMsgTopBarTransparency), 0, 100, B_HORIZONTAL);
+		fTopBarTransparency->SetValue(topBar.GetInt("transparency", 100));
+		fTopBarTransparency->SetHashMarks(B_HASH_MARKS_BOTTOM);
+		fTopBarTransparency->SetHashMarkCount(5);
+		fTopBarTransparency->SetLimitLabels("Solid", "Clear");
+		fTopBarTransparency->SetTarget(this);
+		g->AddView(fTopBarTransparency);
 		fDockTransparency = new BSlider("transparency", "Dock transparency",
 			new BMessage(kMsgDockTransparency), 0, 80, B_HORIZONTAL);
-		fDockTransparency->SetValue(dock.GetInt("transparency", 25));
+		fDockTransparency->SetValue(dock.GetInt("transparency", 60));
 		fDockTransparency->SetHashMarks(B_HASH_MARKS_BOTTOM);
 		fDockTransparency->SetHashMarkCount(5);
 		fDockTransparency->SetLimitLabels("Solid", "80%");
@@ -2103,6 +2121,7 @@ private:
 	BCheckBox* fDockHide;
 	BCheckBox* fDockCover;
 	BSlider* fDockTransparency;
+	BSlider* fTopBarTransparency;
 	BSlider* fDockIconBoost;
 	BCheckBox* fSaverGroups[5];
 	BCheckBox* fWeatherEnabled;

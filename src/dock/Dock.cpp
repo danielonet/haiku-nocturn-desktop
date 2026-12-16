@@ -55,6 +55,7 @@
 #include <NetworkRoster.h>
 #include <Node.h>
 #include <NodeInfo.h>
+#include <NodeMonitor.h>
 #include <OS.h>
 #include <ParameterWeb.h>
 #include <Path.h>
@@ -93,15 +94,14 @@ static const char* kWebPositiveSignature = "application/x-vnd.Haiku-WebPositive"
 static const char* kBrowserKey = "browser";
 static const char* kCalculatorSignature = "application/x-vnd.Nocturne-Calculator";
 static const char* kPlayerSignature = "application/x-vnd.Nocturne-Player";
-static const float kGap = 10;
+static const float kGap = 6;
 
 static const int32 kMaxTiles = 15;
 	// the most the dock shows at once, with the start button; more tiles scroll with the wheel
 static const bigtime_t kWatchInterval = 500000; // how often the window list is checked
 static const float kHiddenStrip = 4; // what shows of a hidden dock, to reach it with the mouse
 static const float kHandleLeft = 8, kHandleWidth = 10, kStartLeft = 24;
-static const float kCornerRadius = 10;
-static const float kTileRadius = 8;
+static const float kCornerRadius = 14;
 
 enum {
 	kMsgClock = 'clck',
@@ -646,7 +646,7 @@ private:
 	BString fPendingSignature;
 	BMessageRunner* fWatcher;
 	float fTile;
-	// the side of a tile: 36, 44 or 56 for the small, medium and large dock
+	// the side of a tile: 36, 40 or 56 for the small, medium and large dock
 	bool fAutoHide;
 	bool fCoverHide;
 	bool fHidden;
@@ -677,7 +677,7 @@ DockView::DockView()
 	fGrabX(0),
 	fOffset(0),
 	fWatcher(NULL),
-	fTile(44),
+	fTile(40),
 	fAutoHide(false),
 	fCoverHide(true),
 	fHidden(false),
@@ -869,13 +869,13 @@ DockView::LoadItems()
 	else if (size == "large")
 		fTile = 56;
 	else
-		fTile = 44;
+		fTile = 40;
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
 	sIconBoost = std::max(0, std::min(100, fSettings.GetInt("iconboost", 50)));
 	// how much of what is behind the bar shows through, in percent; app_server has no alpha
 	// between windows, so the bar is drawn over a copy of the desktop taken behind it
-	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 25)));
+	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 60)));
 	if (transparency != fTransparency) {
 		fTransparency = transparency;
 		fCornersWanted = true;
@@ -1554,6 +1554,9 @@ DockView::Draw(BRect)
 	rgb_color line = ui_color(B_CONTROL_BORDER_COLOR);
 	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 	rgb_color mark = tint_color(ui_color(B_PANEL_TEXT_COLOR), B_DARKEN_1_TINT);
+	// the glass bar has a faint white edge and white dividers instead of the palette's line
+	if (fBackdrop != NULL)
+		line = make_color(255, 255, 255, 40);
 
 	// the corners first, then the rounded bar over them
 	const float size = kCornerRadius + 2;
@@ -1596,7 +1599,8 @@ DockView::Draw(BRect)
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
 			continue;
 		}
-		// no tile behind an icon: only the one under the mouse is lit
+		float inset = floorf(fTile / 8);
+		// only the tile under the mouse is lit
 		bool lit = static_cast<int32>(i) == fHover;
 		if (lit) {
 			// a soft halo: a few rounded rectangles, each larger and fainter than the last
@@ -1607,10 +1611,20 @@ DockView::Draw(BRect)
 				FillRoundRect(r.InsetByCopy(-2 - k * 2.0f, -2 - k * 2.0f), 10 + k * 2, 10 + k * 2);
 			}
 		}
+		// the soft white box that holds the icon
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		float radius = floorf(fTile * 11 / 40);
+		SetHighColor(255, 255, 255, lit ? 64 : 40);
+		FillRoundRect(r, radius, radius);
+		SetHighColor(255, 255, 255, 87);
+		StrokeRoundRect(r.InsetByCopy(0.5f, 0.5f), radius, radius);
+		SetHighColor(255, 255, 255, 70);
+		StrokeLine(BPoint(r.left + radius, r.top + 1), BPoint(r.right - radius, r.top + 1));
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart)
 			{
-			float leaf = floorf(fTile * 36 / 44);
+			float leaf = floorf(fTile * 28 / 40);
 			DrawLeaf(this, BPoint(r.left + floorf((fTile - leaf) / 2), r.top + floorf((fTile - leaf) / 2)),
 				leaf, accent);
 		}
@@ -1624,21 +1638,21 @@ DockView::Draw(BRect)
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 			BBitmap* litCopy = lit && !t.minimized ? LitCopy(t.icon) : NULL;
 			DrawBitmap(litCopy != NULL ? litCopy : t.icon, t.icon->Bounds(),
-				BRect(r.left + 2, r.top + 2, r.right - 2, r.bottom - 2));
+				BRect(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset));
 			delete litCopy;
 			SetDrawingMode(B_OP_COPY);
 		} else {
 			// letter tile for apps without an icon
 			SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 			BFont f(be_bold_font);
-			f.SetSize(floorf(fTile * 20 / 44));
+			f.SetSize(floorf(fTile * 20 / 40));
 			SetFont(&f);
 			BString letter;
 			letter << t.label.ByteAt(0);
 			letter.ToUpper();
 			DrawString(letter.String(),
 				BPoint(r.left + floorf((fTile - StringWidth(letter.String())) / 2),
-					r.top + floorf(fTile * 29 / 44)));
+					r.top + floorf(fTile * 27 / 40)));
 		}
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
@@ -2710,10 +2724,21 @@ public:
 		fPlayerTeam(-1),
 		fVolumeLevel(0),
 		fMuted(false),
-		fSettings("topbar")
+		fSettings("topbar"),
+		fBackdrop(NULL),
+		fTransparency(100),
+		fCaptureAt(0),
+		fSettingsTime(0)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
 		fSettings.Load();
+		fTransparency = _ReadTransparency();
+		fSettingsTime = _SettingsTime();
+	}
+
+	virtual ~TopBarView()
+	{
+		delete fBackdrop;
 	}
 
 	virtual void
@@ -2724,6 +2749,15 @@ public:
 			B_WATCH_NETWORK_INTERFACE_CHANGES | B_WATCH_NETWORK_LINK_CHANGES
 				| B_WATCH_NETWORK_WLAN_CHANGES);
 		Window()->SetPulseRate(1000000);
+		// the wallpaper is an attribute of the Desktop folder; the bar shows a copy of it
+		BPath desktop;
+		node_ref desktopNode;
+		BEntry desktopEntry;
+		if (find_directory(B_DESKTOP_DIRECTORY, &desktop) == B_OK
+			&& desktopEntry.SetTo(desktop.Path()) == B_OK
+			&& desktopEntry.GetNodeRef(&desktopNode) == B_OK)
+			watch_node(&desktopNode, B_WATCH_ATTR, BMessenger(this));
+		_WantCapture();
 		fNetwork = ReadNetworkStatus();
 		fBluetooth = ReadBluetoothStatus();
 		fBattery = ReadBatteryStatus();
@@ -2739,6 +2773,7 @@ public:
 	{
 		be_roster->StopWatching(BMessenger(this));
 		BNetworkRoster::Default().StopWatching(BMessenger(this));
+		stop_watching(BMessenger(this));
 	}
 
 	virtual void
@@ -2746,13 +2781,31 @@ public:
 	{
 		// the bar is redrawn only when something it shows has changed
 		bool changed = false;
+		if (_SettingsTime() != fSettingsTime) {
+			fSettingsTime = _SettingsTime();
+			fSettings.Load();
+			int32 transparency = _ReadTransparency();
+			if (transparency != fTransparency) {
+				fTransparency = transparency;
+				_WantCapture();
+			}
+			changed = true;
+		}
+		if (fCaptureAt != 0 && system_time() >= fCaptureAt) {
+			fCaptureAt = 0;
+			_Capture();
+			changed = true;
+		}
 		BString clock = _ClockText();
 		if (clock != fClockText) {
 			fClockText = clock;
 			changed = true;
 		}
-		if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount)
+		if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount) {
 			changed = true;
+			// each workspace has its own wallpaper
+			_WantCapture();
+		}
 		fPulses++;
 		if (fPulses % kNetworkPulseInterval == 0) {
 			changed = _UpdateNetwork() || changed;
@@ -2796,6 +2849,9 @@ public:
 		case B_SOME_APP_ACTIVATED:
 			Invalidate();
 			break;
+		case B_NODE_MONITOR:
+			_WantCapture();
+			break;
 		case B_NETWORK_MONITOR:
 			if (_UpdateNetwork())
 				Invalidate();
@@ -2831,13 +2887,34 @@ public:
 		rgb_color panel = ui_color(B_MENU_BACKGROUND_COLOR);
 		rgb_color line = ui_color(B_CONTROL_BORDER_COLOR);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
-		rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		BRect bounds = Bounds();
-		SetHighColor(panel);
-		FillRect(bounds);
-		SetHighColor(line);
-		StrokeLine(BPoint(0, bounds.bottom), BPoint(bounds.right, bounds.bottom));
+		if (fTransparency > 0 && fBackdrop != NULL) {
+			// the bar is as see-through as the setting says: a copy of the desktop behind it,
+			// with the panel color over it for what is not transparent
+			SetDrawingMode(B_OP_COPY);
+			DrawBitmap(fBackdrop, bounds);
+			SetDrawingMode(B_OP_ALPHA);
+			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			panel.alpha = static_cast<uint8>(255 * (100 - fTransparency) / 100);
+			SetHighColor(panel);
+			FillRect(bounds);
+			line.alpha = panel.alpha;
+			// light text on a dark desktop and dark text on a light one
+			text = _TextOnDesktop(panel);
+		} else {
+			SetDrawingMode(B_OP_COPY);
+			SetHighColor(panel);
+			FillRect(bounds);
+			line.alpha = 255;
+		}
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		if (line.alpha > 0) {
+			SetHighColor(line);
+			StrokeLine(BPoint(0, bounds.bottom), BPoint(bounds.right, bounds.bottom));
+		}
+		rgb_color dim = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 
 		DrawLeaf(this, BPoint(12, 6), 18, accent);
 
@@ -2856,19 +2933,30 @@ public:
 		DrawString(name.String(), BPoint(42, 20));
 		fAppNameRect = BRect(36, 0, 42 + StringWidth(name.String()) + 8, bounds.bottom - 1);
 
-		// clock
+		// the date and the time, in the middle of the bar: the date plain, the time bold
 		BFont plain(be_plain_font);
 		plain.SetSize(13);
-		SetFont(&plain);
 		fClockText = _ClockText();
-		float width = StringWidth(fClockText.String());
-		float clockLeft = bounds.right - width - 16;
+		int32 split = fClockText.FindLast("  ");
+		BString date;
+		BString clockTime;
+		fClockText.CopyInto(date, 0, split >= 0 ? split : 0);
+		fClockText.CopyInto(clockTime, split >= 0 ? split + 2 : 0, fClockText.Length());
+		SetFont(&plain);
+		float dateWidth = date.Length() > 0 ? StringWidth(date.String()) + 8 : 0;
+		SetFont(&bold);
+		float clockWidth = dateWidth + StringWidth(clockTime.String());
+		float clockLeft = floorf((bounds.Width() - clockWidth) / 2);
 		SetHighColor(text);
-		DrawString(fClockText.String(), BPoint(clockLeft, 20));
-		fClockRect = BRect(clockLeft - 8, 0, bounds.right, bounds.bottom - 1);
+		SetFont(&plain);
+		DrawString(date.String(), BPoint(clockLeft, 20));
+		SetFont(&bold);
+		DrawString(clockTime.String(), BPoint(clockLeft + dateWidth, 20));
+		SetFont(&plain);
+		fClockRect = BRect(clockLeft - 8, 0, clockLeft + clockWidth + 8, bounds.bottom - 1);
 
-		// the items from the clock leftwards; each can be turned off from the bar's menu
-		float cursor = clockLeft - 14;
+		// the items from the right edge leftwards; each can be turned off from the bar's menu
+		float cursor = bounds.right - 14;
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = fBluetoothRect = none;
 		fUpdatesRect = none;
@@ -2956,7 +3044,8 @@ public:
 					SetHighColor(accent);
 					FillRect(rect);
 				} else {
-					SetHighColor(i == fHover ? dim : tint_color(line, B_LIGHTEN_1_TINT));
+					SetHighColor(i == fHover || fBackdrop != NULL
+							? dim : tint_color(line, B_LIGHTEN_1_TINT));
 					StrokeRect(rect);
 				}
 			}
@@ -2968,7 +3057,8 @@ public:
 		// what MediaPlayer is playing, in the room between the app name and the other items
 		if (fNowPlaying.Length() > 0 && _Shown("nowPlaying")) {
 			float left = fAppNameRect.right + 24;
-			float room = cursor - 16 - left;
+			// the clock in the middle limits the room as well
+			float room = std::min(cursor, fClockRect.left) - 16 - left;
 			if (room > 60) {
 				BString title = "\xE2\x99\xAA ";
 				title << fNowPlaying;
@@ -3092,11 +3182,86 @@ private:
 		return -1;
 	}
 
+	int32
+	_ReadTransparency() const
+	{
+		return std::max(0, std::min(100, fSettings.GetInt("transparency", 100)));
+	}
+
+	time_t
+	_SettingsTime() const
+	{
+		struct stat status;
+		if (stat(fSettings.Path(), &status) != 0)
+			return 0;
+		return status.st_mtime;
+	}
+
+	// The copy of the desktop is taken a moment after the reason for it, so the wallpaper has
+	// been painted again by then.
+	void
+	_WantCapture()
+	{
+		fCaptureAt = system_time() + 1500000;
+	}
+
+	// app_server has no transparency between windows, so the bar copies the pixels behind it:
+	// it hides for an instant, reads the screen and shows again.
+	void
+	_Capture()
+	{
+		if (Window() == NULL)
+			return;
+		delete fBackdrop;
+		fBackdrop = NULL;
+		if (fTransparency == 0)
+			return;
+		BWindow* window = Window();
+		BRect frame = window->Frame();
+		window->Hide();
+		snooze(100000);
+		BBitmap* backdrop = new BBitmap(BRect(0, 0, frame.Width(), frame.Height()), B_RGB32);
+		if (BScreen().ReadBitmap(backdrop, false, &frame) == B_OK)
+			fBackdrop = backdrop;
+		else
+			delete backdrop;
+		window->Show();
+	}
+
+	// The text color that reads on what is behind the bar: the average brightness of the copy,
+	// mixed with the panel color by the part of the bar that is not transparent.
+	rgb_color
+	_TextOnDesktop(rgb_color panel) const
+	{
+		uint32 red = 0, green = 0, blue = 0;
+		int32 count = 0;
+		const uint8* bits = static_cast<const uint8*>(fBackdrop->Bits());
+		int32 rowBytes = fBackdrop->BytesPerRow();
+		int32 height = static_cast<int32>(fBackdrop->Bounds().Height()) + 1;
+		int32 width = static_cast<int32>(fBackdrop->Bounds().Width()) + 1;
+		for (int32 y = 0; y < height; y += 3) {
+			for (int32 x = 0; x < width; x += 8) {
+				const uint8* pixel = bits + y * rowBytes + x * 4;
+				blue += pixel[0];
+				green += pixel[1];
+				red += pixel[2];
+				count++;
+			}
+		}
+		if (count == 0)
+			return ui_color(B_PANEL_TEXT_COLOR);
+		float cover = panel.alpha / 255.0f;
+		float brightness = (0.299f * red + 0.587f * green + 0.114f * blue) / count;
+		float panelBrightness = 0.299f * panel.red + 0.587f * panel.green + 0.114f * panel.blue;
+		brightness = brightness * (1 - cover) + panelBrightness * cover;
+		return brightness < 140 ? make_color(245, 245, 233) : make_color(29, 32, 39);
+	}
+
 	BString
 	_ClockText() const
 	{
 		bool twentyFour = fSettings.GetBool("clock24", true);
-		BString format = fSettings.GetBool("clockDate", false) ? "%a %e %b  " : "%a  ";
+		BString format = fSettings.GetBool("clockDate", true) ? "%a %e %b  " : "%a  ";
 		if (twentyFour)
 			format << (fSettings.GetBool("clockSeconds", false) ? "%H:%M:%S" : "%H:%M");
 		else
@@ -3470,7 +3635,7 @@ private:
 		menu->AddItem(item);
 		menu->AddSeparatorItem();
 		item = new BMenuItem("Show the date", new BMessage(kTopBarMsgClockDate));
-		item->SetMarked(fSettings.GetBool("clockDate", false));
+		item->SetMarked(fSettings.GetBool("clockDate", true));
 		menu->AddItem(item);
 		item = new BMenuItem("Show seconds", new BMessage(kTopBarMsgClockSeconds));
 		item->SetMarked(fSettings.GetBool("clockSeconds", false));
@@ -3497,7 +3662,7 @@ private:
 				fSettings.SetBool("clock24", false);
 				break;
 			case kTopBarMsgClockDate:
-				fSettings.SetBool("clockDate", !fSettings.GetBool("clockDate", false));
+				fSettings.SetBool("clockDate", !fSettings.GetBool("clockDate", true));
 				break;
 			case kTopBarMsgClockSeconds:
 				fSettings.SetBool("clockSeconds", !fSettings.GetBool("clockSeconds", false));
@@ -3759,6 +3924,10 @@ private:
 	int32 fVolumeLevel;
 	bool fMuted;
 	Settings fSettings;
+	BBitmap* fBackdrop;
+	int32 fTransparency;
+	bigtime_t fCaptureAt;
+	time_t fSettingsTime;
 };
 
 

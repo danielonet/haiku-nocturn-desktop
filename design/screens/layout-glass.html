@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nocturne glass layout</title>
+<style>
+html,body{margin:0;width:1024px;height:768px;overflow:hidden;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#f5f5e9}
+body{position:relative;background:#14161b url("../assets/wallpapers/Nocturne Desktop 1 - Indigo.png") center/cover}
+.top{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;background:transparent;text-shadow:0 1px 3px #000a}
+.top .l,.top .r{flex:1;display:flex;align-items:center;gap:14px}
+.top .r{justify-content:flex-end}
+.top .c{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.top .c span{color:#f5f5e9cc;font-weight:500;margin-right:8px}
+.top svg{display:block;filter:drop-shadow(0 1px 2px #000a)}
+.ws{display:flex;gap:3px}.ws i{width:16px;height:12px;border:1px solid #f5f5e999;border-radius:2px}.ws i.cur{background:#e0a010;border-color:#e0a010}
+.win{position:absolute;left:150px;top:90px;width:560px;height:360px;background:#1d2027;border:1px solid #e0a010;box-shadow:0 14px 40px #0009}
+.win .tab{height:26px;background:#e0a010;color:#1a1606;font-weight:600;font-size:12px;display:flex;align-items:center;padding:0 14px}
+.win .body{padding:14px;font:12px/1.6 "JetBrains Mono",monospace;color:#aab2bf}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;padding:5px 6px;background:rgba(20,22,27,.38);border:1px solid rgba(255,255,255,.14);border-radius:16px;display:flex;align-items:center;gap:5px;backdrop-filter:blur(14px)}
+.t{position:relative;width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+.t img{width:30px;height:30px;display:block}
+.t.on:after{content:"";position:absolute;left:50%;bottom:-4px;width:12px;height:3px;margin-left:-7px;border-radius:2px;background:#e0a010}
+.sep{width:1px;height:28px;background:rgba(255,255,255,.22);margin:0 2px}
+.cap{position:absolute;left:0;right:0;bottom:92px;text-align:center;font-size:11px;color:#f5f5e9aa;text-shadow:0 1px 3px #000}
+</style></head><body>
+<div class="top">
+<div class="l"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e0a010" stroke-width="1.9"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z"/><path d="M5 20 15 9"/></svg><b>Terminal</b></div>
+<div class="c"><span>Sun 6 Dec</span>23:42</div>
+<div class="r"><div class="ws"><i class="cur"></i><i></i><i></i><i></i></div><b style="font-size:11px">US</b>
+<svg width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5f5e9" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="#f5f5e9"/></svg>
+<svg width="17" height="15" viewBox="0 0 28 24" fill="none" stroke="#f5f5e9" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+<svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="#f5f5e9"><rect x="1" y="2" width="19" height="10" rx="2.5"/><path d="M22 5v4" stroke-width="2"/><rect x="3.5" y="4.5" width="12" height="5" rx="1" fill="#f5f5e9" stroke="none"/></svg></div>
+</div>
+<div class="win"><div class="tab">Terminal</div><div class="body">~&gt; hey NocturneDock get Frame<br>~&gt; nocturne_look nocturne<br>decorator Nocturne: No error<br>~&gt; _</div></div>
+<div class="dock">
+<div class="t"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16z" fill="#e0a010"/></svg></div>
+<div class="sep"></div>
+<div class="t"><img src="../icons/32/query.svg"></div>
+<div class="t on"><img src="../icons/32/tracker.svg"></div>
+<div class="t on"><img src="../icons/32/webpositive.svg"></div>
+<div class="t"><img src="../icons/40/mail.svg"></div>
+<div class="t on"><img src="../icons/32/terminal.svg"></div>
+<div class="t"><img src="../icons/32/stylededit.svg"></div>
+<div class="t"><img src="../icons/32/mediaplayer.svg"></div>
+<div class="sep"></div>
+<div class="t"><img src="../icons/32/downloads-folder.svg"></div>
+<div class="t"><img src="../icons/32/trash.svg"></div>
+</div>
+</body></html>
