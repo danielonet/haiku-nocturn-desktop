@@ -30,6 +30,7 @@
 #include <Button.h>
 #include <CheckBox.h>
 #include <Deskbar.h>
+#include <DecoratorPrivate.h>
 #include <DeskbarPrivate.h>
 #include <Directory.h>
 #include <Entry.h>
@@ -38,6 +39,7 @@
 #include <FindDirectory.h>
 #include <Font.h>
 #include <GradientLinear.h>
+#include <InterfacePrivate.h>
 #include <List.h>
 #include <MediaRoster.h>
 #include <Menu.h>
@@ -3777,6 +3779,7 @@ public:
 static const float kTopBarHeight = 30;
 static const bigtime_t kGuardInterval = 400000;
 static const uint32 kMsgGuardWindows = 'guwd';
+static const int32 kLookCheckInterval = 12;
 
 // Windows that open with their lower edge under the dock are moved clear of it, and windows
 // whose tab is under the top bar are moved down at any time. After it has opened, a window may
@@ -3862,7 +3865,9 @@ public:
 		:
 		BApplication(kSignature),
 		fGuard(NULL),
-		fDockWindow(NULL)
+		fDockWindow(NULL),
+		fGuardTicks(0),
+		fLookMissing(false)
 	{
 	}
 
@@ -3899,6 +3904,9 @@ public:
 		switch (message->what) {
 		case kMsgGuardWindows:
 			KeepWindowsClearOfBars(Team());
+			fGuardTicks++;
+			if (fGuardTicks % kLookCheckInterval == 0)
+				_KeepLook();
 			return;
 		case kMsgLocation:
 			reply.AddInt32("location", B_DESKBAR_TOP);
@@ -3924,8 +3932,52 @@ public:
 	}
 
 private:
+	// app_server forgets the decorator and the control look when it restarts or the add-on
+	// is replaced, and the windows then fall back to Haiku's own. Both are set again, unless
+	// Nocturne Settings chose the stock look. A mismatch must be seen twice in a row: the
+	// settings app switches the add-ons before it saves the choice.
+	void
+	_KeepLook()
+	{
+		Nocturne::Settings appearance("appearance");
+		appearance.Load();
+		if (appearance.Get("look", "nocturne") == "stock") {
+			fLookMissing = false;
+			return;
+		}
+
+		BPath decorator;
+		BPath controlLook;
+		FindNocturneFile("add-ons/decorators/Nocturne", decorator);
+		FindNocturneFile("add-ons/control_look/NocturneControlLook", controlLook);
+
+		BString currentDecorator;
+		BString currentControlLook;
+		BPrivate::get_decorator(currentDecorator);
+		BPrivate::get_control_look(currentControlLook);
+		bool decoratorMissing = currentDecorator != decorator.Path();
+		bool controlLookMissing = currentControlLook != controlLook.Path();
+
+		if (!decoratorMissing && !controlLookMissing) {
+			fLookMissing = false;
+			return;
+		}
+		if (!fLookMissing) {
+			fLookMissing = true;
+			return;
+		}
+		if (decoratorMissing)
+			BPrivate::set_decorator(BString(decorator.Path()));
+		if (controlLookMissing)
+			BPrivate::set_control_look(BString(controlLook.Path()));
+		fLookMissing = false;
+	}
+
+private:
 	BMessageRunner* fGuard;
 	BWindow* fDockWindow;
+	int32 fGuardTicks;
+	bool fLookMissing;
 };
 
 
