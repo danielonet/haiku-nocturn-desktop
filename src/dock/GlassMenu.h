@@ -17,6 +17,7 @@
 #include <Menu.h>
 #include <MenuItem.h>
 #include <OS.h>
+#include <Region.h>
 #include <Screen.h>
 #include <SeparatorItem.h>
 #include <String.h>
@@ -78,9 +79,21 @@ public:
 		BView(frame, "glassmenu", B_FOLLOW_ALL, B_WILL_DRAW),
 		fRows(rows),
 		fHover(-1),
-		fBackdrop(backdrop)
+		fBackdrop(backdrop),
+		fContentHeight(0),
+		fScroll(0)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
+		if (!fRows.empty())
+			fContentHeight = fRows.back().frame.bottom + 1 + kGlassMenuPadding;
+		// a long list opens with the checked row in sight
+		for (size_t i = 0; i < fRows.size(); i++) {
+			if (fRows[i].checked) {
+				fScroll = fRows[i].frame.top - frame.Height() / 2;
+				break;
+			}
+		}
+		_ClampScroll();
 	}
 
 	virtual ~GlassMenuView()
@@ -112,6 +125,10 @@ public:
 		rgb_color quiet = tint_color(text, text.IsLight() ? B_DARKEN_2_TINT : B_LIGHTEN_2_TINT);
 		DrawGlassPanel(this, fBackdrop, panel);
 
+		// the rows scroll inside the panel's edge
+		BRegion inside(Bounds().InsetByCopy(0, kGlassMenuPadding));
+		ConstrainClippingRegion(&inside);
+		SetOrigin(0, -fScroll);
 		for (size_t i = 0; i < fRows.size(); i++) {
 			const GlassMenuRow& row = fRows[i];
 			if (row.separator) {
@@ -150,6 +167,22 @@ public:
 				+ metrics.ascent;
 			DrawString(row.label.String(), BPoint(row.frame.left + 30, baseline));
 		}
+		SetOrigin(0, 0);
+		ConstrainClippingRegion(NULL);
+	}
+
+	virtual void
+	MessageReceived(BMessage* message)
+	{
+		float delta;
+		if (message->what == B_MOUSE_WHEEL_CHANGED
+			&& message->FindFloat("be:wheel_delta_y", &delta) == B_OK) {
+			fScroll += delta * kGlassMenuRow;
+			_ClampScroll();
+			Invalidate();
+			return;
+		}
+		BView::MessageReceived(message);
 	}
 
 	virtual void
@@ -179,9 +212,16 @@ public:
 	}
 
 private:
+	void
+	_ClampScroll()
+	{
+		fScroll = std::max(0.0f, std::min(fScroll, fContentHeight - Bounds().Height() - 1));
+	}
+
 	int32
 	_RowAt(BPoint where) const
 	{
+		where.y += fScroll;
 		for (size_t i = 0; i < fRows.size(); i++) {
 			if (!fRows[i].separator && !fRows[i].heading && fRows[i].enabled
 				&& fRows[i].frame.Contains(where))
@@ -193,6 +233,8 @@ private:
 	std::vector<GlassMenuRow> fRows;
 	int32 fHover;
 	BBitmap* fBackdrop;
+	float fContentHeight;
+	float fScroll;
 };
 
 
@@ -276,6 +318,8 @@ GoGlassMenu(BMenu* menu, BPoint where, bool centered)
 	float height = GlassMenuView::Arrange(rows, width);
 
 	BRect screen = BScreen().Frame();
+	// a list that does not fit above the dock scrolls
+	height = std::min(height, screen.bottom - where.y - 90);
 	float left = centered ? where.x - floorf(width / 2) : where.x;
 	left = std::max(screen.left + 8, std::min(left, screen.right - width - 8));
 	BRect frame(left, where.y, left + width - 1, where.y + height - 1);

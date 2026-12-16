@@ -3352,8 +3352,7 @@ private:
 		menu->AddItem(title);
 		menu->AddSeparatorItem();
 		_AddItemsMenu(menu);
-		BPoint point = ConvertToScreen(BPoint(where.x, 30));
-		_HandleToggle(menu->Go(point, false, true, BRect(point, point), false));
+		_HandleToggle(GoGlassMenu(menu, ConvertToScreen(BPoint(where.x, 35)), false));
 		delete menu;
 	}
 
@@ -3752,8 +3751,7 @@ private:
 		menu->AddItem(new BMenuItem(
 			"Workspace preferences" B_UTF8_ELLIPSIS, new BMessage(kTopBarMsgWorkspacePrefs)));
 
-		BPoint point = ConvertToScreen(BPoint(where.x, 30));
-		BMenuItem* chosen = menu->Go(point, false, true, BRect(point, point), false);
+		BMenuItem* chosen = GoGlassMenu(menu, ConvertToScreen(BPoint(where.x, 35)), false);
 		if (chosen != NULL) {
 			switch (chosen->Message()->what) {
 			case kTopBarMsgAddWorkspace:
@@ -3886,8 +3884,7 @@ private:
 	BMenuItem*
 	_Go(BPopUpMenu* menu, BRect anchor)
 	{
-		BPoint point = ConvertToScreen(BPoint(anchor.left, 30));
-		return menu->Go(point, false, true, BRect(point, point), false);
+		return GoGlassMenu(menu, ConvertToScreen(BPoint(anchor.left, 35)), false);
 	}
 
 	int32 fHover;
