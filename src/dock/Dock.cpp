@@ -1017,6 +1017,10 @@ DockView::Rebuild()
 	separator.isStart = false;
 	separator.separator = true;
 	fTiles.push_back(separator);
+	// the start tile is the launcher's magnifier; the leaf is the fallback
+	entry_ref launcherRef;
+	if (be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK)
+		fTiles[0].icon = IconForRef(launcherRef, static_cast<int32>(fTile) - 4);
 
 	app_info active;
 	be_roster->GetActiveAppInfo(&active);
@@ -1115,8 +1119,9 @@ DockView::Rebuild()
 		if ((info.flags & B_BACKGROUND_APP) != 0)
 			continue;
 		BString signature(info.signature);
-		// Tracker has no tile of its own, only its windows do
-		if (signature.Length() == 0 || signature == kSignature || signature == kTrackerSignature)
+		// Tracker has no tile of its own, only its windows do, and the launcher is the start tile
+		if (signature.Length() == 0 || signature == kSignature || signature == kTrackerSignature
+			|| signature == kLauncherSignature)
 			continue;
 		bool known = false;
 		for (size_t k = 0; k < windows.size(); k++)
@@ -1138,9 +1143,8 @@ DockView::Rebuild()
 		tile.label = info.ref.name;
 		tile.signature = signature;
 		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
-		// the launcher always runs, hidden, so its tile shows nothing
-		tile.running = signature != kLauncherSignature;
-		tile.active = tile.running && team == active.team;
+		tile.running = true;
+		tile.active = team == active.team;
 		fTiles.push_back(tile);
 	}
 
@@ -1681,13 +1685,11 @@ DockView::Draw(BRect)
 		SetHighColor(255, 255, 255, 70);
 		StrokeLine(BPoint(r.left + radius, r.top + 1), BPoint(r.right - radius, r.top + 1));
 		SetDrawingMode(B_OP_COPY);
-		if (t.isStart)
-			{
+		if (t.isStart && t.icon == NULL) {
 			float leaf = floorf(fTile * 28 / 40);
 			DrawLeaf(this, BPoint(r.left + floorf((fTile - leaf) / 2), r.top + floorf((fTile - leaf) / 2)),
 				leaf, accent);
-		}
-		else if (t.icon != NULL) {
+		} else if (t.icon != NULL) {
 			SetDrawingMode(B_OP_ALPHA);
 			if (t.minimized) {
 				// a minimized window shows a faded icon
