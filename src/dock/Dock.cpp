@@ -1951,7 +1951,7 @@ DockView::MouseDown(BPoint where)
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
 			_AddOptions(menu);
 			BMenuItem* chosen
-				= GoGlassMenu(menu, _MenuPoint(BPoint(TileRect(i).left, 0)), false, true);
+				= GoGlassMenu(menu, _MenuPoint(BPoint(TileRect(i).left, 0)), false, true, true);
 			if (chosen != NULL) {
 				if (chosen->Message() != NULL && chosen->Message()->what == kDockMsgAddItem)
 					ShowAddPanel();
@@ -3101,7 +3101,7 @@ public:
 
 		if (where.x < 36) {
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
-			BMenuItem* chosen = GoGlassMenu(menu, ConvertToScreen(BPoint(4, 35)), false);
+			BMenuItem* chosen = GoGlassMenu(menu, ConvertToScreen(BPoint(4, 35)), false, false, true);
 			if (chosen != NULL)
 				HandleMenuResult(chosen->Message());
 			delete menu;

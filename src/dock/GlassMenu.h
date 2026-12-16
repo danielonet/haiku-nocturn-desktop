@@ -6,16 +6,21 @@
 #define GLASS_MENU_H
 
 
-// A menu as a glass panel, for the clock and weather items of the top bar. It takes the items
-// of an ordinary BMenu, so the code that builds the menu and handles the answer stays as it is.
-// A submenu shows as a small heading with its items under it.
+// A menu as a glass panel, for the menus of the top bar and the dock. It takes the items of an
+// ordinary BMenu, so the code that builds the menu and handles the answer stays as it is.
+// A submenu shows as a small heading with its items under it, or when nested is true as a row
+// that pops out a second glass panel to its side.
 
 #include <ctype.h>
 #include <vector>
 
+#include <AutoLocker.h>
 #include <Font.h>
+#include <Locker.h>
 #include <Menu.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
+#include <Messenger.h>
 #include <OS.h>
 #include <Region.h>
 #include <Screen.h>
@@ -35,10 +40,15 @@ const float kGlassMenuSeparator = 9;
 const float kGlassMenuPadding = 6;
 const float kGlassMenuMinimumWidth = 230;
 
+const uint32 kMessageGlassChoice = 'glch';
+const uint32 kMessageGlassHover = 'ghov';
+const uint32 kMessageGlassCheck = 'gchk';
+
 
 struct GlassMenuRow {
 	BString label;
 	BMenuItem* item;
+	BMenu* submenu;
 	bool separator;
 	bool heading;
 	bool checked;
@@ -48,23 +58,29 @@ struct GlassMenuRow {
 
 
 void
-AddGlassMenuRows(BMenu* menu, std::vector<GlassMenuRow>& rows)
+AddGlassMenuRows(BMenu* menu, std::vector<GlassMenuRow>& rows, bool nested)
 {
 	for (int32 i = 0; i < menu->CountItems(); i++) {
 		BMenuItem* item = menu->ItemAt(i);
 		GlassMenuRow row;
 		row.item = item;
+		row.submenu = NULL;
 		row.separator = dynamic_cast<BSeparatorItem*>(item) != NULL;
 		row.heading = false;
 		row.checked = item->IsMarked();
 		row.enabled = item->IsEnabled();
 		row.label = item->Label() != NULL ? item->Label() : "";
+		if (item->Submenu() != NULL && nested) {
+			row.submenu = item->Submenu();
+			rows.push_back(row);
+			continue;
+		}
 		if (item->Submenu() != NULL) {
 			row.heading = true;
 			row.enabled = false;
 			row.label.ToUpper();
 			rows.push_back(row);
-			AddGlassMenuRows(item->Submenu(), rows);
+			AddGlassMenuRows(item->Submenu(), rows, false);
 			continue;
 		}
 		rows.push_back(row);
@@ -79,6 +95,7 @@ public:
 		BView(frame, "glassmenu", B_FOLLOW_ALL, B_WILL_DRAW),
 		fRows(rows),
 		fHover(-1),
+		fOpenRow(-1),
 		fBackdrop(backdrop),
 		fContentHeight(0),
 		fScroll(0)
@@ -137,7 +154,7 @@ public:
 				StrokeLine(BPoint(row.frame.left + 6, y), BPoint(row.frame.right - 6, y));
 				continue;
 			}
-			if (static_cast<int32>(i) == fHover) {
+			if (static_cast<int32>(i) == fHover || static_cast<int32>(i) == fOpenRow) {
 				SetHighColor(text.red, text.green, text.blue, 34);
 				FillRoundRect(row.frame, 8, 8);
 			}
@@ -166,6 +183,15 @@ public:
 				+ floorf((row.frame.Height() + 1 - (metrics.ascent + metrics.descent)) / 2)
 				+ metrics.ascent;
 			DrawString(row.label.String(), BPoint(row.frame.left + 30, baseline));
+			if (row.submenu != NULL) {
+				// the arrow of a row that pops out a panel
+				SetPenSize(1.4f);
+				float x = row.frame.right - 16;
+				float y = floorf((row.frame.top + row.frame.bottom) / 2);
+				StrokeLine(BPoint(x, y - 4), BPoint(x + 4, y));
+				StrokeLine(BPoint(x + 4, y), BPoint(x, y + 4));
+				SetPenSize(1);
+			}
 		}
 		SetOrigin(0, 0);
 		ConstrainClippingRegion(NULL);
@@ -192,6 +218,12 @@ public:
 		if (hover != fHover) {
 			fHover = hover;
 			Invalidate();
+			// a row of the list decides which panel is open beside it
+			if (hover >= 0) {
+				BMessage message(kMessageGlassHover);
+				message.AddInt32("index", hover);
+				Window()->PostMessage(&message);
+			}
 		}
 	}
 
@@ -199,10 +231,26 @@ public:
 	MouseDown(BPoint where)
 	{
 		int32 index = _RowAt(where);
-		if (index >= 0) {
-			BMessage choice('glch');
+		if (index >= 0 && fRows[index].submenu == NULL) {
+			BMessage choice(kMessageGlassChoice);
 			choice.AddInt32("index", index);
 			Window()->PostMessage(&choice);
+		}
+	}
+
+	// where a row's top edge is in the panel, with the list scrolled
+	float
+	RowTop(int32 index) const
+	{
+		return fRows[index].frame.top - fScroll;
+	}
+
+	void
+	SetOpenRow(int32 index)
+	{
+		if (index != fOpenRow) {
+			fOpenRow = index;
+			Invalidate();
 		}
 	}
 
@@ -232,52 +280,171 @@ private:
 
 	std::vector<GlassMenuRow> fRows;
 	int32 fHover;
+	int32 fOpenRow;
 	BBitmap* fBackdrop;
 	float fContentHeight;
 	float fScroll;
 };
 
 
+// What the panels of one menu share: the answer, and who is still open. A menu with submenus is
+// several windows. It closes when none of them is the active window any more.
+class GlassMenuSession {
+public:
+	GlassMenuSession(sem_id done)
+		:
+		fLock("glass menu"),
+		fDone(done),
+		fResult(NULL),
+		fCount(0),
+		fActive(0)
+	{
+	}
+
+	void
+	Add(const BMessenger& window)
+	{
+		AutoLocker<BLocker> locker(fLock);
+		fWindows.push_back(window);
+		atomic_add(&fCount, 1);
+	}
+
+	// the last panel to go lets the caller of GoGlassMenu() return, so no panel is left that could
+	// still touch the menu
+	void
+	WindowGone()
+	{
+		if (atomic_add(&fCount, -1) == 1)
+			release_sem(fDone);
+	}
+
+	void
+	CloseAll()
+	{
+		AutoLocker<BLocker> locker(fLock);
+		for (size_t i = 0; i < fWindows.size(); i++)
+			fWindows[i].SendMessage(B_QUIT_REQUESTED);
+	}
+
+	void
+	Activated(bool active)
+	{
+		atomic_add(&fActive, active ? 1 : -1);
+	}
+
+	bool
+	IsActive() const
+	{
+		return atomic_get(const_cast<int32*>(&fActive)) > 0;
+	}
+
+	void
+	SetResult(BMenuItem* item)
+	{
+		fResult = item;
+	}
+
+	BMenuItem*
+	Result() const
+	{
+		return fResult;
+	}
+
+private:
+	BLocker fLock;
+	sem_id fDone;
+	BMenuItem* fResult;
+	std::vector<BMessenger> fWindows;
+	int32 fCount;
+	int32 fActive;
+};
+
+
+float
+GlassMenuWidth(const std::vector<GlassMenuRow>& rows)
+{
+	float widest = kGlassMenuMinimumWidth;
+	for (size_t i = 0; i < rows.size(); i++)
+		widest = std::max(widest, be_plain_font->StringWidth(rows[i].label.String()) + 30 + 22);
+	return std::min(widest, 380.0f);
+}
+
+
 class GlassMenuWindow : public BWindow {
 public:
 	GlassMenuWindow(BRect frame, const std::vector<GlassMenuRow>& rows, BBitmap* backdrop,
-		BMenuItem** result, sem_id done)
+		GlassMenuSession* session)
 		:
 		BWindow(frame, "Menu", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
 			B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS, B_ALL_WORKSPACES),
-		fResult(result),
-		fDone(done)
+		fSession(session),
+		fChildRow(-1),
+		fIsActive(false),
+		fCheck(NULL)
 	{
 		fView = new GlassMenuView(Bounds(), rows, backdrop);
 		AddChild(fView);
+		fSession->Add(BMessenger(this));
+	}
+
+	virtual ~GlassMenuWindow()
+	{
+		delete fCheck;
+		fSession->WindowGone();
 	}
 
 	virtual bool
 	QuitRequested()
 	{
-		release_sem(fDone);
+		fChild.SendMessage(B_QUIT_REQUESTED);
+		if (fIsActive) {
+			fIsActive = false;
+			fSession->Activated(false);
+		}
 		return true;
 	}
 
 	virtual void
 	WindowActivated(bool active)
 	{
-		if (!active)
-			PostMessage(B_QUIT_REQUESTED);
+		fIsActive = active;
+		fSession->Activated(active);
+		if (!active) {
+			// give the panel that is being opened beside this one time to take over
+			BMessage check(kMessageGlassCheck);
+			delete fCheck;
+			fCheck = new BMessageRunner(BMessenger(this), &check, 120000, 1);
+		}
 	}
 
 	virtual void
 	MessageReceived(BMessage* message)
 	{
-		if (message->what == 'glch') {
-			int32 index;
-			const GlassMenuRow* row = NULL;
-			if (message->FindInt32("index", &index) == B_OK)
-				row = fView->RowAt(index);
-			if (row != NULL)
-				*fResult = row->item;
-			PostMessage(B_QUIT_REQUESTED);
-			return;
+		switch (message->what) {
+			case kMessageGlassChoice:
+			{
+				int32 index;
+				const GlassMenuRow* row = NULL;
+				if (message->FindInt32("index", &index) == B_OK)
+					row = fView->RowAt(index);
+				if (row != NULL)
+					fSession->SetResult(row->item);
+				fSession->CloseAll();
+				return;
+			}
+
+			case kMessageGlassHover:
+			{
+				int32 index;
+				if (message->FindInt32("index", &index) == B_OK)
+					_ShowSubmenu(index);
+				return;
+			}
+
+			case kMessageGlassCheck:
+				if (!fSession->IsActive())
+					fSession->CloseAll();
+				return;
 		}
 		BWindow::MessageReceived(message);
 	}
@@ -288,7 +455,7 @@ public:
 		if (message->what == B_KEY_DOWN) {
 			const char* bytes;
 			if (message->FindString("bytes", &bytes) == B_OK && bytes[0] == B_ESCAPE) {
-				PostMessage(B_QUIT_REQUESTED);
+				fSession->CloseAll();
 				return;
 			}
 		}
@@ -296,9 +463,52 @@ public:
 	}
 
 private:
+	// Shows the submenu of the row beside this panel, and closes the one of the row before.
+	void
+	_ShowSubmenu(int32 index)
+	{
+		if (index == fChildRow)
+			return;
+		if (fChildRow >= 0) {
+			fChild.SendMessage(B_QUIT_REQUESTED);
+			fChildRow = -1;
+			fView->SetOpenRow(-1);
+			// the panel that closes was the active one
+			Activate();
+		}
+		const GlassMenuRow* row = fView->RowAt(index);
+		if (row == NULL || row->submenu == NULL)
+			return;
+
+		std::vector<GlassMenuRow> rows;
+		AddGlassMenuRows(row->submenu, rows, true);
+		float width = GlassMenuWidth(rows);
+		float height = GlassMenuView::Arrange(rows, width);
+
+		BRect screen = BScreen().Frame();
+		// a list that does not fit scrolls, between the top bar and the dock
+		height = std::min(height, screen.Height() - 130);
+		float top = Frame().top + fView->RowTop(index) - kGlassMenuPadding;
+		top = std::max(40.0f, std::min(top, screen.bottom - 90 - height));
+		float left = Frame().right - 3;
+		if (left + width > screen.right - 8)
+			left = Frame().left + 3 - width;
+		BRect frame(left, top, left + width - 1, top + height - 1);
+
+		BBitmap* backdrop = CaptureGlassBackdrop(frame, width, height);
+		GlassMenuWindow* window = new GlassMenuWindow(frame, rows, backdrop, fSession);
+		fChild = BMessenger(window);
+		fChildRow = index;
+		fView->SetOpenRow(index);
+		window->Show();
+	}
+
 	GlassMenuView* fView;
-	BMenuItem** fResult;
-	sem_id fDone;
+	GlassMenuSession* fSession;
+	BMessenger fChild;
+	int32 fChildRow;
+	bool fIsActive;
+	BMessageRunner* fCheck;
 };
 
 
@@ -307,15 +517,12 @@ private:
 // the chosen item, or NULL when the panel was dismissed. Like BPopUpMenu::Go(), it returns when
 // the menu is closed.
 BMenuItem*
-GoGlassMenu(BMenu* menu, BPoint where, bool centered, bool above = false)
+GoGlassMenu(BMenu* menu, BPoint where, bool centered, bool above = false, bool nested = false)
 {
 	std::vector<GlassMenuRow> rows;
-	AddGlassMenuRows(menu, rows);
+	AddGlassMenuRows(menu, rows, nested);
 
-	float widest = kGlassMenuMinimumWidth;
-	for (size_t i = 0; i < rows.size(); i++)
-		widest = std::max(widest, be_plain_font->StringWidth(rows[i].label.String()) + 30 + 22);
-	float width = std::min(widest, 380.0f);
+	float width = GlassMenuWidth(rows);
 	float height = GlassMenuView::Arrange(rows, width);
 
 	BRect screen = BScreen().Frame();
@@ -330,14 +537,14 @@ GoGlassMenu(BMenu* menu, BPoint where, bool centered, bool above = false)
 
 	// the panel is not shown yet, so the screen behind it can be copied now
 	BBitmap* backdrop = CaptureGlassBackdrop(frame, width);
-	BMenuItem* result = NULL;
 	sem_id done = create_sem(0, "glass menu");
-	GlassMenuWindow* window = new GlassMenuWindow(frame, rows, backdrop, &result, done);
+	GlassMenuSession session(done);
+	GlassMenuWindow* window = new GlassMenuWindow(frame, rows, backdrop, &session);
 	window->Show();
 	while (acquire_sem(done) == B_INTERRUPTED)
 		;
 	delete_sem(done);
-	return result;
+	return session.Result();
 }
 
 }	// namespace
