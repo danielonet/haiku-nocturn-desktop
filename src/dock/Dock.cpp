@@ -90,6 +90,7 @@ static const char* kWebPositiveSignature = "application/x-vnd.Haiku-WebPositive"
 // It is looked up each time the dock is built, so installing Firefox changes the tile.
 static const char* kBrowserKey = "browser";
 static const char* kCalculatorSignature = "application/x-vnd.Nocturne-Calculator";
+static const char* kPlayerSignature = "application/x-vnd.Nocturne-Player";
 static const float kGap = 10;
 
 static const int32 kMaxTiles = 15;
@@ -774,9 +775,10 @@ DockView::LoadItems()
 
 	// "seeded" says how far the list got. Level 5 keeps only Nocturne Settings and the Downloads
 	// folder: an older dock had more pinned apps, the Trash and, at some point, HaikuDepot.
-	// Level 6 adds the web browser after Settings, level 7 adds the Calculator after the browser.
-	// Each step runs once, so anything the user pins or removes afterwards stays.
-	static const int32 kSeededLevel = 7;
+	// Level 6 adds the web browser after Settings, level 7 adds the Calculator after the browser
+	// and level 8 adds the Player after the Calculator. Each step runs once, so anything the user
+	// pins or removes afterwards stays.
+	static const int32 kSeededLevel = 8;
 
 	int32 seededLevel = atoi(fSettings.Get("seeded", "0").String());
 	if (seededLevel < kSeededLevel) {
@@ -829,6 +831,23 @@ DockView::LoadItems()
 			if (afterBrowser == 0)
 				afterBrowser = afterSettings + 1;
 			fItems.insert(fItems.begin() + std::min(afterBrowser, fItems.size()), calculator);
+		}
+
+		bool hasPlayer = false;
+		size_t afterCalculator = 0;
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i].isApp && fItems[i].key == kPlayerSignature)
+				hasPlayer = true;
+			if (fItems[i].isApp && fItems[i].key == kCalculatorSignature)
+				afterCalculator = i + 1;
+		}
+		if (!hasPlayer && seededLevel < 8) {
+			DockItem player;
+			player.isApp = true;
+			player.key = kPlayerSignature;
+			if (afterCalculator == 0)
+				afterCalculator = afterSettings + 1;
+			fItems.insert(fItems.begin() + std::min(afterCalculator, fItems.size()), player);
 		}
 
 		BString level;
