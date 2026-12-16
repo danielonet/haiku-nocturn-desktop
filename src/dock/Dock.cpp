@@ -1637,8 +1637,11 @@ DockView::Draw(BRect)
 
 	// the handle: two columns of dots, to drag the dock sideways
 	SetHighColor(fHover == -2 || fMovingHandle ? accent : mark);
-	for (int32 row = 0; row < 5; row++) {
-		float y = fHandleRect.top + 8 + row * 6;
+	// the small sizes have two dots fewer on each side, or the lowest would hang under the tiles
+	int32 dotRows = fTile <= 28 ? 4 : 5;
+	float dotsTop = floorf(kBarPadding + (fTile - ((dotRows - 1) * 6 + 2)) / 2);
+	for (int32 row = 0; row < dotRows; row++) {
+		float y = dotsTop + row * 6;
 		FillRect(BRect(fHandleRect.left + 1, y, fHandleRect.left + 2, y + 1));
 		FillRect(BRect(fHandleRect.left + 6, y, fHandleRect.left + 7, y + 1));
 	}
