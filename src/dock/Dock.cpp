@@ -594,6 +594,7 @@ private:
 	void _ScrollBy(int32 steps);
 	int32 _ArrowAt(BPoint where) const;
 	void _AddOptions(BMenu* menu);
+	BPoint _MenuPoint(BPoint where) const;
 	bool _HandleOption(const BMessage* message);
 	void _WatchTick();
 	void _SlideTo(float top);
@@ -1246,6 +1247,14 @@ DockView::_Place()
 }
 
 
+// Where a menu of the dock opens: at the pointer's x, with its bottom edge just above the dock.
+BPoint
+DockView::_MenuPoint(BPoint where) const
+{
+	return BPoint(ConvertToScreen(where).x, Window()->Frame().top - 6);
+}
+
+
 // The options of the dock, for the menus that show on a right click.
 void
 DockView::_AddOptions(BMenu* menu)
@@ -1848,8 +1857,7 @@ DockView::ShowTileMenu(int32 tileIndex, BPoint where)
 	menu->AddItem(new BMenuItem("Add to the dock" B_UTF8_ELLIPSIS, new BMessage(kDockMsgAddItem)));
 	_AddOptions(menu);
 
-	BPoint screenPoint = ConvertToScreen(where);
-	BMenuItem* chosen = menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
+	BMenuItem* chosen = GoGlassMenu(menu, _MenuPoint(where), false, true);
 	if (chosen != NULL && chosen->Message() != NULL) {
 		if (_HandleOption(chosen->Message())) {
 			delete menu;
@@ -1930,9 +1938,7 @@ DockView::MouseDown(BPoint where)
 			menu->AddItem(
 				new BMenuItem("Add to the dock" B_UTF8_ELLIPSIS, new BMessage(kDockMsgAddItem)));
 			_AddOptions(menu);
-			BPoint screenPoint = ConvertToScreen(where);
-			BMenuItem* chosen =
-				menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
+			BMenuItem* chosen = GoGlassMenu(menu, _MenuPoint(where), false, true);
 			if (chosen != NULL && !_HandleOption(chosen->Message()))
 				ShowAddPanel();
 			delete menu;
@@ -1944,9 +1950,8 @@ DockView::MouseDown(BPoint where)
 		if (fTiles[i].isStart) {
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
 			_AddOptions(menu);
-			BPoint screenPoint = ConvertToScreen(BPoint(TileRect(i).left, 0));
-			BMenuItem* chosen =
-				menu->Go(screenPoint, false, true, BRect(screenPoint, screenPoint), false);
+			BMenuItem* chosen
+				= GoGlassMenu(menu, _MenuPoint(BPoint(TileRect(i).left, 0)), false, true);
 			if (chosen != NULL) {
 				if (chosen->Message() != NULL && chosen->Message()->what == kDockMsgAddItem)
 					ShowAddPanel();
@@ -3096,8 +3101,7 @@ public:
 
 		if (where.x < 36) {
 			BPopUpMenu* menu = PopupMenuBuilder::Build();
-			BPoint point = ConvertToScreen(BPoint(4, 30));
-			BMenuItem* chosen = menu->Go(point, false, true, BRect(point, point), false);
+			BMenuItem* chosen = GoGlassMenu(menu, ConvertToScreen(BPoint(4, 35)), false);
 			if (chosen != NULL)
 				HandleMenuResult(chosen->Message());
 			delete menu;

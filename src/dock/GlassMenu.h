@@ -302,11 +302,12 @@ private:
 };
 
 
-// Shows the menu as a glass panel with its top edge at the point and its middle (or left edge,
-// when centered is false) at x, and waits for the answer: the chosen item, or NULL when the
-// panel was dismissed. Like BPopUpMenu::Go(), it returns when the menu is closed.
+// Shows the menu as a glass panel with its top edge at the point (its bottom edge when above is
+// true) and its middle (or left edge, when centered is false) at x, and waits for the answer:
+// the chosen item, or NULL when the panel was dismissed. Like BPopUpMenu::Go(), it returns when
+// the menu is closed.
 BMenuItem*
-GoGlassMenu(BMenu* menu, BPoint where, bool centered)
+GoGlassMenu(BMenu* menu, BPoint where, bool centered, bool above = false)
 {
 	std::vector<GlassMenuRow> rows;
 	AddGlassMenuRows(menu, rows);
@@ -318,11 +319,14 @@ GoGlassMenu(BMenu* menu, BPoint where, bool centered)
 	float height = GlassMenuView::Arrange(rows, width);
 
 	BRect screen = BScreen().Frame();
-	// a list that does not fit above the dock scrolls
-	height = std::min(height, screen.bottom - where.y - 90);
+	// a list that does not fit scrolls: below the point it stops above the dock, above the point
+	// it stops under the top bar
+	height = std::min(height,
+		above ? where.y - 40 : screen.bottom - where.y - 90);
 	float left = centered ? where.x - floorf(width / 2) : where.x;
 	left = std::max(screen.left + 8, std::min(left, screen.right - width - 8));
-	BRect frame(left, where.y, left + width - 1, where.y + height - 1);
+	float top = above ? where.y - height : where.y;
+	BRect frame(left, top, left + width - 1, top + height - 1);
 
 	// the panel is not shown yet, so the screen behind it can be copied now
 	BBitmap* backdrop = CaptureGlassBackdrop(frame, width);
