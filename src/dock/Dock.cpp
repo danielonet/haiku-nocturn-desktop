@@ -3609,8 +3609,8 @@ private:
 		// the panel also lists outputs and applications, so it opens without a master gain
 		if (!be_roster->IsRunning("application/x-vnd.Be.media-server"))
 			return;
-		// the panel hangs from the bottom edge of the top bar
-		BPoint point = ConvertToScreen(BPoint(fVolumeRect.left - 150, Bounds().bottom + 1));
+		// the panel floats a few pixels under the top bar
+		BPoint point = ConvertToScreen(BPoint(fVolumeRect.left - 150, Bounds().bottom + 6));
 		(new VolumePopover(point))->Show();
 	}
 
@@ -3722,7 +3722,7 @@ private:
 	void
 	_OpenNetwork()
 	{
-		BPoint point = ConvertToScreen(BPoint(fNetworkRect.left - 130, 30));
+		BPoint point = ConvertToScreen(BPoint(fNetworkRect.left - 130, 35));
 		(new NetworkPopover(point))->Show();
 	}
 

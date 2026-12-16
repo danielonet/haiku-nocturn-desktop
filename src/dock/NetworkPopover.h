@@ -35,6 +35,7 @@
 #include <StringView.h>
 #include <Window.h>
 
+#include "GlassPanel.h"
 #include "NocturnePaths.h"
 
 
@@ -106,9 +107,24 @@ public:
 		BView(frame, "popover", B_FOLLOW_ALL, B_WILL_DRAW | B_FRAME_EVENTS),
 		fWireless(false),
 		fWifiOn(false),
-		fHover(-1)
+		fHover(-1),
+		fBackdrop(NULL)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual ~PopoverView()
+	{
+		delete fBackdrop;
+	}
+
+	// the copy of the desktop behind the panel, see GlassPanel.h; the view owns it
+	void
+	SetBackdrop(BBitmap* backdrop)
+	{
+		delete fBackdrop;
+		fBackdrop = backdrop;
+		Invalidate();
 	}
 
 	void
@@ -148,15 +164,26 @@ public:
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		rgb_color raised = PopoverBlend(panel, text, 0.08f);
 		rgb_color line = PopoverBlend(panel, text, 0.16f);
+		if (fBackdrop != NULL) {
+			// over the glass the boxes and lines are the text color, faint
+			raised = text;
+			raised.alpha = 30;
+			line = text;
+			line.alpha = 44;
+		}
 		rgb_color quiet = PopoverBlend(text, panel, 0.45f);
 		rgb_color faint = PopoverBlend(text, panel, 0.8f);
 		BRect bounds = Bounds();
 
-		SetDrawingMode(B_OP_COPY);
-		SetHighColor(panel);
-		FillRect(bounds);
-		SetHighColor(line);
-		StrokeRect(bounds);
+		if (fBackdrop != NULL)
+			DrawGlassPanel(this, fBackdrop, panel);
+		else {
+			SetDrawingMode(B_OP_COPY);
+			SetHighColor(panel);
+			FillRect(bounds);
+			SetHighColor(line);
+			StrokeRect(bounds);
+		}
 
 		// the connection: a tile, its name and address, and the Wi-Fi switch
 		float y = 14;
@@ -345,6 +372,7 @@ private:
 	std::vector<PopoverRow> fRows;
 	int32 fHover;
 	BRect fLinkRect;
+	BBitmap* fBackdrop;
 };
 
 
@@ -369,6 +397,8 @@ public:
 			device.Scan(false, true);
 		}
 		_Refresh();
+		// the panel is not shown yet, so the screen behind it can be copied now
+		fView->SetBackdrop(CaptureGlassBackdrop(Frame(), kPopoverWidth));
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kPopoverMsgTick), 2000000);
 	}
 

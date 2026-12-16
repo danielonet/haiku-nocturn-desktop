@@ -28,6 +28,8 @@
 #include <View.h>
 #include <Window.h>
 
+#include "GlassPanel.h"
+
 
 namespace {
 
@@ -174,7 +176,8 @@ public:
 		fHasMicrophone(false),
 		fDragKind(-1),
 		fDragIndex(0),
-		fHover(-1)
+		fHover(-1),
+		fBackdrop(NULL)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
 		fMaster.level = 0;
@@ -182,6 +185,20 @@ public:
 		fMaster.canMute = true;
 		fMaster.current = false;
 		fMicrophone = fMaster;
+	}
+
+	virtual ~VolumeView()
+	{
+		delete fBackdrop;
+	}
+
+	// the copy of the desktop behind the panel, see GlassPanel.h; the view owns it
+	void
+	SetBackdrop(BBitmap* backdrop)
+	{
+		delete fBackdrop;
+		fBackdrop = backdrop;
+		Invalidate();
 	}
 
 	void
@@ -217,15 +234,26 @@ public:
 		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		rgb_color raised = VolumeBlend(panel, text, 0.08f);
 		rgb_color line = VolumeBlend(panel, text, 0.16f);
+		if (fBackdrop != NULL) {
+			// over the glass the boxes and lines are the text color, faint
+			raised = text;
+			raised.alpha = 30;
+			line = text;
+			line.alpha = 44;
+		}
 		rgb_color quiet = VolumeBlend(text, panel, 0.45f);
 		rgb_color faint = VolumeBlend(text, panel, 0.8f);
 		BRect bounds = Bounds();
 
-		SetDrawingMode(B_OP_COPY);
-		SetHighColor(panel);
-		FillRect(bounds);
-		SetHighColor(line);
-		StrokeRect(bounds);
+		if (fBackdrop != NULL)
+			DrawGlassPanel(this, fBackdrop, panel);
+		else {
+			SetDrawingMode(B_OP_COPY);
+			SetHighColor(panel);
+			FillRect(bounds);
+			SetHighColor(line);
+			StrokeRect(bounds);
+		}
 
 		Layout layout;
 		_Layout(layout);
@@ -509,6 +537,7 @@ private:
 	size_t fDragIndex;
 	BRect fDragTrack;
 	int32 fHover;
+	BBitmap* fBackdrop;
 };
 
 
@@ -532,6 +561,8 @@ public:
 		AddChild(fView);
 		_Connect();
 		_Refresh();
+		// the panel is not shown yet, so the screen behind it can be copied now
+		fView->SetBackdrop(CaptureGlassBackdrop(Frame(), kVolumeWidth));
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kVolumeMsgTick), 1000000);
 	}
 
