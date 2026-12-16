@@ -1018,8 +1018,13 @@ DockView::Rebuild()
 	separator.separator = true;
 	fTiles.push_back(separator);
 	// the start tile is the launcher's magnifier; the leaf is the fallback
+	// the running launcher is the one to ask: a search by signature may find an older copy
+	app_info launcherInfo;
 	entry_ref launcherRef;
-	if (be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK)
+	if (be_roster->GetAppInfo(kLauncherSignature, &launcherInfo) == B_OK)
+		launcherRef = launcherInfo.ref;
+	if (launcherRef.name != NULL
+		|| be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK)
 		fTiles[0].icon = IconForRef(launcherRef, static_cast<int32>(fTile) - 4);
 
 	app_info active;
@@ -1659,34 +1664,22 @@ DockView::Draw(BRect)
 		float inset = floorf(fTile / 8);
 		// only the tile under the mouse is lit
 		bool lit = static_cast<int32>(i) == fHover;
-		if (lit) {
-			// a soft halo: a few rounded rectangles, each larger and fainter than the last
-			SetDrawingMode(B_OP_ALPHA);
-			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-			for (int32 k = 0; k < 5; k++) {
-				SetHighColor(255, 236, 170, 14);
-				FillRoundRect(r.InsetByCopy(-2 - k * 2.0f, -2 - k * 2.0f), 10 + k * 2, 10 + k * 2);
-			}
-		}
-		// the soft white box that holds the icon
+		// the soft white box that holds the icon, plain: no edge and no shine
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 		float radius = floorf(fTile * 11 / 40);
-		SetHighColor(255, 255, 255, lit ? 64 : 40);
+		SetHighColor(255, 255, 255, lit ? 40 : 23);
 		FillRoundRect(r, radius, radius);
 		if (t.running && t.active) {
 			// the app in front: its box is washed with the accent
-			SetHighColor(accent.red, accent.green, accent.blue, 72);
+			SetHighColor(accent.red, accent.green, accent.blue, 62);
 			FillRoundRect(r, radius, radius);
 		}
-		// an open app has an accent edge, the others a white one
-		if (t.running)
-			SetHighColor(accent.red, accent.green, accent.blue, t.active ? 255 : 150);
-		else
-			SetHighColor(255, 255, 255, 87);
-		StrokeRoundRect(r.InsetByCopy(0.5f, 0.5f), radius, radius);
-		SetHighColor(255, 255, 255, 70);
-		StrokeLine(BPoint(r.left + radius, r.top + 1), BPoint(r.right - radius, r.top + 1));
+		// an open app has an accent edge
+		if (t.running) {
+			SetHighColor(accent.red, accent.green, accent.blue, t.active ? 242 : 140);
+			StrokeRoundRect(r.InsetByCopy(0.5f, 0.5f), radius, radius);
+		}
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart && t.icon == NULL) {
 			float leaf = floorf(fTile * 28 / 40);

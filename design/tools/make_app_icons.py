@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draw the icons of the Nocturne apps and put them in the apps' .rdef files.
 
-Each icon is a vector icon (HVIF) on a 64 by 64 grid: a navy rounded tile with
-a gold glyph, after design/inserpation/alternative-app-icon-set.jpg. The script
+Each icon is a vector icon (HVIF) on a 64 by 64 grid: an amber line drawing with no tile
+and no gloss (option C of design/screens/app-icon-flat-options.html). The script
 writes the icon as a `resource vector_icon` block between two marker comments in
 src/<app>/<name>.rdef, and a preview page to design/icons/nocturne-apps.html.
 
@@ -21,20 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import make_icons  # noqa: E402  (the HVIF reader, used to check what is written)
 
-NAVY_TOP = (0x2e, 0x36, 0x50)
-NAVY_BOTTOM = (0x16, 0x1a, 0x28)
-RIM_TOP = (0x5a, 0x63, 0x86)
-RIM_BOTTOM = (0x2a, 0x30, 0x48)
-GOLD_TOP = (0xf6, 0xc6, 0x52)
-GOLD_BOTTOM = (0xb8, 0x78, 0x08)
-GRID = (0x3a, 0x42, 0x5c)
 BEGIN = "// begin icon (made by design/tools/make_app_icons.py)"
 END = "// end icon"
-
-
-def vertical(top, bottom, y0=0, y1=64, x=32):
-    """A gradient from top at y0 to bottom at y1."""
-    return ("v", y0, y1, x, top, bottom)
 
 
 def rounded(x0, y0, x1, y1, radius, steps=6):
@@ -95,19 +83,11 @@ def coord(value):
 
 
 def style_bytes(fill):
-    if fill[0] == "v":
-        _, y0, y1, x, top, bottom = fill
-        out = bytes([2, 0, 2 | 4, 2])
-        # a quarter turn, so the matrix can be inverted and the gradient runs down
-        k = (y1 - y0) / 128.0
-        for value in (0, k, -k, 0, x, (y0 + y1) / 2.0):
-            out += float24(value)
-        return out + bytes([0]) + bytes(top) + bytes([255]) + bytes(bottom)
     return bytes([3 if len(fill) == 3 else 1]) + bytes(fill)
 
 
 def hvif(layers):
-    """layers: a list of (fill, points), a fill being a color or a vertical gradient."""
+    """layers: a list of (fill, points), a fill being a color."""
     fills = []
     for fill, _ in layers:
         if fill not in fills:
@@ -127,27 +107,62 @@ def hvif(layers):
     return bytes(out)
 
 
-def base():
-    return [
-        (vertical(RIM_TOP, RIM_BOTTOM, 2, 62), rounded(2, 2, 62, 62, 14)),
-        (vertical(NAVY_TOP, NAVY_BOTTOM, 3, 61), rounded(3.5, 3.5, 60.5, 60.5, 12.5)),
-        ((255, 255, 255, 14), rounded(6, 5, 58, 30, 10)),
-    ]
+def flat(color, polygons):
+    return [(color, polygon) for polygon in polygons]
 
 
-def gold(points, y0, y1, lift=1.2):
-    """A gold shape with a soft shadow under it."""
-    shadow = [(x, y + lift) for x, y in points]
-    return [((0, 0, 0, 90), shadow), (vertical(GOLD_TOP, GOLD_BOTTOM, y0, y1), points)]
+def stroke(points, width, closed=False):
+    """A line along the points, as polygons: a quad for each part, a dot on the ends and on
+    the bends, so the line has round caps and round joins."""
+    polygons = []
+    count = len(points)
+    for i in range(count if closed else count - 1):
+        a, b = points[i], points[(i + 1) % count]
+        if a != b:
+            polygons.append(line(a[0], a[1], b[0], b[1], width))
+    for i, (x, y) in enumerate(points):
+        if not closed and i in (0, count - 1):
+            bend = True
+        else:
+            before = points[i - 1]
+            after = points[(i + 1) % count]
+            first = math.atan2(y - before[1], x - before[0])
+            second = math.atan2(after[1] - y, after[0] - x)
+            turn = abs((second - first + math.pi) % (2 * math.pi) - math.pi)
+            bend = turn > math.radians(25)
+        if bend:
+            polygons.append(circle(x, y, width / 2.0, 12))
+    return polygons
+
+
+def band(outer, inner):
+    """The ring between two closed outlines as one polygon; the seam is walked out and back."""
+    return outer + [outer[0], inner[0]] + inner[::-1]
+
+
+def ring(cx, cy, radius, width, steps=32):
+    return band(circle(cx, cy, radius + width / 2.0, steps), circle(cx, cy, radius - width / 2.0, steps))
+
+
+def arc_line(cx, cy, radius, start, end, width, steps=14):
+    """An arc of a circle drawn with a line, round at both ends."""
+    polygons = [arc(cx, cy, radius - width / 2.0, radius + width / 2.0, start, end, steps)]
+    for angle in (start, end):
+        a = math.radians(angle)
+        polygons.append(circle(cx + radius * math.cos(a), cy + radius * math.sin(a), width / 2.0, 12))
+    return polygons
+
+
+# The icons are line drawings in amber on nothing: no tile, no frame, no gloss. A small second
+# part is cream. They are drawn on the 64 by 64 grid with a 4 wide line.
+AMBER = (0xf0, 0xb3, 0x23)
+CREAM = (0xf5, 0xf5, 0xe9)
+WIDTH = 4.0
 
 
 def launcher_icon():
-    layers = base()
-    layers += gold(arc(27, 27, 10.5, 16, 0, 360, 28), 11, 43)
-    layers.append((vertical((0x3a, 0x44, 0x66), (0x1c, 0x21, 0x34), 17, 37), circle(27, 27, 10.5)))
-    layers.append(((255, 255, 255, 40), arc(27, 27, 6, 8.2, 200, 280, 6)))
-    layers += gold(line(38.5, 38.5, 50, 50, 7.5), 38, 54)
-    layers += gold(circle(50, 50, 3.75), 46, 54)
+    layers = flat(AMBER, [ring(28, 28, 14, WIDTH)])
+    layers += flat(CREAM, stroke([(39, 39), (52, 52)], 5))
     return layers
 
 
@@ -169,104 +184,54 @@ def dock_icon():
     first = bezier(at(5, 20), at(5, 11), at(11, 5), at(20, 4))
     second = bezier(at(20, 4), at(19, 13), at(13, 19), at(5, 20))
     leaf = first + second[1:-1]
-    layers = base()
-    layers += gold(leaf, 12, 50, 1.6)
-    vein = (0x7a, 0x4c, 0x04)
-    layers.append((vein, line(*at(6, 19), *at(16, 8), 2.2)))
-    layers.append((vein, line(*at(6, 19), *at(3, 22), 2.2)))
+    layers = flat(AMBER, stroke(leaf, WIDTH, True))
+    layers += flat(CREAM, stroke([at(6, 19), at(16, 8)], 3))
+    layers += flat(AMBER, stroke([at(6, 19), at(3, 22)], WIDTH))
     return layers
 
 
 def vitals_icon():
-    layers = base()
-    layers += gold(rounded(9, 10, 55, 54, 8), 10, 54)
-    layers.append((vertical((0x20, 0x26, 0x3a), (0x12, 0x15, 0x22), 12, 52), rounded(11.5, 12.5, 52.5, 51.5, 6)))
-    for x in (22, 32, 42):
-        layers.append((GRID, rect(x - 0.4, 14, x + 0.4, 50)))
-    for y in (22, 32, 42):
-        layers.append((GRID, rect(13, y - 0.4, 51, y + 0.4)))
-    trace = [(13, 34), (22, 34), (27, 20), (34, 46), (39, 28), (43, 34), (51, 34)]
-    for (x0, y0), (x1, y1) in zip(trace, trace[1:]):
-        layers += gold(line(x0, y0, x1, y1, 3.6), 18, 48, 0.8)
-        layers += gold(circle(x1, y1, 1.8), 18, 48, 0.8)
-    return layers
+    trace = [(6, 34), (19, 34), (26, 15), (35, 50), (42, 26), (47, 34), (58, 34)]
+    return flat(AMBER, stroke(trace, WIDTH))
 
 
 def network_icon():
-    layers = base()
-    for inner, outer in ((8, 12.5), (17, 21.5), (26, 30.5)):
-        layers += gold(arc(32, 47, inner, outer, 225, 315, 14), 14, 50)
-    layers += gold(circle(32, 47, 4.5), 42, 52)
+    layers = []
+    for radius in (11, 21, 31):
+        layers += flat(AMBER, arc_line(32, 48, radius, 225, 315, WIDTH))
+    layers += flat(CREAM, [circle(32, 49, 3.5, 16)])
     return layers
-
-
-def arrowhead(cx, cy, radius, angle, size):
-    """A triangle on a ring at the given angle, pointing the way the angle grows."""
-    a = math.radians(angle)
-    radial = (math.cos(a), math.sin(a))
-    tangent = (-math.sin(a), math.cos(a))
-    x, y = cx + radius * radial[0], cy + radius * radial[1]
-    return [(x + tangent[0] * size, y + tangent[1] * size),
-            (x + radial[0] * size * 0.9, y + radial[1] * size * 0.9),
-            (x - radial[0] * size * 0.9, y - radial[1] * size * 0.9)]
 
 
 def updates_icon():
-    layers = base()
-    for start, end in ((205, 325), (25, 145)):
-        layers += gold(arc(32, 32, 16.5, 21, start, end, 14), 11, 53)
-        layers += gold(arrowhead(32, 32, 18.75, end - 3, 8), 11, 53)
-    layers += gold(rect(29.8, 21, 34.2, 32), 21, 32)
-    layers += gold([(24, 30.5), (40, 30.5), (32, 39.5)], 30, 40)
-    layers += gold(rect(24.5, 42, 39.5, 44.8), 42, 45)
+    layers = flat(AMBER, stroke([(32, 9), (32, 38)], WIDTH))
+    layers += flat(AMBER, stroke([(20, 28), (32, 40), (44, 28)], WIDTH))
+    layers += flat(AMBER, stroke([(13, 47), (13, 55), (51, 55), (51, 47)], WIDTH))
     return layers
 
 
-def gear(cx, cy, outer, inner, teeth=8):
-    points = []
-    for i in range(teeth):
-        center = 360.0 * i / teeth
-        for angle, radius in ((-11, inner), (-7, outer), (7, outer), (11, inner)):
-            a = math.radians(center + angle)
-            points.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
-    return points
-
-
 def settings_icon():
-    layers = base()
-    layers += gold(gear(32, 32, 26, 20), 6, 58)
-    layers.append((vertical(NAVY_TOP, NAVY_BOTTOM, 14, 50), circle(32, 32, 12.5, 28)))
-    for x, knob in ((24.5, 38), (32, 26), (39.5, 33)):
-        layers.append((GRID, rect(x - 0.9, 22, x + 0.9, 42)))
-        layers += gold(circle(x, knob, 3.4), knob - 3.4, knob + 3.4, 0.8)
+    layers = flat(AMBER, [ring(32, 32, 13, WIDTH)])
+    for i in range(8):
+        a = math.radians(45 * i)
+        layers += flat(AMBER, stroke([(32 + 20 * math.cos(a), 32 + 20 * math.sin(a)),
+                                      (32 + 26 * math.cos(a), 32 + 26 * math.sin(a))], WIDTH))
+    layers += flat(CREAM, [circle(32, 32, 3.5, 16)])
     return layers
 
 
 def calculator_icon():
-    layers = base()
-    layers += gold(rounded(9, 8, 55, 56, 8), 8, 56)
-    layers.append((vertical((0x20, 0x26, 0x3a), (0x12, 0x15, 0x22), 10, 54),
-                   rounded(11.5, 10.5, 52.5, 53.5, 6)))
-    layers.append((GRID, rounded(15, 14, 49, 24, 2)))
-    layers += gold(rect(37, 17, 46, 21), 17, 21, 0.4)
-    for row, y in enumerate((29, 38, 47)):
-        for column, x in enumerate((16, 26, 36)):
-            layers += gold(rounded(x, y, x + 8, y + 6, 1.5, 3), y, y + 6, 0.6)
-        layers += gold(rounded(44, y, 49, y + 6, 1.5, 3), y, y + 6, 0.6)
+    layers = flat(AMBER, [band(rounded(11, 6, 53, 58, 11), rounded(15, 10, 49, 54, 7))])
+    layers += flat(AMBER, stroke([(21, 21), (43, 21)], WIDTH))
+    for y in (33, 44):
+        for x in (23, 32, 41):
+            layers += flat(CREAM, [circle(x, y, 2.8, 12)])
     return layers
 
 
 def player_icon():
-    layers = base()
-    layers += gold(rounded(9, 8, 55, 56, 8), 8, 56)
-    layers.append((vertical((0x20, 0x26, 0x3a), (0x12, 0x15, 0x22), 10, 54),
-                   rounded(11.5, 10.5, 52.5, 53.5, 6)))
-    # a music note: two heads joined by a beam
-    layers += gold(circle(24, 43, 5.2), 38, 49, 0.8)
-    layers += gold(circle(40, 40, 5.2), 35, 46, 0.8)
-    layers += gold(rect(27.6, 19, 30.4, 43), 19, 43, 0.8)
-    layers += gold(rect(43.6, 16, 46.4, 40), 16, 40, 0.8)
-    layers += gold([(27.6, 18), (46.4, 14), (46.4, 21), (27.6, 25)], 14, 25, 0.8)
+    layers = flat(AMBER, [ring(19, 46, 6, WIDTH, 24), ring(43, 42, 6, WIDTH, 24)])
+    layers += flat(AMBER, stroke([(25, 46), (25, 16), (49, 12), (49, 42)], WIDTH))
     return layers
 
 
