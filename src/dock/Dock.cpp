@@ -426,12 +426,14 @@ WindowSignature(const std::vector<WindowEntry>& windows)
 }
 
 
-// Describes the windows of other apps that are on screen behind the dock, and where they are.
-// It differs from an earlier one when what the dock copied from the desktop is out of date.
+// Describes the workspace and the windows of other apps that are on screen behind the dock, and
+// where they are. It differs from an earlier one when what the dock copied from the desktop is
+// out of date: each workspace can have its own wallpaper.
 static BString
 BehindSignature(team_id ownTeam, BRect dockRect)
 {
 	BString signature;
+	signature << "workspace " << current_workspace() << "\n";
 	int32 count = 0;
 	int32* tokens = get_token_list(-1, &count);
 	if (tokens == NULL)
