@@ -98,8 +98,10 @@ log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
 	"$np/add-ons/Screen Savers"
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" \
-	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" "$np/bin/"
-chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall"
+	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" \
+	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$np/bin/"
+chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall" "$np/bin/nocturne_purge" \
+	"$np/bin/nocturne_logs"
 for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
