@@ -130,4 +130,62 @@ Settings::SetBool(const char* key, bool value)
 	Set(key, value ? "on" : "off");
 }
 
+
+// Haiku's ScreenSaver preferences and screen_blanker keep their settings in a flattened message.
+// "timeflags" has one bit for the screen saver (the others are for the display power saving).
+static const int32 kHaikuSaverEnabled = 0x01;
+static const char* const kHaikuSaverSettings = "ScreenSaver_settings";
+
+
+bool
+EnableHaikuScreenSaver(const char* module)
+{
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK)
+		return false;
+	path.Append(kHaikuSaverSettings);
+
+	// without a file the preferences start with these values: saver after 15 minutes, display
+	// power saving after 5 more
+	BMessage settings;
+	BFile file(path.Path(), B_READ_ONLY);
+	if (file.InitCheck() != B_OK || settings.Unflatten(&file) != B_OK) {
+		settings.MakeEmpty();
+		settings.AddInt32("timeflags", 0xf);
+		settings.AddInt32("timefade", 900);
+		settings.AddInt32("timestandby", 300);
+		settings.AddInt32("timesuspend", 300);
+		settings.AddInt32("timeoff", 300);
+		settings.AddInt32("cornernow", -1);
+		settings.AddInt32("cornernever", -1);
+		settings.AddBool("lockenable", false);
+		settings.AddInt32("lockdelay", 900);
+		settings.AddString("lockmethod", "custom");
+		settings.AddString("lockpassword", "");
+	}
+
+	bool changed = false;
+	int32 flags = 0;
+	settings.FindInt32("timeflags", &flags);
+	if ((flags & kHaikuSaverEnabled) == 0) {
+		settings.RemoveName("timeflags");
+		settings.AddInt32("timeflags", flags | kHaikuSaverEnabled);
+		changed = true;
+	}
+	const char* current = NULL;
+	if (settings.FindString("modulename", &current) != B_OK || current == NULL
+		|| current[0] == '\0') {
+		settings.RemoveName("modulename");
+		settings.AddString("modulename", module);
+		changed = true;
+	}
+	if (!changed)
+		return false;
+
+	BFile output(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	if (output.InitCheck() != B_OK || settings.Flatten(&output) != B_OK)
+		return false;
+	return true;
+}
+
 }	// namespace Nocturne

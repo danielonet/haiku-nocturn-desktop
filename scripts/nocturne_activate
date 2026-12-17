@@ -35,6 +35,7 @@ fi
 "$bin/nocturne_apply" dark
 "$bin/nocturne_apply" fonts 0 || true
 "$bin/nocturne_look" nocturne
+"$bin/nocturne_apply" saver || true
 if [ "$wallpaper" = 1 ]; then
 	for folder in "$np" /boot/system; do
 		dir="$folder/data/artwork/wallpaper/nocturne"

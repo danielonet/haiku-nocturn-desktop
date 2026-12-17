@@ -39,6 +39,12 @@ private:
 	BMessage fValues;
 };
 
+
+// Turns on Haiku's own screen saver when it is off, and picks the given module when none is
+// chosen yet. The times and the password lock the person has set are left as they are. True
+// when the settings file was changed.
+bool EnableHaikuScreenSaver(const char* module);
+
 }	// namespace Nocturne
 
 

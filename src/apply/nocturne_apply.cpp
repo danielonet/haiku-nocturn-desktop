@@ -40,6 +40,13 @@ Run(int argc, char** argv)
 		puts("Stock Haiku colors restored.");
 		return 0;
 	}
+	if (argc > 1 && strcmp(argv[1], "saver") == 0) {
+		if (EnableHaikuScreenSaver("Nocturne"))
+			puts("Haiku's screen saver is on.");
+		else
+			puts("Haiku's screen saver was on already.");
+		return 0;
+	}
 	if (argc > 2 && strcmp(argv[1], "fonts") == 0) {
 		int32 index = atoi(argv[2]);
 		bool ok = ApplyFontSet(index, 12);

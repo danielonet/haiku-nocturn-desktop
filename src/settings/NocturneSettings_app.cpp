@@ -1178,10 +1178,15 @@ public:
 			break;
 		}
 		case kMsgLauncher:
+			_SaveComponentPages();
+			break;
 		case kMsgSaver:
 		case kMsgSaverInterval:
 		case kMsgOwner:
 			_SaveComponentPages();
+			// the saver only shows when Haiku's own screen saver is on
+			if (EnableHaikuScreenSaver("Nocturne"))
+				Nocturne::Log::Info("the screen saver was off: turned on in Haiku's preferences");
 			break;
 		case kMsgInstall: {
 			const char* packages;

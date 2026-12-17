@@ -23,7 +23,7 @@ trap 'rm -rf "$built" "$staging"' EXIT
 
 sh install.sh --build-only "$built"
 
-mkdir -p "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
+mkdir -p "$staging/boot/post-install" "$staging/apps/Nocturne" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" \
 	"$staging/data/Terminal/Themes" "$staging/data/Nocturne" "$staging/data/artwork/nocturne" \
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
@@ -47,7 +47,8 @@ ln -s ../../../../apps/Nocturne/NocturneUpdates "$staging/data/deskbar/menu/Appl
 ln -s ../../../../apps/Nocturne/Vitals "$staging/data/deskbar/menu/Applications/Vitals"
 ln -s ../../../../apps/Nocturne/NocturneCalculator "$staging/data/deskbar/menu/Applications/Nocturne Calculator"
 ln -s ../../../../apps/Nocturne/NocturnePlayer "$staging/data/deskbar/menu/Applications/Nocturne Player"
-chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"*
+cp packages/nocturne/post-install.sh "$staging/boot/post-install/nocturne.sh"
+chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"* "$staging/boot/post-install/nocturne.sh"
 
 cat > "$staging/.PackageInfo" <<INFO
 name			nocturne
@@ -56,8 +57,8 @@ architecture		$arch
 summary			"A night look and layout for Haiku"
 description		"Nocturne is a desktop look for Haiku: flat window tabs and controls, \
 the Dark, Sepia and Dracula palettes, a launcher, a dock and top bar, a weather screen saver \
-and one app, Nocturne Settings, for all of it. After installing, open Nocturne Settings and \
-press Turn on Nocturne. Stock Haiku comes back from Settings > Reset."
+and one app, Nocturne Settings, for all of it. The first install turns Nocturne on by itself. \
+Stock Haiku comes back from Nocturne Settings > Reset."
 packager		"Daniel Dreichlinger"
 vendor			"Nocturne"
 copyrights {
@@ -77,6 +78,9 @@ requires {
 	haiku
 	inter
 	jetbrains_mono
+}
+post-install-scripts {
+	"boot/post-install/nocturne.sh"
 }
 INFO
 
