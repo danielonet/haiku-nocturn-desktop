@@ -286,3 +286,14 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   the mockup. The window content is a rectangle that the decorator cannot clip, so rounding the
   frame would leave square content inside. Segmented tab buttons, the toggle and the checkbox of
   the mockup are not redrawn.
+
+## 35. App icons made in Icon-O-Matic
+
+- The app icons are the gold glyphs of the alternative icon set with no tile, simplified so they
+  hold at 16px: Dock is a bar with three dots, Vitals a bold pulse line without a frame, Updates
+  has thicker arrows and Calculator a 2 by 3 key grid. The glyphs are drawn 10% larger on the grid.
+- The SVG sources live in `design/icons/apps` (`design/tools/make_app_icon_svgs.py`). Each was
+  opened in Icon-O-Matic on Haiku and exported as HVIF (`*.hvif` next to the SVG);
+  `design/tools/make_app_icons.py` puts those bytes in the apps' `.rdef` files.
+- Checked with Icon-O-Matic's PNG export at 16, 32 and 64px. Haiku's hand-made stock icons are
+  still a little crisper at 16px, since there is no separate 16px layer.
