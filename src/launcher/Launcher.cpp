@@ -766,19 +766,21 @@ static const char* const kGlyphs[][2] = {
 
 
 // Where the icon of an application sits on a folder tile: a column on the right next to the
-// glyph, or a row in the middle when the folder has no glyph.
+// glyph, or a row in the middle when the folder has no glyph. The icons are 32 pixels, so the
+// cells are 32 pixels (drawn as they are) or 16 pixels (exactly half): any other size would
+// scale them and blur the edges.
 static BRect
 PreviewCell(BRect tile, int32 index, int32 count, bool glyph)
 {
 	float top = tile.top + kFolderTabHeight;
 	if (glyph) {
-		return BRect(tile.right - 14 - 22, top + 6 + index * 26, tile.right - 14 - 1,
-			top + 6 + index * 26 + 21);
+		float cellTop = top + 6 + index * 26 + 3;
+		return BRect(tile.right - 14 - 20, cellTop, tile.right - 14 - 5, cellTop + 15);
 	}
-	float total = count * 28 + (count - 1) * 12;
-	float left = floorf((tile.left + tile.right - total) / 2) + index * 40;
-	float cellTop = top + floorf((kFolderBodyHeight - 28) / 2);
-	return BRect(left, cellTop, left + 27, cellTop + 27);
+	float total = count * 32 + (count - 1) * 12;
+	float left = floorf((tile.left + tile.right - total) / 2) + index * 44;
+	float cellTop = top + floorf((kFolderBodyHeight - 32) / 2);
+	return BRect(left, cellTop, left + 31, cellTop + 31);
 }
 
 
