@@ -617,6 +617,7 @@ public:
 	{
 		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		SetDrawingMode(B_OP_COPY);
 		SetLowColor(background);
 		FillRect(Bounds(), B_SOLID_LOW);
 		SetDrawingMode(B_OP_ALPHA);
@@ -876,6 +877,43 @@ public:
 	MaxSize()
 	{
 		return BSize(B_SIZE_UNLIMITED, MinSize().height);
+	}
+
+	// BCheckBox invalidates only the square of a check box when it changes, which is a part of
+	// the pill. The rest of the pill kept the old knob, so a change repaints the whole view.
+	virtual void
+	SetValue(int32 value)
+	{
+		BCheckBox::SetValue(value);
+		Invalidate();
+	}
+
+	virtual void
+	SetEnabled(bool enabled)
+	{
+		BCheckBox::SetEnabled(enabled);
+		Invalidate();
+	}
+
+	virtual void
+	MakeFocus(bool focus = true)
+	{
+		BCheckBox::MakeFocus(focus);
+		Invalidate();
+	}
+
+	virtual void
+	MouseDown(BPoint where)
+	{
+		BCheckBox::MouseDown(where);
+		Invalidate();
+	}
+
+	virtual void
+	MouseUp(BPoint where)
+	{
+		BCheckBox::MouseUp(where);
+		Invalidate();
 	}
 
 	virtual void
