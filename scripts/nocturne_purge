@@ -1,0 +1,279 @@
+#!/bin/sh
+# Removes every trace of Nocturne from a Haiku PC and puts the stock look back. Use it when
+# Nocturne Settings > Reset or `pkgman uninstall nocturne` left something behind, or when the
+# launcher or dock is stuck. It does not need Nocturne to be working, or even installed.
+#
+#   nocturne_purge [--yes] [--dry-run] [--with-fonts] [--with-source]
+#
+#   --yes          do not ask before starting
+#   --dry-run      only say what would be done
+#   --with-fonts   also uninstall the Inter and JetBrains Mono packages Nocturne asked for
+#   --with-source  also delete ~/nocturne, the folder the one-line installer built from
+#
+# It, in this order:
+#   1. stops every Nocturne program (a hung one is killed), the dock first
+#   2. switches the window look, control look, colors, fonts and wallpaper back to stock, with
+#      Nocturne's own tools while they exist and by deleting the settings they wrote otherwise
+#   3. brings the Deskbar back
+#   4. removes the start at login, every package, every file under non-packaged, the settings,
+#      the caches and the registered types
+#   5. lists whatever is still named Nocturne
+# Your old settings files are kept in ~/nocturne-purge-backup-DATE before they are deleted.
+# Reboot afterwards: app_server only lets go of the Nocturne window look when it restarts.
+#
+# It also runs straight from the web, with nothing installed:
+#   curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/scripts/nocturne_purge | sh -s -- --yes
+
+# the script deletes the folders it may be running from, so it runs from a copy
+if [ -z "$NOCTURNE_PURGE_COPY" ] && [ -f "$0" ]; then
+	copy="$(mktemp /tmp/nocturne_purge.XXXXXX)" && cp "$0" "$copy" \
+		&& NOCTURNE_PURGE_COPY="$copy" exec sh "$copy" "$@"
+fi
+
+conf="$HOME/config"
+np="$conf/non-packaged"
+settings="$conf/settings"
+backup="$HOME/nocturne-purge-backup-$(date +%Y%m%d-%H%M%S)"
+
+assume_yes=0; dry_run=0; with_fonts=0; with_source=0
+for option in "$@"; do
+	case "$option" in
+		--yes|-y) assume_yes=1 ;;
+		--dry-run|-n) dry_run=1 ;;
+		--with-fonts) with_fonts=1 ;;
+		--with-source) with_source=1 ;;
+		-h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		*) echo "unknown option: $option" >&2; exit 1 ;;
+	esac
+done
+
+[ "$(uname -s)" = "Haiku" ] || { echo "This removes Nocturne from Haiku only." >&2; exit 1; }
+
+say() { printf '%s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; }
+# run COMMAND...: does it, or only says it with --dry-run; a failure never stops the script
+run() {
+	if [ "$dry_run" = 1 ]; then
+		say "   would run: $*"
+	else
+		"$@" >/dev/null 2>&1
+	fi
+}
+
+if [ "$assume_yes" = 0 ] && [ "$dry_run" = 0 ]; then
+	say "This removes Nocturne completely from this PC (its apps, dock, top bar, launcher,"
+	say "window look, settings and package) and goes back to the stock Haiku look."
+	printf 'Continue? [y/N] '
+	read answer </dev/tty || answer=n
+	case "$answer" in
+		y|Y|yes|YES) ;;
+		*) say "Nothing was changed."; exit 0 ;;
+	esac
+fi
+
+# ---------------------------------------------------------------------------------------------
+# tools: Nocturne's own tools undo the live changes best, so they are used while they exist
+tools=""
+for folder in "$np/bin" /boot/system/bin; do
+	[ -x "$folder/nocturne_look" ] && { tools="$folder"; break; }
+done
+# a tool that hangs must not hang the purge
+limit() {
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 20 "$@"
+	else
+		"$@"
+	fi
+}
+tool() {
+	name="$1"; shift
+	[ -n "$tools" ] && [ -x "$tools/$name" ] || return 0
+	if [ "$dry_run" = 1 ]; then
+		say "   would run: $name $*"
+	else
+		limit "$tools/$name" "$@" >/dev/null 2>&1
+	fi
+}
+
+# nocturne_pids: the team ids of the running Nocturne programs. In `ps` the team id is the
+# fourth column from the right: the name before it can hold spaces.
+nocturne_pids() {
+	ps | grep -i -E 'nocturne|/Vitals( |$)' \
+		| grep -v -E 'purge|grep|bash -c|/ps( |$)' \
+		| awk '{ if (NF >= 4) print $(NF - 3) }'
+}
+
+stop_programs() {
+	# the dock holds the Deskbar's signature, so it goes first
+	for name in NocturneDock NocturneLauncher NocturneSettings; do
+		for pid in $(ps | grep -i "/$name" | grep -v -E 'purge|grep' | awk '{ print $(NF - 3) }'); do
+			run kill "$pid"
+		done
+	done
+	for signature in Launcher Settings Vitals Network Updates Calculator Player; do
+		run hey "application/x-vnd.Nocturne-$signature" quit
+	done
+	[ "$dry_run" = 1 ] && return 0
+	sleep 2
+	# whatever did not quit: killed
+	for pid in $(nocturne_pids); do
+		kill -9 "$pid" 2>/dev/null && say "   killed a stuck program ($pid)"
+	done
+	sleep 1
+}
+
+# ---------------------------------------------------------------------------------------------
+step "1. Stopping Nocturne's programs"
+stop_programs
+left="$(nocturne_pids | wc -l | tr -d ' ')"
+say "   programs still running: $left"
+
+# ---------------------------------------------------------------------------------------------
+step "2. Back to the stock look"
+# the window look has to be switched while the app_server can still load the stock one;
+# the add-on files are deleted in step 4, never while they are in use
+tool nocturne_look stock
+tool nocturne_apply stock
+tool nocturne_apply fonts 3
+tool nocturne_wallpaper stock
+tool nocturne_icons --restore
+tool nocturne_groups --remove
+
+# what the tools wrote, deleted for the case where the tools are gone or did not take: app_server
+# reads these at its next start and falls back to Haiku's own colors, fonts and window look
+asettings="$settings/system/app_server"
+if [ -d "$asettings" ]; then
+	for file in appearance decorator_settings fonts; do
+		if [ -f "$asettings/$file" ]; then
+			if [ "$dry_run" = 1 ]; then
+				say "   would back up and delete app_server's $file"
+			else
+				mkdir -p "$backup/app_server" && cp "$asettings/$file" "$backup/app_server/"
+				rm -f "$asettings/$file"
+				say "   deleted app_server's $file (a copy is in $backup/app_server)"
+			fi
+		fi
+	done
+fi
+
+# the wallpaper: the background Tracker keeps as an attribute of the Desktop folder
+run rmattr be:bgndimginfo "$HOME/Desktop"
+# the screen saver, when it is set to Nocturne
+for file in "$settings"/ScreenSaver_settings "$settings"/screen_saver/*; do
+	[ -f "$file" ] && grep -qi nocturne "$file" 2>/dev/null && run rm -f "$file"
+done
+
+# ---------------------------------------------------------------------------------------------
+step "3. The Deskbar"
+if [ "$dry_run" = 0 ]; then
+	launch_roster stop x-vnd.Be-TSKB >/dev/null 2>&1
+	hey application/x-vnd.Be-TSKB quit >/dev/null 2>&1
+	sleep 2
+	launch_roster start x-vnd.Be-TSKB >/dev/null 2>&1
+	sleep 2
+	# the service can stay idle after "stop": then the Deskbar is started like an application
+	ps | grep -q '[/]Deskbar' || { /boot/system/Deskbar >/dev/null 2>&1 & }
+	sleep 1
+	# Tracker redraws the stock wallpaper and the icons it has kept
+	launch_roster stop x-vnd.Be-TRAK >/dev/null 2>&1
+	sleep 2
+	launch_roster start x-vnd.Be-TRAK >/dev/null 2>&1
+	say "   Deskbar and Tracker restarted"
+else
+	say "   would restart the Deskbar and Tracker"
+fi
+
+# ---------------------------------------------------------------------------------------------
+step "4. Removing Nocturne"
+
+# the start at login
+ub="$settings/boot/UserBootscript"
+if [ -f "$ub" ] && grep -qi nocturne "$ub"; then
+	if [ "$dry_run" = 1 ]; then
+		say "   would remove the Nocturne lines from UserBootscript"
+	else
+		mkdir -p "$backup" && cp "$ub" "$backup/UserBootscript"
+		sed -e '/# >>> nocturne/,/# <<< nocturne/d' -e '/[Nn]octurne/d' "$ub" > "$ub.new" \
+			&& mv "$ub.new" "$ub"
+		say "   removed the start at login (the old UserBootscript is in $backup)"
+	fi
+fi
+for file in "$settings"/boot/launch/*[Nn]octurne* "$settings"/launch/*[Nn]octurne*; do
+	[ -e "$file" ] && run rm -rf "$file"
+done
+
+# the packages: uninstalled the proper way, then by deleting the files if that did not work
+packages=""
+for folder in /boot/system/packages "$conf/packages"; do
+	for file in "$folder"/[Nn]octurne*.hpkg; do
+		[ -e "$file" ] || continue
+		name="$(basename "$file" | sed 's/-[0-9][^-]*-[0-9][^-]*-[^-]*\.hpkg$//')"
+		packages="$packages $name"
+	done
+done
+for name in $(printf '%s\n' $packages | sort -u); do
+	say "   uninstalling the package $name"
+	run pkgman uninstall -y "$name"
+done
+for folder in /boot/system/packages "$conf/packages"; do
+	for file in "$folder"/[Nn]octurne*.hpkg; do
+		[ -e "$file" ] && { say "   deleting $file"; run rm -f "$file"; }
+	done
+done
+if [ "$with_fonts" = 1 ]; then
+	say "   uninstalling the Inter and JetBrains Mono fonts"
+	run pkgman uninstall -y inter
+	run pkgman uninstall -y jetbrains_mono
+fi
+
+# everything named Nocturne under non-packaged: add-ons, apps, tools, artwork, Terminal themes
+if [ -d "$np" ]; then
+	for item in $(find "$np" -iname '*nocturne*' 2>/dev/null | sort -r); do
+		[ -e "$item" ] && { say "   deleting $item"; run rm -rf "$item"; }
+	done
+fi
+
+# the settings, the types the apps registered, the caches
+if [ -d "$settings/Nocturne" ]; then
+	if [ "$dry_run" = 1 ]; then
+		say "   would delete $settings/Nocturne"
+	else
+		mkdir -p "$backup" && cp -R "$settings/Nocturne" "$backup/" 2>/dev/null
+		rm -rf "$settings/Nocturne"
+		say "   deleted the settings (a copy is in $backup/Nocturne)"
+	fi
+fi
+for item in "$settings"/mime_db/application/x-vnd.[Nn]octurne-*; do
+	[ -e "$item" ] && run rm -f "$item"
+done
+for item in "$conf"/cache/[Nn]octurne* /boot/system/cache/tmp/nocturne-* "$HOME/.cache/nocturne" \
+		"$conf"/cache/tmp/nocturne-*; do
+	[ -e "$item" ] && run rm -rf "$item"
+done
+if [ "$with_source" = 1 ] && [ -f "$HOME/nocturne/install.sh" ]; then
+	say "   deleting ~/nocturne"
+	run rm -rf "$HOME/nocturne"
+fi
+
+# ---------------------------------------------------------------------------------------------
+step "5. What is left"
+leftovers="$(find "$conf" /boot/system/settings /boot/system/apps /boot/system/add-ons \
+	/boot/system/bin /boot/system/data -iname '*nocturne*' 2>/dev/null | grep -v nocturne-purge-backup)"
+if [ "$dry_run" = 1 ]; then
+	say "   (dry run: the list shows what a real run would find now)"
+fi
+if [ -n "$leftovers" ]; then
+	printf '%s\n' "$leftovers" | sed 's/^/   /'
+	say "   Files under /boot/system go away with the package, after a reboot at the latest."
+else
+	say "   nothing is named Nocturne any more"
+fi
+
+[ -n "$NOCTURNE_PURGE_COPY" ] && rm -f "$NOCTURNE_PURGE_COPY"
+say ""
+if [ "$dry_run" = 1 ]; then
+	say "Dry run: nothing was changed."
+else
+	say "Nocturne is removed. Reboot now so app_server drops the Nocturne window look."
+fi
+exit 0

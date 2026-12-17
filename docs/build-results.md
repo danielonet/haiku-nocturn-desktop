@@ -306,3 +306,18 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
 - Sizes are now set from the icon: 16, 24, 32 and 40 px icons with a 3 px inset, so tiles of 22,
   30, 38 and 46 px (`kTileInset` in `src/dock/Dock.cpp`). The icon is fetched at that size and
   drawn at a whole pixel with no scaling.
+
+## 37. nocturne_purge
+
+- `scripts/nocturne_purge` (in the package's `bin`, and runnable straight from the web) removes
+  Nocturne from a PC where `nocturne_uninstall` or a package uninstall left things behind or a
+  program is stuck. It needs none of Nocturne's own files.
+- Order: stop every Nocturne program (dock first; a program that does not quit is killed), switch
+  to the stock look with Nocturne's tools while they exist and by deleting app_server's
+  `appearance`, `decorator_settings` and `fonts` (copies go to `~/nocturne-purge-backup-DATE`),
+  restart the Deskbar and Tracker, then remove the start at login, every Nocturne package (also
+  by deleting the .hpkg files), everything named Nocturne under non-packaged, the settings, the
+  registered types and the caches, and list what is left.
+- Options: `--yes`, `--dry-run`, `--with-fonts` (Inter and JetBrains Mono), `--with-source`.
+- Tested on the VM: with the package installed and running it left a stock Haiku desktop at once,
+  with no Nocturne process, package or file left.
