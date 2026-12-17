@@ -2,7 +2,7 @@
 """Rebuild a package's images/ folder from its images.tsv.
 
 For each row it downloads the source image (cached in build/image-sources),
-crops it when the crop column says so, scales it to fit 1920x1200, writes it
+crops it when the crop column says so, scales it to fit 2560x1600, writes it
 as a JPEG with the title, credit and license in its EXIF data into the folder
 of its group, and then writes images/CREDITS.txt.
 
@@ -39,8 +39,8 @@ PACKAGES = {
     "nocturne_screensaver": ("Nocturne screen saver images", "nocturne_screensaver_images"),
     "nocturne_screensaver_extras": ("Nocturne screen saver extension pack", "nocturne_screensaver_extras"),
 }
-MAX_W, MAX_H = 1920, 1200
-QUALITY = 84
+MAX_W, MAX_H = 2560, 1600
+QUALITY = 88
 USER_AGENT = "screensaver-image-fetch/1.0 (one-time download of freely licensed images)"
 
 Image.MAX_IMAGE_PIXELS = None
@@ -73,6 +73,18 @@ def fetch(url):
     os.replace(path + ".part", path)
     time.sleep(5)
     return path
+
+
+def fetch_best(url):
+    """The manifest lists some photos as 1920 pixel thumbnails. Ask for the 3840 pixel one first,
+    so a photo can be scaled to 2560 pixels; Wikimedia refuses a size larger than the original, and
+    then the listed one is used."""
+    if "/1920px-" in url:
+        try:
+            return fetch(url.replace("/1920px-", "/3840px-"))
+        except urllib.error.HTTPError as e:
+            print("  no 3840 pixel version (%s), using the listed one" % e.code)
+    return fetch(url)
 
 
 def ascii_text(text, fallback):
@@ -113,7 +125,7 @@ def credits_text(rows):
     lines = [title, ""] + [l.replace(" ", " ") for l in wrapped] + [
         "",
         "Changes made by the Nocturne project are listed with each image:",
-        "cropping, scaling to fit 1920x1200, and saving as JPEG. Colors are",
+        "cropping, scaling to fit 2560x1600, and saving as JPEG. Colors are",
         "unchanged. A changed image keeps the license of the original.",
         "",
     ]
@@ -165,7 +177,7 @@ def main():
             r["changes"] = old_changes[r["file"]]
             continue
         print(r["group"], "/", r["file"])
-        src = Image.open(fetch(r["source"]))
+        src = Image.open(fetch_best(r["source"]))
         icc = src.info.get("icc_profile")
         im = src.convert("RGB")
         changes = []

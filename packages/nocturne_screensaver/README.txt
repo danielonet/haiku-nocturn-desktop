@@ -40,7 +40,7 @@ To change the set, edit images.tsv and run:
   python3 make_images.py ../nocturne_screensaver_extras  (the extension pack)
 
 It needs Python 3 and Pillow. It downloads each source (cached in
-build/image-sources), crops where the list says so, scales to fit 1920x1200,
+build/image-sources), crops where the list says so, scales to fit 2560x1600,
 writes the credits and refreshes images/. Only add photos whose license
 allows sharing and changes, such as CC0, CC-BY, CC-BY-SA or the Unsplash
 License, and none that show people who can be recognized.

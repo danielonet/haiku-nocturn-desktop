@@ -17,7 +17,7 @@ To rebuild images/ after changing images.tsv, run from this folder:
   python3 ../nocturne_screensaver/make_images.py .
 
 It needs Python 3 and Pillow, downloads each photo once (cached in
-build/image-sources) and scales it to fit 1920x1200.
+build/image-sources) and scales it to fit 2560x1600.
 
 To make the package, run ../nocturne_screensaver/build.sh on Haiku. It
 installs the photos into the same group folders as the standard set, in

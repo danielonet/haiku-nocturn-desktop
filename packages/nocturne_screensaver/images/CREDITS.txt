@@ -7,7 +7,7 @@ CC-BY-SA 2.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0 1.0) are in
 /boot/system/documentation/packages/nocturne_screensaver_images/licenses.
 
 Changes made by the Nocturne project are listed with each image:
-cropping, scaling to fit 1920x1200, and saving as JPEG. Colors are
+cropping, scaling to fit 2560x1600, and saving as JPEG. Colors are
 unchanged. A changed image keeps the license of the original.
 
 Night sky
@@ -18,84 +18,84 @@ Milky Way over Pedra Azul (EduardoMSNeves).jpg
   Credit:  EduardoMSNeves, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Pedra_Azul_Milky_Way.jpg
-  Changes: scaled to 1801x1200, saved as JPEG
+  Changes: scaled to 2402x1600, saved as JPEG
 
 Milky Way over the Estonian coast (Kristian Pikner).jpg
   Title:   Milky Way over the Estonian coast
   Credit:  Kristian Pikner, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Linnutee_-_Milky_Way_(9)_copy.jpg
-  Changes: cropped to 16:9, scaled to 1920x1080, saved as JPEG
+  Changes: cropped to 16:9, scaled to 2560x1440, saved as JPEG
 
 Milky Way over the Bolivian Altiplano (Thomas Fuhrmann).jpg
   Title:   Milky Way over the Bolivian Altiplano
   Credit:  Thomas Fuhrmann, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Milky_way_seen_from_bolivian_high_altiplano_03.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Milky Way over Llyn Ogwen (John Badham).jpg
   Title:   Milky Way over Llyn Ogwen
   Credit:  John Badham, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Llyn_Ogwen_Milky_Way.jpg
-  Changes: scaled to 1920x1053, saved as JPEG
+  Changes: scaled to 2560x1404, saved as JPEG
 
 Assy-Turgen Observatory under the Milky Way (Astrobond).jpg
   Title:   Assy-Turgen Observatory under the Milky Way
   Credit:  Astrobond, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Assy-Turgen_Observatory_against_the_backdrop_of_the_center_of_the_Milky_Way_and_the_star-forming_region_around_Antares.jpg
-  Changes: scaled to 1920x1187, saved as JPEG
+  Changes: scaled to 2560x1582, saved as JPEG
 
 Kitt Peak under star trails (NOIRLab).jpg
   Title:   Kitt Peak under star trails
   Credit:  DESI Collaboration/DOE/KPNO/NOIRLab/NSF/AURA/L. Tyas, Wikimedia Commons
   License: CC-BY 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Kitt_Peak_National_Observatory_Beneath_Star_Trails_(noirlab2512ae).jpg
-  Changes: scaled to 1797x1200, saved as JPEG
+  Changes: scaled to 2396x1600, saved as JPEG
 
 Aurora over Lofoten (Johannes Groll).jpg
   Title:   Aurora over Lofoten
   Credit:  Johannes Groll (followhansi on Unsplash), Wikimedia Commons
   License: CC0 1.0
   Source:  https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Aurora in Abisko (Pavel Shyshkouski).jpg
   Title:   Aurora in Abisko
   Credit:  Pavel.shyshkouski, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Aurora_in_Abisko_near_Tornetr%C3%A4sk.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Northern lights over Myvatn (Giles Laurent).jpg
   Title:   Northern lights over Myvatn
   Credit:  Giles Laurent, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:039_Northern_lights_over_M%C3%BDvatn_(Iceland)_Photo_by_Giles_Laurent.jpg
-  Changes: scaled to 1799x1200, saved as JPEG
+  Changes: scaled to 2399x1600, saved as JPEG
 
 Comet Lemmon and northern lights (FoxBill).jpg
   Title:   Comet Lemmon and northern lights
   Credit:  FoxBill, Wikimedia Commons
   License: CC-BY 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Comet_C_2025_A6_Lemmon_and_Northen_lights_in_Maarja-Magdaleena.jpg
-  Changes: scaled to 1796x1200, saved as JPEG
+  Changes: scaled to 2395x1600, saved as JPEG
 
 Aurora on the Estonian coast (Tarvo Kuus).jpg
   Title:   Aurora on the Estonian coast
   Credit:  Tarvo Kuus, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Auroras_in_Estonia.jpg
-  Changes: scaled to 1804x1200, saved as JPEG
+  Changes: scaled to 2405x1600, saved as JPEG
 
 Aurora australis over a lit igloo (Ross Burgener).jpg
   Title:   Aurora australis over a lit igloo
   Credit:  Ross Burgener, NOAA Photo Library, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Aurora_australis_dancing_over_an_LED_illuminated_igloo.jpg
-  Changes: scaled to 1812x1200, saved as JPEG
+  Changes: scaled to 2416x1600, saved as JPEG
 
 Lighthouses
 ===========
@@ -105,84 +105,84 @@ Star trails over La Hague lighthouse (Antoine Lamielle).jpg
   Credit:  Antoine Lamielle, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:2017-04_Circumpolar_trails_sunset_at_La_Hague_lighthouse.jpg
-  Changes: scaled to 1920x1080, saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Santa Marta lighthouse at dusk (Diego Delso).jpg
   Title:   Santa Marta lighthouse at dusk
   Credit:  Diego Delso, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Faro_de_Santa_Marta,_Cascais,_Portugal,_2022-07-25,_DD_13-15_HDR.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Point Cabrillo lighthouse at dawn (Frank Schulenburg).jpg
   Title:   Point Cabrillo lighthouse at dawn
   Credit:  Frank Schulenburg, Wikimedia Commons
   License: CC-BY-SA 3.0
   Source:  https://commons.wikimedia.org/wiki/File:Point_Cabrillo_Lighthouse,_on_an_early_morning_in_February.jpg
-  Changes: scaled to 1679x1200, saved as JPEG
+  Changes: scaled to 2239x1600, saved as JPEG
 
 Lightning over Port-la-Nouvelle lighthouse (Maxime Raynal).jpg
   Title:   Lightning over Port-la-Nouvelle lighthouse
   Credit:  Maxime Raynal, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg
-  Changes: scaled to 1920x1080, saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Cape May lighthouse at sunset (King of Hearts).jpg
   Title:   Cape May lighthouse at sunset
   Credit:  King of Hearts, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Cape_May_Lighthouse_September_2020_002.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Milky Way over Pigeon Point lighthouse (Allen Cai).jpg
   Title:   Milky Way over Pigeon Point lighthouse
   Credit:  Allen Cai (aycai on Unsplash), Wikimedia Commons
   License: CC0 1.0
   Source:  https://commons.wikimedia.org/wiki/File:Pigeon_Point_Lighthouse,_Pescadero,_United_States_(Unsplash).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Amrum lighthouse at dusk (Dirtsc).jpg
   Title:   Amrum lighthouse at dusk
   Credit:  Dirtsc, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Leuchtturm_Amrum_dt_04.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Barrenjoey lighthouse under the Milky Way (Morgan Zhong).jpg
   Title:   Barrenjoey lighthouse under the Milky Way
   Credit:  Morgan Zhong, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Barrenjoey_Lighthouse_Milky_Way.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Ocracoke lighthouse under the Milky Way (Jajr051990).jpg
   Title:   Ocracoke lighthouse under the Milky Way
   Credit:  Jajr051990, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Ocracoke_Lighthouse_with_the_Milky_Way_Galaxy.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Kermorvan lighthouse at night (Thomas Fuhrmann).jpg
   Title:   Kermorvan lighthouse at night
   Credit:  Thomas Fuhrmann, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Le_Conquet_-_phare_de_Kermorvan_-_in_July_2026_003.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Tayid lighthouse under the Milky Way (Klienneeco).jpg
   Title:   Tayid lighthouse under the Milky Way
   Credit:  Klienneeco, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Tayid_Lighthouse_at_night_with_Milky_Way.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Milky Way over Gabo Island lighthouse (Caroline Jones).jpg
   Title:   Milky Way over Gabo Island lighthouse
   Credit:  Caroline Jones, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Milky_Way_over_Gabo_Island_Lighthouse_(53617777936).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Winter forest
 =============
@@ -192,84 +192,84 @@ Beech forest in the Matra mountains (Susulyka).jpg
   Credit:  Susulyka, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Beech_forest_M%C3%A1tra_in_winter.jpg
-  Changes: scaled to 1600x1200, saved as JPEG
+  Changes: scaled to 2133x1600, saved as JPEG
 
 Snowy road near Sosonka (George Chernilevsky).jpg
   Title:   Snowy road near Sosonka
   Credit:  George Chernilevsky, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Snowy_road_Sosonka_2013_G1.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Winter forest at Techelsberg (Johann Jaritz).jpg
   Title:   Winter forest at Techelsberg
   Credit:  Johann Jaritz, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Techelsberg_Sankt_Martin_Winterwald_31012015_750.jpg
-  Changes: scaled to 1920x978, saved as JPEG
+  Changes: scaled to 2560x1304, saved as JPEG
 
 Forest road near Slavne (George Chernilevsky).jpg
   Title:   Forest road near Slavne
   Credit:  George Chernilevsky, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Forest_road_Slavne_2017_G8.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Frost on the trees of Sninsky kamen (Milan Balisin).jpg
   Title:   Frost on the trees of Sninsky kamen
   Credit:  Milan Bališin, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Sninsk%C3%BD_kame%C5%88_(v_zime)_001.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Pink morning in the Gorgany (Vitalii Bashkatov).jpg
   Title:   Pink morning in the Gorgany
   Credit:  Vitalii Bashkatov, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:%D0%A0%D0%BE%D0%B6%D0%B5%D0%B2%D0%B8%D0%B9_%D1%80%D0%B0%D0%BD%D0%BE%D0%BA_%D0%B2_%D2%90%D0%BE%D1%80%D2%91%D0%B0%D0%BD%D0%B0%D1%85.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Winter pine wood near Lake Kratovskoe (Aleks G).jpg
   Title:   Winter pine wood near Lake Kratovskoe
   Credit:  Aleks G, Wikimedia Commons
   License: CC-BY-SA 3.0
   Source:  https://commons.wikimedia.org/wiki/File:Russia._Moscow_Region._Winter_pine_wood,_lake_Kratovskoe_area.JPG
-  Changes: scaled to 1920x1073, saved as JPEG
+  Changes: scaled to 2560x1430, saved as JPEG
 
 Hoar frost along Myrstigen (W. Carter).jpg
   Title:   Hoar frost along Myrstigen
   Credit:  W.carter, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Hoar_frost_on_trees_along_Myrstigen_2.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Winter at Vaike-Taevaskoja (Kulli Kolina).jpg
   Title:   Winter at Vaike-Taevaskoja
   Credit:  Külli Kolina, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Talv_V%C3%A4ike-Taevaskojas.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 New snow on birch crowns (W. Carter).jpg
   Title:   New snow on birch crowns
   Credit:  W.carter, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:New_snow_on_birch_crowns_in_Tuntorp_3.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Hoydalskamben in winter (kallerna).jpg
   Title:   Hoydalskamben in winter
   Credit:  kallerna, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:H%C3%B8ydalskamben_2.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Lindulovskaya grove in winter (Aleksandr Baidukov).jpg
   Title:   Lindulovskaya grove in winter
   Credit:  Александр Байдуков, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:To_the_secrets_of_the_winter_forest.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Rain
 ====
@@ -279,84 +279,84 @@ Rainy lights through a wet window (Defi22).jpg
   Credit:  Defi22, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Rainy_Lights.jpg
-  Changes: scaled to 1811x1200, saved as JPEG
+  Changes: scaled to 2416x1600, saved as JPEG
 
 A filling station on a rainy night near Newburgh (Daniel Case).jpg
   Title:   A filling station on a rainy night near Newburgh
   Credit:  Daniel Case, Wikimedia Commons
   License: CC-BY-SA 3.0
   Source:  https://commons.wikimedia.org/wiki/File:Speedway_station_on_a_rainy_night,_NY_300_outside_Newburgh.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1436, saved as JPEG
 
 Villach old town square on a rainy night (Johann Jaritz).jpg
   Title:   Villach old town square on a rainy night
   Credit:  Johann Jaritz, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Villach_Innenstadt_Draul%C3%A4nde_und_Lederergasse_31102008_5916.jpg
-  Changes: scaled to 1807x1200, saved as JPEG
+  Changes: scaled to 2409x1600, saved as JPEG
 
 Serenity at night, Hong Kong in the rain (See-ming Lee).jpg
   Title:   Serenity at night, Hong Kong in the rain
   Credit:  See-ming Lee, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:%E2%80%9C%E5%A4%9C%E9%9B%A8%E9%9C%A7%E6%BF%83%E5%B1%B1%E7%84%A1%E5%BD%A2_%E6%B0%B4%E5%BD%B1%E6%98%8E%E7%85%A7%E5%BD%A9%E9%9C%9E%E5%9F%8E%E2%80%9D_%E5%A4%9C%E4%B9%8B%E5%AF%A7_Serenity_at_Night_SML.20130206.EOSM.01652.P1_(8447582461).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2399x1600, saved as JPEG
 
 Rainy weather over Toklat (NPS).jpg
   Title:   Rainy weather over Toklat
   Credit:  NPS Photo, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Rainy_Weather_over_Toklat_(a15b6f88-5b75-435f-848a-49a1077fae7d).JPG
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Rain coming down on Yellowstone Lake (Diane Renkin).jpg
   Title:   Rain coming down on Yellowstone Lake
   Credit:  NPS/Diane Renkin, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Rain_coming_down_on_north_end_of_Yellowstone_Lake_(24801b31-44ef-4142-92cc-b6068cd7e010).jpg
-  Changes: scaled to 1810x1200, saved as JPEG
+  Changes: scaled to 2414x1600, saved as JPEG
 
 Rain on a window (Myousry6666).jpg
   Title:   Rain on a window
   Credit:  Myousry6666, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Rain_On_Window_(2).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Rain on a car window (Joshua Tree NP).jpg
   Title:   Rain on a car window
   Credit:  Joshua Tree National Park, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Rain_on_car_window_(52353733013).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Rain on a window (Francesco Gallarotti).jpg
   Title:   Rain on a window
   Credit:  Francesco Gallarotti, Wikimedia Commons
   License: CC0 1.0
   Source:  https://commons.wikimedia.org/wiki/File:Rain_on_window_(Unsplash).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Sleet and rain through a bus window (W. Carter).jpg
   Title:   Sleet and rain through a bus window
   Credit:  W. Carter, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Sleet_and_rain_through_a_bus_window_on_road_162.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Heavy rain and storm over Schaarsbergen (Henk Monster).jpg
   Title:   Heavy rain and storm over Schaarsbergen
   Credit:  Henk Monster, Wikimedia Commons
   License: CC-BY 3.0
   Source:  https://commons.wikimedia.org/wiki/File:Heavy_rain_with_hail_and_storm_over_Schaarsbergen_at_28_July_2014._Lots_of_cellars,_boxes_etc._completely_drowned%5E_Waterdamage_all_over_Arnhem_-_panoramio.jpg
-  Changes: scaled to 1811x1200, saved as JPEG
+  Changes: scaled to 2416x1600, saved as JPEG
 
 Storm clouds over the Oasis of Mara (Joshua Tree NP).jpg
   Title:   Storm clouds over the Oasis of Mara
   Credit:  Joshua Tree National Park, Wikimedia Commons
   License: Public domain
   Source:  https://commons.wikimedia.org/wiki/File:Storm_clouds_over_the_Oasis_of_Mara_(51184574738).jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Forest
 ======
@@ -366,81 +366,81 @@ Sunbeams through the forest canopy, Bangladesh (Mahbub Hasan Mreedul).jpg
   Credit:  Mahbub Hasan Mreedul, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Sunbeams_Filtering_Through_the_Forest_Canopy_at_National_Botanical_Garden,_Bangladesh.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Evening sunlight through the trees, Epping Forest (Roger Jones).jpg
   Title:   Evening sunlight through the trees, Epping Forest
   Credit:  Roger Jones, Wikimedia Commons
   License: CC-BY-SA 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Evening_sunlight_through_the_trees,_Epping_Forest_-_geograph.org.uk_-_7865603.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1582, saved as JPEG
 
 Shafts of sunlight through Macclesfield Forest (Colin Park).jpg
   Title:   Shafts of sunlight through Macclesfield Forest
   Credit:  Colin Park, Wikimedia Commons
   License: CC-BY-SA 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Shafts_of_sunlight_through_trees_above_Dimples,_Macclesfield_Forest_-_geograph.org.uk_-_6711872.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1438, saved as JPEG
 
 Sunlight through trees in India (Zhr Anjum).jpg
   Title:   Sunlight through trees in India
   Credit:  Zhr Anjum, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Sunlight_through_trees_(India,_2014).jpg
-  Changes: scaled to 1804x1200, saved as JPEG
+  Changes: scaled to 2407x1600, saved as JPEG
 
 Poplars in golden light (Vitalii Bashkatov).jpg
   Title:   Poplars in golden light
   Credit:  Vitalii Bashkatov, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B0%D0%BD%D1%86%D1%8E%D1%8E%D1%87%D1%96_%D1%82%D0%BE%D0%BF%D0%BE%D0%BB%D1%96.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Coming home (Hannes Flo).jpg
   Title:   Coming home
   Credit:  Hannes Flo, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Coming_home_iii_-_Flickr_-_hannes-flo.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 A misty forest (Hannes Flo).jpg
   Title:   A misty forest
   Credit:  Hannes Flo, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:I_don%27t_know_why_iii_-_Flickr_-_hannes-flo.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Misty pines (Greg Zaal).jpg
   Title:   Misty pines
   Credit:  Greg Zaal via Poly Haven, Wikimedia Commons
   License: CC0 1.0
   Source:  https://commons.wikimedia.org/wiki/File:Misty_pines_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg
-  Changes: cropped to 16:9, saved as JPEG
+  Changes: cropped to 16:9, scaled to 2560x1440, saved as JPEG
 
 Morning mist over a forest lake, Katowice (Krzysztof Poplawski).jpg
   Title:   Morning mist over a forest lake, Katowice
   Credit:  Krzysztof Popławski, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Staw_Borki,_Katowice.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Light in a misty forest (Hannes Flo).jpg
   Title:   Light in a misty forest
   Credit:  Hannes Flo, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:What%27s_wrong%5E_(ii)_-_Flickr_-_hannes-flo.jpg
-  Changes: saved as JPEG
+  Changes: scaled to 2560x1440, saved as JPEG
 
 Amazon rainforest treetops in Tena (Jay).jpg
   Title:   Amazon rainforest treetops in Tena
   Credit:  Jay, Wikimedia Commons
   License: CC-BY 2.0
   Source:  https://commons.wikimedia.org/wiki/File:Amazon_rainforest_treetops_in_Tena,_Ecuador.jpg
-  Changes: scaled to 1800x1200, saved as JPEG
+  Changes: scaled to 2400x1600, saved as JPEG
 
 Towering sunlit sequoias (MichaelKirsh).jpg
   Title:   Towering sunlit sequoias
   Credit:  MichaelKirsh, Wikimedia Commons
   License: CC-BY-SA 4.0
   Source:  https://commons.wikimedia.org/wiki/File:Towering_Sunlit_Sequoias.jpg
-  Changes: scaled to 1806x1200, saved as JPEG
+  Changes: scaled to 2407x1600, saved as JPEG
