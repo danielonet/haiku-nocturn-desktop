@@ -24,6 +24,7 @@
 #include <FindDirectory.h>
 #include <Font.h>
 #include <Locker.h>
+#include <OS.h>
 #include <Path.h>
 #include <ScreenSaver.h>
 #include <String.h>
@@ -33,6 +34,7 @@
 
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
+#include "PasswordGlass.h"
 
 using namespace Nocturne;
 
@@ -105,6 +107,8 @@ public:
 		fIndex(0),
 		fHaiku(0),
 		fRunning(false),
+		fWatcher(-1),
+		fWatching(false),
 		fLock("nocturne saver")
 	{
 	}
@@ -142,6 +146,12 @@ public:
 		fNext = NULL;
 		fRunning = true;
 		SetTickSize(preview ? 200000 : 50000);
+		if (!preview) {
+			fWatching = true;
+			fWatcher = spawn_thread(_WatchPasswordWindowEntry, "password glass",
+				B_LOW_PRIORITY, this);
+			resume_thread(fWatcher);
+		}
 		return B_OK;
 	}
 
@@ -149,8 +159,18 @@ public:
 	StopSaver()
 	{
 		// Draw() may still be running on the saver thread when the host stops the saver
+		{
+			AutoLocker<BLocker> locker(fLock);
+			fRunning = false;
+			fWatching = false;
+		}
+		// the watcher takes the lock, so it is joined without holding it
+		if (fWatcher >= 0) {
+			status_t result;
+			wait_for_thread(fWatcher, &result);
+			fWatcher = -1;
+		}
 		AutoLocker<BLocker> locker(fLock);
-		fRunning = false;
 		_Free();
 	}
 
@@ -239,6 +259,46 @@ private:
 		BString credit;
 		int32 group;
 	};
+
+	static int32
+	_WatchPasswordWindowEntry(void* self)
+	{
+		static_cast<NocturneSaver*>(self)->_WatchPasswordWindow();
+		return 0;
+	}
+
+	// The screen blanker shows its unlock dialog when the user touches the mouse or keyboard,
+	// and then stops calling Draw(). This thread dresses the dialog once each time it appears.
+	void
+	_WatchPasswordWindow()
+	{
+		bool styled = false;
+		for (;;) {
+			snooze(100000);
+			{
+				AutoLocker<BLocker> locker(fLock);
+				if (!fWatching)
+					return;
+			}
+			BWindow* window = FindPasswordWindow();
+			if (window == NULL || window->LockLooperWithTimeout(100000) != B_OK)
+				continue;
+			bool shown = !window->IsHidden();
+			if (shown && !styled) {
+				BBitmap* backdrop;
+				{
+					AutoLocker<BLocker> locker(fLock);
+					backdrop = MakePasswordBackdrop(fCurrent, window->Frame(),
+						ui_color(B_PANEL_BACKGROUND_COLOR));
+				}
+				ApplyPasswordGlass(window, backdrop);
+				delete backdrop;
+				styled = true;
+			} else if (!shown)
+				styled = false;
+			window->UnlockLooper();
+		}
+	}
 
 	void
 	_Free()
@@ -507,6 +567,8 @@ private:
 	BRect fSize;
 	bool fPreview;
 	bool fRunning;
+	thread_id fWatcher;
+	bool fWatching;
 	BLocker fLock;
 };
 
