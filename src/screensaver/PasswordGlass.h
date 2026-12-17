@@ -129,19 +129,56 @@ MakePasswordBackdrop(const BBitmap* photo, BRect frame, rgb_color tint,
 }
 
 
-// Lets the glass show through the dialog's views: the views stop painting a background of their
-// own, except the text field, which keeps its input color. The dialog never sets a text color
-// on its password control, so its label is drawn in the default black, which is unreadable on
-// a dark panel.
-static void
-ClearPasswordBackgrounds(BView* view)
+// The average color of the glass along the edge of an area, which is where a control's rounded
+// corners meet its background.
+static rgb_color
+EdgeColor(const BBitmap* backdrop, BRect area)
 {
-	if (dynamic_cast<BTextView*>(view) == NULL)
+	area = area & backdrop->Bounds();
+	int32 total[3] = {0, 0, 0};
+	int32 count = 0;
+	const uint8* bits = static_cast<const uint8*>(backdrop->Bits());
+	int32 left = static_cast<int32>(area.left);
+	int32 right = static_cast<int32>(area.right);
+	int32 top = static_cast<int32>(area.top);
+	int32 bottom = static_cast<int32>(area.bottom);
+	for (int32 y = top; y <= bottom; y++) {
+		for (int32 x = left; x <= right; x++) {
+			if (x != left && x != right && y != top && y != bottom)
+				continue;
+			const uint8* pixel = bits + y * backdrop->BytesPerRow() + x * 4;
+			for (int32 channel = 0; channel < 3; channel++)
+				total[channel] += pixel[channel];
+			count++;
+		}
+	}
+	rgb_color color = {0, 0, 0, 255};
+	if (count > 0) {
+		color.blue = total[0] / count;
+		color.green = total[1] / count;
+		color.red = total[2] / count;
+	}
+	return color;
+}
+
+
+// Lets the glass show through the dialog's views. A view that only draws text stops painting a
+// background of its own. The controls draw their rounded edges over a background color, and
+// with none they fill the corners with a gray, so they get the color of the glass behind them.
+// The text field keeps its input color.
+static void
+ClearPasswordBackgrounds(BView* view, const BBitmap* backdrop)
+{
+	if (dynamic_cast<BTextView*>(view) != NULL)
+		return;
+	if (dynamic_cast<BTextControl*>(view) != NULL || dynamic_cast<BButton*>(view) != NULL) {
+		rgb_color glass = EdgeColor(backdrop, view->Frame());
+		view->SetViewColor(glass);
+		view->SetLowColor(glass);
+	} else
 		view->SetViewColor(B_TRANSPARENT_COLOR);
-	if (dynamic_cast<BTextControl*>(view) != NULL)
-		view->SetHighUIColor(B_PANEL_TEXT_COLOR);
 	for (int32 i = 0; i < view->CountChildren(); i++)
-		ClearPasswordBackgrounds(view->ChildAt(i));
+		ClearPasswordBackgrounds(view->ChildAt(i), backdrop);
 }
 
 
@@ -240,7 +277,7 @@ ApplyPasswordGlass(BWindow* window, const BBitmap* backdrop)
 	BView* top = window->ChildAt(0);
 	if (top == NULL || backdrop == NULL)
 		return;
-	ClearPasswordBackgrounds(top);
+	ClearPasswordBackgrounds(top, backdrop);
 	top->SetViewBitmap(backdrop, backdrop->Bounds(), top->Bounds(), B_FOLLOW_LEFT_TOP, 0);
 	top->Invalidate();
 }
