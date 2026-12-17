@@ -273,6 +273,8 @@ private:
 	_WatchPasswordWindow()
 	{
 		bool styled = false;
+		BWindow* arranged = NULL;
+		PasswordLayout layout;
 		for (;;) {
 			snooze(100000);
 			{
@@ -285,11 +287,15 @@ private:
 				continue;
 			bool shown = !window->IsHidden();
 			if (shown && !styled) {
+				if (arranged != window) {
+					ArrangePasswordWindow(window, &layout);
+					arranged = window;
+				}
 				BBitmap* backdrop;
 				{
 					AutoLocker<BLocker> locker(fLock);
 					backdrop = MakePasswordBackdrop(fCurrent, window->Frame(),
-						ui_color(B_PANEL_BACKGROUND_COLOR));
+						ui_color(B_PANEL_BACKGROUND_COLOR), layout);
 				}
 				ApplyPasswordGlass(window, backdrop);
 				delete backdrop;

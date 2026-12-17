@@ -19,10 +19,13 @@
 #include <vector>
 
 #include <Application.h>
-#include <AutoLocker.h>
 #include <Bitmap.h>
 #include <Box.h>
+#include <Button.h>
 #include <Rect.h>
+#include <Screen.h>
+#include <String.h>
+#include <StringView.h>
 #include <TextControl.h>
 #include <TextView.h>
 #include <View.h>
@@ -31,7 +34,20 @@
 #include "GlassPanel.h"
 
 
-static const float kPasswordGlassMargin = 6;
+static const float kPasswordGlassMargin = 0;
+static const float kPasswordPadding = 22;
+static const float kPasswordWidth = 360;
+
+
+// The words the dialog shows as plain text and where they go. They are drawn into the backdrop
+// and not as views: a view paints a solid rectangle behind its text, which shows on glass.
+struct PasswordLayout {
+	BString title;
+	BString label;
+	BPoint titleAt;
+	BPoint labelAt;
+		// baseline starts
+};
 
 
 // The distance from a point to the edge of a rounded rectangle, negative inside.
@@ -49,7 +65,8 @@ RoundedRectDistance(float x, float y, float halfWidth, float halfHeight, float r
 // The background of the dialog: the part of the photo behind its frame, with the frosted panel
 // over the middle. NULL when the photo does not cover the frame.
 static BBitmap*
-MakePasswordBackdrop(const BBitmap* photo, BRect frame, rgb_color tint)
+MakePasswordBackdrop(const BBitmap* photo, BRect frame, rgb_color tint,
+	const PasswordLayout& layout)
 {
 	if (photo == NULL || !photo->Bounds().Contains(frame.LeftTop())
 		|| !photo->Bounds().Contains(frame.RightBottom()))
@@ -93,7 +110,22 @@ MakePasswordBackdrop(const BBitmap* photo, BRect frame, rgb_color tint)
 		}
 	}
 	delete blurred;
-	return sharp;
+
+	// the words go on top, into a bitmap that has a view to draw with
+	BBitmap* backdrop = new BBitmap(bounds, B_RGB32, true);
+	BView* view = new BView(bounds, "words", B_FOLLOW_NONE, B_WILL_DRAW);
+	backdrop->AddChild(view);
+	backdrop->Lock();
+	view->DrawBitmap(sharp, B_ORIGIN);
+	view->SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
+	view->SetFont(be_bold_font);
+	view->DrawString(layout.title.String(), layout.titleAt);
+	view->SetFont(be_plain_font);
+	view->DrawString(layout.label.String(), layout.labelAt);
+	view->Sync();
+	backdrop->Unlock();
+	delete sharp;
+	return backdrop;
 }
 
 
@@ -113,6 +145,94 @@ ClearPasswordBackgrounds(BView* view)
 }
 
 
+// Gives the dialog the layout of a Nocturne panel: no inner box with a line around it, a plain
+// title, and room around the controls. The controls are the ones the screen blanker made, moved
+// out of its box, so what it reads from them and who they notify stays as it is. Done once; the
+// window must be locked.
+static void
+ArrangePasswordWindow(BWindow* window, PasswordLayout* layout)
+{
+	BView* top = window->ChildAt(0);
+	if (top == NULL)
+		return;
+	BBox* box = dynamic_cast<BBox*>(top->ChildAt(0));
+	if (box == NULL)
+		return;
+
+	// newer versions of the dialog also have a warning about Caps Lock and the name of the keymap,
+	// as string views without names, so they are told apart by their order
+	BView* password = NULL;
+	BView* unlock = NULL;
+	BView* capsLock = NULL;
+	BView* keymap = NULL;
+	for (int32 i = 0; i < box->CountChildren(); i++) {
+		BView* child = box->ChildAt(i);
+		if (dynamic_cast<BTextControl*>(child) != NULL)
+			password = child;
+		else if (dynamic_cast<BButton*>(child) != NULL)
+			unlock = child;
+		else if (dynamic_cast<BStringView*>(child) != NULL)
+			(capsLock == NULL ? capsLock : keymap) = child;
+	}
+	if (password == NULL || unlock == NULL)
+		return;
+	if (keymap == NULL)
+		capsLock = NULL;
+
+	BView* views[4] = {password, unlock, capsLock, keymap};
+	for (int32 i = 0; i < 4; i++) {
+		if (views[i] == NULL)
+			continue;
+		views[i]->RemoveSelf();
+		top->AddChild(views[i]);
+	}
+	box->RemoveSelf();
+	delete box;
+
+	// The title and the label of the field are drawn into the backdrop, see PasswordLayout.
+	BTextControl* control = static_cast<BTextControl*>(password);
+	layout->title = "Unlock screen saver";
+	layout->label = control->Label();
+	control->SetLabel("");
+	control->SetDivider(0);
+
+	font_height titleMetrics;
+	be_bold_font->GetHeight(&titleMetrics);
+	layout->titleAt = BPoint(kPasswordPadding, kPasswordPadding + ceilf(titleMetrics.ascent));
+	float y = layout->titleAt.y + ceilf(titleMetrics.descent) + 16;
+
+	float labelWidth = be_plain_font->StringWidth(layout->label.String()) + 10;
+	float fieldWidth = kPasswordWidth - 2 * kPasswordPadding;
+	password->MoveTo(kPasswordPadding + labelWidth, y);
+	password->ResizeTo(fieldWidth - labelWidth, password->Bounds().Height());
+	font_height metrics;
+	be_plain_font->GetHeight(&metrics);
+	layout->labelAt = BPoint(kPasswordPadding,
+		y + floorf((password->Bounds().Height() + 1 - (metrics.ascent + metrics.descent)) / 2)
+			+ ceilf(metrics.ascent));
+	y = password->Frame().bottom + 6;
+	if (capsLock != NULL) {
+		capsLock->MoveTo(kPasswordPadding, y);
+		capsLock->ResizeTo(fieldWidth, capsLock->Bounds().Height());
+		keymap->MoveTo(kPasswordPadding, y);
+		y = std::max(capsLock->Frame().bottom, keymap->Frame().bottom);
+	}
+	y += 12;
+	unlock->MoveTo(kPasswordPadding + fieldWidth - unlock->Bounds().Width(), y);
+	password->MakeFocus(true);
+
+	// The saver does not draw while the dialog is up, so nothing repaints what the window leaves
+	// uncovered. The new frame contains the old one, and the window is moved before it is
+	// resized so that at every step it covers the old frame or the new one.
+	float width = kPasswordWidth;
+	float height = unlock->Frame().bottom + kPasswordPadding + 1;
+	BScreen screen(window);
+	window->MoveTo(screen.Frame().left + floorf((screen.Frame().Width() - width) / 2),
+		screen.Frame().top + floorf((screen.Frame().Height() - height) / 2));
+	window->ResizeTo(width - 1, height - 1);
+}
+
+
 // Puts the backdrop into the dialog. The window must be locked.
 static void
 ApplyPasswordGlass(BWindow* window, const BBitmap* backdrop)
@@ -126,20 +246,23 @@ ApplyPasswordGlass(BWindow* window, const BBitmap* backdrop)
 }
 
 
-// The unlock dialog of the screen blanker, or NULL while it does not exist. Windows of other
-// programs are not reachable from here, so a title match inside this team is enough.
+// The unlock dialog of the screen blanker, or NULL while it does not exist or the application is
+// busy. Windows of other programs are not reachable from here, so a title match inside this team
+// is enough. When the user unlocks, the application thread holds its own lock while it stops the
+// saver, which waits for the thread that calls this, so the lock is only tried for a moment.
 static BWindow*
 FindPasswordWindow()
 {
-	if (be_app == NULL)
+	if (be_app == NULL || be_app->LockWithTimeout(50000) != B_OK)
 		return NULL;
-	AutoLocker<BLooper> locker(be_app);
+	BWindow* found = NULL;
 	for (int32 i = 0; i < be_app->CountWindows(); i++) {
 		BWindow* window = be_app->WindowAt(i);
 		if (window != NULL && strcmp(window->Title(), "Enter password") == 0)
-			return window;
+			found = window;
 	}
-	return NULL;
+	be_app->Unlock();
+	return found;
 }
 
 
