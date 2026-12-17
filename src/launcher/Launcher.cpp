@@ -296,6 +296,7 @@ private:
 	int32 _IndexAt(BPoint where) const;
 	void _DrawTile(const Folder* folder, BRect rect, bool selected);
 	void _DrawIcon(const Nocturne::AppEntry* app, BRect rect);
+	void _DrawScrollIndicator();
 	void _DrawPlusTile(BRect rect, bool selected);
 	static bool _IsFileDrag(const BMessage* message);
 	void _DrawDrag();
@@ -1626,8 +1627,36 @@ FolderView::Draw(BRect)
 		StrokeRoundRect(_TileRect(fRefDropIndex).InsetByCopy(-3, -3), 12, 12);
 		SetPenSize(1);
 	}
+	_DrawScrollIndicator();
 	if (fDragging)
 		_DrawDrag();
+}
+
+
+// A thin bar at the right edge, only when there are more folders than fit, so it is clear that
+// the list goes on: the thumb is as long as the part that is shown.
+void
+FolderView::_DrawScrollIndicator()
+{
+	float visible = Bounds().Height() + 1;
+	float content = _ContentHeight();
+	if (content <= visible + 0.5f)
+		return;
+
+	BRect track(Bounds().right - 11, kFolderTop + 4, Bounds().right - 8, visible - 5);
+	float thumbHeight = std::max(24.0f, floorf(track.Height() * visible / content));
+	float most = content - visible;
+	float thumbTop = track.top + floorf((track.Height() - thumbHeight) * fScrollY / most);
+
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	SetHighColor(255, 255, 255, 28);
+	FillRoundRect(track, 2, 2);
+	rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	accent.alpha = 210;
+	SetHighColor(accent);
+	FillRoundRect(BRect(track.left, thumbTop, track.right, thumbTop + thumbHeight - 1), 2, 2);
+	SetDrawingMode(B_OP_COPY);
 }
 
 
