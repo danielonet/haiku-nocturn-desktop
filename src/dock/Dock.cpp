@@ -105,6 +105,8 @@ static const float kHandleLeft = 8, kHandleWidth = 10, kStartLeft = 24;
 static const float kCornerRadius = 14;
 static const float kBarPadding = 8; // between the tiles and the edge of the bar
 static const float kBarGap = 9; // between the bar and the bottom of the screen
+static const int32 kTileInset = 3;
+	// between a tile and its icon; icons are drawn at their own size, never scaled
 
 enum {
 	kMsgClock = 'clck',
@@ -864,16 +866,18 @@ DockView::LoadItems()
 		SaveItems();
 	}
 	fOffset = fSettings.GetInt("offset", 0);
-	// tile sizes in pixels, smallest first; "tiny" is what small used to be called
+	// icons of 16, 24, 32 and 40 pixels with a tile inset around them, smallest first; icons
+	// are drawn at exactly their size, since scaling blurs them; "tiny" is what small used
+	// to be called
 	BString size = fSettings.Get("size", "mini");
 	if (size == "mini")
-		fTile = 22;
+		fTile = 16 + 2 * kTileInset;
 	else if (size == "tiny" || size == "small")
-		fTile = 28;
+		fTile = 24 + 2 * kTileInset;
 	else if (size == "medium")
-		fTile = 34;
+		fTile = 32 + 2 * kTileInset;
 	else
-		fTile = 40;
+		fTile = 40 + 2 * kTileInset;
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
 	sIconBoost = std::max(0, std::min(100, fSettings.GetInt("iconboost", 50)));
@@ -1025,7 +1029,7 @@ DockView::Rebuild()
 		launcherRef = launcherInfo.ref;
 	if (launcherRef.name != NULL
 		|| be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK)
-		fTiles[0].icon = IconForRef(launcherRef, static_cast<int32>(fTile) - 4);
+		fTiles[0].icon = IconForRef(launcherRef, static_cast<int32>(fTile) - 2 * kTileInset);
 
 	app_info active;
 	be_roster->GetActiveAppInfo(&active);
@@ -1076,10 +1080,10 @@ DockView::Rebuild()
 			// a folder that is open in Tracker counts as running
 			_TakeWindows(tile, windows, onPinnedTile, kTrackerSignature, tile.label.String());
 		}
-		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 4);
+		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 2 * kTileInset);
 		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
 			delete tile.icon;
-			tile.icon = DownloadsIcon(static_cast<int32>(fTile) - 4);
+			tile.icon = DownloadsIcon(static_cast<int32>(fTile) - 2 * kTileInset);
 		}
 		fTiles.push_back(tile);
 	}
@@ -1106,8 +1110,8 @@ DockView::Rebuild()
 		if (hasInfo) {
 			tile.signature = info.signature;
 			tile.icon = tile.signature == kTrackerSignature
-				? FolderIcon(static_cast<int32>(fTile) - 4)
-				: IconForRef(info.ref, static_cast<int32>(fTile) - 4);
+				? FolderIcon(static_cast<int32>(fTile) - 2 * kTileInset)
+				: IconForRef(info.ref, static_cast<int32>(fTile) - 2 * kTileInset);
 			tile.active = info.team == active.team;
 		}
 		fTiles.push_back(tile);
@@ -1147,7 +1151,7 @@ DockView::Rebuild()
 		tile.separator = false;
 		tile.label = info.ref.name;
 		tile.signature = signature;
-		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 4);
+		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 2 * kTileInset);
 		tile.running = true;
 		tile.active = team == active.team;
 		fTiles.push_back(tile);
@@ -1661,7 +1665,6 @@ DockView::Draw(BRect)
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
 			continue;
 		}
-		float inset = floorf(fTile / 8);
 		// only the tile under the mouse is lit
 		bool lit = static_cast<int32>(i) == fHover;
 		// the soft white box that holds the icon, plain: no edge and no shine
@@ -1694,8 +1697,8 @@ DockView::Draw(BRect)
 			} else
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 			BBitmap* litCopy = lit && !t.minimized ? LitCopy(t.icon) : NULL;
-			DrawBitmap(litCopy != NULL ? litCopy : t.icon, t.icon->Bounds(),
-				BRect(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset));
+			DrawBitmap(litCopy != NULL ? litCopy : t.icon,
+				BPoint(r.left + kTileInset, r.top + kTileInset));
 			delete litCopy;
 			SetDrawingMode(B_OP_COPY);
 		} else {

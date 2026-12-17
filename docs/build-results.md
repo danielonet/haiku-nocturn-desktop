@@ -297,3 +297,12 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   `design/tools/make_app_icons.py` puts those bytes in the apps' `.rdef` files.
 - Checked with Icon-O-Matic's PNG export at 16, 32 and 64px. Haiku's hand-made stock icons are
   still a little crisper at 16px, since there is no separate 16px layer.
+
+## 36. Dock icons drawn at their own size
+
+- The dock asked the icon for `tile - 4` pixels but drew it into a rectangle of `tile - 2 * (tile / 8)`,
+  so every size but mini scaled the icon (24 to 22, 30 to 26, 36 to 30). That blurred and distorted
+  vector and stock Haiku icons alike.
+- Sizes are now set from the icon: 16, 24, 32 and 40 px icons with a 3 px inset, so tiles of 22,
+  30, 38 and 46 px (`kTileInset` in `src/dock/Dock.cpp`). The icon is fetched at that size and
+  drawn at a whole pixel with no scaling.
