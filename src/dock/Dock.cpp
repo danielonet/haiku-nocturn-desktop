@@ -26,6 +26,7 @@
 #include <Alert.h>
 #include <AppFileInfo.h>
 #include <Application.h>
+#include <AutoLocker.h>
 #include <Bitmap.h>
 #include <Button.h>
 #include <CheckBox.h>
@@ -41,6 +42,7 @@
 #include <GradientLinear.h>
 #include <InterfacePrivate.h>
 #include <List.h>
+#include <Locker.h>
 #include <MediaRoster.h>
 #include <Menu.h>
 #include <MenuItem.h>
@@ -2261,34 +2263,146 @@ struct BatteryStatus {
 };
 
 
-static BatteryStatus
-ReadBatteryStatus()
+// Reads the battery once a minute in a thread of its own. Asking the ACPI firmware is slow on some
+// machines and can keep the whole system busy, so the top bar never waits for it and only takes
+// the last result. When a reading turns out to be slow, the battery is taken off the top bar
+// and the reason goes to the log.
+class BatterySampler {
+public:
+								BatterySampler();
+								~BatterySampler();
+
+			BatteryStatus		Status();
+
+private:
+	static	int32				_Run(void* self);
+			void				_Loop();
+			bool				_Read(BatteryStatus& status, bigtime_t& duration);
+
+private:
+			BLocker				fLock;
+			BatteryStatus		fStatus;
+			sem_id				fQuit;
+			thread_id			fThread;
+			uint32				fFullCharge;
+			int32				fSamples;
+};
+
+
+static const bigtime_t kBatterySampleInterval = 60000000;
+static const bigtime_t kBatterySlowReading = 100000;
+// the capacity when full changes slowly: it is read again every tenth sample
+static const int32 kBatteryFullChargeInterval = 10;
+
+
+BatterySampler::BatterySampler()
+	:
+	fLock("battery"),
+	fQuit(create_sem(0, "battery quit")),
+	fThread(-1),
+	fFullCharge(0),
+	fSamples(0)
 {
-	BatteryStatus status;
+	fThread = spawn_thread(_Run, "battery sampler", B_LOW_PRIORITY, this);
+	if (fThread >= 0)
+		resume_thread(fThread);
+	else
+		Nocturne::Log::Error("battery: cannot start the sampler: %s", strerror(fThread));
+}
+
+
+BatterySampler::~BatterySampler()
+{
+	// the thread is waiting on the semaphore, or reading: deleting it wakes it for good
+	delete_sem(fQuit);
+	if (fThread >= 0) {
+		status_t result;
+		wait_for_thread(fThread, &result);
+	}
+}
+
+
+BatteryStatus
+BatterySampler::Status()
+{
+	AutoLocker<BLocker> locker(fLock);
+	return fStatus;
+}
+
+
+int32
+BatterySampler::_Run(void* self)
+{
+	static_cast<BatterySampler*>(self)->_Loop();
+	return 0;
+}
+
+
+void
+BatterySampler::_Loop()
+{
+	for (;;) {
+		BatteryStatus status;
+		bigtime_t duration = 0;
+		bool present = _Read(status, duration);
+		if (present && fSamples++ == 0) {
+			Nocturne::Log::Info("battery: %d%%, a reading takes %d ms", static_cast<int>(
+				status.percent), static_cast<int>(duration / 1000));
+		}
+
+		if (duration > kBatterySlowReading) {
+			Nocturne::Log::Error("battery: a reading took %d ms, longer than %d ms: the battery "
+				"is left off the top bar", static_cast<int>(duration / 1000),
+				static_cast<int>(kBatterySlowReading / 1000));
+			return;
+		}
+
+		{
+			AutoLocker<BLocker> locker(fLock);
+			fStatus = status;
+		}
+		// the semaphore is deleted when the top bar closes: that ends the wait early
+		if (acquire_sem_etc(fQuit, 1, B_RELATIVE_TIMEOUT, kBatterySampleInterval) != B_TIMED_OUT)
+			return;
+	}
+}
+
+
+// False when there is no battery or it cannot be read.
+bool
+BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
+{
 	BDirectory directory("/dev/power/acpi_battery");
 	entry_ref ref;
 	if (directory.GetNextRef(&ref) != B_OK)
-		return status;
+		return false;
 
 	BPath path(&ref);
 	int fd = open(path.Path(), O_RDONLY);
 	if (fd < 0)
-		return status;
+		return false;
 
+	bigtime_t start = system_time();
 	acpi_battery_info info;
-	acpi_extended_battery_info extended;
-	if (ioctl(fd, GET_BATTERY_INFO, &info, sizeof(info)) == B_OK
-		&& ioctl(fd, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK) {
-		uint32 full =
-			extended.last_full_charge != 0 ? extended.last_full_charge : extended.design_capacity;
-		if (full != 0) {
-			status.present = true;
-			status.percent = std::min(100, static_cast<int32>(info.capacity * 100 / full));
-			status.charging = (info.state & BATTERY_CHARGING) != 0;
-		}
+	bool read = ioctl(fd, GET_BATTERY_INFO, &info, sizeof(info)) == B_OK;
+	if (read && (fFullCharge == 0 || fSamples % kBatteryFullChargeInterval == 0)) {
+		acpi_extended_battery_info extended;
+		if (ioctl(fd, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK) {
+			fFullCharge = extended.last_full_charge != 0 ? extended.last_full_charge
+				: extended.design_capacity;
+		} else
+			read = false;
 	}
+	duration = system_time() - start;
 	close(fd);
-	return status;
+
+	if (!read || fFullCharge == 0)
+		return false;
+
+	status.present = true;
+	status.percent = std::min(100, static_cast<int32>(info.capacity * 100 / fFullCharge));
+	status.charging = (info.state & BATTERY_CHARGING) != 0;
+	return true;
 }
 
 
@@ -2805,7 +2919,7 @@ public:
 		_WantCapture();
 		fNetwork = ReadNetworkStatus();
 		fBluetooth = ReadBluetoothStatus();
-		fBattery = ReadBatteryStatus();
+		fBattery = fBatterySampler.Status();
 		_UpdateExtras();
 		fClockText = _ClockText();
 		_LoadWeather();
@@ -3612,7 +3726,7 @@ private:
 	bool
 	_UpdatePower()
 	{
-		BatteryStatus battery = ReadBatteryStatus();
+		BatteryStatus battery = fBatterySampler.Status();
 		int32 level = fMixer.Level();
 		bool muted = fMixer.IsMuted();
 		bool changed = battery.present != fBattery.present || battery.percent != fBattery.percent
@@ -3959,6 +4073,7 @@ private:
 	NetworkStatus fNetwork;
 	BluetoothStatus fBluetooth;
 	BatteryStatus fBattery;
+	BatterySampler fBatterySampler;
 	BString fKeymapName;
 	time_t fKeymapModified;
 	BString fNowPlaying;
