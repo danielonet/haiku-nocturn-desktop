@@ -269,9 +269,20 @@ ArrangePasswordWindow(BWindow* window, PasswordLayout* layout)
 	float labelWidth = font.StringWidth(layout->label.String()) + 10;
 	float fieldWidth = kPasswordWidth - 2 * kPasswordPadding;
 	password->MoveTo(kPasswordPadding + labelWidth, y);
-	password->ResizeTo(fieldWidth - labelWidth, password->Bounds().Height() + 10);
+	password->ResizeTo(fieldWidth - labelWidth, password->Bounds().Height());
 	font_height metrics;
 	font.GetHeight(&metrics);
+
+	// The text view inside the field was laid out for the old size, so it sits at the top of
+	// the field. It fills the field now, with its line in the middle and room on the left.
+	BTextView* textView = control->TextView();
+	BRect inside = password->Bounds().InsetByCopy(2, 2);
+	textView->MoveTo(inside.LeftTop());
+	textView->ResizeTo(inside.Width(), inside.Height());
+	float lineHeight = ceilf(metrics.ascent + metrics.descent + metrics.leading);
+	textView->SetInsets(8, floorf((inside.Height() + 1 - lineHeight) / 2), 8, 0);
+	textView->SetText("");
+
 	layout->labelAt = BPoint(kPasswordPadding,
 		y + floorf((password->Bounds().Height() + 1 - (metrics.ascent + metrics.descent)) / 2)
 			+ ceilf(metrics.ascent));
@@ -283,7 +294,7 @@ ArrangePasswordWindow(BWindow* window, PasswordLayout* layout)
 		y = std::max(capsLock->Frame().bottom, keymap->Frame().bottom);
 	}
 	y += 22;
-	unlock->ResizeTo(unlock->Bounds().Width() + 36, unlock->Bounds().Height() + 10);
+	unlock->ResizeTo(unlock->Bounds().Width() + 36, unlock->Bounds().Height() + 4);
 	unlock->MoveTo(kPasswordPadding + fieldWidth - unlock->Bounds().Width(), y);
 	// taking the button out of its window made the window forget it as the default button,
 	// which is what answers the Return key
