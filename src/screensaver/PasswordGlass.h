@@ -22,6 +22,7 @@
 #include <Bitmap.h>
 #include <Box.h>
 #include <Button.h>
+#include <Font.h>
 #include <Rect.h>
 #include <Screen.h>
 #include <String.h>
@@ -35,8 +36,28 @@
 
 
 static const float kPasswordGlassMargin = 0;
-static const float kPasswordPadding = 22;
-static const float kPasswordWidth = 360;
+static const float kPasswordPadding = 30;
+static const float kPasswordWidth = 460;
+
+
+// The title is a little larger than the labels.
+static BFont
+PasswordTitleFont()
+{
+	BFont font(be_bold_font);
+	font.SetSize(be_bold_font->Size() + 4);
+	return font;
+}
+
+
+// The font of the label, the field and the button.
+static BFont
+PasswordFont()
+{
+	BFont font(be_plain_font);
+	font.SetSize(be_plain_font->Size() + 2);
+	return font;
+}
 
 
 // The words the dialog shows as plain text and where they go. They are drawn into the backdrop
@@ -118,9 +139,11 @@ MakePasswordBackdrop(const BBitmap* photo, BRect frame, rgb_color tint,
 	backdrop->Lock();
 	view->DrawBitmap(sharp, B_ORIGIN);
 	view->SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
-	view->SetFont(be_bold_font);
+	BFont titleFont = PasswordTitleFont();
+	view->SetFont(&titleFont);
 	view->DrawString(layout.title.String(), layout.titleAt);
-	view->SetFont(be_plain_font);
+	BFont font = PasswordFont();
+	view->SetFont(&font);
 	view->DrawString(layout.label.String(), layout.labelAt);
 	view->Sync();
 	backdrop->Unlock();
@@ -232,18 +255,23 @@ ArrangePasswordWindow(BWindow* window, PasswordLayout* layout)
 	layout->label = control->Label();
 	control->SetLabel("");
 	control->SetDivider(0);
+	BFont font = PasswordFont();
+	control->SetFont(&font);
+	control->ResizeToPreferred();
+	unlock->SetFont(&font);
+	unlock->ResizeToPreferred();
 
 	font_height titleMetrics;
-	be_bold_font->GetHeight(&titleMetrics);
+	PasswordTitleFont().GetHeight(&titleMetrics);
 	layout->titleAt = BPoint(kPasswordPadding, kPasswordPadding + ceilf(titleMetrics.ascent));
-	float y = layout->titleAt.y + ceilf(titleMetrics.descent) + 16;
+	float y = layout->titleAt.y + ceilf(titleMetrics.descent) + 26;
 
-	float labelWidth = be_plain_font->StringWidth(layout->label.String()) + 10;
+	float labelWidth = font.StringWidth(layout->label.String()) + 10;
 	float fieldWidth = kPasswordWidth - 2 * kPasswordPadding;
 	password->MoveTo(kPasswordPadding + labelWidth, y);
-	password->ResizeTo(fieldWidth - labelWidth, password->Bounds().Height());
+	password->ResizeTo(fieldWidth - labelWidth, password->Bounds().Height() + 10);
 	font_height metrics;
-	be_plain_font->GetHeight(&metrics);
+	font.GetHeight(&metrics);
 	layout->labelAt = BPoint(kPasswordPadding,
 		y + floorf((password->Bounds().Height() + 1 - (metrics.ascent + metrics.descent)) / 2)
 			+ ceilf(metrics.ascent));
@@ -254,8 +282,12 @@ ArrangePasswordWindow(BWindow* window, PasswordLayout* layout)
 		keymap->MoveTo(kPasswordPadding, y);
 		y = std::max(capsLock->Frame().bottom, keymap->Frame().bottom);
 	}
-	y += 12;
+	y += 22;
+	unlock->ResizeTo(unlock->Bounds().Width() + 36, unlock->Bounds().Height() + 10);
 	unlock->MoveTo(kPasswordPadding + fieldWidth - unlock->Bounds().Width(), y);
+	// taking the button out of its window made the window forget it as the default button,
+	// which is what answers the Return key
+	static_cast<BButton*>(unlock)->MakeDefault(true);
 	password->MakeFocus(true);
 
 	// The saver does not draw while the dialog is up, so nothing repaints what the window leaves
