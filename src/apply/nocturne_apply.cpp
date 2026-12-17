@@ -20,13 +20,14 @@
 #include <Message.h>
 
 #include "NocturneFonts.h"
+#include "NocturneLog.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
 
-int
-main(int argc, char** argv)
+static int
+Run(int argc, char** argv)
 {
 	BApplication app("application/x-vnd.Nocturne-Apply");
 	Settings s("appearance");
@@ -66,4 +67,25 @@ main(int argc, char** argv)
 	ApplyPalette(kind, accent);
 	printf("Applied %s with accent %s.\n", NameForKind(kind), kAccentNames[accent]);
 	return 0;
+}
+
+
+int
+main(int argc, char** argv)
+{
+	Nocturne::Log::Start("nocturne_apply");
+	BString arguments;
+	for (int32 i = 1; i < argc; i++)
+		arguments << " " << argv[i];
+	Nocturne::Log::Info("run:%s", arguments.String());
+	int result = 1;
+	try {
+		result = Run(argc, argv);
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+	}
+	if (result != 0)
+		Nocturne::Log::Error("failed with status %d", static_cast<int>(result));
+	Nocturne::Log::Stop();
+	return result;
 }

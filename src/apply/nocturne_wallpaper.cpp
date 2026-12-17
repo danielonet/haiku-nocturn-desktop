@@ -21,16 +21,19 @@
 #include <Node.h>
 #include <Path.h>
 #include <Point.h>
+#include <String.h>
 
 #include <be_apps/Tracker/Background.h>
+
+#include "NocturneLog.h"
 
 
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
 static const char* kStockImage = "/boot/system/data/artwork/HAIKU logo - white on blue - big.png";
 
 
-int
-main(int argc, char** argv)
+static int
+Run(int argc, char** argv)
 {
 	if (argc < 2) {
 		fprintf(stderr, "usage: nocturne_wallpaper <image>...|stock\n");
@@ -89,4 +92,25 @@ main(int argc, char** argv)
 	BApplication application("application/x-vnd.Nocturne-Wallpaper");
 	BMessenger(kTrackerSignature).SendMessage(B_RESTORE_BACKGROUND_IMAGE);
 	return 0;
+}
+
+
+int
+main(int argc, char** argv)
+{
+	Nocturne::Log::Start("nocturne_wallpaper");
+	BString arguments;
+	for (int32 i = 1; i < argc; i++)
+		arguments << " " << argv[i];
+	Nocturne::Log::Info("run:%s", arguments.String());
+	int result = 1;
+	try {
+		result = Run(argc, argv);
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+	}
+	if (result != 0)
+		Nocturne::Log::Error("failed with status %d", static_cast<int>(result));
+	Nocturne::Log::Stop();
+	return result;
 }

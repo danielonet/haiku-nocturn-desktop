@@ -16,6 +16,7 @@
 #include <String.h>
 
 #include "NocturneApps.h"
+#include "NocturneLog.h"
 
 using namespace Nocturne;
 
@@ -28,8 +29,8 @@ Usage()
 }
 
 
-int
-main(int argc, char** argv)
+static int
+Run(int argc, char** argv)
 {
 	if (argc != 2)
 		return Usage();
@@ -71,4 +72,25 @@ main(int argc, char** argv)
 		return 0;
 	}
 	return Usage();
+}
+
+
+int
+main(int argc, char** argv)
+{
+	Nocturne::Log::Start("nocturne_groups");
+	BString arguments;
+	for (int32 i = 1; i < argc; i++)
+		arguments << " " << argv[i];
+	Nocturne::Log::Info("run:%s", arguments.String());
+	int result = 1;
+	try {
+		result = Run(argc, argv);
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+	}
+	if (result != 0)
+		Nocturne::Log::Error("failed with status %d", static_cast<int>(result));
+	Nocturne::Log::Stop();
+	return result;
 }

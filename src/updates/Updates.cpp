@@ -38,6 +38,7 @@
 #include <View.h>
 #include <Window.h>
 
+#include "NocturneLog.h"
 #include "NocturneUpdates.h"
 
 
@@ -744,6 +745,7 @@ private:
 
 class UpdatesWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "UpdatesWindow")
 	UpdatesWindow()
 		:
 		BWindow(BRect(120, 90, 880, 690), "Updates", B_TITLED_WINDOW,
@@ -1095,6 +1097,7 @@ private:
 
 class UpdatesApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "UpdatesApp")
 	UpdatesApp()
 		:
 		BApplication(kSignature)
@@ -1104,6 +1107,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		(new UpdatesWindow())->Show();
 	}
 };
@@ -1112,7 +1116,14 @@ public:
 int
 main()
 {
-	UpdatesApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturneUpdates");
+	try {
+		UpdatesApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

@@ -36,6 +36,8 @@
 #include <String.h>
 #include <VolumeRoster.h>
 
+#include "NocturneLog.h"
+
 
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
 static const char* kDockSignature = "application/x-vnd.Be-TSKB";
@@ -162,8 +164,8 @@ StopTracker()
 }
 
 
-int
-main(int argc, char** argv)
+static int
+Run(int argc, char** argv)
 {
 	BApplication application("application/x-vnd.Nocturne-Icons");
 	bool restart = !(argc > 1 && strcmp(argv[1], "--no-restart") == 0);
@@ -267,4 +269,25 @@ main(int argc, char** argv)
 
 	printf("arranged %d desktop icons\n", static_cast<int>(placed));
 	return 0;
+}
+
+
+int
+main(int argc, char** argv)
+{
+	Nocturne::Log::Start("nocturne_icons");
+	BString arguments;
+	for (int32 i = 1; i < argc; i++)
+		arguments << " " << argv[i];
+	Nocturne::Log::Info("run:%s", arguments.String());
+	int result = 1;
+	try {
+		result = Run(argc, argv);
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+	}
+	if (result != 0)
+		Nocturne::Log::Error("failed with status %d", static_cast<int>(result));
+	Nocturne::Log::Stop();
+	return result;
 }

@@ -57,6 +57,8 @@
 #include <View.h>
 #include <Window.h>
 
+#include "NocturneLog.h"
+
 
 static const char* kSignature = "application/x-vnd.Nocturne-Network";
 static const bigtime_t kInterval = 2000000;
@@ -1048,6 +1050,7 @@ BuildWifiCards()
 // Haiku's interfaces file and net_server applies them.
 class InterfaceWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "InterfaceWindow")
 	InterfaceWindow(const BMessenger& target)
 		:
 		BWindow(BRect(200, 160, 600, 460), "Configure an interface", B_TITLED_WINDOW,
@@ -1330,6 +1333,7 @@ private:
 // does not respond.
 class WifiWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "WifiWindow")
 	WifiWindow(const BMessenger& target)
 		:
 		BWindow(BRect(200, 120, 640, 560), "Wi-Fi", B_TITLED_WINDOW,
@@ -1520,6 +1524,7 @@ private:
 
 class NetworkWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "NetworkWindow")
 	NetworkWindow(int32 page)
 		:
 		BWindow(BRect(140, 100, 1000, 640), "Network", B_TITLED_WINDOW,
@@ -1849,6 +1854,7 @@ private:
 
 class NetworkApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "NetworkApp")
 	NetworkApp(int32 page)
 		:
 		BApplication(kSignature),
@@ -1861,6 +1867,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		fWindow = new NetworkWindow(fPage);
 		fWindow->Show();
 		if (fJoin)
@@ -1898,7 +1905,14 @@ main(int argc, char** argv)
 	int32 page = 0;
 	if (argc == 3 && strcmp(argv[1], "--page") == 0)
 		page = atoi(argv[2]);
-	NetworkApp app(page);
-	app.Run();
+	Nocturne::Log::Start("NocturneNetwork");
+	try {
+		NetworkApp app(page);
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

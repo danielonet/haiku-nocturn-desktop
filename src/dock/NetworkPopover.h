@@ -36,6 +36,7 @@
 #include <Window.h>
 
 #include "GlassPanel.h"
+#include "NocturneLog.h"
 #include "NocturnePaths.h"
 
 
@@ -378,6 +379,7 @@ private:
 
 class NetworkPopover : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "NetworkPopover")
 	NetworkPopover(BPoint screenPoint)
 		:
 		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + kPopoverWidth,

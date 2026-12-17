@@ -47,6 +47,7 @@
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "NocturneLog.h"
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
@@ -1033,8 +1034,10 @@ public:
 		return true;
 	}
 
-	virtual void
-	DispatchMessage(BMessage* message, BHandler* handler)
+	NOCTURNE_GUARDED_DISPATCH_TO(_Dispatch, "PlayerWindow")
+
+	void
+	_Dispatch(BMessage* message, BHandler* handler)
 	{
 		// Space plays and pauses, unless the search box has the keyboard
 		if (message->what == B_KEY_DOWN && CurrentFocus() != fSearch->TextView()) {
@@ -1379,6 +1382,7 @@ private:
 
 class PlayerApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "PlayerApp")
 	PlayerApp()
 		:
 		BApplication(kSignature),
@@ -1389,6 +1393,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		fWindow = new PlayerWindow();
 		fWindow->Show();
 	}
@@ -1410,7 +1415,14 @@ private:
 int
 main()
 {
-	PlayerApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturnePlayer");
+	try {
+		PlayerApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

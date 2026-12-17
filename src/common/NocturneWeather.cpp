@@ -17,6 +17,8 @@
 #include <ctype.h>
 #include <vector>
 
+#include "NocturneLog.h"
+
 namespace Nocturne {
 
 const char* const kSceneKeys[] = {"rain", "night_sky", "lighthouses", "forest", "winter_forest"};
@@ -248,6 +250,7 @@ LookupCity(const char* city, const char* state, const char* country, WeatherPlac
 				probe)
 			!= B_OK) {
 			error = "Could not reach the weather service. Is the network up?";
+			Log::Error("weather: %s", error.String());
 			return B_ERROR;
 		}
 		json = "";
@@ -404,6 +407,7 @@ ListCountries(std::vector<WeatherCountry>& countries, BString& error)
 	BString json;
 	if (Download(BString("https://countriesnow.space/api/v0.1/countries/iso"), json, 30) != B_OK) {
 		error = "Could not load the list of countries. Is the network up?";
+		Log::Error("weather: %s", error.String());
 		return B_ERROR;
 	}
 	int32 position = 0;
@@ -513,6 +517,7 @@ FetchWeather(const WeatherPlace& place, WeatherNow& now, BString& error)
 	BString json;
 	if (Download(url, json) != B_OK) {
 		error = "Could not reach the weather service. Is the network up?";
+		Log::Error("weather: %s", error.String());
 		return B_ERROR;
 	}
 	int32 current = json.FindFirst("\"current\":{");

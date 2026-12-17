@@ -30,6 +30,7 @@
 #include <Window.h>
 
 #include "GlassPanel.h"
+#include "NocturneLog.h"
 
 
 namespace {
@@ -449,8 +450,10 @@ public:
 		BWindow::MessageReceived(message);
 	}
 
-	virtual void
-	DispatchMessage(BMessage* message, BHandler* handler)
+	NOCTURNE_GUARDED_DISPATCH_TO(_Dispatch, "GlassMenuWindow")
+
+	void
+	_Dispatch(BMessage* message, BHandler* handler)
 	{
 		if (message->what == B_KEY_DOWN) {
 			const char* bytes;

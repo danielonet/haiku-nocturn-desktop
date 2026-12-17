@@ -12,6 +12,7 @@
 
 #include <vector>
 
+#include "NocturneLog.h"
 #include "NocturneWeather.h"
 
 
@@ -33,6 +34,7 @@ const uint32 kMsgPlaceChosen = 'plch';
 // reported in the window, not silently dropped.
 class PlacePicker : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "PlacePicker")
 								PlacePicker(BMessenger target, const char* city,
 									const char* state, const char* country);
 

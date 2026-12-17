@@ -19,6 +19,7 @@
 #include <Path.h>
 #include <String.h>
 
+#include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
 
@@ -49,8 +50,8 @@ SetControlLook(const char* path)
 }
 
 
-int
-main(int argc, char** argv)
+static int
+Run(int argc, char** argv)
 {
 	BApplication app("application/x-vnd.Nocturne-Look");
 	if (argc < 2) {
@@ -75,4 +76,25 @@ main(int argc, char** argv)
 	if (argc > 2 && strcmp(argv[1], "controllook") == 0)
 		return SetControlLook(argv[2]) == B_OK ? 0 : 1;
 	return 1;
+}
+
+
+int
+main(int argc, char** argv)
+{
+	Nocturne::Log::Start("nocturne_look");
+	BString arguments;
+	for (int32 i = 1; i < argc; i++)
+		arguments << " " << argv[i];
+	Nocturne::Log::Info("run:%s", arguments.String());
+	int result = 1;
+	try {
+		result = Run(argc, argv);
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+	}
+	if (result != 0)
+		Nocturne::Log::Error("failed with status %d", static_cast<int>(result));
+	Nocturne::Log::Stop();
+	return result;
 }

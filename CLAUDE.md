@@ -56,6 +56,11 @@ When touching an existing file, match its style.
   It cannot do Haiku's constructor initializer layout (`:` on its own line) or tab-aligned class members, so fix those by hand. Do not run it on `src/decorator` or `src/controllook`, which stay close to Haiku's own files.
 - Tools: `haiku-format` (https://github.com/owenca/haiku-format) or the `src/tools/checkstyle` script in Haiku's tree. They give false positives, so judge each hit.
 
+## Logging
+- Every Nocturne program logs to one folder, `~/config/settings/Nocturne/logs`, through `src/common/NocturneLog.h`: `Nocturne::Log::Start("Name")` first in `main()`, `Log::Stop()` last, `Log::Info()` and `Log::Error()` for flow and failures. A new app wraps `main()` in `try`/`catch (...)` with `Log::Exception("main")` and puts `NOCTURNE_GUARDED_DISPATCH(BWindow, "ClassName")` in each window and application class.
+- Log events (start, close, a failure), never every redraw or every message: logs must stay small. Programs are built with `-fno-omit-frame-pointer -rdynamic` so the stack traces have names.
+- `nocturne_logs --report` collects the logs for a bug report.
+
 ## Commits and patches
 - Commit title is at most 50 characters and descriptive. Then a blank line, then what and why. `Fixes #<ticket>.` on its own last line when a ticket exists.
 - Commits must end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Do not push unless asked.

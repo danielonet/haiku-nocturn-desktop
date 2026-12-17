@@ -72,6 +72,7 @@
 #include "BluetoothPopover.h"
 #include "GlassMenu.h"
 #include "NetworkPopover.h"
+#include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
 #include "NocturneUpdates.h"
@@ -2110,6 +2111,7 @@ DockView::MessageReceived(BMessage* m)
 
 class DockWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "DockWindow")
 	DockWindow()
 		:
 		BWindow(BRect(0, 0, 400, 66), "Nocturne Dock", B_NO_BORDER_WINDOW_LOOK,
@@ -3973,6 +3975,7 @@ private:
 
 class TopBarWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "TopBarWindow")
 	TopBarWindow()
 		:
 		BWindow(BRect(0, 0, BScreen().Frame().Width(), 29), "Nocturne Top Bar",
@@ -4070,6 +4073,7 @@ KeepWindowsClearOfBars(team_id ownTeam)
 
 class DockApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "DockApp")
 	DockApp()
 		:
 		BApplication(kSignature),
@@ -4088,6 +4092,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		// the top bar is window 0: that is the frame the Deskbar protocol reports
 		(new TopBarWindow())->Show();
 		DockWindow* dock = new DockWindow();
@@ -4175,10 +4180,18 @@ private:
 			fLookMissing = true;
 			return;
 		}
-		if (decoratorMissing)
-			BPrivate::set_decorator(BString(decorator.Path()));
-		if (controlLookMissing)
-			BPrivate::set_control_look(BString(controlLook.Path()));
+		Nocturne::Log::Info("the window look was lost (decorator '%s', control look '%s'), "
+			"setting it again", currentDecorator.String(), currentControlLook.String());
+		if (decoratorMissing) {
+			status_t status = BPrivate::set_decorator(BString(decorator.Path()));
+			if (status != B_OK)
+				Nocturne::Log::Error("cannot set the decorator: %s", strerror(status));
+		}
+		if (controlLookMissing) {
+			status_t status = BPrivate::set_control_look(BString(controlLook.Path()));
+			if (status != B_OK)
+				Nocturne::Log::Error("cannot set the control look: %s", strerror(status));
+		}
 		fLookMissing = false;
 	}
 
@@ -4196,7 +4209,14 @@ main()
 	// One instance only.
 	if (BMessenger(kSignature).IsValid())
 		return 0;
-	DockApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturneDock");
+	try {
+		DockApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

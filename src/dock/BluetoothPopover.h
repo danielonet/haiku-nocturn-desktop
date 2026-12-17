@@ -35,6 +35,7 @@
 #include <bluetooth/bdaddrUtils.h>
 
 #include "GlassPanel.h"
+#include "NocturneLog.h"
 
 
 namespace {
@@ -786,6 +787,7 @@ private:
 
 class BluetoothPopover : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "BluetoothPopover")
 	BluetoothPopover(BPoint screenPoint)
 		:
 		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + kBluetoothWidth,

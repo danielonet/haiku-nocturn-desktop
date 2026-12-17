@@ -19,6 +19,7 @@
 #include <package/RepositoryCache.h>
 #include <StringList.h>
 
+#include "NocturneLog.h"
 #include "NocturneSettings.h"
 
 
@@ -144,6 +145,7 @@ CheckForUpdates(std::vector<UpdateItem>& items, BString& error)
 	FILE* pipe = popen("echo n | timeout 120 pkgman update 2>&1", "r");
 	if (pipe == NULL) {
 		error = "Could not run pkgman.";
+		Log::Error("updates: %s", error.String());
 		return B_ERROR;
 	}
 	BString output;
@@ -169,6 +171,7 @@ CheckForUpdates(std::vector<UpdateItem>& items, BString& error)
 			int32 last = output.FindLast('\n');
 			output.Remove(0, last + 1);
 			error = output.Length() > 0 ? output : "pkgman gave no answer.";
+			Log::Error("updates: the check failed: %s", error.String());
 			return B_ERROR;
 		}
 		return B_OK;

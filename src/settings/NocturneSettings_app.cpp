@@ -62,6 +62,7 @@
 #include <Window.h>
 
 #include "NocturneFonts.h"
+#include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
@@ -699,6 +700,7 @@ private:
 
 class SaverTestWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "SaverTestWindow")
 	SaverTestWindow(BScreenSaver* saver, image_id image)
 		:
 		BWindow(BScreen().Frame(), "Nocturne screen saver", B_NO_BORDER_WINDOW_LOOK,
@@ -788,6 +790,7 @@ private:
 
 class WelcomeWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "WelcomeWindow")
 	WelcomeWindow(BMessenger target)
 		:
 		BWindow(BRect(0, 0, 10, 10), "Welcome to Nocturne", B_TITLED_WINDOW,
@@ -922,6 +925,7 @@ public:
 
 class SettingsWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "SettingsWindow")
 	SettingsWindow()
 		:
 		BWindow(BRect(120, 90, 1000, 640), "Nocturne Settings", B_TITLED_WINDOW,
@@ -2149,6 +2153,7 @@ private:
 
 class SettingsApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "SettingsApp")
 	SettingsApp()
 		:
 		BApplication(kSignature),
@@ -2159,6 +2164,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		fWindow = new SettingsWindow();
 		fWindow->Show();
 		if (fPage.Length() > 0)
@@ -2209,7 +2215,14 @@ private:
 int
 main()
 {
-	SettingsApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturneSettings");
+	try {
+		SettingsApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

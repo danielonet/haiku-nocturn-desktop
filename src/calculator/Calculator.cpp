@@ -32,6 +32,7 @@
 #include <Window.h>
 
 #include "Expression.h"
+#include "NocturneLog.h"
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
@@ -282,6 +283,7 @@ private:
 
 class CalculatorWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "CalculatorWindow")
 								CalculatorWindow();
 	virtual						~CalculatorWindow();
 
@@ -751,6 +753,7 @@ CalculatorWindow::_Remember()
 
 class CalculatorApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "CalculatorApp")
 	CalculatorApp()
 		:
 		BApplication(kSignature)
@@ -760,6 +763,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		(new CalculatorWindow())->Show();
 	}
 };
@@ -768,7 +772,14 @@ public:
 int
 main()
 {
-	CalculatorApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturneCalculator");
+	try {
+		CalculatorApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

@@ -46,6 +46,8 @@
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "NocturneLog.h"
+
 
 static const char* kSignature = "application/x-vnd.Nocturne-Vitals";
 static const int32 kHistoryLength = 60;
@@ -743,6 +745,7 @@ private:
 
 class VitalsWindow : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "VitalsWindow")
 	VitalsWindow(int32 page = 0)
 		:
 		BWindow(BRect(100, 100, 1000, 640), "Vitals", B_TITLED_WINDOW,
@@ -1234,6 +1237,7 @@ private:
 
 class VitalsApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "VitalsApp")
 	VitalsApp(int32 page)
 		:
 		BApplication(kSignature),
@@ -1244,6 +1248,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		(new VitalsWindow(fPage))->Show();
 	}
 
@@ -1259,7 +1264,14 @@ main(int argc, char** argv)
 	int32 page = 0;
 	if (argc == 3 && strcmp(argv[1], "--page") == 0)
 		page = atoi(argv[2]);
-	VitalsApp app(page);
-	app.Run();
+	Nocturne::Log::Start("Vitals");
+	try {
+		VitalsApp app(page);
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

@@ -47,6 +47,7 @@
 
 #include "GlassPanel.h"
 #include "NocturneApps.h"
+#include "NocturneLog.h"
 #include "NocturneSettings.h"
 
 using namespace Nocturne;
@@ -354,7 +355,8 @@ public:
 		return false;
 	}
 
-	virtual void DispatchMessage(BMessage* message, BHandler* handler);
+	NOCTURNE_GUARDED_DISPATCH_TO(_Dispatch, "LauncherWindow")
+	void _Dispatch(BMessage* message, BHandler* handler);
 	virtual void MessageReceived(BMessage* message);
 	virtual void WindowActivated(bool active);
 	void Toggle();
@@ -1741,7 +1743,7 @@ LauncherWindow::WindowActivated(bool active)
 
 
 void
-LauncherWindow::DispatchMessage(BMessage* message, BHandler* handler)
+LauncherWindow::_Dispatch(BMessage* message, BHandler* handler)
 {
 	if (getenv("NOCTURNE_DEBUG"))
 		fprintf(stderr, "msg %.4s\n", reinterpret_cast<char*>(&message->what));
@@ -2345,6 +2347,7 @@ LauncherWindow::_SearchDone(BMessage* message)
 
 class LauncherApp : public BApplication {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BApplication, "LauncherApp")
 	LauncherApp()
 		:
 		BApplication(kSignature),
@@ -2376,6 +2379,7 @@ public:
 	virtual void
 	ReadyToRun()
 	{
+		Nocturne::Log::Info("ready");
 		fWindow = new LauncherWindow();
 		fWindow->Show(); // starts the window thread, visible
 		if (fWindow->Lock()) {
@@ -2428,7 +2432,14 @@ main()
 		running.SendMessage('togl');
 		return 0;
 	}
-	LauncherApp app;
-	app.Run();
+	Nocturne::Log::Start("NocturneLauncher");
+	try {
+		LauncherApp app;
+		app.Run();
+	} catch (...) {
+		Nocturne::Log::Exception("main");
+		return 1;
+	}
+	Nocturne::Log::Stop();
 	return 0;
 }

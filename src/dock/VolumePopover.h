@@ -29,6 +29,7 @@
 #include <Window.h>
 
 #include "GlassPanel.h"
+#include "NocturneLog.h"
 
 
 namespace {
@@ -543,6 +544,7 @@ private:
 
 class VolumePopover : public BWindow {
 public:
+	NOCTURNE_GUARDED_DISPATCH(BWindow, "VolumePopover")
 	VolumePopover(BPoint screenPoint)
 		:
 		BWindow(BRect(screenPoint.x, screenPoint.y, screenPoint.x + kVolumeWidth,

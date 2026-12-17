@@ -1,0 +1,77 @@
+#!/bin/sh
+# Shows or collects the logs of the Nocturne programs, which all write to one folder:
+# ~/config/settings/Nocturne/logs (one NAME.log per program, and NAME.log.1 for the older part).
+#
+#   nocturne_logs              the last lines of every log, newest program first
+#   nocturne_logs --errors     only the errors, crashes and the stack traces after them
+#   nocturne_logs --report     writes one file, ~/Desktop/nocturne-report-DATE.txt, with the
+#                              logs, the system, the Nocturne version and the settings (the
+#                              place of the weather is left out): send that with a bug report
+#   nocturne_logs --clear      deletes the logs
+#   nocturne_logs --folder     opens the folder in Tracker
+dir="$HOME/config/settings/Nocturne/logs"
+mkdir -p "$dir"
+
+case "$1" in
+	--clear)
+		rm -f "$dir"/*.log "$dir"/*.log.1
+		echo "Logs deleted."
+		;;
+	--folder)
+		open "$dir"
+		;;
+	--errors)
+		for file in "$dir"/*.log.1 "$dir"/*.log; do
+			[ -f "$file" ] || continue
+			awk -v name="$(basename "$file")" '
+				/ (ERROR|FATAL) / { if (!shown) { print "== " name; shown = 1 } print; trace = 1; next }
+				/^    #/ { if (trace) print; next }
+				{ trace = 0 }' "$file"
+		done
+		;;
+	--report)
+		out="$HOME/Desktop/nocturne-report-$(date +%Y%m%d-%H%M%S).txt"
+		{
+			echo "Nocturne report, $(date)"
+			echo
+			echo "== system"
+			uname -a
+			echo
+			echo "== Nocturne packages"
+			ls /boot/system/packages "$HOME/config/packages" 2>/dev/null | grep -i nocturne
+			ls "$HOME/config/non-packaged/apps" 2>/dev/null | grep -i nocturne
+			echo
+			echo "== running Nocturne programs"
+			ps | grep -i -E 'nocturne|/Vitals( |$)' | grep -v -E 'grep|nocturne_logs'
+			echo
+			echo "== crash reports"
+			ls "$HOME/Desktop" 2>/dev/null | grep -i -E 'nocturne|vitals.*report' | grep -v nocturne-report
+			echo
+			for file in "$dir"/*.log.1 "$dir"/*.log; do
+				[ -f "$file" ] || continue
+				echo "== log: $(basename "$file")"
+				cat "$file"
+				echo
+			done
+			for file in "$HOME/config/settings/Nocturne"/*; do
+				[ -f "$file" ] || continue
+				case "$(basename "$file")" in
+					icons-backup|app-groups) continue ;;
+				esac
+				echo "== settings: $(basename "$file")"
+				grep -v -i -E '^(place|city|country|state|lat|lon|latitude|longitude|region|timezone)' "$file"
+				echo
+			done
+		} > "$out" 2>&1
+		echo "Report written to $out"
+		;;
+	*)
+		for file in $(ls -t "$dir"/*.log 2>/dev/null); do
+			echo "== $(basename "$file")"
+			tail -n 20 "$file"
+			echo
+		done
+		[ -z "$(ls "$dir"/*.log 2>/dev/null)" ] && echo "No logs yet: $dir"
+		;;
+esac
+exit 0

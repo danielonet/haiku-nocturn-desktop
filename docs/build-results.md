@@ -321,3 +321,26 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
 - Options: `--yes`, `--dry-run`, `--with-fonts` (Inter and JetBrains Mono), `--with-source`.
 - Tested on the VM: with the package installed and running it left a stock Haiku desktop at once,
   with no Nocturne process, package or file left.
+
+## 38. Logging
+
+- `src/common/NocturneLog.h` (header only) is the one log for the suite: every program writes
+  `~/config/settings/Nocturne/logs/NAME.log` (NocturneDock, NocturneLauncher, NocturneSettings,
+  Vitals, NocturneNetwork, NocturneUpdates, NocturneCalculator, NocturnePlayer, and the tools
+  nocturne_apply, _look, _wallpaper, _icons and _groups).
+- It logs: started (with the Haiku revision), ready, closed, `Log::Error` calls, exceptions with
+  a stack trace, and crashes (a signal, or an uncaught exception) with the stack at the fault. A
+  log with "started" and no "closed" after it ended in a crash or a kill. After a crash the
+  default action still runs, so Haiku's own crash dialog still shows.
+- Small: a file over 96 KB moves to NAME.log.1 (replacing the older one), and a message that
+  repeats within 10 seconds is written once with a count. Redraws and messages are not logged.
+- `main()` of every program is wrapped in try/catch, and every window and application class
+  takes the exceptions of its message loop with `NOCTURNE_GUARDED_DISPATCH` (the loop goes on
+  after an exception). Places that already log failures: the dock re-setting a lost window look,
+  the weather service, `pkgman` update checks, and the exit status of the tools.
+- Stack traces need names, so the programs are built with `-fno-omit-frame-pointer -rdynamic`.
+  An exception that is caught shows the stack of the catch site; only a crash shows the full
+  stack, because the throw site is gone by then.
+- `scripts/nocturne_logs` (in the package's `bin`): the last lines of every log, `--errors`,
+  `--report` (one file with the logs, the system, the versions and the settings, without the
+  weather place, to send with a bug report), `--clear`, `--folder`.
