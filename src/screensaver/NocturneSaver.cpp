@@ -209,20 +209,6 @@ public:
 			off->DrawBitmap(fNext, b);
 			off->SetDrawingMode(B_OP_COPY);
 		}
-		// darken the bottom so text reads on bright photos
-		off->SetDrawingMode(B_OP_ALPHA);
-		off->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
-		{
-			// a soft gradient, darker toward the bottom edge
-			float top = b.bottom * 0.5f;
-			int32 steps = 32;
-			for (int32 i = 0; i < steps; i++) {
-				float y0 = top + (b.bottom - top) * i / steps;
-				float y1 = top + (b.bottom - top) * (i + 1) / steps;
-				off->SetHighColor(0, 0, 0, static_cast<uint8>(110.0f * (i + 1) / steps));
-				off->FillRect(BRect(0, y0, b.right, y1));
-			}
-		}
 		off->SetDrawingMode(B_OP_COPY);
 		_DrawWidgets(off, b);
 		off->Sync();
@@ -340,6 +326,30 @@ private:
 		return n;
 	}
 
+	// Darkens the lower half of a photo, more toward the bottom edge, so the text reads on bright
+	// photos. It is done once, a row at a time: filling stripes with an alpha color on every frame
+	// left a dark line wherever two stripes overlapped.
+	void
+	_DarkenBottom(BBitmap* bitmap)
+	{
+		BRect bounds = bitmap->Bounds();
+		int32 height = static_cast<int32>(bounds.Height()) + 1;
+		int32 width = static_cast<int32>(bounds.Width()) + 1;
+		int32 top = height / 2;
+		uint8* bits = static_cast<uint8*>(bitmap->Bits());
+		for (int32 y = top; y < height; y++) {
+			// the share of the color that is kept: all at the middle, 57% at the bottom
+			float amount = 110.0f / 255.0f * (y - top + 1) / (height - top);
+			uint32 keep = static_cast<uint32>((1.0f - amount) * 256);
+			uint8* row = bits + y * bitmap->BytesPerRow();
+			for (int32 x = 0; x < width; x++) {
+				row[x * 4] = (row[x * 4] * keep) >> 8;
+				row[x * 4 + 1] = (row[x * 4 + 1] * keep) >> 8;
+				row[x * 4 + 2] = (row[x * 4 + 2] * keep) >> 8;
+			}
+		}
+	}
+
 	BBitmap*
 	_Load(const BString& path, BRect target)
 	{
@@ -359,7 +369,7 @@ private:
 			(target.Height() + h) / 2);
 		v->SetHighColor(0, 0, 0);
 		v->FillRect(target);
-		v->DrawBitmap(raw, src, dest);
+		v->DrawBitmap(raw, src, dest, B_FILTER_BITMAP_BILINEAR);
 		v->Sync();
 		scaled->Unlock();
 		delete raw;
@@ -368,6 +378,7 @@ private:
 		memcpy(flat->Bits(), scaled->Bits(),
 			flat->BitsLength() < scaled->BitsLength() ? flat->BitsLength() : scaled->BitsLength());
 		delete scaled;
+		_DarkenBottom(flat);
 		return flat;
 	}
 
