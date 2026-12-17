@@ -2283,10 +2283,13 @@ struct BatteryStatus {
 };
 
 
-// Reads the battery once a minute in a thread of its own. Asking the ACPI firmware is slow on some
-// machines and can keep the whole system busy, so the top bar never waits for it and only takes
-// the last result. When a reading turns out to be slow, the battery is taken off the top bar
-// and the reason goes to the log.
+// Reads the battery once a minute in a thread of its own, the way Haiku's PowerStatus does: the
+// device stays open, a reading asks only for the charge (one ACPI method), and the capacity when
+// full is asked for once, and again only when the charge goes between zero and something, which
+// means a battery was taken out or put in. Asking the ACPI firmware is slow on some machines and
+// can keep the whole system busy, so the top bar never waits for it and only takes the last
+// result. When a reading turns out to be slow, the battery is taken off the top bar and the
+// reason goes to the log.
 class BatterySampler {
 public:
 								BatterySampler();
@@ -2297,22 +2300,24 @@ public:
 private:
 	static	int32				_Run(void* self);
 			void				_Loop();
+			bool				_Open();
 			bool				_Read(BatteryStatus& status, bigtime_t& duration);
+			bool				_ReadFullCharge(bigtime_t& duration);
 
 private:
 			BLocker				fLock;
 			BatteryStatus		fStatus;
 			sem_id				fQuit;
 			thread_id			fThread;
-			uint32				fFullCharge;
+			int					fDevice;
+			int32				fFullCharge;
+			int32				fLastCapacity;
 			int32				fSamples;
 };
 
 
 static const bigtime_t kBatterySampleInterval = 60000000;
 static const bigtime_t kBatterySlowReading = 100000;
-// the capacity when full changes slowly: it is read again every tenth sample
-static const int32 kBatteryFullChargeInterval = 10;
 
 
 BatterySampler::BatterySampler()
@@ -2320,7 +2325,9 @@ BatterySampler::BatterySampler()
 	fLock("battery"),
 	fQuit(create_sem(0, "battery quit")),
 	fThread(-1),
+	fDevice(-1),
 	fFullCharge(0),
+	fLastCapacity(-1),
 	fSamples(0)
 {
 	fThread = spawn_thread(_Run, "battery sampler", B_LOW_PRIORITY, this);
@@ -2339,6 +2346,8 @@ BatterySampler::~BatterySampler()
 		status_t result;
 		wait_for_thread(fThread, &result);
 	}
+	if (fDevice >= 0)
+		close(fDevice);
 }
 
 
@@ -2388,36 +2397,74 @@ BatterySampler::_Loop()
 }
 
 
-// False when there is no battery or it cannot be read.
+// Opens the first battery device, when there is one.
 bool
-BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
+BatterySampler::_Open()
 {
+	if (fDevice >= 0)
+		return true;
+
 	BDirectory directory("/dev/power/acpi_battery");
 	entry_ref ref;
 	if (directory.GetNextRef(&ref) != B_OK)
 		return false;
 
 	BPath path(&ref);
-	int fd = open(path.Path(), O_RDONLY);
-	if (fd < 0)
-		return false;
+	fDevice = open(path.Path(), O_RDWR);
+	fFullCharge = 0;
+	fLastCapacity = -1;
+	return fDevice >= 0;
+}
 
+
+// The capacity of the battery when it is full, or what it was designed for when the firmware does
+// not know it.
+bool
+BatterySampler::_ReadFullCharge(bigtime_t& duration)
+{
+	acpi_extended_battery_info extended;
 	bigtime_t start = system_time();
-	acpi_battery_info info;
-	bool read = ioctl(fd, GET_BATTERY_INFO, &info, sizeof(info)) == B_OK;
-	if (read && (fFullCharge == 0 || fSamples % kBatteryFullChargeInterval == 0)) {
-		acpi_extended_battery_info extended;
-		if (ioctl(fd, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK) {
-			fFullCharge = extended.last_full_charge != 0 ? extended.last_full_charge
-				: extended.design_capacity;
-		} else
-			read = false;
-	}
-	duration = system_time() - start;
-	close(fd);
-
-	if (!read || fFullCharge == 0)
+	bool read = ioctl(fDevice, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK;
+	duration += system_time() - start;
+	if (!read)
 		return false;
+
+	fFullCharge = extended.last_full_charge > 0 ? extended.last_full_charge
+		: extended.design_capacity;
+	return fFullCharge > 0;
+}
+
+
+// False when there is no battery or it cannot be read. "duration" is the time the firmware took.
+bool
+BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
+{
+	if (!_Open())
+		return false;
+
+	if (fFullCharge == 0 && !_ReadFullCharge(duration))
+		return false;
+
+	acpi_battery_info info;
+	bigtime_t start = system_time();
+	bool read = ioctl(fDevice, GET_BATTERY_INFO, &info, sizeof(info)) == B_OK;
+	duration += system_time() - start;
+	if (!read) {
+		// the device may be gone: open it again next time
+		close(fDevice);
+		fDevice = -1;
+		return false;
+	}
+	// a charge that is more than the battery holds is a bad reading
+	if (info.capacity < 0 || info.capacity > fFullCharge)
+		return false;
+
+	if (fLastCapacity >= 0 && (fLastCapacity == 0) != (info.capacity == 0)) {
+		// a battery was put in or taken out: its size may have changed
+		if (!_ReadFullCharge(duration) || info.capacity > fFullCharge)
+			return false;
+	}
+	fLastCapacity = info.capacity;
 
 	status.present = true;
 	status.percent = std::min(100, static_cast<int32>(info.capacity * 100 / fFullCharge));
