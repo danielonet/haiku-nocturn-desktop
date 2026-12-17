@@ -211,19 +211,29 @@ NocturneControlLook::DrawCheckBox(BView* view, BRect& rect, const BRect& updateR
 	bool marked = (flags & (B_ACTIVATED | B_PARTIALLY_ACTIVATED)) != 0;
 
 	// a dark rounded box, outlined in amber when it is on
+	bool pressed = (flags & B_CLICKED) != 0;
 	rgb_color outline = mix_color(base, text, 90);
-	if (marked || (flags & (B_HOVER | B_FOCUSED)) != 0)
+	if (marked || pressed || (flags & (B_HOVER | B_FOCUSED)) != 0)
 		outline = accent;
 	if (disabled)
 		outline = mix_color(base, text, 50);
 
 	view->PushState();
+	// the earlier state is cleared first, see DrawRadioButton()
+	if (base.alpha == 255) {
+		view->SetDrawingMode(B_OP_COPY);
+		view->SetHighColor(base);
+		view->FillRect(rect);
+	}
 	view->SetDrawingMode(B_OP_ALPHA);
 	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
 	BRect box = rect;
 	box.InsetBy(1, 1);
-	view->SetHighColor(text.red, text.green, text.blue, 14);
+	if (pressed && !disabled)
+		view->SetHighColor(accent.red, accent.green, accent.blue, 60);
+	else
+		view->SetHighColor(text.red, text.green, text.blue, 14);
 	view->FillRoundRect(box, 3, 3);
 	view->SetHighColor(outline);
 	view->SetPenSize(1.5f);
@@ -266,13 +276,21 @@ NocturneControlLook::DrawRadioButton(BView* view, BRect& rect, const BRect& upda
 	bool marked = (flags & B_ACTIVATED) != 0;
 
 	// a dark disc with a muted ring, amber with a dot when it is on, like the check box
+	bool pressed = (flags & B_CLICKED) != 0;
 	rgb_color outline = mix_color(base, text, 90);
-	if (marked || (flags & (B_HOVER | B_FOCUSED)) != 0)
+	if (marked || pressed || (flags & (B_HOVER | B_FOCUSED)) != 0)
 		outline = accent;
 	if (disabled)
 		outline = mix_color(base, text, 50);
 
 	view->PushState();
+	// what was drawn before is cleared first: the edges are antialiased and blended over the
+	// background, so the ring and dot of the earlier state would show through
+	if (base.alpha == 255) {
+		view->SetDrawingMode(B_OP_COPY);
+		view->SetHighColor(base);
+		view->FillRect(rect);
+	}
 	view->SetDrawingMode(B_OP_ALPHA);
 	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
@@ -280,7 +298,11 @@ NocturneControlLook::DrawRadioButton(BView* view, BRect& rect, const BRect& upda
 	disc.InsetBy(1, 1);
 	BPoint center((disc.left + disc.right) / 2 + 0.5f, (disc.top + disc.bottom) / 2 + 0.5f);
 	float radius = (disc.Width() + 1) / 2 - 0.75f;
-	view->SetHighColor(text.red, text.green, text.blue, 14);
+	// pressed: the disc is lit with the accent until the button is let go
+	if (pressed && !disabled)
+		view->SetHighColor(accent.red, accent.green, accent.blue, 60);
+	else
+		view->SetHighColor(text.red, text.green, text.blue, 14);
 	view->FillEllipse(center, radius, radius);
 	view->SetHighColor(outline);
 	view->SetPenSize(1.5f);
