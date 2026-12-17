@@ -428,6 +428,18 @@ WindowSignature(const std::vector<WindowEntry>& windows)
 }
 
 
+// True when the mouse pointer is inside the rectangle (in screen coordinates). A copy of the
+// screen taken then can have the pointer in it, which stays on the bar as a ghost.
+static bool
+MouseInside(BRect frame)
+{
+	BPoint where;
+	uint32 buttons;
+	get_mouse(&where, &buttons);
+	return frame.Contains(where);
+}
+
+
 // Describes the workspace and the windows of other apps that are on screen behind the dock, and
 // where they are. It differs from an earlier one when what the dock copied from the desktop is
 // out of date: each workspace can have its own wallpaper.
@@ -1582,10 +1594,18 @@ DockView::CaptureCorners()
 		return;
 	BWindow* window = Window();
 	BRect frame = window->Frame();
+	if (MouseInside(frame)) {
+		// the pointer would be in the copy: the next tick sees a signature that is out of date
+		// and asks again
+		fBehindSignature = "deferred";
+		fCornersWanted = false;
+		return;
+	}
 	fBehindSignature = BehindSignature(be_app->Team(), frame);
 	fPendingSignature = fBehindSignature;
 	window->Hide();
-	snooze(100000); // let the windows behind the dock paint again
+	// let the windows behind the dock paint again, which a slow machine does slowly
+	snooze(250000);
 
 	const float size = kCornerRadius + 2;
 	BScreen screen;
@@ -2887,6 +2907,7 @@ public:
 		fBackdrop(NULL),
 		fTransparency(100),
 		fCaptureAt(0),
+		fCaptureAgainAt(0),
 		fSettingsTime(0)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
@@ -2955,6 +2976,10 @@ public:
 			_Capture();
 			changed = true;
 		}
+		if (fCaptureAgainAt != 0 && system_time() >= fCaptureAgainAt) {
+			fCaptureAgainAt = 0;
+			_WantCapture();
+		}
 		BString clock = _ClockText();
 		if (clock != fClockText) {
 			fClockText = clock;
@@ -2962,8 +2987,10 @@ public:
 		}
 		if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount) {
 			changed = true;
-			// each workspace has its own wallpaper
+			// each workspace has its own wallpaper, which a slow machine paints late: look
+			// again a few seconds later
 			_WantCapture();
+			fCaptureAgainAt = system_time() + 5000000;
 		}
 		fPulses++;
 		if (fPulses % kNetworkPulseInterval == 0) {
@@ -3370,14 +3397,19 @@ private:
 	{
 		if (Window() == NULL)
 			return;
+		BWindow* window = Window();
+		BRect frame = window->Frame();
+		if (MouseInside(frame)) {
+			// the pointer would be in the copy and stay on the bar as a ghost: try again later
+			_WantCapture();
+			return;
+		}
 		delete fBackdrop;
 		fBackdrop = NULL;
 		if (fTransparency == 0)
 			return;
-		BWindow* window = Window();
-		BRect frame = window->Frame();
 		window->Hide();
-		snooze(100000);
+		snooze(250000);
 		BBitmap* backdrop = new BBitmap(BRect(0, 0, frame.Width(), frame.Height()), B_RGB32);
 		if (BScreen().ReadBitmap(backdrop, false, &frame) == B_OK)
 			fBackdrop = backdrop;
@@ -4086,6 +4118,7 @@ private:
 	BBitmap* fBackdrop;
 	int32 fTransparency;
 	bigtime_t fCaptureAt;
+	bigtime_t fCaptureAgainAt;
 	time_t fSettingsTime;
 };
 
