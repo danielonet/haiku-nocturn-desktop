@@ -344,3 +344,9 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
 - `scripts/nocturne_logs` (in the package's `bin`): the last lines of every log, `--errors`,
   `--report` (one file with the logs, the system, the versions and the settings, without the
   weather place, to send with a bug report), `--clear`, `--folder`.
+
+- `nocturne_purge` also sweeps the whole config folder and `/boot/system/non-packaged` for
+  anything named Nocturne (old user add-ons, Deskbar links, old settings, old package files), and
+  removes the folder of a downloaded old release from the home folder (an `install.sh` next to
+  `uninstall.sh` or `prebuilt`, no `.git`). A git checkout needs `--with-source`; downloaded
+  packages and archives are only listed. A part that is not there is skipped.

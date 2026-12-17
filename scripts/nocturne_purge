@@ -8,16 +8,18 @@
 #   --yes          do not ask before starting
 #   --dry-run      only say what would be done
 #   --with-fonts   also uninstall the Inter and JetBrains Mono packages Nocturne asked for
-#   --with-source  also delete ~/nocturne, the folder the one-line installer built from
+#   --with-source  also delete a git checkout or source folder of Nocturne in your home folder
 #
 # It, in this order:
 #   1. stops every Nocturne program (a hung one is killed), the dock first
 #   2. switches the window look, control look, colors, fonts and wallpaper back to stock, with
 #      Nocturne's own tools while they exist and by deleting the settings they wrote otherwise
 #   3. brings the Deskbar back
-#   4. removes the start at login, every package, every file under non-packaged, the settings,
-#      the caches and the registered types
+#   4. removes the start at login, every package, every file named Nocturne anywhere in your
+#      config folder, the settings, the caches, the registered types, and the leftovers of old
+#      installations (old releases' folders, old package names, old settings and add-ons)
 #   5. lists whatever is still named Nocturne
+# A part that is not there is skipped: the script goes on to the next one.
 # Your old settings files are kept in ~/nocturne-purge-backup-DATE before they are deleted.
 # Reboot afterwards: app_server only lets go of the Nocturne window look when it restarts.
 #
@@ -226,12 +228,47 @@ if [ "$with_fonts" = 1 ]; then
 	run pkgman uninstall -y jetbrains_mono
 fi
 
-# everything named Nocturne under non-packaged: add-ons, apps, tools, artwork, Terminal themes
-if [ -d "$np" ]; then
-	for item in $(find "$np" -iname '*nocturne*' 2>/dev/null | sort -r); do
-		[ -e "$item" ] && { say "   deleting $item"; run rm -rf "$item"; }
+# everything named Nocturne in the config folder and in the system's non-packaged folder, whatever
+# version of Nocturne put it there: add-ons (also the old user add-ons folder), apps, tools,
+# artwork, Terminal themes, Deskbar links, old settings and old package files. -prune: a folder
+# that matches goes as a whole.
+sweep() {
+	[ -d "$1" ] || return 0
+	find "$1" -iname '*nocturne*' -prune -print 2>/dev/null | while read -r item; do
+		[ -e "$item" ] || [ -L "$item" ] || continue
+		case "$item" in
+			"$settings/Nocturne"|"$settings/Nocturne"/*) continue ;;	# kept for its backup, below
+		esac
+		say "   deleting $item"
+		run rm -rf "$item"
 	done
-fi
+}
+sweep "$conf"
+sweep /boot/system/non-packaged
+
+# old installations: the folder of a downloaded release (install.sh and uninstall.sh or the
+# prebuilt programs next to each other, not a git checkout) left in the home folder, and
+# old copies of the one-line installer's source
+for item in $(find "$HOME" -maxdepth 3 -type d -iname '*nocturne*' 2>/dev/null); do
+	case "$item" in
+		"$backup"*|"$HOME"/nocturne-purge-backup-*|"$conf"/*) continue ;;
+	esac
+	[ -f "$item/install.sh" ] || continue
+	if [ -d "$item/.git" ] && [ "$with_source" = 0 ]; then
+		say "   left alone (a git checkout; --with-source deletes it): $item"
+		continue
+	fi
+	if [ -f "$item/uninstall.sh" ] || [ -d "$item/prebuilt" ] || [ "$with_source" = 1 ]; then
+		say "   deleting the old installation folder $item"
+		run rm -rf "$item"
+	fi
+done
+# downloads of Nocturne are not touched: they may be what you want to install next
+for item in "$HOME"/nocturne*.hpkg "$HOME"/nocturne*.tar.gz "$HOME"/nocturne*.zip \
+		"$HOME"/Downloads/nocturne*.hpkg "$HOME"/Downloads/nocturne*.tar.gz \
+		"$HOME"/Downloads/nocturne*.zip "$HOME"/Desktop/nocturne*.hpkg; do
+	[ -e "$item" ] && say "   left alone (a download): $item"
+done
 
 # the settings, the types the apps registered, the caches
 if [ -d "$settings/Nocturne" ]; then
@@ -243,17 +280,13 @@ if [ -d "$settings/Nocturne" ]; then
 		say "   deleted the settings (a copy is in $backup/Nocturne)"
 	fi
 fi
-for item in "$settings"/mime_db/application/x-vnd.[Nn]octurne-*; do
+for item in "$settings"/mime_db/application/*[Nn]octurne*; do
 	[ -e "$item" ] && run rm -f "$item"
 done
 for item in "$conf"/cache/[Nn]octurne* /boot/system/cache/tmp/nocturne-* "$HOME/.cache/nocturne" \
 		"$conf"/cache/tmp/nocturne-*; do
 	[ -e "$item" ] && run rm -rf "$item"
 done
-if [ "$with_source" = 1 ] && [ -f "$HOME/nocturne/install.sh" ]; then
-	say "   deleting ~/nocturne"
-	run rm -rf "$HOME/nocturne"
-fi
 
 # ---------------------------------------------------------------------------------------------
 step "5. What is left"
