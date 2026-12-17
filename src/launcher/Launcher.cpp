@@ -80,6 +80,7 @@ enum {
 	kFolderBodyHeight = 84,
 	kFolderTabHeight = 10,
 	kFolderTop = 8,
+	kGlyphSize = 40,
 	// the catalog is scanned again when the launcher opens and the last scan is older than this
 	kCatalogMaxAge = 60000000,
 	kShowGraceTime = 400000
@@ -785,7 +786,8 @@ PreviewCell(BRect tile, int32 index, int32 count, bool glyph)
 
 
 // Draws the glyph of a folder in a square of the given size at a point: "accent" for the shapes,
-// "cut" for what is cut out of them. The glyphs are drawn on a grid of 40 by 40.
+// "cut" for what is cut out of them. The glyphs are drawn on a grid of 40 by 40, so a size of
+// 40 puts every edge on a whole pixel.
 static void
 DrawGroupGlyph(BView* view, const char* key, BPoint at, float size, rgb_color accent,
 	rgb_color cut)
@@ -1478,9 +1480,21 @@ FolderView::_DrawTile(const Folder* folder, BRect rect, bool selected)
 	StrokeLine(BPoint(body.left + 2, body.top), BPoint(body.left + 49, body.top));
 
 	bool hasGlyph = strcmp(fCatalog->GroupIcon(folder->group), "none") != 0;
-	DrawGroupGlyph(this, fCatalog->GroupIcon(folder->group),
-		BPoint(body.left + 14, body.top + floorf((kFolderBodyHeight - 52) / 2)), 52, accent,
-		paper);
+	// the glyph is drawn into a bitmap of the body color first: drawn straight onto the view,
+	// its edges get colored fringes
+	BBitmap glyph(BRect(0, 0, kGlyphSize - 1, kGlyphSize - 1), B_RGBA32, true);
+	BView* glyphView = new BView(glyph.Bounds(), "glyph", B_FOLLOW_NONE, B_WILL_DRAW);
+	glyph.AddChild(glyphView);
+	if (glyph.Lock()) {
+		glyphView->SetHighColor(paper);
+		glyphView->FillRect(glyph.Bounds());
+		DrawGroupGlyph(glyphView, fCatalog->GroupIcon(folder->group), BPoint(0, 0), kGlyphSize,
+			accent, paper);
+		glyphView->Sync();
+		glyph.Unlock();
+	}
+	DrawBitmap(&glyph, BPoint(body.left + 14,
+		body.top + floorf((kFolderBodyHeight - kGlyphSize) / 2)));
 
 	int32 shown = std::min(static_cast<int32>(3), folder->apps.CountItems());
 	for (int32 i = 0; i < shown; i++)
