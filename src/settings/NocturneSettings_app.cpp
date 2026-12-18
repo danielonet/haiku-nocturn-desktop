@@ -102,7 +102,6 @@ enum {
 	kMsgTurnOn = 'tnon',
 	kMsgDockTransparency = 'dktr',
 	kMsgTopBarTransparency = 'tbtr',
-	kMsgDockIconBoost = 'dkib',
 	kMsgInstall = 'inst',
 	kMsgInstallProgress = 'ipro',
 	kMsgInstallDone = 'idon',
@@ -1113,14 +1112,10 @@ public:
 			topBar.Save();
 			break;
 		}
-		case kMsgDockTransparency:
-		case kMsgDockIconBoost: {
+		case kMsgDockTransparency: {
 			Settings dock("dock");
 			dock.Load();
-			if (m->what == kMsgDockTransparency)
-				dock.SetInt("transparency", fDockTransparency->Value());
-			else
-				dock.SetInt("iconboost", fDockIconBoost->Value());
+			dock.SetInt("transparency", fDockTransparency->Value());
 			dock.Save();
 			break;
 		}
@@ -1589,14 +1584,6 @@ private:
 		fDockTransparency->SetLimitLabels("Solid", "80%");
 		fDockTransparency->SetTarget(this);
 		g->AddView(fDockTransparency);
-		fDockIconBoost = new BSlider("iconboost", "Icon brightness",
-			new BMessage(kMsgDockIconBoost), 0, 100, B_HORIZONTAL);
-		fDockIconBoost->SetValue(dock.GetInt("iconboost", 50));
-		fDockIconBoost->SetHashMarks(B_HASH_MARKS_BOTTOM);
-		fDockIconBoost->SetHashMarkCount(5);
-		fDockIconBoost->SetLimitLabels("Flat", "Vivid");
-		fDockIconBoost->SetTarget(this);
-		g->AddView(fDockIconBoost);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -2181,7 +2168,6 @@ private:
 	BCheckBox* fDockCover;
 	BSlider* fDockTransparency;
 	BSlider* fTopBarTransparency;
-	BSlider* fDockIconBoost;
 	BCheckBox* fSaverGroups[5];
 	BCheckBox* fWeatherEnabled;
 	BCheckBox* fWeatherBar;

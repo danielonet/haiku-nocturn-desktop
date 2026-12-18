@@ -241,12 +241,8 @@ BrowserSignature()
 }
 
 
-// How much the icons are livened up, 0 to 100 percent of the "vivid" look: 50 is +25% color
-// and +10% light, 100 is +50% and +20%. Set from the dock settings when they are read.
-static int32 sIconBoost = 50;
-
-
 // Raises the color and the light of every pixel in place, keeping each pixel's own transparency.
+// Only the icon under the mouse is treated, see LitCopy().
 static void
 BoostBitmap(BBitmap* bitmap, float saturation, float brightness)
 {
@@ -286,10 +282,8 @@ IconForRef(const entry_ref& ref, int32 size)
 {
 	// Haiku's own programs are drawn in the Nocturne style
 	BBitmap* systemIcon = Nocturne::SystemIconFor(ref, size);
-	if (systemIcon != NULL) {
-		BoostBitmap(systemIcon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+	if (systemIcon != NULL)
 		return systemIcon;
-	}
 
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
 
@@ -299,14 +293,11 @@ IconForRef(const entry_ref& ref, int32 size)
 	BAppFileInfo appFileInfo(&file);
 	if (file.InitCheck() == B_OK
 		&& appFileInfo.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
-		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
 		return icon;
 	}
 
-	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK) {
-		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) == B_OK)
 		return icon;
-	}
 
 	// The item may be missing or have no icon of its own: show the icon of
 	// its kind, a folder or an application, instead of a letter tile.
@@ -314,10 +305,8 @@ IconForRef(const entry_ref& ref, int32 size)
 	const char* type = entry.IsDirectory() ? "application/x-vnd.Be-directory"
 										   : "application/x-vnd.Be-elfexecutable";
 	BMimeType mimeType(type);
-	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
-		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK)
 		return icon;
-	}
 	delete icon;
 	return NULL;
 }
@@ -329,10 +318,8 @@ FolderIcon(int32 size)
 {
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
 	BMimeType mimeType("application/x-vnd.Be-directory");
-	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK) {
-		BoostBitmap(icon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+	if (mimeType.GetIcon(icon, static_cast<icon_size>(size)) == B_OK)
 		return icon;
-	}
 	delete icon;
 	return NULL;
 }
@@ -905,7 +892,6 @@ DockView::LoadItems()
 		fTile = 40 + 2 * kTileInset;
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
-	sIconBoost = std::max(0, std::min(100, fSettings.GetInt("iconboost", 50)));
 	// how much of what is behind the bar shows through, in percent; app_server has no alpha
 	// between windows, so the bar is drawn over a copy of the desktop taken behind it
 	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 60)));
