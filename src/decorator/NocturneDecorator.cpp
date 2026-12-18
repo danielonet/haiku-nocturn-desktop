@@ -933,10 +933,10 @@ void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	bool down, const ComponentColors& colors, Glyph glyph)
 {
-	// Close is a cross in a 12px outlined square; zoom is a small square and minimize an
-	// underscore, both without a box around them. The mark is in the tab's text color. Pressed,
-	// the close square is filled, the zoom square is filled and the underscore gets thicker.
-	// The background is the darker strip of the tab, not transparent.
+	// Each button is a small raised key on the darker strip of the tab: a 12px square that is
+	// light at the top and the tab's own color at the bottom, with a dark rim. Close is a bold
+	// cross, zoom two overlapping squares and minimize a bold underscore, all in the tab's
+	// text color. Pressed, the key is dark and the mark takes the strip's color.
 	rgb_color background = StripColor(colors[COLOR_BUTTON_LIGHT]);
 	engine->FillRect(rect, background);
 	float side = std::min(12.0f, std::min(rect.Width(), rect.Height()));
@@ -944,41 +944,60 @@ NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
 	box.OffsetTo(floorf(rect.left + (rect.Width() + 1 - side) / 2),
 		floorf(rect.top + (rect.Height() + 1 - side) / 2));
 
-	rgb_color color = colors[COLOR_BUTTON];
+	rgb_color mark = colors[COLOR_BUTTON];
+	rgb_color tab = colors[COLOR_BUTTON_LIGHT];
+	rgb_color top = tint_color(tab, B_LIGHTEN_2_TINT);
+	rgb_color bottom = tab;
+	rgb_color rim = tint_color(tab, B_DARKEN_3_TINT);
+	if (down) {
+		top = tint_color(tab, B_DARKEN_2_TINT);
+		bottom = tint_color(tab, B_DARKEN_3_TINT);
+		rim = mark;
+		mark = background;
+	}
+
+	// the key: a gradient inside a rim, the four corner pixels left to the strip
+	int32 rows = box.IntegerHeight() + 1;
+	for (int32 row = 0; row < rows; row++) {
+		float position = rows > 1 ? static_cast<float>(row) / (rows - 1) : 0;
+		rgb_color color = {
+			blend_color_value(top.red, bottom.red, position),
+			blend_color_value(top.green, bottom.green, position),
+			blend_color_value(top.blue, bottom.blue, position), 255};
+		engine->FillRect(BRect(box.left, box.top + row, box.right, box.top + row), color);
+	}
+	engine->StrokeRect(box, rim);
+	engine->FillRect(BRect(box.left, box.top, box.left, box.top), background);
+	engine->FillRect(BRect(box.right, box.top, box.right, box.top), background);
+	engine->FillRect(BRect(box.left, box.bottom, box.left, box.bottom), background);
+	engine->FillRect(BRect(box.right, box.bottom, box.right, box.bottom), background);
+
 	switch (glyph) {
 		case GLYPH_CLOSE:
 		{
-			rgb_color mark = color;
-			if (down) {
-				engine->FillRect(box, color);
-				mark = background;
-			} else
-				engine->StrokeRect(box, color);
-			engine->StrokeLine(BPoint(box.left + 3, box.top + 3),
-				BPoint(box.right - 3, box.bottom - 3), mark);
-			engine->StrokeLine(BPoint(box.right - 3, box.top + 3),
-				BPoint(box.left + 3, box.bottom - 3), mark);
-			// slightly rounded corners: the corner pixels take the strip color again
-			engine->FillRect(BRect(box.left, box.top, box.left, box.top), background);
-			engine->FillRect(BRect(box.right, box.top, box.right, box.top), background);
-			engine->FillRect(BRect(box.left, box.bottom, box.left, box.bottom), background);
-			engine->FillRect(BRect(box.right, box.bottom, box.right, box.bottom), background);
+			// each diagonal is drawn twice, one pixel apart, so the cross is bold
+			for (int32 shift = 0; shift < 2; shift++) {
+				engine->StrokeLine(BPoint(box.left + 2 + shift, box.top + 2),
+					BPoint(box.right - 3 + shift, box.bottom - 3), mark);
+				engine->StrokeLine(BPoint(box.right - 2 - shift, box.top + 2),
+					BPoint(box.left + 3 - shift, box.bottom - 3), mark);
+			}
 			break;
 		}
 
 		case GLYPH_ZOOM:
 		{
-			BRect mark(box.left + 1, box.top + 1, box.right - 1, box.bottom - 1);
-			if (down)
-				engine->FillRect(mark, color);
-			else
-				engine->StrokeRect(mark, color);
+			// the square behind, then the one in front with the key's color inside it
+			engine->StrokeRect(BRect(box.left + 4, box.top + 2, box.right - 2, box.top + 8), mark);
+			BRect front(box.left + 2, box.top + 4, box.right - 4, box.bottom - 2);
+			engine->FillRect(front, top);
+			engine->StrokeRect(front, mark);
 			break;
 		}
 
 		case GLYPH_MINIMIZE:
-			engine->FillRect(BRect(box.left + 1, box.bottom - (down ? 3 : 2), box.right - 1,
-				box.bottom - 1), color);
+			engine->FillRect(BRect(box.left + 2, box.bottom - 4, box.right - 2, box.bottom - 3),
+				mark);
 			break;
 	}
 }
