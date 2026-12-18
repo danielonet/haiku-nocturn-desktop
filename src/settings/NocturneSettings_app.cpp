@@ -1541,7 +1541,7 @@ private:
 		g->AddView(new BStringView(NULL, "Dock (right-click the dock for the same options)"));
 		Settings dock("dock");
 		dock.Load();
-		BString size = dock.Get("size", "mini");
+		BString size = dock.Get("size", "small");
 		// "tiny" is what small used to be called
 		if (size == "tiny")
 			size = "small";

@@ -886,7 +886,7 @@ DockView::LoadItems()
 	// icons of 16, 24, 32 and 40 pixels with a tile inset around them, smallest first; icons
 	// are drawn at exactly their size, since scaling blurs them; "tiny" is what small used
 	// to be called
-	BString size = fSettings.Get("size", "mini");
+	BString size = fSettings.Get("size", "small");
 	if (size == "mini")
 		fTile = 16 + 2 * kTileInset;
 	else if (size == "tiny" || size == "small")
@@ -1331,7 +1331,7 @@ DockView::_AddOptions(BMenu* menu)
 	BMenu* sizes = new BMenu("Size");
 	static const char* const kSizeNames[] = {"mini", "small", "medium", "large"};
 	static const char* const kSizeLabels[] = {"Mini", "Small", "Medium", "Large"};
-	BString current = fSettings.Get("size", "mini");
+	BString current = fSettings.Get("size", "small");
 	if (current == "tiny")
 		current = "small";
 	for (int32 i = 0; i < 4; i++) {
