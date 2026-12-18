@@ -42,7 +42,7 @@ if [ "$wallpaper" = 1 ]; then
 		if [ -f "$dir/Nocturne Desktop 1 - Relief.jpg" ]; then
 			"$bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief.jpg" \
 				"$dir/Nocturne Desktop 2 - Drift.jpg" "$dir/Nocturne Desktop 3 - Veins.jpg" \
-				"$dir/Nocturne Desktop 4 - Relief.jpg" || true
+				"$dir/Nocturne Desktop 4 - Sprout.jpg" || true
 			break
 		fi
 		photo="$dir/Milky Way (Brett Ritchie).jpg"
