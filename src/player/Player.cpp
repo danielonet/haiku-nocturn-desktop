@@ -4,12 +4,16 @@
  */
 
 
-// Nocturne Player: a music player as in design/screens/player-options.html (option A).
-// A sidebar with Songs, Albums and Artists, the song list, a search box and a now playing bar
-// with the transport buttons, a seek bar and the volume. The library is a live query over the
-// music files' attributes; playback goes through the Media Kit (PlayerEngine).
+// Nocturne Player: a music player built around the album cover (idea 2 of the player concepts,
+// design/screens/player-options.html). On the left the cover of the song that plays, found by
+// the song's tags in its folder or at a music service, its title, artist and format, and two
+// needle gauges that move with the sound. On the right the tabs Songs, Albums and Artists, a
+// search box and the list. Below are the seek bar, the transport buttons and the volume. The
+// library is a walk over the music folder's attributes; playback goes through the Media Kit
+// (PlayerEngine), which also measures the loudness for the gauges.
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -19,6 +23,7 @@
 #include <Application.h>
 #include <AutoLocker.h>
 #include <Bitmap.h>
+#include <Button.h>
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <Entry.h>
@@ -29,24 +34,29 @@
 #include <ListItem.h>
 #include <ListView.h>
 #include <Locker.h>
+#include <MenuItem.h>
 #include <MediaFile.h>
 #include <MediaTrack.h>
 #include <Message.h>
 #include <MessageRunner.h>
 #include <Node.h>
 #include <Path.h>
+#include <PopUpMenu.h>
 #include <Query.h>
+#include <Region.h>
 #include <ScrollView.h>
 #include <SoundPlayer.h>
 #include <SpaceLayoutItem.h>
 #include <String.h>
 #include <StringView.h>
 #include <TextControl.h>
+#include <TranslationUtils.h>
 #include <View.h>
 #include <Volume.h>
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "NocturneCovers.h"
 #include "NocturneLog.h"
 #include "NocturneSettings.h"
 
@@ -57,7 +67,6 @@ static const char* kSignature = "application/x-vnd.Nocturne-Player";
 
 static const uint32 kMsgScanned = 'pscn';
 static const uint32 kMsgPlayRow = 'pply';
-static const uint32 kMsgSide = 'pside';
 static const uint32 kMsgSearch = 'psrc';
 static const uint32 kMsgToggle = 'ptgl';
 static const uint32 kMsgPrevious = 'pprv';
@@ -66,9 +75,31 @@ static const uint32 kMsgSeek = 'pskk';
 static const uint32 kMsgVolume = 'pvol';
 static const uint32 kMsgTick = 'ptck';
 static const uint32 kMsgTrackEnded = 'pend';
+static const uint32 kMsgTab = 'ptab';
+static const uint32 kMsgClearFilter = 'pclf';
+static const uint32 kMsgMeter = 'pmet';
+static const uint32 kMsgCover = 'pcvr';
+static const uint32 kMsgCoverOnline = 'pcon';
+static const uint32 kMsgCoverRetry = 'pcrt';
 
 static const bigtime_t kTickInterval = 250000;
+static const bigtime_t kMeterInterval = 40000;
 static const bigtime_t kRestartAfter = 3000000;
+
+static const float kCoverSize = 206;
+
+static const int32 kTabCount = 3;
+static const float kTabWidth = 84;
+static const char* kTabNames[] = {"Songs", "Albums", "Artists"};
+
+// The gauges: 0 VU is a signal of -14 dB (full scale is 0 dB), the scale runs from -20 to +3 VU
+// over a sweep of 48 degrees to each side of the middle.
+static const float kMeterReferenceDecibel = 14;
+static const float kMeterLowest = -20;
+static const float kMeterHighest = 3;
+static const float kSweep = 0.84f;
+static const int32 kArcSteps = 24;
+static const int32 kTicks = 10;
 
 
 struct Track {
@@ -131,6 +162,10 @@ public:
 		fTrack(NULL),
 		fPlayer(NULL),
 		fFrameSize(8),
+		fChannels(2),
+		fFrameRate(44100),
+		fLevelLeft(0),
+		fLevelRight(0),
 		fDuration(0),
 		fEnded(false),
 		fPlaying(false),
@@ -194,7 +229,11 @@ public:
 		AutoLocker<BLocker> locker(fLock);
 		fFile = file;
 		fTrack = track;
-		fFrameSize = format.u.raw_audio.channel_count * sizeof(float);
+		fChannels = std::max<int32>(1, format.u.raw_audio.channel_count);
+		fFrameRate = format.u.raw_audio.frame_rate;
+		fFrameSize = fChannels * sizeof(float);
+		fLevelLeft = 0;
+		fLevelRight = 0;
 		fDuration = track->Duration();
 		fEnded = false;
 		fPlayer = player;
@@ -257,6 +296,8 @@ public:
 			return;
 		fPlayer->Stop();
 		fPlaying = false;
+		fLevelLeft = 0;
+		fLevelRight = 0;
 	}
 
 	bool
@@ -300,6 +341,37 @@ public:
 			fPlayer->SetVolume(volume);
 	}
 
+	// The loudness (root mean square, 0 to 1) of the last buffer that was played, per channel.
+	void
+	Levels(float* left, float* right)
+	{
+		AutoLocker<BLocker> locker(fLock);
+		*left = fLevelLeft;
+		*right = fLevelRight;
+	}
+
+	// The sample rate and the channels of the decoded sound, such as "44.1 kHz  -  Stereo".
+	BString
+	FormatText()
+	{
+		AutoLocker<BLocker> locker(fLock);
+		char rate[32];
+		float kilohertz = fFrameRate / 1000;
+		if (fabsf(kilohertz - roundf(kilohertz)) < 0.05f)
+			snprintf(rate, sizeof(rate), "%.0f kHz", kilohertz);
+		else
+			snprintf(rate, sizeof(rate), "%.1f kHz", kilohertz);
+		BString text(rate);
+		text << "  -  ";
+		if (fChannels == 1)
+			text << "Mono";
+		else if (fChannels == 2)
+			text << "Stereo";
+		else
+			text << fChannels << " channels";
+		return text;
+	}
+
 private:
 	static void
 	_PlayBuffer(void* cookie, void* buffer, size_t size, const media_raw_audio_format& format)
@@ -312,12 +384,21 @@ private:
 	{
 		AutoLocker<BLocker> locker(fLock);
 		memset(buffer, 0, size);
-		if (fTrack == NULL || !fPlaying)
+		if (fTrack == NULL || !fPlaying) {
+			fLevelLeft = 0;
+			fLevelRight = 0;
 			return;
+		}
 
 		int64 frames = 0;
 		media_header header;
 		status_t status = fTrack->ReadFrames(buffer, &frames, &header);
+		if (status == B_OK && frames > 0)
+			_Measure(static_cast<const float*>(buffer), frames);
+		else {
+			fLevelLeft = 0;
+			fLevelRight = 0;
+		}
 		if ((status != B_OK || frames <= 0) && !fEnded) {
 			// the rest of the buffer stays silent
 			fEnded = true;
@@ -326,12 +407,32 @@ private:
 		}
 	}
 
+	// The loudness of one buffer for the gauges; a mono song feeds both.
+	void
+	_Measure(const float* samples, int64 frames)
+	{
+		double left = 0;
+		double right = 0;
+		for (int64 i = 0; i < frames; i++) {
+			float first = samples[i * fChannels];
+			float second = fChannels > 1 ? samples[i * fChannels + 1] : first;
+			left += first * first;
+			right += second * second;
+		}
+		fLevelLeft = static_cast<float>(sqrt(left / frames));
+		fLevelRight = static_cast<float>(sqrt(right / frames));
+	}
+
 	BLocker fLock;
 	BMessenger fTarget;
 	BMediaFile* fFile;
 	BMediaTrack* fTrack;
 	BSoundPlayer* fPlayer;
 	size_t fFrameSize;
+	int32 fChannels;
+	float fFrameRate;
+	float fLevelLeft;
+	float fLevelRight;
 	bigtime_t fDuration;
 	bool fEnded;
 	bool fPlaying;
@@ -581,26 +682,25 @@ private:
 };
 
 
-enum SideKind {
-	kSideSongs,
-	kSideHeading,
-	kSideAlbum,
-	kSideArtist
+// A group of songs in the Albums and Artists tabs: the name, and how many songs it holds.
+enum GroupKind {
+	kGroupAlbum,
+	kGroupArtist
 };
 
 
-class SideItem : public BListItem {
+class GroupItem : public BListItem {
 public:
-	SideItem(SideKind kind, const BString& name)
+	GroupItem(GroupKind kind, const BString& name, const BString& detail)
 		:
 		BListItem(),
 		fKind(kind),
-		fName(name)
+		fName(name),
+		fDetail(detail)
 	{
-		SetEnabled(kind != kSideHeading);
 	}
 
-	SideKind
+	GroupKind
 	Kind() const
 	{
 		return fKind;
@@ -627,28 +727,29 @@ public:
 		owner->GetFontHeight(&height);
 		float baseline = frame.top + (frame.Height() - (height.ascent + height.descent)) / 2
 			+ height.ascent;
+
+		BString detail(fDetail);
+		owner->TruncateString(&detail, B_TRUNCATE_END, 240);
+		float detailLeft = frame.right - 12 - owner->StringWidth(detail);
 		BString name(fName);
-		if (fKind == kSideHeading) {
-			name.ToUpper();
-			owner->SetHighColor(Mix(text, panel, 40));
-			owner->DrawString(name, BPoint(frame.left + 12, baseline + 4));
-			return;
-		}
-		owner->TruncateString(&name, B_TRUNCATE_END, frame.Width() - 24);
-		owner->SetHighColor(IsSelected() ? text : Mix(text, panel, 25));
-		owner->DrawString(name, BPoint(frame.left + 12, baseline));
+		owner->TruncateString(&name, B_TRUNCATE_END, detailLeft - (frame.left + 16) - 8);
+		owner->SetHighColor(text);
+		owner->DrawString(name, BPoint(frame.left + 16, baseline));
+		owner->SetHighColor(Mix(text, panel, 40));
+		owner->DrawString(detail, BPoint(detailLeft, baseline));
 	}
 
 	virtual void
 	Update(BView* owner, const BFont* font)
 	{
 		BListItem::Update(owner, font);
-		SetHeight(fKind == kSideHeading ? 34 : 28);
+		SetHeight(30);
 	}
 
 private:
-	SideKind fKind;
+	GroupKind fKind;
 	BString fName;
+	BString fDetail;
 };
 
 
@@ -864,11 +965,13 @@ private:
 };
 
 
-class CoverView : public BView {
+// A hairline between two parts of the window.
+class DividerView : public BView {
 public:
-	CoverView()
+	DividerView(bool vertical)
 		:
-		BView("cover", B_WILL_DRAW)
+		BView("divider", B_WILL_DRAW),
+		fVertical(vertical)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
 	}
@@ -876,65 +979,435 @@ public:
 	virtual BSize
 	MinSize()
 	{
-		return BSize(40, 40);
+		return fVertical ? BSize(1, 0) : BSize(0, 1);
 	}
 
 	virtual BSize
 	MaxSize()
 	{
-		return BSize(40, 40);
+		return fVertical ? BSize(1, B_SIZE_UNLIMITED) : BSize(B_SIZE_UNLIMITED, 1);
 	}
 
 	virtual void
 	Draw(BRect)
 	{
-		SetHighColor(ui_color(B_PANEL_BACKGROUND_COLOR));
+		SetHighColor(Mix(ui_color(B_PANEL_BACKGROUND_COLOR), ui_color(B_PANEL_TEXT_COLOR), 12));
 		FillRect(Bounds());
+	}
+
+private:
+	bool fVertical;
+};
+
+
+// The tabs above the list: Songs, Albums and Artists. The open tab has an amber line under it.
+class TabStrip : public BView {
+public:
+	TabStrip()
+		:
+		BView("tabs", B_WILL_DRAW),
+		fCurrent(0)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual BSize
+	MinSize()
+	{
+		return BSize(kTabCount * kTabWidth, 30);
+	}
+
+	virtual BSize
+	MaxSize()
+	{
+		return MinSize();
+	}
+
+	void
+	SetCurrent(int32 tab)
+	{
+		fCurrent = tab;
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		SetHighColor(panel);
+		FillRect(Bounds());
+
+		font_height height;
+		GetFontHeight(&height);
+		float baseline = (Bounds().Height() - (height.ascent + height.descent)) / 2
+			+ height.ascent - 1;
+		for (int32 i = 0; i < kTabCount; i++) {
+			bool open = i == fCurrent;
+			SetFont(open ? be_bold_font : be_plain_font);
+			float left = i * kTabWidth;
+			SetHighColor(open ? text : Mix(text, panel, 40));
+			DrawString(kTabNames[i], BPoint(left + (kTabWidth - StringWidth(kTabNames[i])) / 2,
+				baseline));
+			if (open) {
+				SetHighColor(accent);
+				FillRect(BRect(left + 10, Bounds().bottom - 2, left + kTabWidth - 10,
+					Bounds().bottom - 1));
+			}
+		}
+		SetFont(be_plain_font);
+	}
+
+	virtual void
+	MouseDown(BPoint where)
+	{
+		int32 tab = static_cast<int32>(where.x / kTabWidth);
+		if (tab < 0 || tab >= kTabCount || tab == fCurrent)
+			return;
+		fCurrent = tab;
+		Invalidate();
+		BMessage message(kMsgTab);
+		message.AddInt32("tab", tab);
+		Window()->PostMessage(&message);
+	}
+
+private:
+	int32 fCurrent;
+};
+
+
+// One needle gauge with a cream face, as on a hi-fi deck. The needle follows the loudness of
+// the song with the ballistics of a real VU meter: quick up, slow down.
+class VuMeterView : public BView {
+public:
+	VuMeterView(const char* name, const char* channel)
+		:
+		BView(name, B_WILL_DRAW | B_SUBPIXEL_PRECISE),
+		fChannel(channel),
+		fNeedle(0)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual BSize
+	MinSize()
+	{
+		return BSize(80, 70);
+	}
+
+	virtual BSize
+	MaxSize()
+	{
+		return BSize(B_SIZE_UNLIMITED, 70);
+	}
+
+	// The loudness of the last moment of sound as a linear value, 0 for silence.
+	void
+	Follow(float level)
+	{
+		float target = 0;
+		if (level > 0.00003f) {
+			float vu = 20 * log10f(level) + kMeterReferenceDecibel;
+			target = (vu - kMeterLowest) / (kMeterHighest - kMeterLowest);
+		}
+		target = std::max(0.0f, std::min(1.05f, target));
+		float rate = target > fNeedle ? 0.45f : 0.09f;
+		float next = fNeedle + (target - fNeedle) * rate;
+		if (fabsf(next - fNeedle) < 0.0015f && target == 0)
+			next = 0;
+		if (fabsf(next - fNeedle) > 0.001f) {
+			fNeedle = next;
+			Invalidate();
+		}
+	}
+
+	virtual void
+	Draw(BRect)
+	{
 		BRect bounds = Bounds();
+		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+		SetHighColor(panel);
+		FillRect(bounds);
+
+		// the face: cream, a little darker toward the bottom, with a thin dark edge
+		rgb_color cream = make_color(0xee, 0xe0, 0xb3);
+		BRect face = bounds.InsetBySelf(0.5f, 0.5f);
+		BGradientLinear gradient(face.LeftTop(), face.LeftBottom());
+		gradient.AddColor(Mix(cream, make_color(0xff, 0xff, 0xf0), 55), 0);
+		gradient.AddColor(Mix(cream, make_color(0x93, 0x60, 0x0f), 18), 255);
+		SetDrawingMode(B_OP_ALPHA);
+		FillRoundRect(face, 6, 6, gradient);
+		SetHighColor(make_color(0x14, 0x16, 0x1b, 200));
+		SetPenSize(1);
+		StrokeRoundRect(face, 6, 6);
+
+		// the pivot lies below the face, so the scale is the top of a wide arc
+		float width = face.Width();
+		BPoint pivot((face.left + face.right) / 2, face.bottom + face.Height() * 0.12f);
+		float radius = std::min((width - 16) / (2 * sinf(kSweep)), pivot.y - face.top - 14);
+		rgb_color ink = make_color(0x2a, 0x20, 0x10);
+		rgb_color red = make_color(0xb8, 0x33, 0x25);
+		float redStart = (0 - kMeterLowest) / (kMeterHighest - kMeterLowest);
+
+		// the arc of the scale, the part over 0 VU in red, and its ticks
+		for (int32 i = 0; i < kArcSteps; i++) {
+			float from = static_cast<float>(i) / kArcSteps;
+			float to = static_cast<float>(i + 1) / kArcSteps;
+			SetHighColor(from >= redStart - 0.001f ? red : ink);
+			SetPenSize(from >= redStart - 0.001f ? 2.4f : 1.2f);
+			StrokeLine(_Point(pivot, radius, from), _Point(pivot, radius, to));
+		}
+		for (int32 i = 0; i <= kTicks; i++) {
+			float position = static_cast<float>(i) / kTicks;
+			SetHighColor(position >= redStart - 0.001f ? red : ink);
+			SetPenSize(1);
+			float length = i % 2 == 0 ? 7 : 4;
+			StrokeLine(_Point(pivot, radius, position), _Point(pivot, radius - length, position));
+		}
+
+		BFont small(be_bold_font);
+		small.SetSize(9);
+		SetFont(&small);
+		SetHighColor(ink);
+		SetPenSize(1);
+		DrawString("VU", BPoint((face.left + face.right) / 2 - small.StringWidth("VU") / 2,
+			face.bottom - 8));
+		DrawString(fChannel, BPoint(face.left + 7, face.top + 13));
+		SetFont(be_plain_font);
+
+		// the needle, which comes up from under the lower edge of the face
+		BRegion clip(face.InsetByCopy(1, 1));
+		ConstrainClippingRegion(&clip);
+		float position = std::max(0.0f, std::min(1.05f, fNeedle));
+		SetHighColor(make_color(0x14, 0x10, 0x08));
+		SetPenSize(1.6f);
+		StrokeLine(_Point(pivot, 0, position), _Point(pivot, radius + 3, position));
+		FillEllipse(BPoint(pivot.x, face.bottom), 8, 6);
+		ConstrainClippingRegion(NULL);
+		SetDrawingMode(B_OP_COPY);
+	}
+
+private:
+	// A point on the arc of the scale, from 0 (left end) to 1 (right end).
+	static BPoint
+	_Point(BPoint pivot, float radius, float position)
+	{
+		float angle = (position * 2 - 1) * kSweep;
+		return BPoint(pivot.x + sinf(angle) * radius, pivot.y - cosf(angle) * radius);
+	}
+
+	const char* fChannel;
+	float fNeedle;
+};
+
+
+// The album cover of the song that plays, from the song's folder or from a music service (see
+// NocturneCovers.h). Without one it shows a placeholder. A right click opens a menu for the
+// lookup on the net.
+class CoverView : public BView {
+public:
+	CoverView()
+		:
+		BView("cover", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+		fBitmap(NULL),
+		fSearching(false),
+		fOnline(true)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual
+	~CoverView()
+	{
+		delete fBitmap;
+	}
+
+	virtual BSize
+	MinSize()
+	{
+		return BSize(kCoverSize, kCoverSize);
+	}
+
+	virtual BSize
+	MaxSize()
+	{
+		return MinSize();
+	}
+
+	// Takes the bitmap, or NULL for the placeholder.
+	void
+	SetBitmap(BBitmap* bitmap)
+	{
+		delete fBitmap;
+		fBitmap = bitmap;
+		Invalidate();
+	}
+
+	void
+	SetSearching(bool searching)
+	{
+		fSearching = searching;
+		Invalidate();
+	}
+
+	void
+	SetOnline(bool online)
+	{
+		fOnline = online;
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		SetHighColor(panel);
+		FillRect(Bounds());
+		BRect bounds = Bounds().InsetBySelf(0.5f, 0.5f);
+
+		if (fBitmap != NULL) {
+			// the picture keeps its proportions inside the square
+			BRect source = fBitmap->Bounds();
+			float scale = std::min(bounds.Width() / source.Width(),
+				bounds.Height() / source.Height());
+			BRect target(0, 0, source.Width() * scale, source.Height() * scale);
+			target.OffsetTo(bounds.left + (bounds.Width() - target.Width()) / 2,
+				bounds.top + (bounds.Height() - target.Height()) / 2);
+			DrawBitmap(fBitmap, source, target, B_FILTER_BITMAP_BILINEAR);
+			SetHighColor(Mix(panel, text, 25));
+			StrokeRect(target);
+			return;
+		}
+
 		BGradientLinear gradient(bounds.LeftTop(), bounds.RightBottom());
 		gradient.AddColor(make_color(0x3b, 0x2a, 0x63), 0);
 		gradient.AddColor(ui_color(B_CONTROL_HIGHLIGHT_COLOR), 255);
 		SetDrawingMode(B_OP_ALPHA);
-		FillRoundRect(bounds, 6, 6, gradient);
+		FillRoundRect(bounds, 8, 8, gradient);
+
 		// the placeholder: a note's head and stem
+		float middle = bounds.Width() / 2;
 		SetHighColor(make_color(0x14, 0x16, 0x1b, 150));
-		FillEllipse(BPoint(15, 28), 5, 4);
-		FillRect(BRect(18.5f, 10, 20.5f, 28));
-		FillRect(BRect(18.5f, 10, 27, 13));
+		FillEllipse(BPoint(middle - 10, middle + 26), 18, 14);
+		FillRect(BRect(middle + 3, middle - 44, middle + 11, middle + 26));
+		FillRect(BRect(middle + 3, middle - 44, middle + 36, middle - 30));
+
+		BString note;
+		if (fSearching)
+			note = "Looking for the cover...";
+		else if (!fOnline)
+			note = "No cover in the folder";
+		if (note.Length() > 0) {
+			SetHighColor(make_color(0xf5, 0xf5, 0xe9, 230));
+			DrawString(note, BPoint(middle - StringWidth(note) / 2, bounds.bottom - 12));
+		}
 		SetDrawingMode(B_OP_COPY);
 	}
+
+	virtual void
+	MouseDown(BPoint where)
+	{
+		uint32 buttons = 0;
+		Window()->CurrentMessage()->FindInt32("buttons", reinterpret_cast<int32*>(&buttons));
+		if ((buttons & B_SECONDARY_MOUSE_BUTTON) == 0)
+			return;
+
+		BPopUpMenu* menu = new BPopUpMenu("cover menu", false, false);
+		BMenuItem* online = new BMenuItem("Look for covers on the net",
+			new BMessage(kMsgCoverOnline));
+		online->SetMarked(fOnline);
+		menu->AddItem(online);
+		menu->AddItem(new BMenuItem("Look for this cover again", new BMessage(kMsgCoverRetry)));
+		menu->SetTargetForItems(Window());
+		menu->Go(ConvertToScreen(where), true, false, true);
+	}
+
+private:
+	BBitmap* fBitmap;
+	bool fSearching;
+	bool fOnline;
 };
 
 
+struct CoverJob {
+	BMessenger target;
+	BString artist;
+	BString album;
+	BString title;
+	BString folder;
+	BString key;
+	bool online;
+	int32 token;
+};
+
+
+static int32
+CoverThread(void* data)
+{
+	CoverJob* job = static_cast<CoverJob*>(data);
+	BString path;
+	status_t status = FindCover(job->artist.String(), job->album.String(),
+		job->title.String(), job->folder.String(), job->online, path);
+	BMessage reply(kMsgCover);
+	reply.AddInt32("token", job->token);
+	reply.AddString("key", job->key);
+	reply.AddBool("online", job->online);
+	if (status == B_OK)
+		reply.AddString("path", path);
+	job->target.SendMessage(&reply);
+	delete job;
+	return 0;
+}
+
+
 // ------------------------------------------------------------------------------ window
+
+enum ListTab {
+	kTabSongs,
+	kTabAlbums,
+	kTabArtists
+};
+
+
+struct Group {
+	BString name;
+	BString artist;
+	int32 count;
+};
+
 
 class PlayerWindow : public BWindow {
 public:
 	PlayerWindow()
 		:
-		BWindow(BRect(100, 100, 100 + 700, 100 + 440), "Nocturne Player", B_TITLED_WINDOW,
+		BWindow(BRect(100, 100, 100 + 860, 100 + 580), "Nocturne Player", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 		fSettings("player"),
 		fEngine(BMessenger(this)),
+		fTab(kTabSongs),
+		fFilterKind(kGroupAlbum),
+		fHasFilter(false),
 		fQueuePosition(-1),
 		fCurrent(-1),
+		fCoverToken(0),
 		fRunner(NULL),
+		fMeterRunner(NULL),
 		fScanned(false),
+		fCoversOnline(true),
 		fVolumeFraction(0.7f)
 	{
 		fSettings.Load();
+		fCoversOnline = fSettings.GetBool("covers", true);
 
-		fSide = new BListView("side", B_SINGLE_SELECTION_LIST);
-		fSide->SetSelectionMessage(new BMessage(kMsgSide));
-		fSide->SetViewColor(ui_color(B_PANEL_BACKGROUND_COLOR));
-		BScrollView* sideScroll = new BScrollView("side scroll", fSide, 0, false, false,
-			B_NO_BORDER);
-		sideScroll->SetExplicitMinSize(BSize(150, 0));
-		sideScroll->SetExplicitMaxSize(BSize(150, B_SIZE_UNLIMITED));
+		fTabs = new TabStrip();
+		fClearFilter = new BButton("clear filter", "", new BMessage(kMsgClearFilter));
+		fClearFilter->Hide();
 
 		fSearch = new BTextControl("search", NULL, "", new BMessage(kMsgSearch));
 		fSearch->SetModificationMessage(new BMessage(kMsgSearch));
-		fSearch->SetExplicitMinSize(BSize(0, 26));
+		fSearch->SetExplicitMinSize(BSize(160, 26));
+		fSearch->SetExplicitMaxSize(BSize(240, 26));
 
 		fSongs = new SongListView();
 		fSongs->SetInvocationMessage(new BMessage(kMsgPlayRow));
@@ -942,10 +1415,30 @@ public:
 		BScrollView* songScroll = new BScrollView("song scroll", fSongs, 0, false, true,
 			B_NO_BORDER);
 
+		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
 		fCover = new CoverView();
+		fCover->SetOnline(fCoversOnline);
+		fNowPlaying = new BStringView("now playing", "NOW PLAYING");
+		fNowPlaying->SetHighColor(Mix(text, panel, 40));
+		BFont titleFont(be_bold_font);
+		titleFont.SetSize(be_bold_font->Size() + 3);
 		fTitle = new BStringView("title", "Nothing playing");
-		fTitle->SetFont(be_bold_font);
+		fTitle->SetFont(&titleFont);
 		fArtist = new BStringView("artist", "");
+		fAlbum = new BStringView("album", "");
+		fAlbum->SetHighColor(Mix(text, panel, 40));
+		fInfo = new BStringView("info", "");
+		fInfo->SetHighColor(Mix(text, panel, 40));
+		BStringView* lines[] = {fNowPlaying, fTitle, fArtist, fAlbum, fInfo};
+		for (size_t i = 0; i < sizeof(lines) / sizeof(lines[0]); i++) {
+			lines[i]->SetTruncation(B_TRUNCATE_END);
+			lines[i]->SetExplicitMinSize(BSize(0, B_SIZE_UNSET));
+			lines[i]->SetExplicitMaxSize(BSize(kCoverSize, B_SIZE_UNSET));
+		}
+		fMeterLeft = new VuMeterView("meter left", "L");
+		fMeterRight = new VuMeterView("meter right", "R");
+
 		fPrevious = new TransportButton(kButtonPrevious, kMsgPrevious);
 		fPlay = new TransportButton(kButtonPlay, kMsgToggle);
 		fNext = new TransportButton(kButtonNext, kMsgNext);
@@ -958,37 +1451,53 @@ public:
 		fPosition = new BStringView("position", "0:00");
 		fRemaining = new BStringView("remaining", "0:00");
 
-		BGroupLayout* sideLayout = new BGroupLayout(B_VERTICAL, 0);
-		BView* sideBox = new BView("side box", 0);
-		sideBox->SetLayout(sideLayout);
-		sideBox->SetViewColor(ui_color(B_PANEL_BACKGROUND_COLOR));
-		sideLayout->AddView(sideScroll);
+		BView* left = new BView("now playing panel", 0);
+		left->SetViewColor(panel);
+		left->SetExplicitMinSize(BSize(kCoverSize + 24, 0));
+		left->SetExplicitMaxSize(BSize(kCoverSize + 24, B_SIZE_UNLIMITED));
+		BLayoutBuilder::Group<>(left, B_VERTICAL, 2)
+			.SetInsets(12, 12, 12, 10)
+			.Add(fCover)
+			.AddStrut(10)
+			.Add(fNowPlaying)
+			.Add(fTitle)
+			.Add(fArtist)
+			.Add(fAlbum)
+			.Add(fInfo)
+			.AddGlue()
+			.AddStrut(8)
+			.AddGroup(B_HORIZONTAL, 8)
+				.Add(fMeterLeft)
+				.Add(fMeterRight)
+			.End()
+		.End();
 
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 			.AddGroup(B_HORIZONTAL, 0)
-				.Add(sideBox)
+				.Add(left)
+				.Add(new DividerView(true))
 				.AddGroup(B_VERTICAL, 0)
-					.SetInsets(0)
-					.AddGroup(B_HORIZONTAL, 0)
-						.SetInsets(12, 8, 12, 8)
+					.AddGroup(B_HORIZONTAL, 8)
+						.SetInsets(12, 6, 12, 6)
+						.Add(fTabs)
+						.Add(fClearFilter)
+						.AddGlue()
 						.Add(fSearch)
 					.End()
+					.Add(new DividerView(false))
 					.Add(songScroll)
 				.End()
 			.End()
+			.Add(new DividerView(false))
 			.AddGroup(B_VERTICAL, 2)
-				.SetInsets(12, 6, 12, 8)
+				.SetInsets(12, 6, 12, 10)
 				.AddGroup(B_HORIZONTAL, 8)
 					.Add(fPosition)
 					.Add(fSeekBar)
 					.Add(fRemaining)
 				.End()
 				.AddGroup(B_HORIZONTAL, 10)
-					.Add(fCover)
-					.AddGroup(B_VERTICAL, 0)
-						.Add(fTitle)
-						.Add(fArtist)
-					.End()
+					.Add(BSpaceLayoutItem::CreateHorizontalStrut(90))
 					.AddGlue()
 					.Add(fPrevious)
 					.Add(fPlay)
@@ -1014,6 +1523,8 @@ public:
 			delete job;
 
 		fRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgTick), kTickInterval);
+		fMeterRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgMeter),
+			kMeterInterval);
 		CenterOnScreen();
 	}
 
@@ -1021,14 +1532,15 @@ public:
 	~PlayerWindow()
 	{
 		delete fRunner;
+		delete fMeterRunner;
 		fEngine.Unload();
-		_ClearSide();
 	}
 
 	virtual bool
 	QuitRequested()
 	{
 		fSettings.SetInt("volume", static_cast<int32>(fVolumeFraction * 100));
+		fSettings.SetBool("covers", fCoversOnline);
 		fSettings.Save();
 		be_app->PostMessage(B_QUIT_REQUESTED);
 		return true;
@@ -1057,15 +1569,26 @@ public:
 			case kMsgScanned:
 				_Scanned(message);
 				break;
-			case kMsgSide:
+			case kMsgTab: {
+				int32 tab;
+				if (message->FindInt32("tab", &tab) == B_OK) {
+					fTab = static_cast<ListTab>(tab);
+					_Refresh();
+				}
+				break;
+			}
 			case kMsgSearch:
+				_Refresh();
+				break;
+			case kMsgClearFilter:
+				fHasFilter = false;
 				_Refresh();
 				break;
 			case 'pfnd':
 				fSearch->MakeFocus(true);
 				break;
 			case kMsgPlayRow:
-				_PlayRow(fSongs->CurrentSelection());
+				_Invoke(fSongs->CurrentSelection());
 				break;
 			case kMsgToggle:
 				_Toggle();
@@ -1093,6 +1616,25 @@ public:
 			}
 			case kMsgTick:
 				_Tick();
+				break;
+			case kMsgMeter:
+				_MoveMeters();
+				break;
+			case kMsgCover:
+				_CoverFound(message);
+				break;
+			case kMsgCoverOnline:
+				fCoversOnline = !fCoversOnline;
+				fCover->SetOnline(fCoversOnline);
+				if (fCoversOnline)
+					fMissed.clear();
+				if (fCurrent >= 0)
+					_RequestCover(fTracks[fCurrent]);
+				break;
+			case kMsgCoverRetry:
+				fMissed.clear();
+				if (fCurrent >= 0)
+					_RequestCover(fTracks[fCurrent]);
 				break;
 			case B_REFS_RECEIVED: {
 				entry_ref ref;
@@ -1122,7 +1664,7 @@ private:
 			fTracks.push_back(track);
 		}
 		std::sort(fTracks.begin(), fTracks.end(), _TrackBefore);
-		_BuildSide();
+		_Refresh();
 		for (size_t i = 0; i < fPending.size(); i++)
 			_PlayFile(fPending[i].String());
 		fPending.clear();
@@ -1141,65 +1683,14 @@ private:
 		return result < 0;
 	}
 
-	void
-	_ClearSide()
-	{
-		for (;;) {
-			BListItem* item = fSide->RemoveItem(static_cast<int32>(0));
-			if (item == NULL)
-				break;
-			delete item;
-		}
-	}
-
-	void
-	_BuildSide()
-	{
-		_ClearSide();
-		std::vector<BString> albums;
-		std::vector<BString> artists;
-		for (size_t i = 0; i < fTracks.size(); i++) {
-			_AddUnique(albums, fTracks[i].album);
-			_AddUnique(artists, fTracks[i].artist);
-		}
-		std::sort(albums.begin(), albums.end(), _NameBefore);
-		std::sort(artists.begin(), artists.end(), _NameBefore);
-
-		fSide->AddItem(new SideItem(kSideSongs, "Songs"));
-		if (!albums.empty()) {
-			fSide->AddItem(new SideItem(kSideHeading, "Albums"));
-			for (size_t i = 0; i < albums.size(); i++)
-				fSide->AddItem(new SideItem(kSideAlbum, albums[i]));
-		}
-		if (!artists.empty()) {
-			fSide->AddItem(new SideItem(kSideHeading, "Artists"));
-			for (size_t i = 0; i < artists.size(); i++)
-				fSide->AddItem(new SideItem(kSideArtist, artists[i]));
-		}
-		fSide->Select(0);
-	}
-
-	static void
-	_AddUnique(std::vector<BString>& names, const BString& name)
-	{
-		if (name.Length() == 0)
-			return;
-		for (size_t i = 0; i < names.size(); i++) {
-			if (names[i] == name)
-				return;
-		}
-		names.push_back(name);
-	}
-
 	static bool
-	_NameBefore(const BString& first, const BString& second)
+	_GroupBefore(const Group& first, const Group& second)
 	{
-		return first.ICompare(second) < 0;
+		return first.name.ICompare(second.name) < 0;
 	}
 
-	// Fills the song list from the sidebar choice and the search box.
 	void
-	_Refresh()
+	_ClearList()
 	{
 		for (;;) {
 			BListItem* item = fSongs->RemoveItem(static_cast<int32>(0));
@@ -1207,16 +1698,69 @@ private:
 				break;
 			delete item;
 		}
+	}
 
-		SideItem* side = static_cast<SideItem*>(fSide->ItemAt(fSide->CurrentSelection()));
+	// The albums or the artists that match the search, with how many songs each holds.
+	void
+	_BuildGroups(std::vector<Group>& groups, GroupKind kind, const BString& needle)
+	{
+		for (size_t i = 0; i < fTracks.size(); i++) {
+			const Track& track = fTracks[i];
+			const BString& name = kind == kGroupAlbum ? track.album : track.artist;
+			if (name.Length() == 0)
+				continue;
+			size_t at = 0;
+			while (at < groups.size() && groups[at].name != name)
+				at++;
+			if (at == groups.size()) {
+				Group group;
+				group.name = name;
+				group.artist = track.artist;
+				group.count = 0;
+				groups.push_back(group);
+			}
+			groups[at].count++;
+		}
+		std::sort(groups.begin(), groups.end(), _GroupBefore);
+		for (size_t i = groups.size(); i > 0; i--) {
+			const Group& group = groups[i - 1];
+			if (needle.Length() > 0 && !Contains(group.name, needle)
+				&& !Contains(group.artist, needle))
+				groups.erase(groups.begin() + (i - 1));
+		}
+	}
+
+	// Fills the list for the open tab, the filter and the search box.
+	void
+	_Refresh()
+	{
+		_ClearList();
+		fTabs->SetCurrent(fTab);
+
 		BString needle(fSearch->Text());
 		needle.ToLower();
 		fShown.clear();
+
+		if (fTab != kTabSongs) {
+			GroupKind kind = fTab == kTabAlbums ? kGroupAlbum : kGroupArtist;
+			std::vector<Group> groups;
+			_BuildGroups(groups, kind, needle);
+			for (size_t i = 0; i < groups.size(); i++) {
+				BString detail;
+				if (kind == kGroupAlbum && groups[i].artist.Length() > 0)
+					detail << groups[i].artist << "  -  ";
+				detail << groups[i].count << (groups[i].count == 1 ? " song" : " songs");
+				fSongs->AddItem(new GroupItem(kind, groups[i].name, detail));
+			}
+			_ShowFilter();
+			return;
+		}
+
 		for (size_t i = 0; i < fTracks.size(); i++) {
 			const Track& track = fTracks[i];
-			if (side != NULL && side->Kind() == kSideAlbum && track.album != side->Name())
+			if (fHasFilter && fFilterKind == kGroupAlbum && track.album != fFilterName)
 				continue;
-			if (side != NULL && side->Kind() == kSideArtist && track.artist != side->Name())
+			if (fHasFilter && fFilterKind == kGroupArtist && track.artist != fFilterName)
 				continue;
 			if (needle.Length() > 0 && !Contains(track.title, needle)
 				&& !Contains(track.artist, needle) && !Contains(track.album, needle))
@@ -1225,6 +1769,41 @@ private:
 			fSongs->AddItem(new SongItem(&fTracks[i], static_cast<int32>(i),
 				static_cast<int32>(fShown.size()) - 1));
 		}
+		_ShowFilter();
+	}
+
+	// The button that takes the album or artist filter away shows only while there is one.
+	void
+	_ShowFilter()
+	{
+		bool show = fHasFilter && fTab == kTabSongs;
+		if (show) {
+			BString label(fFilterName);
+			label << "  \xc3\x97";
+			fClearFilter->SetLabel(label.String());
+		}
+		if (show && fClearFilter->IsHidden())
+			fClearFilter->Show();
+		else if (!show && !fClearFilter->IsHidden())
+			fClearFilter->Hide();
+	}
+
+	// A double click on a song plays it; on an album or an artist it lists its songs.
+	void
+	_Invoke(int32 row)
+	{
+		if (fTab == kTabSongs) {
+			_PlayRow(row);
+			return;
+		}
+		GroupItem* group = dynamic_cast<GroupItem*>(fSongs->ItemAt(row));
+		if (group == NULL)
+			return;
+		fFilterKind = group->Kind();
+		fFilterName = group->Name();
+		fHasFilter = true;
+		fTab = kTabSongs;
+		_Refresh();
 	}
 
 	void
@@ -1258,7 +1837,7 @@ private:
 		track.number = 0;
 		track.duration = 0;
 		fTracks.push_back(track);
-		_BuildSide();
+		_Refresh();
 		fQueue.assign(1, static_cast<int32>(fTracks.size()) - 1);
 		fQueuePosition = 0;
 		_Start(fQueue[0]);
@@ -1275,17 +1854,87 @@ private:
 			fPlay->SetPlaying(false);
 			fTitle->SetText("Cannot play this file");
 			fArtist->SetText(strerror(status));
+			fAlbum->SetText("");
+			fInfo->SetText("");
 			return;
 		}
 		fCurrent = index;
+		const Track& track = fTracks[index];
 		fTracks[index].duration = fEngine.Duration();
 		fEngine.Play();
-		fTitle->SetText(fTracks[index].title);
-		fArtist->SetText(fTracks[index].artist.Length() > 0 ? fTracks[index].artist
-			: "Unknown artist");
+		fTitle->SetText(track.title);
+		fArtist->SetText(track.artist.Length() > 0 ? track.artist : "Unknown artist");
+		fAlbum->SetText(track.album);
+
+		BString info;
+		BString extension(BPath(track.path.String()).Leaf());
+		int32 dot = extension.FindLast('.');
+		if (dot >= 0) {
+			extension.Remove(0, dot + 1);
+			extension.ToUpper();
+			info << extension << "  -  ";
+		}
+		info << fEngine.FormatText();
+		fInfo->SetText(info.String());
+
 		fSongs->SetCurrent(index, true);
 		fPlay->SetPlaying(true);
+		_RequestCover(track);
 		_Tick();
+	}
+
+	// Asks for the cover of a song on a thread of its own; the answer comes as kMsgCover.
+	void
+	_RequestCover(const Track& track)
+	{
+		BString key(track.artist);
+		key << "|" << (track.album.Length() > 0 ? track.album : track.title);
+
+		bool missed = false;
+		for (size_t i = 0; i < fMissed.size(); i++)
+			missed = missed || fMissed[i] == key;
+
+		CoverJob* job = new CoverJob;
+		job->target = BMessenger(this);
+		job->artist = track.artist;
+		job->album = track.album;
+		job->title = track.title;
+		BPath folder(track.path.String());
+		if (folder.GetParent(&folder) == B_OK)
+			job->folder = folder.Path();
+		job->key = key;
+		job->online = fCoversOnline && !missed;
+		job->token = ++fCoverToken;
+
+		fCover->SetBitmap(NULL);
+		fCover->SetSearching(true);
+		thread_id thread = spawn_thread(CoverThread, "nocturne cover", B_LOW_PRIORITY, job);
+		if (thread < 0 || resume_thread(thread) != B_OK) {
+			delete job;
+			fCover->SetSearching(false);
+		}
+	}
+
+	void
+	_CoverFound(BMessage* message)
+	{
+		int32 token = 0;
+		message->FindInt32("token", &token);
+		const char* path = NULL;
+		bool found = message->FindString("path", &path) == B_OK;
+
+		// a lookup that failed on the net is not tried again for this song in this session
+		const char* key;
+		bool online = false;
+		if (!found && message->FindBool("online", &online) == B_OK && online
+			&& message->FindString("key", &key) == B_OK)
+			fMissed.push_back(BString(key));
+
+		if (token != fCoverToken)
+			return;
+		fCover->SetSearching(false);
+		if (found)
+			fCover->SetBitmap(BTranslationUtils::GetBitmap(path));
 	}
 
 	void
@@ -1327,13 +1976,29 @@ private:
 		}
 		fEngine.Unload();
 		fCurrent = -1;
+		fCoverToken++;
 		fSongs->SetCurrent(-1, false);
 		fPlay->SetPlaying(false);
 		fTitle->SetText("Nothing playing");
 		fArtist->SetText("");
+		fAlbum->SetText("");
+		fInfo->SetText("");
+		fCover->SetBitmap(NULL);
+		fCover->SetSearching(false);
 		fSeekBar->SetFraction(0);
 		fPosition->SetText("0:00");
 		fRemaining->SetText("0:00");
+	}
+
+	void
+	_MoveMeters()
+	{
+		float left = 0;
+		float right = 0;
+		if (fEngine.IsLoaded())
+			fEngine.Levels(&left, &right);
+		fMeterLeft->Follow(left);
+		fMeterRight->Follow(right);
 	}
 
 	void
@@ -1349,18 +2014,24 @@ private:
 		BString remaining("-");
 		remaining << FormatTime(std::max<bigtime_t>(0, duration - position));
 		fRemaining->SetText(remaining);
-		if (fCurrent >= 0 && fSongs->IsPlaying())
+		if (fCurrent >= 0 && fSongs->IsPlaying() && fTab == kTabSongs)
 			fSongs->Invalidate();
 	}
 
 	Settings fSettings;
 	PlayerEngine fEngine;
-	BListView* fSide;
+	TabStrip* fTabs;
+	BButton* fClearFilter;
 	BTextControl* fSearch;
 	SongListView* fSongs;
 	CoverView* fCover;
+	BStringView* fNowPlaying;
 	BStringView* fTitle;
 	BStringView* fArtist;
+	BStringView* fAlbum;
+	BStringView* fInfo;
+	VuMeterView* fMeterLeft;
+	VuMeterView* fMeterRight;
 	TransportButton* fPrevious;
 	TransportButton* fPlay;
 	TransportButton* fNext;
@@ -1372,10 +2043,18 @@ private:
 	std::vector<int32> fShown;
 	std::vector<int32> fQueue;
 	std::vector<BString> fPending;
+	std::vector<BString> fMissed;
+	ListTab fTab;
+	GroupKind fFilterKind;
+	BString fFilterName;
+	bool fHasFilter;
 	int32 fQueuePosition;
 	int32 fCurrent;
+	int32 fCoverToken;
 	BMessageRunner* fRunner;
+	BMessageRunner* fMeterRunner;
 	bool fScanned;
+	bool fCoversOnline;
 	float fVolumeFraction;
 };
 

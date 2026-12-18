@@ -350,3 +350,29 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   removes the folder of a downloaded old release from the home folder (an `install.sh` next to
   `uninstall.sh` or `prebuilt`, no `.git`). A git checkout needs `--with-source`; downloaded
   packages and archives are only listed. A part that is not there is skipped.
+
+## 39. Nocturne Player: cover, gauges, tabs
+
+- The player is rebuilt after idea 2 of the player concepts (see the Nocturne Player row in
+  `design/index.html`): the cover and the song's details on the left, two needle gauges that move
+  with the sound, and the tabs Songs, Albums and Artists with a search box on the right.
+- Gauges: `PlayerEngine::_Fill` measures the root mean square of each channel of the buffer it
+  plays. The window asks for it every 40 ms (`kMsgMeter`), and `VuMeterView` gives the needle a
+  quick rise and a slow fall. 0 VU is -14 dB.
+- Covers: `src/common/NocturneCovers.cpp`, run on a thread of its own per song. Order: the cache
+  (`~/config/settings/Nocturne/covers`, one file per album, or per song without an album), a
+  picture in the song's folder, then iTunes, Deezer and MusicBrainz with the Cover Art Archive.
+  The services are asked through `curl`, as the weather is, and an answer's address passes only if
+  it holds the characters of an ordinary address, because it goes into a command line. The album
+  tag narrows the search, and a result of another artist is never taken. A song that was not found
+  on the net is not asked again in the same session. The setting `covers` in
+  `~/config/settings/Nocturne/player` and the cover's right-click menu switch the lookup off.
+- Tested on the VM with two WAV files tagged "So What" (Miles Davis, Kind of Blue) and "Take Five"
+  (Dave Brubeck, Time Out): both covers were found by title, the Time Out cover (not the one of a
+  compilation) once the album was used, the needles moved on both channels, the Albums tab and the
+  filter chip worked and the right-click menu opened.
+- The VM had no audio codec (`hda: no active codec`), which crashed `media_addon_server` on the first
+  sound. `<codec type='duplex'/>` was added to the ich6 sound device of the domain, and since then
+  playback works.
+- Not done: small covers in the song rows, embedded covers (ID3 pictures), shuffle and repeat.
+
