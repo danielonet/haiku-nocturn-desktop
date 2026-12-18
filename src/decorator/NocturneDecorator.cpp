@@ -113,6 +113,19 @@ NocturneDecorator::~NocturneDecorator()
 }
 
 
+// The accent alone is loud as a tab and as the resize wedge, so the focused window takes a good
+// part of the palette's cream. The tab, its frame and the wedge all share this color.
+static rgb_color
+SoftTabColor(rgb_color tabColor)
+{
+	const float kCreamShare = 0.45f;
+	tabColor.red = static_cast<uint8>(tabColor.red * (1 - kCreamShare) + 255 * kCreamShare);
+	tabColor.green = static_cast<uint8>(tabColor.green * (1 - kCreamShare) + 255 * kCreamShare);
+	tabColor.blue = static_cast<uint8>(tabColor.blue * (1 - kCreamShare) + 240 * kCreamShare);
+	return tabColor;
+}
+
+
 // #pragma mark - Public methods
 
 
@@ -130,9 +143,9 @@ NocturneDecorator::GetComponentColors(Component component, uint8 highlight,
 	ComponentColors _colors, Decorator::Tab* tab)
 {
 	bool focus = tab != NULL && tab->buttonFocus;
-	rgb_color tabColor = focus ? fFocusTabColor : fNonFocusTabColor;
+	rgb_color tabColor = focus ? SoftTabColor(fFocusTabColor) : fNonFocusTabColor;
 	rgb_color textColor = focus ? fFocusTextColor : fNonFocusTextColor;
-	rgb_color frame = focus ? fFocusFrameColor : fNonFocusFrameColor;
+	rgb_color frame = focus ? tabColor : fNonFocusFrameColor;
 	rgb_color body = fBodyColor;
 
 	switch (component) {
@@ -162,8 +175,8 @@ NocturneDecorator::GetComponentColors(Component component, uint8 highlight,
 				_colors[i] = body;
 			_colors[6] = tabColor;
 			if (highlight == HIGHLIGHT_RESIZE_BORDER) {
-				_colors[0] = fFocusTabColor;
-				_colors[1] = fFocusTabColor;
+				_colors[0] = tabColor;
+				_colors[1] = tabColor;
 			}
 			break;
 	}
@@ -179,19 +192,6 @@ NocturneDecorator::UpdateColors(DesktopSettings& settings)
 
 
 // #pragma mark - Protected methods
-
-
-// The resize wedge in the accent color alone is loud, so it takes a good part of the
-// palette's cream.
-static rgb_color
-SoftHandleColor(rgb_color tabColor)
-{
-	const float kCreamShare = 0.45f;
-	tabColor.red = static_cast<uint8>(tabColor.red * (1 - kCreamShare) + 255 * kCreamShare);
-	tabColor.green = static_cast<uint8>(tabColor.green * (1 - kCreamShare) + 255 * kCreamShare);
-	tabColor.blue = static_cast<uint8>(tabColor.blue * (1 - kCreamShare) + 240 * kCreamShare);
-	return tabColor;
-}
 
 
 // The strip with the three buttons is a little darker than the title's part of the tab, which
@@ -427,7 +427,7 @@ NocturneDecorator::_DrawFrame(BRect rect)
 
 				// A solid triangle in the corner is an easy target to grab.
 				// It turns gold while the window has the focus.
-				rgb_color tip = IsFocus(fTopTab) ? SoftHandleColor(fFocusTabColor)
+				rgb_color tip = IsFocus(fTopTab) ? SoftTabColor(fFocusTabColor)
 					: tint_color(colors[4], B_LIGHTEN_2_TINT);
 				for (int32 i = 0; i <= 14; i++) {
 					fDrawingEngine->StrokeLine(BPoint(x - 14 + i, y - i), BPoint(x, y - i),
@@ -450,7 +450,7 @@ NocturneDecorator::_DrawFrame(BRect rect)
 				// window. The window content starts right after the thin
 				// borders, so the triangle is drawn only inside the two border
 				// bands, as a wedge that grows toward the corner.
-				rgb_color tip = IsFocus(fTopTab) ? SoftHandleColor(fFocusTabColor)
+				rgb_color tip = IsFocus(fTopTab) ? SoftTabColor(fFocusTabColor)
 					: tint_color(colors[0], B_LIGHTEN_2_TINT);
 				int32 thickness = static_cast<int32>(fBorderWidth);
 				for (int32 i = 1; i < thickness; i++) {
