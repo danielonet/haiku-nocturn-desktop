@@ -2468,18 +2468,20 @@ private:
 int
 main()
 {
-	// One instance: a second run only shows or hides the first.
-	if (be_roster == NULL) {
-		BApplication probe(kSignature);
-	}
-	BMessenger running(kSignature);
-	if (running.IsValid()) {
-		running.SendMessage('togl');
-		return 0;
-	}
 	Nocturne::Log::Start("NocturneLauncher");
 	try {
 		LauncherApp app;
+		// One instance: a second run only shows or hides the first. The roster refuses the
+		// second application (B_SINGLE_LAUNCH), so ask the running one instead of looking for it
+		// before this application exists: when the roster itself starts the launcher, it has
+		// already registered the signature, and the look-up would find the launcher being started.
+		if (app.InitCheck() != B_OK) {
+			BMessenger running(kSignature);
+			if (running.IsValid())
+				running.SendMessage('togl');
+			Nocturne::Log::Stop();
+			return 0;
+		}
 		app.Run();
 	} catch (...) {
 		Nocturne::Log::Exception("main");
