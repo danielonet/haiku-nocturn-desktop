@@ -415,3 +415,10 @@ Leftovers:
 - The concept shows a red outlined Remove button; the control look draws every button the same, so only the warning text is red.
 - "Settings Saved" is a fixed label: nothing is ever pending.
 - Checked on the VM (Reset and Appearance pages); the other pages were not opened after the change.
+
+
+## 43. Top bar tray: concept 1
+
+The right side of the top bar follows concept 1 of the tray designs: larger rounded workspace boxes with the number in the current one, a segmented battery, the layout in a pill, a keyboard icon (new, opens the Keymap preferences; "Keyboard settings" in the bar menu), and the items in the order updates, sound, keyboard, layout, network, Bluetooth, battery, screenshot, workspaces, CPU and memory, weather.
+
+Leftovers: checked on the VM, which has no battery and no weather, so the battery segments and the weather position were not seen there.

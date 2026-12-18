@@ -100,6 +100,8 @@ static const char* kBrowserKey = "browser";
 static const char* kCalculatorSignature = "application/x-vnd.Nocturne-Calculator";
 static const char* kPlayerSignature = "application/x-vnd.Nocturne-Player";
 static const float kGap = 6;
+static const float kWorkspaceWidth = 24, kWorkspaceHeight = 16, kWorkspacePitch = 28;
+	// the boxes of the workspace switcher in the top bar
 
 static const int32 kMaxTiles = 15;
 	// the most the dock shows at once, with the start button; more tiles scroll with the wheel
@@ -2551,29 +2553,39 @@ DrawWeatherGlyph(BView* view, BPoint at, WeatherKind kind, bool day, rgb_color l
 }
 
 
-// A battery outline filled to the charge. Low charge is drawn in the failure color.
+// A battery outline with four segments, lit to the charge: green, then the accent. Low charge is
+// drawn in the failure color.
 static void
 DrawBatteryGlyph(BView* view, BPoint at, const BatteryStatus& status, rgb_color lit, rgb_color dim)
 {
-	BRect body(at.x, at.y + 3, at.x + 19, at.y + 13);
+	BRect body(at.x, at.y + 3, at.x + 21, at.y + 13);
 	view->SetPenSize(1);
 	view->SetHighColor(dim);
 	view->StrokeRoundRect(body, 2, 2);
 	view->FillRect(BRect(body.right + 1, at.y + 6, body.right + 2, at.y + 10));
 
-	rgb_color fill = status.percent <= 15 && !status.charging ? ui_color(B_FAILURE_COLOR) : lit;
-	float width = (body.Width() - 3) * status.percent / 100.0f;
-	if (width >= 1) {
-		view->SetHighColor(fill);
-		view->FillRect(BRect(body.left + 2, body.top + 2, body.left + 2 + width, body.bottom - 2));
+	bool low = status.percent <= 15 && !status.charging;
+	int32 segments = (status.percent + 24) / 25;
+	rgb_color empty = dim;
+	empty.alpha = 60;
+	for (int32 i = 0; i < 4; i++) {
+		BRect segment(body.left + 2 + i * 4.75f, body.top + 2, body.left + 5 + i * 4.75f,
+			body.bottom - 2);
+		if (i >= segments)
+			view->SetHighColor(empty);
+		else if (low)
+			view->SetHighColor(ui_color(B_FAILURE_COLOR));
+		else
+			view->SetHighColor(i < 2 ? ui_color(B_SUCCESS_COLOR) : lit);
+		view->FillRect(segment);
 	}
 	if (status.charging) {
 		// a small bolt over the bar
 		view->SetHighColor(ui_color(B_MENU_BACKGROUND_COLOR));
-		view->StrokeLine(BPoint(body.left + 11, body.top + 1), BPoint(body.left + 7, body.top + 5));
-		view->StrokeLine(BPoint(body.left + 7, body.top + 5), BPoint(body.left + 12, body.top + 5));
+		view->StrokeLine(BPoint(body.left + 12, body.top + 1), BPoint(body.left + 8, body.top + 5));
+		view->StrokeLine(BPoint(body.left + 8, body.top + 5), BPoint(body.left + 13, body.top + 5));
 		view->StrokeLine(
-			BPoint(body.left + 12, body.top + 5), BPoint(body.left + 8, body.bottom - 1));
+			BPoint(body.left + 13, body.top + 5), BPoint(body.left + 9, body.bottom - 1));
 	}
 }
 
@@ -2688,6 +2700,25 @@ DrawCameraGlyph(BView* view, BPoint at, rgb_color lit)
 	view->SetPenSize(1.4);
 	view->StrokeEllipse(BPoint(at.x + 9, at.y + 9.5f), 3.2f, 3.2f);
 	view->SetPenSize(1);
+}
+
+
+// A keyboard: a rounded body with three rows of keys and a space bar.
+static void
+DrawKeyboardGlyph(BView* view, BPoint at, rgb_color lit)
+{
+	view->SetHighColor(lit);
+	view->SetPenSize(1.4);
+	view->StrokeRoundRect(BRect(at.x, at.y + 3, at.x + 21, at.y + 14), 3, 3);
+	view->SetPenSize(1);
+	for (int32 row = 0; row < 2; row++) {
+		for (int32 key = 0; key < 5; key++) {
+			float left = at.x + 3.5f + key * 3.4f;
+			float top = at.y + 5.5f + row * 2.8f;
+			view->FillRect(BRect(left, top, left + 1.8f, top + 1.3f));
+		}
+	}
+	view->FillRect(BRect(at.x + 6, at.y + 11, at.x + 15, at.y + 12));
 }
 
 
@@ -2954,6 +2985,7 @@ public:
 		fAppNameRect(0, 0, -1, -1),
 		fNowPlayingRect(0, 0, -1, -1),
 		fKeyboardRect(0, 0, -1, -1),
+		fKeyboardIconRect(0, 0, -1, -1),
 		fMeterRect(0, 0, -1, -1),
 		fWeatherRect(0, 0, -1, -1),
 		fUpdatesRect(0, 0, -1, -1),
@@ -3212,23 +3244,13 @@ public:
 		float cursor = bounds.right - 14;
 		BRect none(0, 0, -1, -1);
 		fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = fBluetoothRect = none;
+		fKeyboardIconRect = none;
 		fUpdatesRect = none;
 		fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
 		fWorkspacesLeft = -1000;
 
-		if (fWeatherConfig.GetBool("enabled", false) && fWeather.valid && _Shown("weather")) {
-			BString temperature
-				= WeatherTemperature(fWeather.temperature, fWeatherConfig.Get("units", "c") == "f");
-			float width = StringWidth(temperature.String());
-			float left = cursor - 24 - width;
-			DrawWeatherGlyph(this, BPoint(left, 6), WeatherKindForCode(fWeather.code),
-				fWeather.isDay, text, dim, accent);
-			SetHighColor(text);
-			DrawString(temperature.String(), BPoint(left + 24, 20));
-			fWeatherRect = BRect(left - 6, 0, left + 24 + width + 6, bounds.bottom - 1);
-			cursor = left - 14;
-		}
-
+		// from the right: updates, sound, keyboard, language, network, Bluetooth, battery,
+		// screenshot, workspaces, then the meter and the weather
 		if (fUpdateCount > 0 && _Shown("updates")) {
 			float updatesLeft = cursor - 18;
 			DrawUpdatesMark(this, BPoint(updatesLeft, 6), accent);
@@ -3236,16 +3258,38 @@ public:
 			cursor = updatesLeft - 12;
 		}
 
-		if (fBattery.present && _Shown("battery")) {
-			DrawBatteryGlyph(this, BPoint(cursor - 22, 7), fBattery, text, dim);
-			fBatteryRect = BRect(cursor - 28, 0, cursor + 4, bounds.bottom - 1);
-			cursor -= 40;
-		}
 		if (_Shown("volume")) {
 			DrawSpeakerGlyph(this, BPoint(cursor - 20, 7), fVolumeLevel, fMuted, text, dim);
 			fVolumeRect = BRect(cursor - 26, 0, cursor + 2, bounds.bottom - 1);
 			cursor -= 34;
 		}
+
+		if (_Shown("keyboardIcon")) {
+			float iconLeft = cursor - 22;
+			DrawKeyboardGlyph(this, BPoint(iconLeft, 6), text);
+			fKeyboardIconRect = BRect(iconLeft - 6, 0, iconLeft + 28, bounds.bottom - 1);
+			cursor = iconLeft - 12;
+		}
+
+		if (fKeymapName.Length() > 0 && _Shown("keyboard")) {
+			// the layout in a pill with a small keyboard in front of it
+			BFont small(be_bold_font);
+			small.SetSize(11);
+			SetFont(&small);
+			BString abbreviation = KeymapAbbreviation(fKeymapName);
+			float abbreviationWidth = StringWidth(abbreviation.String());
+			BRect pill(cursor - abbreviationWidth - 32, 6, cursor, 24);
+			SetHighColor(dim);
+			StrokeRoundRect(pill, 6, 6);
+			StrokeRoundRect(
+				BRect(pill.left + 7, pill.top + 5, pill.left + 18, pill.bottom - 5), 1, 1);
+			SetHighColor(text);
+			DrawString(abbreviation.String(), BPoint(pill.left + 24, 19));
+			fKeyboardRect = BRect(pill.left - 4, 0, pill.right + 4, bounds.bottom - 1);
+			SetFont(&plain);
+			cursor = pill.left - 14;
+		}
+
 		if (_Shown("network")) {
 			float networkLeft = cursor - 20;
 			DrawNetworkGlyph(this, BPoint(networkLeft, 7), fNetwork, text, dim);
@@ -3258,52 +3302,69 @@ public:
 			fBluetoothRect = BRect(bluetoothLeft - 8, 0, bluetoothLeft + 20, bounds.bottom - 1);
 			cursor = bluetoothLeft - 14;
 		}
-		if (fKeymapName.Length() > 0 && _Shown("keyboard")) {
-			BFont small(be_bold_font);
-			small.SetSize(11);
-			SetFont(&small);
-			BString abbreviation = KeymapAbbreviation(fKeymapName);
-			float abbreviationWidth = StringWidth(abbreviation.String());
-			cursor -= abbreviationWidth;
-			SetHighColor(text);
-			DrawString(abbreviation.String(), BPoint(cursor, 19));
-			fKeyboardRect = BRect(cursor - 6, 0, cursor + abbreviationWidth + 6, bounds.bottom - 1);
-			SetFont(&plain);
-			cursor -= 14;
-		}
 
-		if (_Shown("meter")) {
-			float meterLeft = cursor - 16;
-			DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
-			fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
-			cursor = meterLeft - 6;
+		if (fBattery.present && _Shown("battery")) {
+			DrawBatteryGlyph(this, BPoint(cursor - 24, 7), fBattery, text, dim);
+			fBatteryRect = BRect(cursor - 30, 0, cursor + 4, bounds.bottom - 1);
+			cursor -= 42;
 		}
 
 		if (_Shown("capture")) {
 			float captureLeft = cursor - 18;
 			DrawCameraGlyph(this, BPoint(captureLeft, 6), text);
 			fCaptureRect = BRect(captureLeft - 6, 0, captureLeft + 24, bounds.bottom - 1);
-			cursor = captureLeft - 10;
+			cursor = captureLeft - 14;
 		}
 
-		// the workspaces are the leftmost of the items
+		// the switcher: outlined boxes, the current one filled with the accent and its number
 		int32 count = count_workspaces();
 		int32 current = current_workspace();
 		if (_Shown("workspaces")) {
-			float workspacesLeft = cursor - 6 - count * 18;
+			float workspacesLeft
+				= cursor - 6 - count * kWorkspacePitch + (kWorkspacePitch - kWorkspaceWidth);
+			BFont number(be_bold_font);
+			number.SetSize(10);
 			for (int32 i = 0; i < count; i++) {
-				BRect rect(workspacesLeft + i * 18, 10, workspacesLeft + i * 18 + 14, 20);
+				float left = workspacesLeft + i * kWorkspacePitch;
+				BRect rect(left, 7, left + kWorkspaceWidth, 7 + kWorkspaceHeight);
 				if (i == current) {
 					SetHighColor(accent);
-					FillRect(rect);
+					FillRoundRect(rect, 4, 4);
+					BString label;
+					label << i + 1;
+					SetFont(&number);
+					SetHighColor(make_color(0x1a, 0x16, 0x06));
+					float labelLeft = rect.left + (rect.Width() - StringWidth(label.String())) / 2;
+					DrawString(label.String(), BPoint(labelLeft, rect.bottom - 4));
+					SetFont(&plain);
 				} else {
 					SetHighColor(i == fHover || fBackdrop != NULL
 							? dim : tint_color(line, B_LIGHTEN_1_TINT));
-					StrokeRect(rect);
+					StrokeRoundRect(rect, 4, 4);
 				}
 			}
 			fWorkspacesLeft = workspacesLeft;
 			cursor = workspacesLeft - 16;
+		}
+
+		if (_Shown("meter")) {
+			float meterLeft = cursor - 16;
+			DrawLoadMeter(this, BPoint(meterLeft, 7), fLoad, text, dim);
+			fMeterRect = BRect(meterLeft - 6, 0, meterLeft + 22, bounds.bottom - 1);
+			cursor = meterLeft - 16;
+		}
+
+		if (fWeatherConfig.GetBool("enabled", false) && fWeather.valid && _Shown("weather")) {
+			BString temperature
+				= WeatherTemperature(fWeather.temperature, fWeatherConfig.Get("units", "c") == "f");
+			float width = StringWidth(temperature.String());
+			float left = cursor - 24 - width;
+			DrawWeatherGlyph(this, BPoint(left, 6), WeatherKindForCode(fWeather.code),
+				fWeather.isDay, text, dim, accent);
+			SetHighColor(text);
+			DrawString(temperature.String(), BPoint(left + 24, 20));
+			fWeatherRect = BRect(left - 6, 0, left + 24 + width + 6, bounds.bottom - 1);
+			cursor = left - 14;
 		}
 		fLastWorkspace = current;
 
@@ -3354,8 +3415,8 @@ public:
 			delete menu;
 			return;
 		}
-		bool onWorkspaces =
-			where.x >= fWorkspacesLeft - 4 && where.x < fWorkspacesLeft + count_workspaces() * 18;
+		bool onWorkspaces = where.x >= fWorkspacesLeft - 4
+			&& where.x < fWorkspacesLeft + count_workspaces() * kWorkspacePitch;
 		if (fCaptureRect.Contains(where)) {
 			if (secondary)
 				_ShowCaptureMenu();
@@ -3400,6 +3461,10 @@ public:
 			_ShowKeymapMenu();
 			return;
 		}
+		if (fKeyboardIconRect.Contains(where)) {
+			OpenPreferences("Keymap");
+			return;
+		}
 		if (fMeterRect.Contains(where)) {
 			_OpenVitals();
 			return;
@@ -3412,7 +3477,7 @@ public:
 			_ShowVolumePanel();
 			return;
 		}
-		if (where.x >= fWorkspacesLeft - 4 && where.x < fWorkspacesLeft + count_workspaces() * 18) {
+		if (onWorkspaces) {
 			int32 workspace = _WorkspaceAt(where);
 			if (secondary)
 				_ShowWorkspaceMenu(where);
@@ -3427,7 +3492,8 @@ private:
 	{
 		int32 count = count_workspaces();
 		for (int32 i = 0; i < count; i++) {
-			BRect rect(fWorkspacesLeft + i * 18, 6, fWorkspacesLeft + i * 18 + 16, 24);
+			BRect rect(fWorkspacesLeft + i * kWorkspacePitch - 2, 4,
+				fWorkspacesLeft + i * kWorkspacePitch + kWorkspaceWidth + 2, 26);
 			if (rect.Contains(where))
 				return i;
 		}
@@ -3569,7 +3635,8 @@ private:
 			const char* key;
 			const char* label;
 		} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"}, {"meter", "CPU and memory"},
-			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"}, {"network", "Network"},
+			{"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"},
+			{"keyboardIcon", "Keyboard settings"}, {"network", "Network"},
 			{"bluetooth", "Bluetooth"}, {"volume", "Volume"}, {"battery", "Battery"}, {"updates", "Updates"},
 			{"capture", "Screenshot"}};
 
@@ -4158,6 +4225,7 @@ private:
 	BRect fAppNameRect;
 	BRect fNowPlayingRect;
 	BRect fKeyboardRect;
+	BRect fKeyboardIconRect;
 	BRect fMeterRect;
 	BRect fWeatherRect;
 	bool fWeatherFetching;
