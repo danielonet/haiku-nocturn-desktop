@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <ctype.h>
 #include <image.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -81,6 +82,7 @@ static const int32 kInstallRows = 5;
 
 enum {
 	kMsgPage = 'page',
+	kMsgSearch = 'srch',
 	kMsgPalette = 'palt',
 	kMsgAccent = 'accn',
 	kMsgFontSet = 'fset',
@@ -443,60 +445,119 @@ InstallPackages(void* data)
 }
 
 
-// The Nocturne picture at the top of the page list, with the name under it.
-class BannerView : public BView {
-public:
-	BannerView()
-		:
-		BView("banner", B_WILL_DRAW),
-		fPicture(NULL)
-	{
-		BPath path;
-		if (FindNocturneFile("data/artwork/nocturne/app-image.jpg", path))
-			fPicture = BTranslationUtils::GetBitmap(path.Path());
-		SetExplicitMinSize(BSize(190, 104));
-		SetExplicitMaxSize(BSize(190, 104));
-		SetExplicitPreferredSize(BSize(190, 104));
+// The small picture in front of a page name in the list.
+static void
+DrawPageGlyph(BView* view, int32 page, BRect box, rgb_color color)
+{
+	BPoint center((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+	view->SetHighColor(color);
+	view->SetPenSize(1.4f);
+	switch (page) {
+		case 0:
+			view->StrokeEllipse(center, 7, 7);
+			view->FillEllipse(BPoint(center.x - 3, center.y - 2), 1.3f, 1.3f);
+			view->FillEllipse(BPoint(center.x + 2, center.y - 3), 1.3f, 1.3f);
+			view->FillEllipse(BPoint(center.x + 3, center.y + 2), 1.3f, 1.3f);
+			break;
+		case 1:
+			view->StrokeRoundRect(box.InsetByCopy(1, 1), 2, 2);
+			view->StrokeLine(BPoint(box.left + 6, box.top + 1),
+				BPoint(box.left + 6, box.bottom - 1));
+			view->StrokeLine(BPoint(box.left + 6, box.top + 7), BPoint(box.right - 1, box.top + 7));
+			break;
+		case 2:
+			view->StrokeRoundRect(box.InsetByCopy(1, 2), 2, 2);
+			view->FillTriangle(BPoint(box.left + 3, box.bottom - 3),
+				BPoint(box.left + 7, box.top + 7), BPoint(box.left + 11, box.bottom - 3));
+			view->FillEllipse(BPoint(box.right - 4, box.top + 6), 1.5f, 1.5f);
+			break;
+		case 3:
+			view->StrokeEllipse(center, 3.5f, 3.5f);
+			for (int32 i = 0; i < 8; i++) {
+				float angle = i * 3.14159f / 4;
+				view->StrokeLine(
+					BPoint(center.x + cosf(angle) * 5.5f, center.y + sinf(angle) * 5.5f),
+					BPoint(center.x + cosf(angle) * 8, center.y + sinf(angle) * 8));
+			}
+			break;
+		case 4:
+			view->StrokeTriangle(BPoint(center.x, box.top), BPoint(box.right - 3, box.bottom - 3),
+				BPoint(box.left + 3, box.bottom - 3));
+			view->StrokeLine(BPoint(box.left + 1, box.bottom), BPoint(box.right - 1, box.bottom));
+			break;
+		case 5:
+			view->StrokeRoundRect(BRect(box.left + 1, box.top + 2, box.right - 1, box.bottom - 5),
+				2, 2);
+			view->StrokeLine(BPoint(center.x, box.bottom - 5), BPoint(center.x, box.bottom - 1));
+			view->StrokeLine(BPoint(center.x - 3, box.bottom - 1),
+				BPoint(center.x + 3, box.bottom - 1));
+			break;
+		case 6:
+			for (int32 row = 0; row < 3; row++) {
+				for (int32 column = 0; column < 3; column++) {
+					view->FillEllipse(BPoint(center.x - 5 + column * 5, center.y - 5 + row * 5),
+						1.4f, 1.4f);
+				}
+			}
+			break;
+		default:
+			view->StrokeArc(center, 6, 6, 60, 280);
+			view->FillTriangle(BPoint(center.x + 2, center.y - 9),
+				BPoint(center.x + 2, center.y - 3), BPoint(center.x + 7, center.y - 6));
+			break;
 	}
+	view->SetPenSize(1);
+}
 
-	virtual ~BannerView()
+
+// A row of the page list: the page's picture and name, with a filled amber bar when it is chosen.
+class PageItem : public BStringItem {
+public:
+	PageItem(const char* name, int32 page)
+		:
+		BStringItem(name),
+		fPage(page)
 	{
-		delete fPicture;
 	}
 
 	virtual void
-	Draw(BRect updateRect)
+	Update(BView* owner, const BFont* font)
 	{
-		BRect bounds = Bounds();
-		SetHighUIColor(B_PANEL_BACKGROUND_COLOR);
-		FillRect(bounds);
-		if (fPicture != NULL) {
-			// fill the banner and crop what does not fit, keeping the proportions
-			BRect source = fPicture->Bounds();
-			float scale = std::max(bounds.Width() / source.Width(),
-				bounds.Height() / source.Height());
-			float width = bounds.Width() / scale;
-			float height = bounds.Height() / scale;
-			float left = source.left + (source.Width() - width) / 2;
-			float top = source.top + (source.Height() - height) / 4;
-			DrawBitmap(fPicture, BRect(left, top, left + width, top + height), bounds,
-				B_FILTER_BITMAP_BILINEAR);
+		BStringItem::Update(owner, font);
+		SetHeight(34);
+	}
+
+	virtual void
+	DrawItem(BView* owner, BRect frame, bool complete)
+	{
+		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		owner->SetLowColor(background);
+		owner->FillRect(frame, B_SOLID_LOW);
+		owner->SetDrawingMode(B_OP_ALPHA);
+		owner->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		if (IsSelected()) {
+			rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+			owner->SetHighColor(accent);
+			owner->FillRoundRect(frame.InsetByCopy(6, 2), 5, 5);
+			text = accent.Brightness() > 127 ? make_color(30, 24, 10) : make_color(255, 255, 255);
 		}
 
-		SetDrawingMode(B_OP_ALPHA);
-		SetHighColor(0, 0, 0, 150);
-		BRect strip(bounds.left, bounds.bottom - 28, bounds.right, bounds.bottom);
-		FillRect(strip);
-		SetDrawingMode(B_OP_COPY);
+		BRect box(frame.left + 18, 0, frame.left + 34, 0);
+		box.top = frame.top + (frame.Height() - 16) / 2;
+		box.bottom = box.top + 16;
+		DrawPageGlyph(owner, fPage, box, text);
 
-		SetHighColor(255, 255, 255);
-		BFont font(be_bold_font);
-		SetFont(&font);
-		DrawString("Nocturne", BPoint(10, strip.top + 19));
+		font_height height;
+		owner->GetFontHeight(&height);
+		owner->SetHighColor(text);
+		owner->DrawString(Text(), BPoint(frame.left + 46,
+			frame.top + (frame.Height() + height.ascent - height.descent) / 2));
+		owner->SetDrawingMode(B_OP_COPY);
 	}
 
 private:
-	BBitmap*	fPicture;
+	int32 fPage;
 };
 
 
@@ -960,12 +1021,34 @@ public:
 };
 
 
+static const int32 kPageCount = 8;
+static const char* const kPageNames[kPageCount] = {"Appearance", "Layout", "Backgrounds",
+	"Weather", "Launcher", "Screen saver", "Apps", "Reset"};
+// what else a person may type to find a page
+static const char* const kPageWords[kPageCount] = {"theme palette accent color font window",
+	"dock top bar deskbar transparency", "wallpaper picture desktop image", "city place forecast",
+	"search apps mail people files", "saver clock widgets idle", "install package fonts",
+	"defaults stock remove uninstall"};
+
+
+// As large as the design, but never larger than the screen.
+static BRect
+WindowFrame()
+{
+	BRect screen = BScreen().Frame();
+	float width = std::min(940.0f, screen.Width() - 20);
+	float height = std::min(640.0f, screen.Height() - 60);
+	return BRect(screen.left + 10, screen.top + 30, screen.left + 10 + width - 1,
+		screen.top + 30 + height - 1);
+}
+
+
 class SettingsWindow : public BWindow {
 public:
 	NOCTURNE_GUARDED_DISPATCH(BWindow, "SettingsWindow")
 	SettingsWindow()
 		:
-		BWindow(BRect(120, 90, 1000, 640), "Nocturne Settings", B_TITLED_WINDOW,
+		BWindow(WindowFrame(), "Nocturne Settings", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 		fAppearance("appearance"),
 		fLayout("layout"),
@@ -992,6 +1075,9 @@ public:
 				fCards->SetVisibleItem(i);
 			break;
 		}
+		case kMsgSearch:
+			_Search(fSearch->Text());
+			break;
 		case kMsgShowPage: {
 			// "NocturneSettings weather" opens on the Weather page
 			const char* name;
@@ -1315,6 +1401,7 @@ private:
 	{
 		fAppearance.Set("palette", value);
 		fAppearance.Save();
+		_UpdateProfile();
 		if (strcmp(value, "stock") == 0) {
 			Nocturne::ApplyStockColors();
 			ApplyNocturneLook(false);
@@ -1389,6 +1476,7 @@ private:
 		}
 		fAppearance.Save();
 		fLayout.Save();
+		_UpdateProfile();
 		BAlert* a = new BAlert("Reset",
 			stock ? "Haiku is back to its stock look. Apps that are already open "
 					"change when you reopen them."
@@ -1425,16 +1513,13 @@ private:
 	_Build()
 	{
 		fPages = new BListView();
-		const char* names[] = {
-			"Appearance", "Layout", "Backgrounds", "Weather", "Launcher", "Screen saver", "Apps",
-			"Reset"};
-		for (int32 i = 0; i < 8; i++)
-			fPages->AddItem(new BStringItem(names[i]));
+		for (int32 i = 0; i < kPageCount; i++)
+			fPages->AddItem(new PageItem(kPageNames[i], i));
 		fPages->SetSelectionMessage(new BMessage(kMsgPage));
 		fPages->Select(0);
 		BScrollView* pages = new BScrollView("pages", fPages, 0, false, false, B_NO_BORDER);
-		pages->SetExplicitMinSize(BSize(190, B_SIZE_UNSET));
-		pages->SetExplicitMaxSize(BSize(190, B_SIZE_UNLIMITED));
+		pages->SetExplicitMinSize(BSize(210, B_SIZE_UNSET));
+		pages->SetExplicitMaxSize(BSize(210, B_SIZE_UNLIMITED));
 
 		BView* cards = new BView("cards", 0);
 		fCards = new BCardLayout();
@@ -1448,18 +1533,91 @@ private:
 		fCards->AddView(_AppsPage());
 		fCards->AddView(_ResetPage());
 
-		BView* side = new BView("side", 0);
-		BLayoutBuilder::Group<>(side, B_VERTICAL, 0)
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 			.SetInsets(0)
-			.Add(new BannerView())
-			.Add(pages)
+			.Add(_Header())
+			.Add(new BSeparatorView(B_HORIZONTAL))
+			.AddGroup(B_HORIZONTAL, 0, 1.0f)
+				.Add(pages)
+				.Add(new BSeparatorView(B_VERTICAL))
+				.Add(cards, 3.0f)
+				.End()
 			.End();
+		_UpdateProfile();
+	}
 
-		BLayoutBuilder::Group<>(this, B_HORIZONTAL, B_USE_DEFAULT_SPACING)
-			.SetInsets(0)
-			.Add(side)
-			.Add(cards, 3.0f)
-			.End();
+	// The bar on top: the name of the app, the active profile, and a box that finds a page.
+	BView*
+	_Header()
+	{
+		BGroupView* header = new BGroupView(B_HORIZONTAL, 12);
+		header->GroupLayout()->SetInsets(16, 10, 16, 10);
+
+		app_info info;
+		be_app->GetAppInfo(&info);
+		header->AddChild(new IconView(info.ref, 32));
+
+		BStringView* title = new BStringView(NULL, "Nocturne Desktop");
+		BFont bold(be_bold_font);
+		bold.SetSize(bold.Size() * 1.1f);
+		title->SetFont(&bold);
+		BStringView* subtitle = new BStringView(NULL, "System Preferences");
+		BFont small(be_plain_font);
+		small.SetSize(small.Size() * 0.9f);
+		subtitle->SetFont(&small);
+		BGroupView* names = new BGroupView(B_VERTICAL, 0);
+		names->GroupLayout()->SetInsets(0);
+		names->AddChild(title);
+		names->AddChild(subtitle);
+		header->AddChild(names);
+		header->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+
+		fProfile = new BStringView(NULL, "");
+		header->AddChild(fProfile);
+		header->AddChild(new BSeparatorView(B_VERTICAL));
+		// every change is written as soon as it is made
+		header->AddChild(new BStringView(NULL, "Settings Saved"));
+		header->AddChild(new BSeparatorView(B_VERTICAL));
+
+		fSearch = new BTextControl("search", "Search:", "", NULL);
+		fSearch->SetModificationMessage(new BMessage(kMsgSearch));
+		fSearch->SetExplicitMaxSize(BSize(240, B_SIZE_UNSET));
+		header->AddChild(fSearch);
+		return header;
+	}
+
+	void
+	_UpdateProfile()
+	{
+		BString palette = fAppearance.Get("palette", "dark");
+		BString text("Active Profile: ");
+		if (palette == "stock")
+			text << "Haiku";
+		else if (palette == "sepia")
+			text << "Nocturne Sepia";
+		else if (palette == "dracula")
+			text << "Nocturne Dracula";
+		else
+			text << "Nocturne Dark";
+		fProfile->SetText(text.String());
+	}
+
+	// Chooses the first page whose name or one of its words has the typed text in it.
+	void
+	_Search(const char* text)
+	{
+		BString wanted(text);
+		wanted.Trim();
+		if (wanted.Length() == 0)
+			return;
+		for (int32 i = 0; i < kPageCount; i++) {
+			BString words(kPageNames[i]);
+			words << " " << kPageWords[i];
+			if (words.IFindFirst(wanted) >= 0) {
+				fPages->Select(i);
+				return;
+			}
+		}
 	}
 
 	BView*
@@ -2079,33 +2237,45 @@ private:
 		}
 	}
 
-	// One side of the Reset page: an icon, a title, what the reset does and its button.
-	BView*
-	_ResetCard(const entry_ref& iconRef, const char* title, const char* const* lines,
-		int32 lineCount, const char* button, uint32 what)
+	// A panel of the Reset page: a rounded box with a layout inside.
+	BBox*
+	_Panel(BGroupLayout*& layout)
 	{
-		BBox* card = new BBox("card");
-		BGroupLayout* layout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
+		BBox* box = new BBox("panel");
+		layout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
 		layout->SetInsets(B_USE_BIG_INSETS);
-		card->SetLayout(layout);
+		box->SetLayout(layout);
+		return box;
+	}
 
-		BView* header = new BView("header", 0);
-		BGroupLayout* headerLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
-		headerLayout->SetInsets(0);
-		header->SetLayout(headerLayout);
-		headerLayout->AddView(new IconView(iconRef, 48));
+	// One side of the Reset page: an icon, a title, a line on what it does, the details and its
+	// button.
+	BView*
+	_ResetCard(const entry_ref& iconRef, const char* title, const char* summary,
+		const char* const* lines, int32 lineCount, const char* button, uint32 what, bool primary)
+	{
+		BGroupLayout* layout;
+		BBox* card = _Panel(layout);
+
+		IconView* icon = new IconView(iconRef, 48);
+		icon->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		layout->AddView(icon);
 		BStringView* name = new BStringView(NULL, title);
 		BFont big(be_bold_font);
 		big.SetSize(big.Size() * 1.3f);
 		name->SetFont(&big);
-		headerLayout->AddView(name);
-		headerLayout->AddItem(BSpaceLayoutItem::CreateGlue());
-		layout->AddView(header);
+		layout->AddView(name);
+		layout->AddView(new BStringView(NULL, summary));
 
-		for (int32 i = 0; i < lineCount; i++)
-			layout->AddView(new BStringView(NULL, lines[i]));
+		for (int32 i = 0; i < lineCount; i++) {
+			BStringView* line = new BStringView(NULL, lines[i]);
+			line->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
+			layout->AddView(line);
+		}
 		layout->AddItem(BSpaceLayoutItem::CreateGlue());
 		BButton* action = new BButton(button, new BMessage(what));
+		if (primary)
+			action->MakeDefault(true);
 		action->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 		layout->AddView(action);
 		return card;
@@ -2129,32 +2299,47 @@ private:
 		get_ref_for_path(haikuPath.Path(), &haikuRef);
 
 		static const char* const kNocturneLines[] = {"Dark palette and amber accent,",
-			"Inter fonts, the top bar and dock,", "and the Nocturne wallpaper."};
+			"Inter and JetBrains Mono fonts,", "the top bar and dock, and the Nocturne wallpaper."};
 		static const char* const kHaikuLines[] = {"Haiku's own colors and windows,",
-			"fonts, Deskbar and start menu,", "and its blue wallpaper."};
+			"original fonts, the classic Deskbar and", "start menu, and the default blue wallpaper."};
 
 		BView* cards = new BView("cards", 0);
 		BGroupLayout* cardsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
 		cardsLayout->SetInsets(0);
 		cards->SetLayout(cardsLayout);
-		cardsLayout->AddView(_ResetCard(info.ref, "Nocturne", kNocturneLines, 3,
-			"Nocturne defaults", kMsgResetDefaults));
-		cardsLayout->AddView(_ResetCard(haikuRef, "Stock Haiku", kHaikuLines, 3, "Stock Haiku",
-			kMsgResetStock));
+		cardsLayout->AddView(_ResetCard(info.ref, "Nocturne Defaults",
+			"Restore Nocturne's signature look.", kNocturneLines, 3,
+			"Restore Nocturne Defaults", kMsgResetDefaults, true));
+		cardsLayout->AddView(_ResetCard(haikuRef, "Stock Haiku",
+			"Switch back to the classic Haiku experience.", kHaikuLines, 3,
+			"Switch to Stock Haiku", kMsgResetStock, false));
 		g->AddView(cards);
-		g->AddView(new BStringView(NULL,
-			"Your settings are kept. Apps that are open change when you reopen them."));
+
+		BGroupLayout* noteLayout;
+		BBox* note = _Panel(noteLayout);
+		noteLayout->SetInsets(B_USE_DEFAULT_SPACING);
+		noteLayout->AddView(new BStringView(NULL, "Your settings and user documents are "
+			"preserved. Applications that are currently open will adapt once restarted."));
+		g->AddView(note);
+
+		BGroupLayout* dangerLayout;
+		BBox* danger = _Panel(dangerLayout);
 		BButton* remove = new BButton("Remove Nocturne" B_UTF8_ELLIPSIS, new BMessage(kMsgRemove));
 		remove->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
-		g->AddView(remove);
-		g->AddView(new BStringView(NULL,
-			"Removes Nocturne completely: stock Haiku comes back and all of its files go."));
+		dangerLayout->AddView(remove);
+		BStringView* warning = new BStringView(NULL, "Removes Nocturne completely from your "
+			"system: stock Haiku comes back and all Nocturne files and settings are deleted.");
+		warning->SetHighColor(ui_color(B_FAILURE_COLOR));
+		dangerLayout->AddView(warning);
+		g->AddView(danger);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
 
 	Settings fAppearance, fLayout, fLauncher, fSaver;
 	BListView* fPages;
+	BStringView* fProfile;
+	BTextControl* fSearch;
 	BPopUpMenu* fWallpaperMenus[kDesktops];
 	BFilePanel* fWallpaperPanel;
 	int32 fWallpaperDesktop;

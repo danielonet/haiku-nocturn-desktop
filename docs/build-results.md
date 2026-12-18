@@ -405,3 +405,13 @@ Decisions and leftovers:
 - "Cancel / Postpone" closes the window (it is disabled while installing).
 - The window frame is clamped to the screen (the VM screen is 1024 x 768).
 - Checked on the VM with package 0.5-89 plus the new build of NocturneUpdates; the Update buttons were not pressed.
+
+
+## 42. Nocturne Settings: header bar and page list
+
+New header bar with the active profile, "Settings Saved" and a search box (matches page names and keywords), a page list with glyphs and an amber selection bar, and the Reset page in the concept's cards. The Nocturne picture above the list is gone (BannerView removed).
+
+Leftovers:
+- The concept shows a red outlined Remove button; the control look draws every button the same, so only the warning text is red.
+- "Settings Saved" is a fixed label: nothing is ever pending.
+- Checked on the VM (Reset and Appearance pages); the other pages were not opened after the change.
