@@ -376,3 +376,20 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   playback works.
 - Not done: small covers in the song rows, embedded covers (ID3 pictures), shuffle and repeat.
 
+## 40. Nocturne Calculator: compact LCD layout
+
+- The calculator follows idea 1 of the calculator concepts (see the Nocturne Calculator row in
+  `design/index.html`). `DisplayView` draws the LCD (expression, answer, badges) and takes the
+  keyboard, so the expression is a string in the window and the text control is gone.
+- Keys: 41 `KeyView`s in a grid of six columns. The concept had no operator keys (only ENTER), so a
+  column of the four operators was added next to the digits, and the memory keys moved to a sixth
+  column. Keys are raised with a lit top edge and a shadow.
+- New: hyp (sinh, cosh, tanh, and the inverses with 2nd), Mode (degrees or radians), memory
+  (MC, MR, M+, M-; M+ and M- take the expression's value, or the last answer when it is empty),
+  C/AC, an Ans key, Cmd+C and Cmd+V.
+- Removed: the history and names lists, and the 1/x, |x| (now 2nd on the bracket), EXP keys and
+  the Deg and Rad keys (Mode). Typing `1/(` or `x = 4` still works.
+- The old keypad view had a transparent background, which showed garbage between the keys; it now
+  has the panel color.
+- Tested on the VM by typing `sin(30)+2*3` (6.5 live), hyp, 2nd, ENTER, M+, C, MR and Mode.
+

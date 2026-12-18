@@ -4,30 +4,26 @@
  */
 
 
-// Nocturne Calculator: a scientific keypad with a line to type on, as in
-// design/screens/calculator-options.html (options C and D). The line takes whole
-// expressions such as "sqrt(x) * 2^10" or "12% of 80"; the keys type into the same line.
-// The answer shows while typing, Enter keeps it in the history. The math is in Expression.cpp.
+// Nocturne Calculator: a compact scientific calculator after idea 1 of the calculator concepts
+// (design/screens/calculator-options.html). A display like an LCD shows the expression, the
+// answer and the state (2nd, degrees or radians, hyp, memory). Below are the keys, in a tactile
+// raised style. The display takes the keyboard too: whole expressions such as "sqrt(x) * 2^10"
+// or "12% of 80" can be typed. The answer shows while typing, Enter keeps it as "ans". The math
+// is in Expression.cpp.
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <vector>
-
 #include <Application.h>
+#include <AutoLocker.h>
+#include <Clipboard.h>
+#include <GradientLinear.h>
 #include <GridLayout.h>
-#include <GroupLayout.h>
 #include <LayoutBuilder.h>
-#include <ListView.h>
-#include <ListItem.h>
 #include <Message.h>
-#include <ScrollView.h>
-#include <SpaceLayoutItem.h>
 #include <String.h>
 #include <StringView.h>
-#include <TextControl.h>
-#include <TextView.h>
 #include <View.h>
 #include <Window.h>
 
@@ -41,32 +37,38 @@ using namespace Nocturne;
 static const char* kSignature = "application/x-vnd.Nocturne-Calculator";
 
 static const uint32 kMsgKey = 'ckey';
-static const uint32 kMsgEdit = 'cedt';
+static const uint32 kMsgText = 'ctxt';
+static const uint32 kMsgBackspace = 'cbsp';
 static const uint32 kMsgEnter = 'cent';
-static const uint32 kMsgHistory = 'chis';
-static const uint32 kMsgVariable = 'cvar';
+static const uint32 kMsgClear = 'cclr';
+static const uint32 kMsgCopy = 'ccpy';
+static const uint32 kMsgPaste = 'cpst';
 
 enum KeyKind {
 	kKeyDigit,
 	kKeyOperator,
 	kKeyFunction,
+	kKeyAccent,
 	kKeyEquals
 };
 
 enum KeyAction {
 	kActionInsert,
 	kActionSecond,
+	kActionHyperbolic,
+	kActionMode,
 	kActionClear,
 	kActionBackspace,
 	kActionEquals,
 	kActionNegate,
-	kActionReciprocal,
-	kActionAbsolute,
-	kActionDegrees,
-	kActionRadians
+	kActionMemoryClear,
+	kActionMemoryRecall,
+	kActionMemoryAdd,
+	kActionMemorySubtract
 };
 
-// What a key shows and types. "alternate" and "alternateText" are used while 2nd is on.
+// What a key shows and types. "alternate" and "alternateText" are used while 2nd is on, and a
+// key that is "hyperbolic" types sinh for sin (and so on) while hyp is on.
 struct KeyDefinition {
 	const char*	label;
 	const char*	text;
@@ -74,6 +76,7 @@ struct KeyDefinition {
 	const char*	alternateText;
 	KeyKind		kind;
 	KeyAction	action;
+	bool		hyperbolic;
 	int32		column;
 	int32		row;
 	int32		columns;
@@ -81,54 +84,59 @@ struct KeyDefinition {
 };
 
 static const KeyDefinition kKeys[] = {
-	{"2nd", NULL, NULL, NULL, kKeyFunction, kActionSecond, 0, 0, 1, 1},
-	{"\xCF\x80", "\xCF\x80", NULL, NULL, kKeyFunction, kActionInsert, 1, 0, 1, 1},
-	{"e", "e", NULL, NULL, kKeyFunction, kActionInsert, 2, 0, 1, 1},
-	{"C", NULL, NULL, NULL, kKeyFunction, kActionClear, 3, 0, 1, 1},
-	{"\xE2\x8C\xAB", NULL, NULL, NULL, kKeyFunction, kActionBackspace, 4, 0, 1, 1},
-	{"\xC3\xB7", "\xC3\xB7", NULL, NULL, kKeyOperator, kActionInsert, 5, 0, 1, 1},
+	{"2nd", NULL, NULL, NULL, kKeyFunction, kActionSecond, false, 0, 0, 1, 1},
+	{"Mode", NULL, NULL, NULL, kKeyFunction, kActionMode, false, 1, 0, 1, 1},
+	{"hyp", NULL, NULL, NULL, kKeyFunction, kActionHyperbolic, false, 2, 0, 1, 1},
+	{"sin", "sin(", "asin", "asin(", kKeyFunction, kActionInsert, true, 3, 0, 1, 1},
+	{"cos", "cos(", "acos", "acos(", kKeyFunction, kActionInsert, true, 4, 0, 1, 1},
+	{"tan", "tan(", "atan", "atan(", kKeyFunction, kActionInsert, true, 5, 0, 1, 1},
 
-	{"sin", "sin(", "asin", "asin(", kKeyFunction, kActionInsert, 0, 1, 1, 1},
-	{"cos", "cos(", "acos", "acos(", kKeyFunction, kActionInsert, 1, 1, 1, 1},
-	{"tan", "tan(", "atan", "atan(", kKeyFunction, kActionInsert, 2, 1, 1, 1},
-	{"(", "(", NULL, NULL, kKeyFunction, kActionInsert, 3, 1, 1, 1},
-	{")", ")", NULL, NULL, kKeyFunction, kActionInsert, 4, 1, 1, 1},
-	{"\xC3\x97", "\xC3\x97", NULL, NULL, kKeyOperator, kActionInsert, 5, 1, 1, 1},
+	{"log", "log(", "10^x", "10^", kKeyFunction, kActionInsert, false, 0, 1, 1, 1},
+	{"ln", "ln(", "e^x", "exp(", kKeyFunction, kActionInsert, false, 1, 1, 1, 1},
+	{"x\xC2\xB2", "^2", "x\xC2\xB3", "^3", kKeyFunction, kActionInsert, false, 2, 1, 1, 1},
+	{"\xE2\x88\x9A", "sqrt(", "3\xE2\x88\x9A", "cbrt(", kKeyFunction, kActionInsert, false, 3, 1, 1,
+		1},
+	{"x^y", "^", NULL, NULL, kKeyFunction, kActionInsert, false, 4, 1, 1, 1},
+	{"\xCF\x80", "\xCF\x80", NULL, NULL, kKeyFunction, kActionInsert, false, 5, 1, 1, 1},
 
-	{"ln", "ln(", "e^x", "exp(", kKeyFunction, kActionInsert, 0, 2, 1, 1},
-	{"log", "log(", "10^x", "10^", kKeyFunction, kActionInsert, 1, 2, 1, 1},
-	{"x\xC2\xB2", "^2", "x\xC2\xB3", "^3", kKeyFunction, kActionInsert, 2, 2, 1, 1},
-	{"x^y", "^", NULL, NULL, kKeyFunction, kActionInsert, 3, 2, 1, 1},
-	{"n!", "!", NULL, NULL, kKeyFunction, kActionInsert, 4, 2, 1, 1},
-	{"\xE2\x88\x92", "\xE2\x88\x92", NULL, NULL, kKeyOperator, kActionInsert, 5, 2, 1, 1},
+	{"e", "e", NULL, NULL, kKeyFunction, kActionInsert, false, 0, 2, 1, 1},
+	{"(", "(", "|x|", "abs(", kKeyFunction, kActionInsert, false, 1, 2, 1, 1},
+	{")", ")", NULL, NULL, kKeyFunction, kActionInsert, false, 2, 2, 1, 1},
+	{"%", "%", NULL, NULL, kKeyFunction, kActionInsert, false, 3, 2, 1, 1},
+	{"n!", "!", NULL, NULL, kKeyFunction, kActionInsert, false, 4, 2, 1, 1},
+	{"Ans", "ans", NULL, NULL, kKeyFunction, kActionInsert, false, 5, 2, 1, 1},
 
-	{"\xE2\x88\x9A", "sqrt(", "3\xE2\x88\x9A", "cbrt(", kKeyFunction, kActionInsert, 0, 3, 1, 1},
-	{"7", "7", NULL, NULL, kKeyDigit, kActionInsert, 1, 3, 1, 1},
-	{"8", "8", NULL, NULL, kKeyDigit, kActionInsert, 2, 3, 1, 1},
-	{"9", "9", NULL, NULL, kKeyDigit, kActionInsert, 3, 3, 1, 1},
-	{"%", "%", NULL, NULL, kKeyFunction, kActionInsert, 4, 3, 1, 1},
-	{"+", "+", NULL, NULL, kKeyOperator, kActionInsert, 5, 3, 1, 1},
+	{"7", "7", NULL, NULL, kKeyDigit, kActionInsert, false, 0, 3, 1, 1},
+	{"8", "8", NULL, NULL, kKeyDigit, kActionInsert, false, 1, 3, 1, 1},
+	{"9", "9", NULL, NULL, kKeyDigit, kActionInsert, false, 2, 3, 1, 1},
+	{"\xC3\xB7", "\xC3\xB7", NULL, NULL, kKeyOperator, kActionInsert, false, 3, 3, 1, 1},
+	{"C/AC", NULL, NULL, NULL, kKeyAccent, kActionClear, false, 4, 3, 1, 1},
+	{"MC", NULL, NULL, NULL, kKeyOperator, kActionMemoryClear, false, 5, 3, 1, 1},
 
-	{"1/x", NULL, NULL, NULL, kKeyFunction, kActionReciprocal, 0, 4, 1, 1},
-	{"4", "4", NULL, NULL, kKeyDigit, kActionInsert, 1, 4, 1, 1},
-	{"5", "5", NULL, NULL, kKeyDigit, kActionInsert, 2, 4, 1, 1},
-	{"6", "6", NULL, NULL, kKeyDigit, kActionInsert, 3, 4, 1, 1},
-	{"EXP", "e", NULL, NULL, kKeyFunction, kActionInsert, 4, 4, 1, 1},
-	{"=", NULL, NULL, NULL, kKeyEquals, kActionEquals, 5, 4, 1, 3},
+	{"4", "4", NULL, NULL, kKeyDigit, kActionInsert, false, 0, 4, 1, 1},
+	{"5", "5", NULL, NULL, kKeyDigit, kActionInsert, false, 1, 4, 1, 1},
+	{"6", "6", NULL, NULL, kKeyDigit, kActionInsert, false, 2, 4, 1, 1},
+	{"\xC3\x97", "\xC3\x97", NULL, NULL, kKeyOperator, kActionInsert, false, 3, 4, 1, 1},
+	{"DEL", NULL, NULL, NULL, kKeyAccent, kActionBackspace, false, 4, 4, 1, 1},
+	{"MR", NULL, NULL, NULL, kKeyOperator, kActionMemoryRecall, false, 5, 4, 1, 1},
 
-	{"|x|", NULL, NULL, NULL, kKeyFunction, kActionAbsolute, 0, 5, 1, 1},
-	{"1", "1", NULL, NULL, kKeyDigit, kActionInsert, 1, 5, 1, 1},
-	{"2", "2", NULL, NULL, kKeyDigit, kActionInsert, 2, 5, 1, 1},
-	{"3", "3", NULL, NULL, kKeyDigit, kActionInsert, 3, 5, 1, 1},
-	{"\xC2\xB1", NULL, NULL, NULL, kKeyFunction, kActionNegate, 4, 5, 1, 1},
+	{"1", "1", NULL, NULL, kKeyDigit, kActionInsert, false, 0, 5, 1, 1},
+	{"2", "2", NULL, NULL, kKeyDigit, kActionInsert, false, 1, 5, 1, 1},
+	{"3", "3", NULL, NULL, kKeyDigit, kActionInsert, false, 2, 5, 1, 1},
+	{"\xE2\x88\x92", "\xE2\x88\x92", NULL, NULL, kKeyOperator, kActionInsert, false, 3, 5, 1, 1},
+	{"ENTER", NULL, NULL, NULL, kKeyEquals, kActionEquals, false, 4, 5, 1, 2},
+	{"M+", NULL, NULL, NULL, kKeyOperator, kActionMemoryAdd, false, 5, 5, 1, 1},
 
-	{"Deg", NULL, NULL, NULL, kKeyFunction, kActionDegrees, 0, 6, 1, 1},
-	{"0", "0", NULL, NULL, kKeyDigit, kActionInsert, 1, 6, 2, 1},
-	{".", ".", NULL, NULL, kKeyDigit, kActionInsert, 3, 6, 1, 1},
-	{"Rad", NULL, NULL, NULL, kKeyFunction, kActionRadians, 4, 6, 1, 1}
+	{"0", "0", NULL, NULL, kKeyDigit, kActionInsert, false, 0, 6, 1, 1},
+	{".", ".", NULL, NULL, kKeyDigit, kActionInsert, false, 1, 6, 1, 1},
+	{"+/-", NULL, NULL, NULL, kKeyDigit, kActionNegate, false, 2, 6, 1, 1},
+	{"+", "+", NULL, NULL, kKeyOperator, kActionInsert, false, 3, 6, 1, 1},
+	{"M-", NULL, NULL, NULL, kKeyOperator, kActionMemorySubtract, false, 5, 6, 1, 1}
 };
 
 static const int32 kKeyCount = sizeof(kKeys) / sizeof(kKeys[0]);
+
+static const char* const kMinus = "\xE2\x88\x92";
 
 
 static rgb_color
@@ -143,7 +151,227 @@ MixColor(rgb_color first, rgb_color second, int32 percent)
 }
 
 
-// One key of the keypad: a flat raised square, amber for the operators and the equals key.
+// The glass of the display: cream, from the design's text color and amber, the same cream as
+// the gauges of the player.
+static rgb_color
+GlassColor()
+{
+	return make_color(0xee, 0xe0, 0xb3);
+}
+
+
+static rgb_color
+InkColor()
+{
+	return make_color(0x2a, 0x20, 0x10);
+}
+
+
+// ------------------------------------------------------------------------------- display
+
+// The display: the expression small on top, the answer large under it, and the state badges.
+// It has the keyboard focus, so typing goes into the expression.
+class DisplayView : public BView {
+public:
+	DisplayView()
+		:
+		BView("display", B_WILL_DRAW | B_NAVIGABLE | B_FULL_UPDATE_ON_RESIZE),
+		fSecond(false),
+		fDegrees(true),
+		fHyperbolic(false),
+		fMemory(false)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	virtual BSize
+	MinSize()
+	{
+		return BSize(330, 104);
+	}
+
+	virtual BSize
+	MaxSize()
+	{
+		return BSize(B_SIZE_UNLIMITED, 104);
+	}
+
+	void
+	SetExpression(const char* expression)
+	{
+		fExpression = expression;
+		Invalidate();
+	}
+
+	void
+	SetResult(const char* result)
+	{
+		fResult = result;
+		Invalidate();
+	}
+
+	// A mistake in the expression, shown small at the right of the badges.
+	void
+	SetProblem(const char* problem)
+	{
+		fProblem = problem;
+		Invalidate();
+	}
+
+	void
+	SetBadges(bool second, bool degrees, bool hyperbolic, bool memory)
+	{
+		fSecond = second;
+		fDegrees = degrees;
+		fHyperbolic = hyperbolic;
+		fMemory = memory;
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect)
+	{
+		BRect bounds = Bounds();
+		SetHighColor(ui_color(B_PANEL_BACKGROUND_COLOR));
+		FillRect(bounds);
+
+		rgb_color glass = GlassColor();
+		rgb_color ink = InkColor();
+		BRect face = bounds.InsetBySelf(0.5f, 0.5f);
+		BGradientLinear gradient(face.LeftTop(), face.LeftBottom());
+		gradient.AddColor(MixColor(glass, make_color(0xff, 0xff, 0xf0), 45), 0);
+		gradient.AddColor(MixColor(glass, make_color(0x93, 0x60, 0x0f), 20), 255);
+		SetDrawingMode(B_OP_ALPHA);
+		FillRoundRect(face, 6, 6, gradient);
+		SetHighColor(ink.red, ink.green, ink.blue, 200);
+		StrokeRoundRect(face, 6, 6);
+		SetHighColor(ink.red, ink.green, ink.blue, 40);
+		StrokeLine(BPoint(face.left + 5, face.top + 2), BPoint(face.right - 5, face.top + 2));
+
+		float room = face.Width() - 28;
+
+		// the expression, from its end when it is too long for the display
+		BFont small(be_fixed_font);
+		small.SetSize(13);
+		SetFont(&small);
+		BString expression(fExpression);
+		small.TruncateString(&expression, B_TRUNCATE_BEGINNING, room);
+		SetHighColor(ink.red, ink.green, ink.blue, 190);
+		DrawString(expression, BPoint(face.right - 14 - small.StringWidth(expression), 25));
+		SetHighColor(ink.red, ink.green, ink.blue, 150);
+		FillRect(BRect(face.right - 12, 14, face.right - 11, 27));
+
+		// the answer, smaller when it is long
+		float size = 34;
+		BFont large(be_plain_font);
+		for (;;) {
+			large.SetSize(size);
+			if (size <= 14 || large.StringWidth(fResult.String()) <= room)
+				break;
+			size -= 2;
+		}
+		SetFont(&large);
+		SetHighColor(ink);
+		DrawString(fResult.String(),
+			BPoint(face.right - 14 - large.StringWidth(fResult.String()), 64));
+
+		// the badges
+		BFont badge(be_bold_font);
+		badge.SetSize(9);
+		SetFont(&badge);
+		float left = face.left + 10;
+		float top = face.bottom - 22;
+		left += _Badge(left, top, "2ND", fSecond);
+		left += _Badge(left, top, fDegrees ? "DEG" : "RAD", true);
+		left += _Badge(left, top, "HYP", fHyperbolic);
+		left += _Badge(left, top, "M", fMemory);
+
+		if (fProblem.Length() > 0) {
+			BFont note(be_plain_font);
+			note.SetSize(11);
+			SetFont(&note);
+			BString problem(fProblem);
+			note.TruncateString(&problem, B_TRUNCATE_END, face.right - 14 - left);
+			SetHighColor(make_color(0x8a, 0x2a, 0x1c));
+			DrawString(problem, BPoint(face.right - 14 - note.StringWidth(problem),
+				face.bottom - 11));
+		}
+		SetFont(be_plain_font);
+		SetDrawingMode(B_OP_COPY);
+	}
+
+	virtual void
+	MouseDown(BPoint)
+	{
+		MakeFocus(true);
+	}
+
+	virtual void
+	KeyDown(const char* bytes, int32 count)
+	{
+		BMessage message;
+		if ((modifiers() & B_COMMAND_KEY) != 0) {
+			if (bytes[0] == 'c' || bytes[0] == 'C')
+				Window()->PostMessage(kMsgCopy);
+			else if (bytes[0] == 'v' || bytes[0] == 'V')
+				Window()->PostMessage(kMsgPaste);
+			return;
+		}
+		switch (bytes[0]) {
+			case B_BACKSPACE:
+				Window()->PostMessage(kMsgBackspace);
+				return;
+			case B_ENTER:
+			case '=':
+				Window()->PostMessage(kMsgEnter);
+				return;
+			case B_ESCAPE:
+				Window()->PostMessage(kMsgClear);
+				return;
+		}
+		// the printable keys go into the expression as they are
+		if (static_cast<uint8>(bytes[0]) >= 0x20 && bytes[0] != B_DELETE) {
+			message.what = kMsgText;
+			message.AddString("text", BString(bytes, count));
+			Window()->PostMessage(&message);
+		}
+	}
+
+private:
+	// One small label; lit, it is dark with cream letters, otherwise an outline. Gives its width.
+	float
+	_Badge(float left, float top, const char* label, bool lit)
+	{
+		rgb_color ink = InkColor();
+		float width = StringWidth(label) + 10;
+		BRect box(left, top, left + width, top + 13);
+		if (lit) {
+			SetHighColor(ink);
+			FillRoundRect(box, 3, 3);
+			SetHighColor(GlassColor());
+		} else {
+			SetHighColor(ink.red, ink.green, ink.blue, 70);
+			StrokeRoundRect(box, 3, 3);
+			SetHighColor(ink.red, ink.green, ink.blue, 110);
+		}
+		DrawString(label, BPoint(left + 5, top + 10));
+		return width + 5;
+	}
+
+	BString fExpression;
+	BString fResult;
+	BString fProblem;
+	bool fSecond;
+	bool fDegrees;
+	bool fHyperbolic;
+	bool fMemory;
+};
+
+
+// ---------------------------------------------------------------------------------- keys
+
+// One key of the keypad: a raised key with a lit top edge. The digits are light, the functions
+// dark, the operators and the memory keys bronze, and clear, delete and enter amber.
 class KeyView : public BView {
 public:
 	KeyView(const KeyDefinition& definition, int32 index)
@@ -157,8 +385,8 @@ public:
 		fPressed(false)
 	{
 		SetViewColor(B_TRANSPARENT_COLOR);
-		SetExplicitMinSize(BSize(52, 38));
-		SetExplicitPreferredSize(BSize(56, 40));
+		SetExplicitMinSize(BSize(48, 36));
+		SetExplicitPreferredSize(BSize(54, 38));
 		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	}
 
@@ -179,7 +407,7 @@ public:
 	}
 
 	virtual void
-	Draw(BRect updateRect)
+	Draw(BRect)
 	{
 		rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
@@ -189,61 +417,84 @@ public:
 		rgb_color label;
 		switch (fDefinition.kind) {
 			case kKeyDigit:
-				fill = MixColor(panel, text, 9);
+				fill = MixColor(panel, text, 17);
 				label = text;
 				break;
 			case kKeyOperator:
-				fill = MixColor(panel, text, 13);
-				label = accent;
+				fill = MixColor(panel, accent, 38);
+				label = MixColor(text, accent, 20);
 				break;
+			case kKeyAccent:
 			case kKeyEquals:
 				fill = accent;
-				label = panel;
+				label = InkColor();
 				break;
 			default:
-				fill = MixColor(panel, text, 5);
-				label = MixColor(panel, text, 72);
+				fill = MixColor(panel, text, 8);
+				label = MixColor(panel, text, 78);
 				break;
 		}
 		if (fActive) {
 			fill = accent;
-			label = panel;
+			label = InkColor();
 		}
 		if (fPressed)
-			fill = MixColor(fill, panel, 35);
+			fill = MixColor(fill, make_color(0, 0, 0), 28);
 		else if (fHover)
-			fill = MixColor(fill, text, 8);
+			fill = MixColor(fill, make_color(255, 255, 255), 10);
 
 		BRect bounds = Bounds();
 		SetHighColor(panel);
 		FillRect(bounds);
-		SetHighColor(fill);
-		FillRect(bounds);
-		SetHighColor(MixColor(panel, text, 16));
-		StrokeRect(bounds);
+
+		// the key stands a little over the pad: a dark rim, a lit top edge and a shadow below
+		BRect key = bounds.InsetBySelf(0.5f, 0.5f);
+		key.bottom -= 1;
+		SetDrawingMode(B_OP_ALPHA);
+		SetHighColor(0, 0, 0, 110);
+		FillRoundRect(key.OffsetByCopy(0, 1.5f), 6, 6);
+		BGradientLinear gradient(key.LeftTop(), key.LeftBottom());
+		gradient.AddColor(fPressed ? MixColor(fill, make_color(0, 0, 0), 10)
+			: MixColor(fill, make_color(255, 255, 255), 16), 0);
+		gradient.AddColor(fPressed ? fill : MixColor(fill, make_color(0, 0, 0), 14), 255);
+		FillRoundRect(key, 6, 6, gradient);
+		SetHighColor(0, 0, 0, 150);
+		StrokeRoundRect(key, 6, 6);
+		if (!fPressed) {
+			SetHighColor(255, 255, 255, 46);
+			StrokeLine(BPoint(key.left + 5, key.top + 1.5f), BPoint(key.right - 5, key.top + 1.5f));
+		}
 
 		BFont font(be_plain_font);
-		font.SetSize(fDefinition.kind == kKeyFunction ? 12 : 15);
-		if (fDefinition.kind == kKeyEquals)
-			font.SetSize(20);
+		float size = 12;
+		if (fDefinition.kind == kKeyDigit && fDefinition.action == kActionInsert)
+			size = 17;
+		else if (fDefinition.kind == kKeyOperator && fDefinition.action == kActionInsert)
+			size = 17;
+		else if (fDefinition.kind == kKeyEquals)
+			size = 12;
+		font.SetSize(size);
+		if (fDefinition.kind == kKeyAccent || fDefinition.kind == kKeyEquals)
+			font.SetFace(B_BOLD_FACE);
 		SetFont(&font);
 		font_height height;
 		font.GetHeight(&height);
 		float width = font.StringWidth(fLabel.String());
 		SetHighColor(label);
+		float offset = fPressed ? 1 : 0;
 		DrawString(fLabel.String(),
 			BPoint(bounds.left + (bounds.Width() - width) / 2,
-				bounds.top + (bounds.Height() + height.ascent - height.descent) / 2));
-		(void)updateRect;
+				offset + bounds.top + (bounds.Height() - 1 + height.ascent - height.descent) / 2));
+		SetFont(be_plain_font);
+		SetDrawingMode(B_OP_COPY);
 	}
 
 	virtual void
-	MouseDown(BPoint where)
+	MouseDown(BPoint)
 	{
 		fPressed = true;
 		SetMouseEventMask(B_POINTER_EVENTS, B_NO_POINTER_HISTORY);
 		Invalidate();
-		(void)where;
 	}
 
 	virtual void
@@ -261,14 +512,13 @@ public:
 	}
 
 	virtual void
-	MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
+	MouseMoved(BPoint where, uint32 transit, const BMessage*)
 	{
 		bool hover = transit != B_EXITED_VIEW && Bounds().Contains(where);
 		if (hover != fHover) {
 			fHover = hover;
 			Invalidate();
 		}
-		(void)dragMessage;
 	}
 
 private:
@@ -280,6 +530,8 @@ private:
 	bool					fPressed;
 };
 
+
+// ------------------------------------------------------------------------------- window
 
 class CalculatorWindow : public BWindow {
 public:
@@ -293,30 +545,29 @@ public:
 private:
 			void				_Press(int32 index);
 			void				_Insert(const char* text);
+			void				_Backspace();
+			void				_Clear();
 			void				_Wrap(const char* before, const char* after);
 			void				_Negate();
 			void				_Keep();
 			void				_Update();
-			void				_SetSecond(bool second);
-			void				_SetDegrees(bool degrees);
-			void				_FillVariables();
-			void				_Show(const char* result, bool problem);
-			BString				_Line() const;
-			void				_Remember();
+			void				_UpdateKeys();
+			void				_Memory(KeyAction action);
+			bool				_CurrentValue(double* value);
+			void				_Copy();
+			void				_Paste();
 			void				_SetLine(const char* text);
 
 			Calculation			fCalculation;
 			Settings			fSettings;
-			BTextControl*		fLine;
-			BStringView*		fResult;
+			DisplayView*		fDisplay;
 			BStringView*		fStatus;
-			BListView*			fHistory;
-			BListView*			fVariables;
-			std::vector<BString>	fHistoryResults;
-			std::vector<BString>	fVariableNames;
 			KeyView*			fKeyViews[kKeyCount];
-			BString				fKnownText;
+			BString				fExpression;
+			BString				fResult;
+			double				fMemory;
 			bool				fSecond;
+			bool				fHyperbolic;
 			bool				fFresh;
 			bool				fShowProblems;
 };
@@ -324,38 +575,28 @@ private:
 
 CalculatorWindow::CalculatorWindow()
 	:
-	BWindow(BRect(120, 90, 600, 600), "Calculator", B_TITLED_WINDOW,
+	BWindow(BRect(120, 90, 500, 560), "Calculator", B_TITLED_WINDOW,
 		B_NOT_ZOOMABLE | B_NOT_RESIZABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 	fSettings("calculator"),
+	fMemory(0),
 	fSecond(false),
+	fHyperbolic(false),
 	fFresh(false),
 	fShowProblems(false)
 {
 	fSettings.Load();
 	fCalculation.SetDegrees(fSettings.Get("angle", "degrees") != "radians");
 
-	fLine = new BTextControl("line", NULL, "", new BMessage(kMsgEnter));
-	fLine->SetModificationMessage(new BMessage(kMsgEdit));
-	fLine->TextView()->SetAlignment(B_ALIGN_RIGHT);
-	BFont lineFont(be_fixed_font);
-	lineFont.SetSize(15);
-	fLine->TextView()->SetFontAndColor(&lineFont);
-
-	BFont resultFont(be_plain_font);
-	resultFont.SetSize(30);
-	fResult = new BStringView("result", "0");
-	fResult->SetFont(&resultFont);
-	fResult->SetAlignment(B_ALIGN_RIGHT);
-	fResult->SetExplicitMinSize(BSize(300, 40));
+	fDisplay = new DisplayView();
 	fStatus = new BStringView("status", "");
-	fStatus->SetAlignment(B_ALIGN_RIGHT);
 	BFont statusFont(be_plain_font);
 	statusFont.SetSize(11);
 	fStatus->SetFont(&statusFont);
+	fStatus->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
 
 	BGridLayout* grid = new BGridLayout(6, 6);
 	BView* keypad = new BView("keypad", B_WILL_DRAW);
-	keypad->SetViewColor(B_TRANSPARENT_COLOR);
+	keypad->SetViewColor(ui_color(B_PANEL_BACKGROUND_COLOR));
 	keypad->SetLayout(grid);
 	for (int32 i = 0; i < kKeyCount; i++) {
 		fKeyViews[i] = new KeyView(kKeys[i], i);
@@ -363,52 +604,20 @@ CalculatorWindow::CalculatorWindow()
 			kKeys[i].rows);
 	}
 
-	fHistory = new BListView("history");
-	fHistory->SetInvocationMessage(new BMessage(kMsgHistory));
-	BScrollView* historyScroll = new BScrollView("historyScroll", fHistory, 0, false, true,
-		B_FANCY_BORDER);
-	historyScroll->SetExplicitMinSize(BSize(170, 120));
-	fVariables = new BListView("variables");
-	fVariables->SetInvocationMessage(new BMessage(kMsgVariable));
-	BScrollView* variableScroll = new BScrollView("variableScroll", fVariables, 0, false, true,
-		B_FANCY_BORDER);
-	variableScroll->SetExplicitMinSize(BSize(170, 70));
-	variableScroll->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 110));
-
-	BStringView* historyLabel = new BStringView("historyLabel", "HISTORY");
-	BStringView* variableLabel = new BStringView("variableLabel", "NAMES");
-	BFont labelFont(be_plain_font);
-	labelFont.SetSize(10);
-	historyLabel->SetFont(&labelFont);
-	variableLabel->SetFont(&labelFont);
-	historyLabel->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
-	variableLabel->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
-
-	BLayoutBuilder::Group<>(this, B_HORIZONTAL, 12)
+	BLayoutBuilder::Group<>(this, B_VERTICAL, 8)
 		.SetInsets(12)
-		.AddGroup(B_VERTICAL, 4)
-			.Add(fLine)
-			.Add(fResult)
-			.Add(fStatus)
-			.AddStrut(2)
-			.Add(keypad)
-		.End()
-		.AddGroup(B_VERTICAL, 4)
-			.Add(historyLabel)
-			.Add(historyScroll)
-			.Add(variableLabel)
-			.Add(variableScroll)
-		.End();
+		.Add(fDisplay)
+		.Add(keypad)
+		.Add(fStatus);
 
-	_SetDegrees(fCalculation.Degrees());
-	_FillVariables();
+	_UpdateKeys();
 	_Update();
 
 	float left = fSettings.GetInt("left", -1);
 	float top = fSettings.GetInt("top", -1);
 	if (left >= 0 && top >= 0)
 		MoveTo(left, top);
-	fLine->MakeFocus(true);
+	fDisplay->MakeFocus(true);
 }
 
 
@@ -441,40 +650,36 @@ CalculatorWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
-		case kMsgEdit:
-			// The text control also reports the changes made here. Only a line that differs from
-			// the one remembered was typed by the user.
-			if (_Line() != fKnownText) {
-				fFresh = false;
-				fShowProblems = false;
-				_Remember();
-			}
-			_Update();
+		case kMsgText:
+		{
+			const char* text;
+			if (message->FindString("text", &text) == B_OK)
+				_Insert(text);
+			break;
+		}
+
+		case kMsgBackspace:
+			_Backspace();
 			break;
 
 		case kMsgEnter:
 			_Keep();
 			break;
 
-		case kMsgHistory:
-		{
-			int32 index;
-			if (message->FindInt32("index", &index) == B_OK && index >= 0
-				&& index < static_cast<int32>(fHistoryResults.size())) {
-				_Insert(fHistoryResults[index].String());
-			}
+		case kMsgClear:
+			_SetLine("");
+			fFresh = false;
+			fShowProblems = false;
+			_Update();
 			break;
-		}
 
-		case kMsgVariable:
-		{
-			int32 index;
-			if (message->FindInt32("index", &index) == B_OK && index >= 0
-				&& index < static_cast<int32>(fVariableNames.size())) {
-				_Insert(fVariableNames[index].String());
-			}
+		case kMsgCopy:
+			_Copy();
 			break;
-		}
+
+		case kMsgPaste:
+			_Paste();
+			break;
 
 		default:
 			BWindow::MessageReceived(message);
@@ -495,60 +700,54 @@ CalculatorWindow::_Press(int32 index)
 			const char* text = key.text;
 			if (fSecond && key.alternateText != NULL)
 				text = key.alternateText;
+			BString hyperbolic;
+			if (fHyperbolic && key.hyperbolic) {
+				// sin( becomes sinh(, and asin( becomes asinh(
+				hyperbolic = text;
+				hyperbolic.ReplaceLast("(", "h(");
+				text = hyperbolic.String();
+			}
 			_Insert(text);
 			break;
 		}
 		case kActionSecond:
-			_SetSecond(!fSecond);
+			fSecond = !fSecond;
+			_UpdateKeys();
 			break;
-		case kActionClear:
-			_SetLine("");
-			fFresh = false;
-			fShowProblems = false;
+		case kActionHyperbolic:
+			fHyperbolic = !fHyperbolic;
+			_UpdateKeys();
+			break;
+		case kActionMode:
+			fCalculation.SetDegrees(!fCalculation.Degrees());
+			_UpdateKeys();
 			_Update();
 			break;
-		case kActionBackspace:
-		{
-			BString line = _Line();
-			if (line.Length() > 0) {
-				// remove a whole character, which may take several bytes
-				int32 length = line.Length();
-				int32 cut = length - 1;
-				while (cut > 0 && (static_cast<uint8>(line.ByteAt(cut)) & 0xC0) == 0x80)
-					cut--;
-				line.Truncate(cut);
-				_SetLine(line.String());
-				fFresh = false;
-				fShowProblems = false;
-				_Update();
-			}
+		case kActionClear:
+			_Clear();
 			break;
-		}
+		case kActionBackspace:
+			_Backspace();
+			break;
 		case kActionEquals:
 			_Keep();
 			break;
 		case kActionNegate:
 			_Negate();
 			break;
-		case kActionReciprocal:
-			_Wrap("1/(", ")");
-			break;
-		case kActionAbsolute:
-			_Wrap("abs(", ")");
-			break;
-		case kActionDegrees:
-			_SetDegrees(true);
-			break;
-		case kActionRadians:
-			_SetDegrees(false);
+		case kActionMemoryClear:
+		case kActionMemoryRecall:
+		case kActionMemoryAdd:
+		case kActionMemorySubtract:
+			_Memory(key.action);
 			break;
 	}
-	fLine->MakeFocus(true);
+	fDisplay->MakeFocus(true);
 }
 
 
-// Types at the cursor. A fresh answer that is on the line is replaced by what is typed, unless
-// it is an operator or the like, which goes on from the answer.
+// Types at the end of the expression. A fresh answer that is on the line is replaced by what is
+// typed, unless it is an operator or the like, which goes on from the answer.
 void
 CalculatorWindow::_Insert(const char* text)
 {
@@ -561,12 +760,42 @@ CalculatorWindow::_Insert(const char* text)
 				continues = true;
 		}
 		if (!continues)
-			fLine->TextView()->SetText("");
+			fExpression = "";
 		fFresh = false;
 	}
-	fLine->TextView()->Insert(text);
-	_Remember();
-	fLine->MakeFocus(true);
+	fExpression << text;
+	fShowProblems = false;
+	_Update();
+}
+
+
+void
+CalculatorWindow::_Backspace()
+{
+	if (fExpression.Length() == 0)
+		return;
+	// remove a whole character, which may take several bytes
+	int32 cut = fExpression.Length() - 1;
+	while (cut > 0 && (static_cast<uint8>(fExpression.ByteAt(cut)) & 0xC0) == 0x80)
+		cut--;
+	fExpression.Truncate(cut);
+	fFresh = false;
+	fShowProblems = false;
+	_Update();
+}
+
+
+// C clears the expression. With nothing to clear, it is AC: the names and the memory go too.
+void
+CalculatorWindow::_Clear()
+{
+	if (fExpression.Length() == 0) {
+		fCalculation.ClearVariables();
+		fMemory = 0;
+		_UpdateKeys();
+	}
+	_SetLine("");
+	fFresh = false;
 	fShowProblems = false;
 	_Update();
 }
@@ -575,11 +804,10 @@ CalculatorWindow::_Insert(const char* text)
 void
 CalculatorWindow::_Wrap(const char* before, const char* after)
 {
-	BString line = _Line();
-	if (line.Length() == 0)
+	if (fExpression.Length() == 0)
 		return;
 	BString wrapped(before);
-	wrapped << line << after;
+	wrapped << fExpression << after;
 	_SetLine(wrapped.String());
 	fFresh = false;
 	fShowProblems = false;
@@ -590,10 +818,9 @@ CalculatorWindow::_Wrap(const char* before, const char* after)
 void
 CalculatorWindow::_Negate()
 {
-	BString line = _Line();
-	if (line.Length() == 0)
+	if (fExpression.Length() == 0)
 		return;
-	static const char* const kMinus = "\xE2\x88\x92";
+	BString line = fExpression;
 	if (line.StartsWith("\xE2\x88\x92(") && line.EndsWith(")")) {
 		line.Remove(0, 4);
 		line.Truncate(line.Length() - 1);
@@ -614,35 +841,24 @@ CalculatorWindow::_Negate()
 }
 
 
-// Enter: keep the line. A good answer goes into the history and onto the line, ready for more.
+// Enter: keep the line. A good answer goes onto the line, ready for more, and becomes "ans".
 void
 CalculatorWindow::_Keep()
 {
-	BString line = _Line();
-	if (line.Length() == 0)
+	if (fExpression.Length() == 0)
 		return;
 	double result;
 	std::string error;
-	if (!fCalculation.Evaluate(line.String(), &result, &error, true)) {
+	if (!fCalculation.Evaluate(fExpression.String(), &result, &error, true)) {
 		fShowProblems = true;
-		_Show("", true);
-		fStatus->SetText(error.c_str());
+		fDisplay->SetProblem(error.c_str());
 		return;
 	}
 	BString answer(Calculation::Format(result).c_str());
-	BString entry(line);
-	entry << "  =  " << answer;
-	fHistory->AddItem(new BStringItem(entry.String()), 0);
-	fHistoryResults.insert(fHistoryResults.begin(), answer);
-	while (fHistory->CountItems() > 200) {
-		delete fHistory->RemoveItem(fHistory->CountItems() - 1);
-		fHistoryResults.pop_back();
-	}
 	_SetLine(answer.String());
 	fFresh = true;
 	fShowProblems = false;
-	_FillVariables();
-	_Show(answer.String(), false);
+	_Update();
 }
 
 
@@ -650,104 +866,137 @@ CalculatorWindow::_Keep()
 void
 CalculatorWindow::_Update()
 {
-	BString line = _Line();
-	if (line.Length() == 0) {
-		_Show("0", false);
+	fDisplay->SetExpression(fExpression.String());
+	fDisplay->SetBadges(fSecond, fCalculation.Degrees(), fHyperbolic, fMemory != 0);
+
+	BString status("Mode: ");
+	status << (fCalculation.Degrees() ? "Degree" : "Radian") << "  -  Memory: "
+		<< Calculation::Format(fMemory).c_str();
+	fStatus->SetText(status.String());
+
+	fDisplay->SetProblem("");
+	if (fExpression.Length() == 0) {
+		fDisplay->SetResult("0");
 		return;
 	}
 	double result;
 	std::string error;
-	if (fCalculation.Evaluate(line.String(), &result, &error, false)) {
-		_Show(Calculation::Format(result).c_str(), false);
+	if (fCalculation.Evaluate(fExpression.String(), &result, &error, false)) {
+		fDisplay->SetResult(Calculation::Format(result).c_str());
 		return;
 	}
 	// a line that is not finished yet is not a mistake
-	_Show("", fShowProblems);
-	fStatus->SetText(fShowProblems ? error.c_str() : "");
+	fDisplay->SetResult("");
+	if (fShowProblems)
+		fDisplay->SetProblem(error.c_str());
 }
 
 
+// The labels of the keys that change with 2nd, and the lit state of 2nd, hyp and Mode.
 void
-CalculatorWindow::_Show(const char* result, bool problem)
+CalculatorWindow::_UpdateKeys()
 {
-	fResult->SetText(result);
-	if (!problem)
-		fStatus->SetText("");
-}
-
-
-void
-CalculatorWindow::_SetSecond(bool second)
-{
-	fSecond = second;
 	for (int32 i = 0; i < kKeyCount; i++) {
 		const KeyDefinition& key = kKeys[i];
-		if (key.alternate != NULL)
-			fKeyViews[i]->SetLabel(second ? key.alternate : key.label);
+		if (key.alternate != NULL || key.hyperbolic) {
+			BString label(fSecond && key.alternate != NULL ? key.alternate : key.label);
+			if (fHyperbolic && key.hyperbolic)
+				label << "h";
+			fKeyViews[i]->SetLabel(label.String());
+		}
 		if (key.action == kActionSecond)
-			fKeyViews[i]->SetActive(second);
+			fKeyViews[i]->SetActive(fSecond);
+		else if (key.action == kActionHyperbolic)
+			fKeyViews[i]->SetActive(fHyperbolic);
 	}
+	_Update();
+}
+
+
+// The value the memory keys work on: the line as it stands, or the last answer.
+bool
+CalculatorWindow::_CurrentValue(double* value)
+{
+	if (fExpression.Length() == 0) {
+		*value = fCalculation.Answer();
+		return true;
+	}
+	std::string error;
+	return fCalculation.Evaluate(fExpression.String(), value, &error, false);
 }
 
 
 void
-CalculatorWindow::_SetDegrees(bool degrees)
+CalculatorWindow::_Memory(KeyAction action)
 {
-	fCalculation.SetDegrees(degrees);
-	for (int32 i = 0; i < kKeyCount; i++) {
-		if (kKeys[i].action == kActionDegrees)
-			fKeyViews[i]->SetActive(degrees);
-		else if (kKeys[i].action == kActionRadians)
-			fKeyViews[i]->SetActive(!degrees);
+	double value;
+	switch (action) {
+		case kActionMemoryClear:
+			fMemory = 0;
+			break;
+		case kActionMemoryRecall:
+			_Insert(Calculation::Format(fMemory).c_str());
+			break;
+		case kActionMemoryAdd:
+			if (_CurrentValue(&value))
+				fMemory += value;
+			break;
+		case kActionMemorySubtract:
+			if (_CurrentValue(&value))
+				fMemory -= value;
+			break;
+		default:
+			break;
 	}
 	_Update();
 }
 
 
 void
-CalculatorWindow::_FillVariables()
+CalculatorWindow::_Copy()
 {
-	while (fVariables->CountItems() > 0)
-		delete fVariables->RemoveItem(static_cast<int32>(0));
-	fVariableNames.clear();
-
-	BString entry("ans  =  ");
-	entry << Calculation::Format(fCalculation.Answer()).c_str();
-	fVariables->AddItem(new BStringItem(entry.String()));
-	fVariableNames.push_back("ans");
-
-	const std::map<std::string, double>& variables = fCalculation.Variables();
-	for (std::map<std::string, double>::const_iterator it = variables.begin();
-		it != variables.end(); ++it) {
-		BString line(it->first.c_str());
-		line << "  =  " << Calculation::Format(it->second).c_str();
-		fVariables->AddItem(new BStringItem(line.String()));
-		fVariableNames.push_back(it->first.c_str());
+	double value;
+	if (!_CurrentValue(&value))
+		return;
+	BString text(Calculation::Format(value).c_str());
+	AutoLocker<BClipboard> locker(be_clipboard);
+	if (!locker.IsLocked())
+		return;
+	be_clipboard->Clear();
+	BMessage* clip = be_clipboard->Data();
+	if (clip != NULL) {
+		clip->AddData("text/plain", B_MIME_TYPE, text.String(), text.Length());
+		be_clipboard->Commit();
 	}
 }
 
 
-BString
-CalculatorWindow::_Line() const
+void
+CalculatorWindow::_Paste()
 {
-	return BString(fLine->Text());
+	AutoLocker<BClipboard> locker(be_clipboard);
+	if (!locker.IsLocked())
+		return;
+	BMessage* clip = be_clipboard->Data();
+	const char* text;
+	ssize_t length;
+	if (clip == NULL
+		|| clip->FindData("text/plain", B_MIME_TYPE, reinterpret_cast<const void**>(&text),
+			&length) != B_OK)
+		return;
+	// one line of text: line breaks and tabs are not part of an expression
+	BString pasted(text, length);
+	pasted.ReplaceAll("\n", " ");
+	pasted.ReplaceAll("\t", " ");
+	locker.Unlock();
+	_Insert(pasted.String());
 }
 
 
 void
 CalculatorWindow::_SetLine(const char* text)
 {
-	fLine->TextView()->SetText(text);
-	int32 length = fLine->TextView()->TextLength();
-	fLine->TextView()->Select(length, length);
-	_Remember();
-}
-
-
-void
-CalculatorWindow::_Remember()
-{
-	fKnownText = _Line();
+	fExpression = text;
 }
 
 
