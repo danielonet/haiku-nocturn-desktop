@@ -143,6 +143,21 @@ TrashPath()
 
 
 BBitmap*
+SystemIconNamed(const char* name, int32 size)
+{
+	std::vector<uint8> data;
+	if (!ReadIcon(name, data))
+		return NULL;
+	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+	if (BIconUtils::GetVectorIcon(&data[0], data.size(), icon) != B_OK) {
+		delete icon;
+		return NULL;
+	}
+	return icon;
+}
+
+
+BBitmap*
 SystemIconFor(const entry_ref& ref, int32 size)
 {
 	BFile file(&ref, B_READ_ONLY);
@@ -158,15 +173,7 @@ SystemIconFor(const entry_ref& ref, int32 size)
 		if (program.fileName != NULL && strcmp(ref.name, program.fileName) != 0)
 			continue;
 
-		std::vector<uint8> data;
-		if (!ReadIcon(program.icon, data))
-			return NULL;
-		BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
-		if (BIconUtils::GetVectorIcon(&data[0], data.size(), icon) != B_OK) {
-			delete icon;
-			return NULL;
-		}
-		return icon;
+		return SystemIconNamed(program.icon, size);
 	}
 	return NULL;
 }

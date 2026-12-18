@@ -125,22 +125,18 @@ def gear(cx, cy, outer, inner, teeth, turn=0.0):
 
 def settings():
 	icon = Icon()
-	bronze = icon.gradient("#e0b27a", "#7a5530", (4.5, 17.5, 37, 37), 1, 1)
-	bronze_dark = icon.gradient("#c79458", "#5d3f22", (3, 16, 40, 40), 1, 1)
-	hole = icon.gradient("#3a2a1a", "#6a4a2a", (13.5, 26.5, 19, 19))
-	steel = icon.gradient("#f2f2ec", "#8d949b", (0, 3, 20, 34), 1, 0)
-	icon.path(gear(23, 36, 20, 15.5, 10, 9), bronze_dark)
-	icon.path(gear(23, 36, 18.5, 14.5, 10, 9), bronze)
-	icon.path(ring(23, 36, 9.5, 5.5), hole)
-	icon.circle(23, 36, 5.2, "#4a331d")
-	icon.path(gear(47, 17, 12, 9, 8, 0), bronze_dark)
-	icon.path(gear(47, 17, 11, 8.3, 8, 0), bronze)
-	icon.circle(47, 17, 4.2, hole)
-
-	def wrench():
-		icon.path("M7 3 L13 3 L13 10 C19 11 20 19 13 21 L13 37 L7 37 L7 21 C0 19 1 11 7 10 Z",
-			steel, "#59636b", 0.8)
-	icon.group("translate(47 45) rotate(-45) translate(-10 -20)", wrench)
+	# one large gear of dark metal with a bronze rim and a golden hub, like the Deskbar button
+	metal = icon.gradient("#7a838d", "#232930", (4, 4, 56, 56), 1, 1)
+	rim = icon.gradient("#f0d398", "#8a5a22", (4, 4, 56, 56), 1, 1)
+	well = icon.gradient("#14181c", "#3c444d", (18, 18, 28, 28), 0.4, 1)
+	hub = icon.gradient("#fff0a8", "#c8780c", (24, 24, 16, 16), 1, 1)
+	icon.path(gear(32, 35, 30, 23, 10, 9), "#0c0f12")
+	icon.path(gear(32, 32, 30, 23, 10, 9), rim)
+	icon.path(gear(32, 32, 28.2, 21.8, 10, 9), metal, "#0c0f12", 0.6)
+	icon.circle(32, 32, 15, "#8a5a22")
+	icon.circle(32, 32, 13.6, well, "#0c0f12", 0.8)
+	icon.circle(32, 32, 7, hub, "#8a5a0c", 0.8)
+	icon.circle(32, 32, 2.4, "#5a3a08")
 	return icon
 
 

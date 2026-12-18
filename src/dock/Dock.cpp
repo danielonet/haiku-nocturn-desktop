@@ -1046,15 +1046,18 @@ DockView::Rebuild()
 	separator.isStart = false;
 	separator.separator = true;
 	fTiles.push_back(separator);
-	// the start tile is the launcher's magnifier; the leaf is the fallback
+	// the start tile is the leaf button of the Deskbar; the launcher's own icon is the fallback
 	// the running launcher is the one to ask: a search by signature may find an older copy
 	app_info launcherInfo;
 	entry_ref launcherRef;
 	if (be_roster->GetAppInfo(kLauncherSignature, &launcherInfo) == B_OK)
 		launcherRef = launcherInfo.ref;
-	if (launcherRef.name != NULL
-		|| be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK)
-		fTiles[0].icon = IconForRef(launcherRef, static_cast<int32>(fTile) - 2 * kTileInset);
+	int32 startSize = static_cast<int32>(fTile) - 2 * kTileInset;
+	fTiles[0].icon = Nocturne::SystemIconNamed("deskbar", startSize);
+	if (fTiles[0].icon == NULL
+		&& (launcherRef.name != NULL
+			|| be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK))
+		fTiles[0].icon = IconForRef(launcherRef, startSize);
 
 	app_info active;
 	be_roster->GetActiveAppInfo(&active);
