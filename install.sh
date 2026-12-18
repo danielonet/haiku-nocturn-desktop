@@ -129,7 +129,7 @@ cp "$here/packages/nocturne_theme/terminal/"* "$np/data/Terminal/Themes/"
 mkdir -p "$np/data/Nocturne"
 cp "$here/src/common/app-groups" "$np/data/Nocturne/"
 mkdir -p "$np/data/Nocturne/system-icons"
-cp "$here/design/icons/system/"*.hvif "$np/data/Nocturne/system-icons/"
+cp "$here/design/icons/system/"*.hvif "$here/design/icons/folders/"*.hvif "$np/data/Nocturne/system-icons/"
 
 log "Installing screen saver photos"
 sd="$np/data/artwork/screensaver/nocturne"
