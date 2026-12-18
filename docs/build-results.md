@@ -393,3 +393,15 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
   has the panel color.
 - Tested on the VM by typing `sin(30)+2*3` (6.5 live), hyp, 2nd, ENTER, M+, C, MR and Mode.
 
+
+
+## 41. Nocturne Updates: wide layout
+
+The Updates window follows the wide design: header with the total tile and one ring per kind, tab pills with counts, search, sort (Priority, Name, Kind), "restart required only", a three column grid of cards with check boxes, and a bar at the bottom that installs only the ticked packages (`pkgman update -y <names>`). All cards start ticked; installed cards lose their box.
+
+Decisions and leftovers:
+- The design shows a download size ("1.2 GB"). pkgman gives no size before the update, so it is left out.
+- "Automatically restart when finished" is off by default and not saved. When it is on and a package that needs a restart was installed, an alert asks once more, then runs `shutdown -r`.
+- "Cancel / Postpone" closes the window (it is disabled while installing).
+- The window frame is clamped to the screen (the VM screen is 1024 x 768).
+- Checked on the VM with package 0.5-89 plus the new build of NocturneUpdates; the Update buttons were not pressed.

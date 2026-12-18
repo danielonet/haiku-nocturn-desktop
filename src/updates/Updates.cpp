@@ -5,8 +5,10 @@
 
 
 // Nocturne Updates: the window behind the update mark in the top bar. It checks what has a newer
-// version (see NocturneUpdates.h), shows one card for each package with its icon, a summary and
-// the version change, and installs one package or all of them with "pkgman update -y".
+// version (see NocturneUpdates.h) and shows one card for each package with a check box, its icon,
+// a summary and the version change. The window is wide: the counts on top, the tabs with a search
+// box, a row for sorting, the cards, and a bar with what is selected. It installs the chosen
+// packages, one or all of them, with "pkgman update -y".
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +22,7 @@
 #include <Application.h>
 #include <Bitmap.h>
 #include <Button.h>
+#include <CheckBox.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <File.h>
@@ -27,14 +30,22 @@
 #include <Font.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
+#include <Invoker.h>
+#include <MenuField.h>
+#include <MenuItem.h>
 #include <Message.h>
 #include <MimeType.h>
 #include <NodeInfo.h>
 #include <Path.h>
+#include <PopUpMenu.h>
+#include <Screen.h>
 #include <ScrollBar.h>
 #include <ScrollView.h>
+#include <SeparatorView.h>
 #include <SpaceLayoutItem.h>
 #include <String.h>
+#include <StringView.h>
+#include <TextControl.h>
 #include <View.h>
 #include <Window.h>
 
@@ -54,12 +65,33 @@ static const uint32 kMsgUpdateOne = 'upon';
 static const uint32 kMsgLine = 'upln';
 static const uint32 kMsgInstallDone = 'upid';
 static const uint32 kMsgFilter = 'upfl';
+static const uint32 kMsgSearch = 'upsr';
+static const uint32 kMsgSort = 'upso';
+static const uint32 kMsgRestartOnly = 'uprn';
+static const uint32 kMsgSelection = 'upsl';
+static const uint32 kMsgUpdateSelected = 'upus';
+static const uint32 kMsgPostpone = 'uppp';
+static const uint32 kMsgRestartNow = 'uprs';
 
 static const int32 kFilterAll = -1;
 
 static const float kCardRadius = 8;
 static const float kTileRadius = 6;
 static const float kButtonRadius = 4;
+static const float kMargin = 14;
+static const float kHeaderHeight = 108;
+
+
+// The window frame: as large as the design, but never larger than the screen.
+static BRect
+WindowFrame()
+{
+	BRect screen = BScreen().Frame();
+	float width = std::min(1040.0f, screen.Width() - 20);
+	float height = std::min(700.0f, screen.Height() - 60);
+	return BRect(screen.left + 10, screen.top + 30, screen.left + 10 + width - 1,
+		screen.top + 30 + height - 1);
+}
 
 enum CardState {
 	kCardIdle,
@@ -69,6 +101,12 @@ enum CardState {
 	kCardFailed
 };
 
+enum SortMode {
+	kSortPriority,
+	kSortName,
+	kSortKind
+};
+
 enum WindowState {
 	kStateChecking,
 	kStateReady,
@@ -76,20 +114,39 @@ enum WindowState {
 };
 
 
+// The names on the tabs.
 static const char*
-KindName(int32 kind)
+TabName(int32 kind)
 {
 	switch (kind) {
 		case kUpdateApplication:
-			return "Apps";
+			return "Applications";
 		case kUpdateSystem:
 			return "System";
 		case kUpdateTool:
 			return "Tools";
 		case kUpdateLibrary:
-			return "Libraries";
+			return "Libraries & Dev";
 	}
 	return "Other";
+}
+
+
+// The label in the corner of a card: the kind of package, nothing for the others.
+static const char*
+BadgeName(int32 kind)
+{
+	switch (kind) {
+		case kUpdateApplication:
+			return "App";
+		case kUpdateSystem:
+			return "System";
+		case kUpdateTool:
+			return "Tools";
+		case kUpdateLibrary:
+			return "Library";
+	}
+	return "";
 }
 
 
@@ -216,6 +273,7 @@ struct Card {
 	UpdateItem item;
 	BBitmap* icon;
 	int32 state;
+	bool selected;
 };
 
 
@@ -270,18 +328,26 @@ InstallThread(void* data)
 }
 
 
-// The line of text above the cards: what is going on, and a bar while installing.
+
+
+// The top of the window: the amber mark, what is going on, a bar while installing, and one tile
+// for the total and one ring for each kind of package.
 class HeaderView : public BView {
 public:
-	HeaderView()
+	HeaderView(BButton* check)
 		:
 		BView("header", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
-		fProgress(-1)
+		fCheck(check),
+		fProgress(-1),
+		fTotal(0)
 	{
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
-		SetExplicitMinSize(BSize(300, 76));
-		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 76));
-		SetExplicitPreferredSize(BSize(B_SIZE_UNSET, 76));
+		SetExplicitMinSize(BSize(700, kHeaderHeight));
+		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, kHeaderHeight));
+		SetExplicitPreferredSize(BSize(B_SIZE_UNSET, kHeaderHeight));
+		for (int32 kind = 0; kind <= kUpdateOther; kind++)
+			fPerKind[kind] = 0;
+		AddChild(fCheck);
 	}
 
 	void
@@ -291,6 +357,22 @@ public:
 		fSubtitle = subtitle;
 		fProgress = progress;
 		Invalidate();
+	}
+
+	void
+	SetCounts(int32 total, const int32* perKind)
+	{
+		fTotal = total;
+		for (int32 kind = 0; kind <= kUpdateOther; kind++)
+			fPerKind[kind] = perKind[kind];
+		Invalidate();
+	}
+
+	virtual void
+	AttachedToWindow()
+	{
+		fCheck->ResizeToPreferred();
+		fCheck->MoveTo(kMargin + 62, 68);
 	}
 
 	virtual void
@@ -306,47 +388,105 @@ public:
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
-		BRect tile(14, 14, 58, 58);
-		SetHighColor(Surface(background, 0.1f));
-		FillRoundRect(tile, kTileRadius, kTileRadius);
+		// the mark: an amber rounded square with an arrow going down into a tray
+		BRect tile(kMargin, kMargin, kMargin + 48, kMargin + 48);
 		SetHighColor(accent);
+		FillRoundRect(tile, 10, 10);
+		SetHighColor(make_color(40, 30, 10));
 		float centerX = (tile.left + tile.right) / 2;
 		FillRect(BRect(centerX - 3, tile.top + 9, centerX + 3, tile.top + 24));
 		FillTriangle(BPoint(centerX - 11, tile.top + 22), BPoint(centerX + 11, tile.top + 22),
 			BPoint(centerX, tile.top + 34));
-		FillRect(BRect(centerX - 12, tile.top + 36, centerX + 12, tile.top + 37));
+		FillRect(BRect(centerX - 12, tile.top + 37, centerX + 12, tile.top + 39));
 
 		BFont font(be_bold_font);
-		font.SetSize(be_plain_font->Size() * 1.5f);
+		font.SetSize(be_plain_font->Size() * 1.7f);
 		SetFont(&font);
 		SetHighColor(text);
-		DrawString(fTitle.String(), BPoint(72, 34));
+		DrawString(fTitle.String(), BPoint(kMargin + 62, kMargin + 22));
 
 		SetFont(be_plain_font);
 		SetHighColor(dim);
-		DrawString(fSubtitle.String(), BPoint(72, 54));
+		DrawString(fSubtitle.String(), BPoint(kMargin + 62, kMargin + 42));
+
+		_DrawTiles(background, text, accent, dim);
 
 		if (fProgress >= 0) {
 			// the bar of the design: a dark rounded track with an amber fill
-			BRect track(14, Bounds().bottom - 11, Bounds().right - 14, Bounds().bottom - 3);
+			BRect track(kMargin, Bounds().bottom - 9, Bounds().right - kMargin,
+				Bounds().bottom - 3);
 			SetHighColor(text.red, text.green, text.blue, 14);
-			FillRoundRect(track, 4, 4);
+			FillRoundRect(track, 3, 3);
 			float width = std::max(track.Height(), track.Width() * std::min(fProgress, 1.0f));
 			SetHighColor(accent);
-			FillRoundRect(BRect(track.left, track.top, track.left + width, track.bottom), 4, 4);
-			SetHighColor(mix_color(background, text, 70));
-			StrokeRoundRect(track.InsetByCopy(0.5f, 0.5f), 4, 4);
+			FillRoundRect(BRect(track.left, track.top, track.left + width, track.bottom), 3, 3);
 		}
 	}
 
 private:
+	void
+	_DrawTiles(rgb_color background, rgb_color text, rgb_color accent, rgb_color dim)
+	{
+		const float tileWidth = 74;
+		const float tileHeight = 80;
+		const float gap = 8;
+		float left = Bounds().right - kMargin - 6 * tileWidth - 5 * gap;
+		BFont small(be_plain_font);
+		small.SetSize(be_plain_font->Size() * 0.9f);
+		BFont big(be_bold_font);
+		big.SetSize(be_plain_font->Size() * 1.5f);
+
+		const char* const labels[6] = {"Total", "Apps", "System", "Tools", "Libraries", "Other"};
+		const int32 kinds[6] = {-1, kUpdateApplication, kUpdateSystem, kUpdateTool,
+			kUpdateLibrary, kUpdateOther};
+		for (int32 i = 0; i < 6; i++) {
+			BRect frame(left, kMargin, left + tileWidth, kMargin + tileHeight);
+			left += tileWidth + gap;
+			SetHighColor(Surface(background, 0.05f));
+			FillRoundRect(frame, kCardRadius, kCardRadius);
+			SetHighColor(Surface(background, 0.12f));
+			StrokeRoundRect(frame, kCardRadius, kCardRadius);
+
+			int32 count = kinds[i] < 0 ? fTotal : fPerKind[kinds[i]];
+			BString number;
+			number << count;
+			BPoint center((frame.left + frame.right) / 2, frame.top + 30);
+			if (kinds[i] >= 0) {
+				// a ring that shows the share of the whole
+				SetPenSize(3);
+				SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+				SetHighColor(text.red, text.green, text.blue, 24);
+				StrokeEllipse(center, 19, 19);
+				if (count > 0 && fTotal > 0) {
+					SetHighColor(accent);
+					if (count >= fTotal)
+						StrokeEllipse(center, 19, 19);
+					else
+						StrokeArc(center, 19, 19, 90, -360.0f * count / fTotal);
+				}
+				SetPenSize(1);
+			}
+			SetFont(&big);
+			SetHighColor(kinds[i] < 0 ? accent : text);
+			DrawString(number.String(), BPoint(center.x - big.StringWidth(number.String()) / 2,
+				center.y + 6));
+			SetFont(&small);
+			SetHighColor(dim);
+			DrawString(labels[i], BPoint(center.x - small.StringWidth(labels[i]) / 2,
+				frame.bottom - 9));
+		}
+	}
+
+	BButton* fCheck;
 	BString fTitle;
 	BString fSubtitle;
 	float fProgress;
+	int32 fTotal;
+	int32 fPerKind[kUpdateOther + 1];
 };
 
 
-// The row of filters: All, Apps, System and so on, each with its count.
+// The row of tabs: All Updates, System, Applications and so on, each with its count.
 class ChipsView : public BView {
 public:
 	ChipsView()
@@ -355,28 +495,26 @@ public:
 		fCurrent(kFilterAll)
 	{
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
-		SetExplicitMinSize(BSize(300, 34));
+		SetExplicitMinSize(BSize(420, 34));
 		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 34));
 		SetExplicitPreferredSize(BSize(B_SIZE_UNSET, 34));
+		SetCounts(0, NULL);
 	}
 
 	void
 	SetCounts(int32 total, const int32* perKind)
 	{
+		// the order of the design, which is not the order of the kinds
+		const int32 order[kUpdateOther + 1] = {kUpdateSystem, kUpdateApplication, kUpdateTool,
+			kUpdateLibrary, kUpdateOther};
 		fChips.clear();
-		Chip all = {kFilterAll, BString("All ") << total, BRect()};
+		Chip all = {kFilterAll, BString("All Updates (") << total << ")", BRect()};
 		fChips.push_back(all);
-		for (int32 kind = 0; kind <= kUpdateOther; kind++) {
-			if (perKind[kind] == 0)
-				continue;
-			Chip chip = {kind, BString(KindName(kind)) << " " << perKind[kind], BRect()};
+		for (int32 i = 0; i <= kUpdateOther; i++) {
+			Chip chip = {order[i], BString(TabName(order[i])) << " ("
+				<< (perKind != NULL ? perKind[order[i]] : 0) << ")", BRect()};
 			fChips.push_back(chip);
 		}
-		bool present = false;
-		for (size_t i = 0; i < fChips.size(); i++)
-			present = present || fChips[i].filter == fCurrent;
-		if (!present)
-			fCurrent = kFilterAll;
 		Invalidate();
 	}
 
@@ -391,6 +529,7 @@ public:
 	{
 		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
 		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
 		SetLowColor(background);
 		FillRect(Bounds(), B_SOLID_LOW);
 		SetDrawingMode(B_OP_ALPHA);
@@ -399,36 +538,21 @@ public:
 		font_height height;
 		be_plain_font->GetHeight(&height);
 
-		// one rounded track with a line between the segments, the current
-		// segment lifted inside it
-		float x = 14;
+		float x = kMargin;
 		for (size_t i = 0; i < fChips.size(); i++) {
-			float width = be_plain_font->StringWidth(fChips[i].label.String()) + 24;
-			fChips[i].frame = BRect(x, 5, x + width, 27);
-			x += width;
-		}
-		if (fChips.empty())
-			return;
+			float width = be_plain_font->StringWidth(fChips[i].label.String()) + 26;
+			fChips[i].frame = BRect(x, 3, x + width, 29);
+			x += width + 6;
 
-		BRect track(14, 5, x, 27);
-		SetHighColor(text.red, text.green, text.blue, 10);
-		FillRoundRect(track, kButtonRadius, kButtonRadius);
-		SetHighColor(tint_color(background, B_DARKEN_2_TINT));
-		StrokeRoundRect(track, kButtonRadius, kButtonRadius);
-
-		for (size_t i = 0; i < fChips.size(); i++) {
 			BRect frame = fChips[i].frame;
 			bool active = fChips[i].filter == fCurrent;
-			if (active) {
-				SetHighColor(text.red, text.green, text.blue, 28);
-				FillRoundRect(frame.InsetByCopy(2, 2), kButtonRadius - 1, kButtonRadius - 1);
-			} else if (i > 0 && fChips[i - 1].filter != fCurrent) {
-				SetHighColor(tint_color(background, B_DARKEN_2_TINT));
-				StrokeLine(BPoint(frame.left, frame.top + 4), BPoint(frame.left, frame.bottom - 4));
-			}
+			SetHighColor(active ? Surface(background, 0.16f) : Surface(background, 0.05f));
+			FillRoundRect(frame, kButtonRadius + 2, kButtonRadius + 2);
+			SetHighColor(active ? mix_color(background, accent, 150) : Surface(background, 0.12f));
+			StrokeRoundRect(frame, kButtonRadius + 2, kButtonRadius + 2);
 			SetHighColor(text);
 			DrawString(fChips[i].label.String(),
-				BPoint(frame.left + 12, 16 + (height.ascent - height.descent) / 2));
+				BPoint(frame.left + 13, 16 + (height.ascent - height.descent) / 2));
 		}
 	}
 
@@ -459,10 +583,55 @@ private:
 };
 
 
-static const float kMargin = 14;
 static const float kGap = 10;
-static const float kCardMinWidth = 230;
-static const float kCardHeight = 132;
+static const float kCardMinWidth = 300;
+static const float kCardHeight = 150;
+
+
+// The order of the cards: the ones that need a restart and the system first, or by name or kind.
+struct CardOrder {
+	CardOrder(const std::vector<Card*>& cards, int32 sort)
+		:
+		fCards(cards),
+		fSort(sort)
+	{
+	}
+
+	bool
+	operator()(int32 first, int32 second) const
+	{
+		const UpdateItem& a = fCards[first]->item;
+		const UpdateItem& b = fCards[second]->item;
+		if (fSort == kSortPriority) {
+			if (a.needsRestart != b.needsRestart)
+				return a.needsRestart;
+			if (a.kind != b.kind)
+				return Rank(a.kind) < Rank(b.kind);
+		} else if (fSort == kSortKind && a.kind != b.kind)
+			return Rank(a.kind) < Rank(b.kind);
+		return a.name < b.name;
+	}
+
+private:
+	static int32
+	Rank(int32 kind)
+	{
+		switch (kind) {
+			case kUpdateSystem:
+				return 0;
+			case kUpdateApplication:
+				return 1;
+			case kUpdateTool:
+				return 2;
+			case kUpdateLibrary:
+				return 3;
+		}
+		return 4;
+	}
+
+	const std::vector<Card*>& fCards;
+	int32 fSort;
+};
 
 
 // The cards, laid out in as many columns as fit.
@@ -471,7 +640,9 @@ public:
 	CardsView()
 		:
 		BView("cards", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
-		fFilter(kFilterAll)
+		fFilter(kFilterAll),
+		fSort(kSortPriority),
+		fRestartOnly(false)
 	{
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 	}
@@ -490,6 +661,7 @@ public:
 			card->item = items[i];
 			card->icon = LoadIcon(items[i]);
 			card->state = kCardIdle;
+			card->selected = true;
 			fCards.push_back(card);
 		}
 		_Layout();
@@ -499,6 +671,29 @@ public:
 	SetFilter(int32 filter)
 	{
 		fFilter = filter;
+		ScrollTo(0, 0);
+		_Layout();
+	}
+
+	void
+	SetSearch(const char* search)
+	{
+		fSearch = search;
+		ScrollTo(0, 0);
+		_Layout();
+	}
+
+	void
+	SetSort(int32 sort)
+	{
+		fSort = sort;
+		_Layout();
+	}
+
+	void
+	SetRestartOnly(bool only)
+	{
+		fRestartOnly = only;
 		ScrollTo(0, 0);
 		_Layout();
 	}
@@ -557,12 +752,19 @@ public:
 			Card* card = fCards[fVisible[i]];
 			if (card->state != kCardIdle && card->state != kCardFailed)
 				continue;
-			if (!_ButtonFrame(_CardFrame(i)).Contains(where))
-				continue;
-			BMessage message(kMsgUpdateOne);
-			message.AddString("name", card->item.name);
-			Window()->PostMessage(&message);
-			return;
+			BRect frame = _CardFrame(i);
+			if (_BoxFrame(frame).InsetByCopy(-4, -4).Contains(where)) {
+				card->selected = !card->selected;
+				Invalidate(frame);
+				Window()->PostMessage(kMsgSelection);
+				return;
+			}
+			if (_ButtonFrame(frame).Contains(where)) {
+				BMessage message(kMsgUpdateOne);
+				message.AddString("name", card->item.name);
+				Window()->PostMessage(&message);
+				return;
+			}
 		}
 	}
 
@@ -603,9 +805,28 @@ private:
 	}
 
 	BRect
+	_BoxFrame(BRect card) const
+	{
+		return BRect(card.left + 12, card.top + 20, card.left + 28, card.top + 36);
+	}
+
+	BRect
 	_ButtonFrame(BRect card) const
 	{
-		return BRect(card.left + 12, card.bottom - 32, card.left + 96, card.bottom - 10);
+		return BRect(card.right - 12 - 92, card.bottom - 32, card.right - 12, card.bottom - 10);
+	}
+
+	bool
+	_Matches(const Card& card) const
+	{
+		if (fFilter != kFilterAll && card.item.kind != fFilter)
+			return false;
+		if (fRestartOnly && !card.item.needsRestart)
+			return false;
+		if (fSearch.Length() == 0)
+			return true;
+		return card.item.name.IFindFirst(fSearch) >= 0
+			|| card.item.summary.IFindFirst(fSearch) >= 0;
 	}
 
 	void
@@ -613,9 +834,11 @@ private:
 	{
 		fVisible.clear();
 		for (size_t i = 0; i < fCards.size(); i++) {
-			if (fFilter == kFilterAll || fCards[i]->item.kind == fFilter)
+			if (_Matches(*fCards[i]))
 				fVisible.push_back(i);
 		}
+		std::stable_sort(fVisible.begin(), fVisible.end(), CardOrder(fCards, fSort));
+
 		int32 columns = _Columns();
 		int32 rows = (static_cast<int32>(fVisible.size()) + columns - 1) / columns;
 		float content = 2 * kMargin + rows * (kCardHeight + kGap) - kGap;
@@ -629,6 +852,24 @@ private:
 		Invalidate();
 	}
 
+	// A small rounded label whose right edge is at right; returns its left edge.
+	float
+	_DrawPill(float right, float top, const char* label, rgb_color color, const BFont& font)
+	{
+		float width = font.StringWidth(label) + 16;
+		BRect pill(right - width, top, right, top + 18);
+		SetFont(&font);
+		SetHighColor(color.red, color.green, color.blue, 40);
+		FillRoundRect(pill, 9, 9);
+		SetHighColor(color.red, color.green, color.blue, 110);
+		StrokeRoundRect(pill, 9, 9);
+		SetHighColor(color);
+		font_height height;
+		font.GetHeight(&height);
+		DrawString(label, BPoint(pill.left + 8, top + 9 + (height.ascent - height.descent) / 2));
+		return pill.left;
+	}
+
 	void
 	_DrawCard(const Card& card, BRect frame)
 	{
@@ -638,6 +879,7 @@ private:
 		bool dark = IsDark(background);
 		rgb_color dim = tint_color(text, dark ? B_DARKEN_1_TINT : B_LIGHTEN_1_TINT);
 		rgb_color surface = Surface(background, 0.05f);
+		bool open = card.state == kCardIdle || card.state == kCardFailed;
 
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
@@ -646,39 +888,76 @@ private:
 		SetHighColor(Surface(background, 0.12f));
 		StrokeRoundRect(frame, kCardRadius, kCardRadius);
 
-		BRect tile(frame.left + 12, frame.top + 12, frame.left + 52, frame.top + 52);
+		BFont small(be_plain_font);
+		small.SetSize(be_plain_font->Size() * 0.9f);
+
+		if (open) {
+			BRect box = _BoxFrame(frame);
+			if (card.selected) {
+				SetHighColor(accent);
+				FillRoundRect(box, 3, 3);
+				SetHighColor(make_color(40, 30, 10));
+				SetPenSize(2);
+				StrokeLine(BPoint(box.left + 4, box.top + 8), BPoint(box.left + 7, box.top + 11));
+				StrokeLine(BPoint(box.left + 7, box.top + 11), BPoint(box.right - 3, box.top + 4));
+				SetPenSize(1);
+			} else {
+				SetHighColor(dim);
+				StrokeRoundRect(box, 3, 3);
+			}
+		}
+
+		BRect tile(frame.left + 38, frame.top + 12, frame.left + 82, frame.top + 56);
 		SetHighColor(Surface(surface, 0.08f));
 		FillRoundRect(tile, kTileRadius, kTileRadius);
 		if (card.icon != NULL)
-			DrawBitmap(card.icon, BPoint(tile.left + 4, tile.top + 4));
+			DrawBitmap(card.icon, BPoint(tile.left + 6, tile.top + 6));
 		else {
 			SetHighColor(dim);
 			StrokeRoundRect(BRect(tile.left + 10, tile.top + 12, tile.right - 10,
 				tile.bottom - 10), 2, 2);
 		}
 
+		// the label in the corner: a restart warning, or the kind of package
+		float badgeLeft = frame.right - 12;
+		if (card.item.needsRestart) {
+			badgeLeft = _DrawPill(frame.right - 12, frame.top + 12, "Restart needed",
+				ui_color(B_FAILURE_COLOR), small);
+		} else if (strlen(BadgeName(card.item.kind)) > 0) {
+			badgeLeft = _DrawPill(frame.right - 12, frame.top + 12, BadgeName(card.item.kind),
+				dim, small);
+		}
+
 		float textLeft = tile.right + 10;
-		float textWidth = frame.right - textLeft - 10;
+		float textWidth = badgeLeft - textLeft - 8;
 		BFont bold(be_bold_font);
 		SetFont(&bold);
 		SetHighColor(text);
 		BString name = card.item.name;
 		bold.TruncateString(&name, B_TRUNCATE_END, textWidth);
-		DrawString(name.String(), BPoint(textLeft, frame.top + 28));
+		DrawString(name.String(), BPoint(textLeft, frame.top + 30));
 
-		BFont small(be_plain_font);
-		small.SetSize(be_plain_font->Size() * 0.9f);
 		SetFont(&small);
 		SetHighColor(dim);
-		BString version = card.item.oldVersion;
-		version << " \xe2\x86\x92 " << card.item.newVersion;
-		small.TruncateString(&version, B_TRUNCATE_MIDDLE, textWidth);
-		DrawString(version.String(), BPoint(textLeft, frame.top + 46));
+		BString repository = card.item.repository;
+		small.TruncateString(&repository, B_TRUNCATE_END, textWidth);
+		DrawString(repository.String(), BPoint(textLeft, frame.top + 48));
 
+		// the version change in a pill of its own
+		BRect version(frame.left + 12, frame.top + 64, frame.right - 12, frame.top + 84);
+		SetHighColor(Surface(surface, 0.08f));
+		FillRoundRect(version, 10, 10);
+		BString versions = card.item.oldVersion;
+		versions << " \xe2\x86\x92 " << card.item.newVersion;
+		small.TruncateString(&versions, B_TRUNCATE_MIDDLE, version.Width() - 20);
+		SetHighColor(text);
+		DrawString(versions.String(), BPoint(version.left + 10, version.top + 14));
+
+		SetHighColor(dim);
 		std::vector<BString> lines;
 		WrapText(small, card.item.summary, frame.Width() - 24, 2, lines);
 		for (size_t i = 0; i < lines.size(); i++)
-			DrawString(lines[i].String(), BPoint(frame.left + 12, frame.top + 74 + i * 14));
+			DrawString(lines[i].String(), BPoint(frame.left + 12, frame.top + 102 + i * 14));
 
 		BRect button = _ButtonFrame(frame);
 		SetFont(be_plain_font);
@@ -693,7 +972,7 @@ private:
 				drawButton = true;
 				break;
 			case kCardFailed:
-				label = "Failed, try again";
+				label = "Retry";
 				labelColor = ui_color(B_FAILURE_COLOR);
 				drawButton = true;
 				break;
@@ -710,36 +989,26 @@ private:
 				labelColor = ui_color(B_SUCCESS_COLOR);
 				break;
 		}
+		float labelWidth = be_plain_font->StringWidth(label);
 		if (drawButton) {
+			// the primary button: a faint amber fill and an amber outline
+			SetHighColor(labelColor.red, labelColor.green, labelColor.blue, 30);
+			FillRoundRect(button, kButtonRadius, kButtonRadius);
 			SetHighColor(labelColor);
-			float width = be_plain_font->StringWidth(label) + 24;
-			BRect shape(button.left, button.top, button.left + std::max(width, button.Width()),
-				button.bottom);
-			if (card.state == kCardIdle) {
-				// the primary button: a faint amber fill and a lighter outline
-				SetHighColor(labelColor.red, labelColor.green, labelColor.blue, 36);
-				FillRoundRect(shape, kButtonRadius, kButtonRadius);
-				SetHighColor(mix_color(labelColor, make_color(255, 255, 255), 70));
-			}
-			StrokeRoundRect(shape, kButtonRadius, kButtonRadius);
-			DrawString(label, BPoint(shape.left + 12, baseline));
+			StrokeRoundRect(button, kButtonRadius, kButtonRadius);
+			DrawString(label, BPoint(button.left + (button.Width() - labelWidth) / 2, baseline));
 		} else {
 			SetHighColor(labelColor);
-			DrawString(label, BPoint(button.left, baseline));
-		}
-
-		if (card.item.needsRestart) {
-			SetFont(&small);
-			SetHighColor(ui_color(B_FAILURE_COLOR));
-			const char* restart = "Restart needed";
-			DrawString(restart,
-				BPoint(frame.right - 10 - small.StringWidth(restart), button.top + 15));
+			DrawString(label, BPoint(button.right - labelWidth, baseline));
 		}
 	}
 
 	std::vector<Card*> fCards;
 	std::vector<int32> fVisible;
 	int32 fFilter;
+	int32 fSort;
+	bool fRestartOnly;
+	BString fSearch;
 };
 
 
@@ -748,37 +1017,79 @@ public:
 	NOCTURNE_GUARDED_DISPATCH(BWindow, "UpdatesWindow")
 	UpdatesWindow()
 		:
-		BWindow(BRect(120, 90, 880, 690), "Updates", B_TITLED_WINDOW,
+		BWindow(WindowFrame(), "Updates", B_TITLED_WINDOW,
 			B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
 		fState(kStateChecking),
 		fDownloaded(0),
 		fTotal(0),
 		fInstalledCount(0)
 	{
-		SetSizeLimits(520, 4000, 420, 4000);
+		SetSizeLimits(860, 4000, 520, 4000);
 
-		fHeader = new HeaderView();
+		fCheckAgain = new BButton("check", "Check for updates", new BMessage(kMsgCheck));
+		fHeader = new HeaderView(fCheckAgain);
 		fChips = new ChipsView();
 		fCards = new CardsView();
 		fScroll = new BScrollView("scroll", fCards, 0, false, true, B_NO_BORDER);
 
-		fUpdateAll = new BButton("updateAll", "Update all", new BMessage(kMsgUpdateAll));
-		fCheckAgain = new BButton("check", "Check again", new BMessage(kMsgCheck));
-		fUpdateAll->MakeDefault(true);
+		fSearch = new BTextControl("search", "Search:", "", NULL);
+		fSearch->SetModificationMessage(new BMessage(kMsgSearch));
+		fSearch->SetExplicitMaxSize(BSize(260, B_SIZE_UNSET));
+
+		BGroupView* tabRow = new BGroupView(B_HORIZONTAL, 8);
+		tabRow->GroupLayout()->SetInsets(0, 0, kMargin, 0);
+		tabRow->AddChild(fChips);
+		tabRow->AddChild(fSearch);
+
+		fUpdateAll = new BButton("updateAll", "Update All", new BMessage(kMsgUpdateAll));
+
+		BPopUpMenu* sortMenu = new BPopUpMenu("sort");
+		const char* const sortNames[] = {"Priority", "Name", "Kind"};
+		for (int32 i = 0; i < 3; i++) {
+			BMessage* message = new BMessage(kMsgSort);
+			message->AddInt32("sort", i);
+			BMenuItem* item = new BMenuItem(sortNames[i], message);
+			sortMenu->AddItem(item);
+			if (i == kSortPriority)
+				item->SetMarked(true);
+		}
+		BMenuField* sortField = new BMenuField("sortField", "Sort:", sortMenu);
+		fRestartOnly = new BCheckBox("restartOnly", "Show restart required only",
+			new BMessage(kMsgRestartOnly));
 
 		// the buttons stay on the left, as on every Nocturne window
-		BGroupView* buttonRow = new BGroupView(B_HORIZONTAL, 8);
-		buttonRow->GroupLayout()->SetInsets(14, 0, 14, 6);
-		buttonRow->AddChild(fUpdateAll);
-		buttonRow->AddChild(fCheckAgain);
-		buttonRow->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+		BGroupView* toolbar = new BGroupView(B_HORIZONTAL, 8);
+		toolbar->GroupLayout()->SetInsets(kMargin, 4, kMargin, 8);
+		toolbar->AddChild(fUpdateAll);
+		toolbar->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+		toolbar->AddChild(sortField);
+		toolbar->AddChild(fRestartOnly);
+
+		fSelectedText = new BStringView("selected", "");
+		fUpdateSelected = new BButton("updateSelected", "Update All Selected",
+			new BMessage(kMsgUpdateSelected));
+		fUpdateSelected->MakeDefault(true);
+		fPostpone = new BButton("postpone", "Cancel / Postpone", new BMessage(kMsgPostpone));
+		fAutoRestart = new BCheckBox("autoRestart", "Automatically restart when finished",
+			NULL);
+
+		BGroupView* footer = new BGroupView(B_HORIZONTAL, 12);
+		footer->GroupLayout()->SetInsets(kMargin, 10, kMargin, 10);
+		footer->AddChild(fSelectedText);
+		footer->AddChild(fUpdateSelected);
+		footer->AddChild(fPostpone);
+		footer->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+		footer->AddChild(fAutoRestart);
 
 		BGroupLayout* root = new BGroupLayout(B_VERTICAL, 0);
 		SetLayout(root);
 		root->AddView(fHeader);
-		root->AddView(buttonRow);
-		root->AddView(fChips);
+		root->AddView(new BSeparatorView(B_HORIZONTAL));
+		root->AddView(tabRow);
+		root->AddView(toolbar);
 		root->AddView(fScroll);
+		root->AddView(new BSeparatorView(B_HORIZONTAL));
+		root->AddView(footer);
 
 		_StartCheck();
 	}
@@ -816,16 +1127,36 @@ public:
 				break;
 			}
 
-			case kMsgUpdateAll: {
-				std::vector<BString> names;
-				std::vector<Card*>& cards = fCards->Cards();
-				for (size_t i = 0; i < cards.size(); i++) {
-					if (cards[i]->state == kCardIdle || cards[i]->state == kCardFailed)
-						names.push_back(cards[i]->item.name);
-				}
-				_StartInstall(names);
+			case kMsgSearch:
+				fCards->SetSearch(fSearch->Text());
+				break;
+
+			case kMsgSort: {
+				int32 sort = kSortPriority;
+				message->FindInt32("sort", &sort);
+				fCards->SetSort(sort);
 				break;
 			}
+
+			case kMsgRestartOnly:
+				fCards->SetRestartOnly(fRestartOnly->Value() == B_CONTROL_ON);
+				break;
+
+			case kMsgSelection:
+				_UpdateFooter();
+				break;
+
+			case kMsgPostpone:
+				PostMessage(B_QUIT_REQUESTED);
+				break;
+
+			case kMsgUpdateAll:
+				_StartInstall(_Names(false));
+				break;
+
+			case kMsgUpdateSelected:
+				_StartInstall(_Names(true));
+				break;
 
 			case kMsgUpdateOne: {
 				BString name;
@@ -850,12 +1181,35 @@ public:
 				break;
 			}
 
+			case kMsgRestartNow: {
+				int32 which = 0;
+				if (message->FindInt32("which", &which) == B_OK && which == 1) {
+					Nocturne::Log::Info("restarting after the updates");
+					system("shutdown -r");
+				}
+				break;
+			}
+
 			default:
 				BWindow::MessageReceived(message);
 		}
 	}
 
 private:
+	// The packages that can be installed: the ticked ones, or all of them.
+	std::vector<BString>
+	_Names(bool selectedOnly)
+	{
+		std::vector<BString> names;
+		std::vector<Card*>& cards = fCards->Cards();
+		for (size_t i = 0; i < cards.size(); i++) {
+			bool open = cards[i]->state == kCardIdle || cards[i]->state == kCardFailed;
+			if (open && (!selectedOnly || cards[i]->selected))
+				names.push_back(cards[i]->item.name);
+		}
+		return names;
+	}
+
 	void
 	_StartCheck()
 	{
@@ -892,25 +1246,7 @@ private:
 			fInstalledCount = 0;
 		}
 		delete items;
-		_UpdateChips();
 		_UpdateHeader();
-	}
-
-	void
-	_UpdateChips()
-	{
-		int32 perKind[kUpdateOther + 1] = {0, 0, 0, 0, 0};
-		std::vector<Card*>& cards = fCards->Cards();
-		int32 total = 0;
-		for (size_t i = 0; i < cards.size(); i++) {
-			if (cards[i]->state == kCardInstalled)
-				continue;
-			perKind[cards[i]->item.kind]++;
-			total++;
-		}
-		fChips->SetCounts(total, perKind);
-		if (fChips->Current() != fCards->Filter())
-			fCards->SetFilter(fChips->Current());
 	}
 
 	void
@@ -987,11 +1323,15 @@ private:
 		fState = kStateReady;
 		std::vector<Card*>& cards = fCards->Cards();
 		bool failed = result != 0;
+		bool restart = false;
 		for (size_t i = 0; i < cards.size(); i++) {
 			if (cards[i]->state == kCardQueued || cards[i]->state == kCardDownloaded) {
 				cards[i]->state = failed ? kCardFailed : kCardInstalled;
-				if (!failed)
+				if (!failed) {
 					fInstalledCount++;
+					cards[i]->selected = false;
+					restart = restart || cards[i]->item.needsRestart;
+				}
 			}
 		}
 		if (failed)
@@ -1006,9 +1346,37 @@ private:
 		}
 		SaveUpdateState(remaining);
 		fInstallFailed = failed;
-		_UpdateChips();
 		fCards->Invalidate();
 		_UpdateHeader();
+
+		if (!failed && restart && fAutoRestart->Value() == B_CONTROL_ON) {
+			// the person asked for it, but a restart closes everything: ask once more
+			BAlert* alert = new BAlert("Updates", "The updates are installed. Restart the "
+				"computer now to finish them?", "Later", "Restart");
+			alert->Go(new BInvoker(new BMessage(kMsgRestartNow), BMessenger(this)));
+		}
+	}
+
+	void
+	_UpdateFooter()
+	{
+		std::vector<Card*>& cards = fCards->Cards();
+		int32 selected = 0;
+		for (size_t i = 0; i < cards.size(); i++) {
+			bool open = cards[i]->state == kCardIdle || cards[i]->state == kCardFailed;
+			if (open && cards[i]->selected)
+				selected++;
+		}
+		BString text;
+		text << selected << (selected == 1 ? " update selected" : " updates selected");
+		fSelectedText->SetText(text.String());
+
+		BString label("Update All Selected");
+		if (selected > 0)
+			label << " (" << selected << ")";
+		fUpdateSelected->SetLabel(label.String());
+		fUpdateSelected->SetEnabled(fState == kStateReady && selected > 0);
+		fPostpone->SetEnabled(fState != kStateInstalling);
 	}
 
 	void
@@ -1017,16 +1385,23 @@ private:
 		std::vector<Card*>& cards = fCards->Cards();
 		int32 waiting = 0;
 		int32 restart = 0;
+		int32 open = 0;
+		int32 perKind[kUpdateOther + 1] = {0, 0, 0, 0, 0};
 		for (size_t i = 0; i < cards.size(); i++) {
 			if (cards[i]->state == kCardInstalled)
 				continue;
 			waiting++;
+			perKind[cards[i]->item.kind]++;
+			if (cards[i]->state == kCardIdle || cards[i]->state == kCardFailed)
+				open++;
 		}
 		for (size_t i = 0; i < cards.size(); i++) {
 			if (cards[i]->item.needsRestart
 				&& (cards[i]->state == kCardInstalled || fState == kStateInstalling))
 				restart++;
 		}
+		fHeader->SetCounts(waiting, perKind);
+		fChips->SetCounts(waiting, perKind);
 
 		BString title;
 		BString subtitle;
@@ -1060,18 +1435,24 @@ private:
 				subtitle << " " B_UTF8_ELLIPSIS " restart needed after the system update";
 		}
 		fHeader->SetText(title.String(), subtitle.String(), progress);
-		fUpdateAll->SetEnabled(fState == kStateReady && waiting > 0);
+
+		BString all("Update All");
+		if (open > 0)
+			all << " (" << open << ")";
+		fUpdateAll->SetLabel(all.String());
+		fUpdateAll->SetEnabled(fState == kStateReady && open > 0);
 		fCheckAgain->SetEnabled(fState != kStateInstalling);
+		_UpdateFooter();
 	}
 
 	BString
 	_CheckedText() const
 	{
-		BString text("Checked ");
 		if (fCheckedAt == 0)
 			return BString("Not checked yet");
 		char buffer[32];
-		strftime(buffer, sizeof(buffer), "at %H:%M", localtime(&fCheckedAt));
+		strftime(buffer, sizeof(buffer), "%H:%M", localtime(&fCheckedAt));
+		BString text("Last checked: Today at ");
 		text << buffer;
 		return text;
 	}
@@ -1080,8 +1461,14 @@ private:
 	ChipsView* fChips;
 	CardsView* fCards;
 	BScrollView* fScroll;
+	BTextControl* fSearch;
 	BButton* fUpdateAll;
 	BButton* fCheckAgain;
+	BCheckBox* fRestartOnly;
+	BStringView* fSelectedText;
+	BButton* fUpdateSelected;
+	BButton* fPostpone;
+	BCheckBox* fAutoRestart;
 	int32 fState;
 	int32 fDownloaded;
 	int32 fTotal;
@@ -1093,6 +1480,7 @@ private:
 	BString fCurrentName;
 	std::set<BString> fInstallNames;
 };
+
 
 
 class UpdatesApp : public BApplication {
