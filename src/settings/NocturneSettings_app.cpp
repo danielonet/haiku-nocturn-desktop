@@ -1402,7 +1402,8 @@ private:
 	}
 
 	// Takes Nocturne off the machine. The script restores stock Haiku, deletes the files and the
-	// package, and quits this app, so it runs on its own.
+	// package, and quits this app, so it runs in a Terminal of its own: the person sees what it
+	// does, and it does not depend on this app staying alive.
 	void
 	_Remove()
 	{
@@ -1414,7 +1415,13 @@ private:
 		alert->SetShortcut(0, B_ESCAPE);
 		if (alert->Go() != 1)
 			return;
-		RunNocturneTool("nocturne_uninstall", ">/dev/null 2>&1 &");
+		BPath script;
+		FindNocturneFile("bin/nocturne_uninstall", script);
+		BString command("Terminal -t 'Remove Nocturne' sh -c \"'");
+		command << script.Path() << "'; echo; echo 'Press Return to close this window.'; "
+			"read answer\" >/dev/null 2>&1 &";
+		if (system(command.String()) != 0)
+			RunNocturneTool("nocturne_uninstall", ">/dev/null 2>&1 &");
 	}
 
 	void
