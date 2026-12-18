@@ -1372,6 +1372,7 @@ private:
 			ApplyNocturneLayout(false);
 			QuitApp(kLauncherSignature);
 			RunNocturneTool("nocturne_icons", "--restore");
+			RunNocturneTool("nocturne_sysicons", "--restore");
 			fAppearance.Set("palette", "stock");
 			fAppearance.Set("look", "stock");
 			fAppearance.Set("fontset", "3");
@@ -1389,6 +1390,7 @@ private:
 			ApplyNocturneLayout(true);
 			StartLauncher();
 			RunNocturneTool("nocturne_icons");
+			RunNocturneTool("nocturne_sysicons");
 		}
 		fAppearance.Save();
 		fLayout.Save();

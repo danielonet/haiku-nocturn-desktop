@@ -85,7 +85,7 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/updates" && ROOT="$R" make -s )
 	( cd "$R/src/calculator" && ROOT="$R" make -s )
 	( cd "$R/src/player" && ROOT="$R" make -s )
-	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" \
+	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" "$R/src/apply/nocturne_sysicons" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
@@ -97,7 +97,7 @@ fi
 log "Installing the tools and apps"
 mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/control_look" \
 	"$np/add-ons/Screen Savers"
-cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" \
+cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" "$build_dir/nocturne_sysicons" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" \
 	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall" "$np/bin/nocturne_purge" \
@@ -128,6 +128,8 @@ mkdir -p "$np/data/Terminal/Themes"
 cp "$here/packages/nocturne_theme/terminal/"* "$np/data/Terminal/Themes/"
 mkdir -p "$np/data/Nocturne"
 cp "$here/src/common/app-groups" "$np/data/Nocturne/"
+mkdir -p "$np/data/Nocturne/system-icons"
+cp "$here/design/icons/system/"*.hvif "$np/data/Nocturne/system-icons/"
 
 log "Installing screen saver photos"
 sd="$np/data/artwork/screensaver/nocturne"
@@ -177,6 +179,7 @@ if [ "$activate" = 1 ]; then
 	# the icons go clear of the top bar and the dock, so the dock has to be running
 	sleep 3
 	"$np/bin/nocturne_icons" || true
+	"$np/bin/nocturne_sysicons" || true
 fi
 
 cat <<DONE

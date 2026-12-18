@@ -35,6 +35,7 @@ if [ -n "$bin" ]; then
 	"$bin/nocturne_look" stock 2>/dev/null
 	"$bin/nocturne_wallpaper" stock 2>/dev/null
 	"$bin/nocturne_icons" --restore 2>/dev/null
+	"$bin/nocturne_sysicons" --restore 2>/dev/null
 fi
 
 # 2. stop Nocturne's apps, then bring the Deskbar back. The dock and the Deskbar share a
@@ -55,6 +56,8 @@ fi
 launch_roster stop x-vnd.Be-TSKB 2>/dev/null
 hey application/x-vnd.Be-TSKB quit >/dev/null 2>&1
 sleep 2
+# the dock keeps the Trash icon its own while it runs, so Haiku's icons are put back once it is gone
+[ -n "$bin" ] && "$bin/nocturne_sysicons" --restore 2>/dev/null
 launch_roster start x-vnd.Be-TSKB 2>/dev/null
 sleep 2
 # the service can stay idle after "stop": then the Deskbar is started like an application

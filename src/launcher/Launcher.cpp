@@ -49,6 +49,7 @@
 #include "NocturneApps.h"
 #include "NocturneLog.h"
 #include "NocturneSettings.h"
+#include "NocturneSystemIcons.h"
 
 using namespace Nocturne;
 
@@ -113,6 +114,10 @@ struct Result {
 static BBitmap*
 IconFor(const entry_ref& ref, icon_size size = B_LARGE_ICON)
 {
+	BBitmap* systemIcon = Nocturne::SystemIconFor(ref, size);
+	if (systemIcon != NULL)
+		return systemIcon;
+
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
 	if (BNodeInfo::GetTrackerIcon(&ref, icon, size) != B_OK) {
 		delete icon;

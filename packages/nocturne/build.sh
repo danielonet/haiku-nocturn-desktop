@@ -31,12 +31,14 @@ mkdir -p "$staging/boot/post-install" "$staging/apps/Nocturne" "$staging/bin" "$
 
 cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
-	"$built/nocturne_icons" "$built/nocturne_groups" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs "$staging/bin/"
+	"$built/nocturne_icons" "$built/nocturne_groups" "$built/nocturne_sysicons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
 cp "$built/NocturneControlLook" "$staging/add-ons/control_look/NocturneControlLook"
 cp "$built/Nocturne" "$staging/add-ons/Screen Savers/Nocturne"
 cp packages/nocturne_theme/terminal/* "$staging/data/Terminal/Themes/"
 cp src/common/app-groups "$staging/data/Nocturne/"
+mkdir -p "$staging/data/Nocturne/system-icons"
+cp design/icons/system/*.hvif "$staging/data/Nocturne/system-icons/"
 cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/data/artwork/nocturne/"
 cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
 cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"

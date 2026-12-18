@@ -77,6 +77,7 @@
 #include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
+#include "NocturneSystemIcons.h"
 #include "NocturneUpdates.h"
 #include "NocturneWeather.h"
 #include "VolumePopover.h"
@@ -283,6 +284,13 @@ LitCopy(const BBitmap* icon)
 static BBitmap*
 IconForRef(const entry_ref& ref, int32 size)
 {
+	// Haiku's own programs are drawn in the Nocturne style
+	BBitmap* systemIcon = Nocturne::SystemIconFor(ref, size);
+	if (systemIcon != NULL) {
+		BoostBitmap(systemIcon, 1 + 0.5f * sIconBoost / 100, 1 + 0.2f * sIconBoost / 100);
+		return systemIcon;
+	}
+
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
 
 	// Applications inside a package have no icon attribute, only the icon in their
@@ -4212,6 +4220,8 @@ static const float kTopBarHeight = 30;
 static const bigtime_t kGuardInterval = 400000;
 static const uint32 kMsgGuardWindows = 'guwd';
 static const int32 kLookCheckInterval = 12;
+// Tracker draws its own Trash icon when the Trash fills or empties; this puts ours back
+static const int32 kTrashCheckInterval = 5;
 
 // Windows that open with their lower edge under the dock are moved clear of it, and windows
 // whose tab is under the top bar are moved down at any time. After it has opened, a window may
@@ -4313,6 +4323,7 @@ public:
 	ReadyToRun()
 	{
 		Nocturne::Log::Info("ready");
+		Nocturne::ApplySystemIcons();
 		// the top bar is window 0: that is the frame the Deskbar protocol reports
 		(new TopBarWindow())->Show();
 		DockWindow* dock = new DockWindow();
@@ -4341,6 +4352,8 @@ public:
 			fGuardTicks++;
 			if (fGuardTicks % kLookCheckInterval == 0)
 				_KeepLook();
+			if (fGuardTicks % kTrashCheckInterval == 0)
+				Nocturne::UpdateTrashIcon();
 			return;
 		case kMsgLocation:
 			reply.AddInt32("location", B_DESKBAR_TOP);

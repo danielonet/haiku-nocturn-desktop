@@ -26,6 +26,8 @@
 #include <Path.h>
 #include <SymLink.h>
 
+#include "NocturneSystemIcons.h"
+
 namespace Nocturne {
 
 // groups that applications are put in by the folder they live in, not by the table
@@ -66,6 +68,10 @@ static const char* const kDefaultIcons[][2] = {
 static BBitmap*
 LoadIcon(const entry_ref& ref)
 {
+	BBitmap* systemIcon = SystemIconFor(ref, B_LARGE_ICON);
+	if (systemIcon != NULL)
+		return systemIcon;
+
 	BBitmap* icon = new BBitmap(BRect(0, 0, B_LARGE_ICON - 1, B_LARGE_ICON - 1), B_RGBA32);
 	// packaged applications have no icon attribute, only the resource: read it first
 	BFile file(&ref, B_READ_ONLY);

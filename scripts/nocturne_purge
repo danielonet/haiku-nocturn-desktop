@@ -139,6 +139,7 @@ tool nocturne_apply stock
 tool nocturne_apply fonts 3
 tool nocturne_wallpaper stock
 tool nocturne_icons --restore
+tool nocturne_sysicons --restore
 tool nocturne_groups --remove
 
 # what the tools wrote, deleted for the case where the tools are gone or did not take: app_server

@@ -53,3 +53,4 @@ fi
 # the icons go clear of the top bar and the dock, so the dock has to be running
 sleep 3
 "$bin/nocturne_icons" || true
+"$bin/nocturne_sysicons" || true
