@@ -1839,6 +1839,29 @@ DockView::StartDrag(int32 tileIndex)
 }
 
 
+// Starts the launcher that sits next to the dock. Launching it by signature is not reliable: the
+// roster may know no copy, or an old one from a build folder, and then nothing starts.
+static void
+LaunchLauncher()
+{
+	app_info dockInfo;
+	if (be_app->GetAppInfo(&dockInfo) == B_OK) {
+		BEntry dockEntry(&dockInfo.ref);
+		BEntry folder;
+		if (dockEntry.GetParent(&folder) == B_OK) {
+			BPath path;
+			if (folder.GetPath(&path) == B_OK && path.Append("NocturneLauncher") == B_OK) {
+				entry_ref launcherRef;
+				if (get_ref_for_path(path.Path(), &launcherRef) == B_OK
+					&& be_roster->Launch(&launcherRef) == B_OK)
+					return;
+			}
+		}
+	}
+	be_roster->Launch(kLauncherSignature);
+}
+
+
 void
 DockView::Activate(const Tile& tile)
 {
@@ -1848,7 +1871,7 @@ DockView::Activate(const Tile& tile)
 		BMessenger launcher(kLauncherSignature);
 		if (launcher.IsValid() && launcher.SendMessage('togl') == B_OK)
 			return;
-		be_roster->Launch(kLauncherSignature);
+		LaunchLauncher();
 		return;
 	}
 	if (tile.windowToken >= 0) {
