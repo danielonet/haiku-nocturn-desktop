@@ -84,6 +84,8 @@ enum {
 	kMsgPage = 'page',
 	kMsgSearch = 'srch',
 	kMsgPalette = 'palt',
+	kMsgAppearanceDefaults = 'apdf',
+	kMsgApplyAll = 'apal',
 	kMsgAccent = 'accn',
 	kMsgFontSet = 'fset',
 	kMsgNocturneLook = 'nlok',
@@ -1021,6 +1023,180 @@ public:
 };
 
 
+// A picture of a desktop, cropped to fill the view and kept small in memory.
+class ThumbnailView : public BView {
+public:
+	ThumbnailView()
+		:
+		BView("thumbnail", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+		fPicture(NULL)
+	{
+		SetExplicitMinSize(BSize(200, 120));
+		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 120));
+		SetExplicitPreferredSize(BSize(330, 120));
+	}
+
+	virtual ~ThumbnailView()
+	{
+		delete fPicture;
+	}
+
+	void
+	SetPath(const char* path)
+	{
+		delete fPicture;
+		fPicture = NULL;
+		BBitmap* original = BTranslationUtils::GetBitmap(path);
+		if (original != NULL) {
+			// the originals are as large as a screen: four of them would be a lot of memory
+			BRect source = original->Bounds();
+			float scale = std::min(1.0f, 480.0f / (source.Width() + 1));
+			BRect size(0, 0, floorf(source.Width() * scale), floorf(source.Height() * scale));
+			BBitmap* small = new BBitmap(size, B_BITMAP_ACCEPTS_VIEWS, B_RGB32);
+			if (small->IsValid()) {
+				BView drawing(size, "scale", B_FOLLOW_NONE, 0);
+				small->AddChild(&drawing);
+				small->Lock();
+				drawing.DrawBitmap(original, source, size, B_FILTER_BITMAP_BILINEAR);
+				drawing.Sync();
+				small->Unlock();
+				small->RemoveChild(&drawing);
+				fPicture = small;
+			} else
+				delete small;
+			delete original;
+		}
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		BRect bounds = Bounds();
+		SetHighUIColor(B_PANEL_BACKGROUND_COLOR);
+		FillRect(bounds);
+		if (fPicture != NULL) {
+			BRect source = fPicture->Bounds();
+			float scale = std::max(bounds.Width() / source.Width(),
+				bounds.Height() / source.Height());
+			float width = bounds.Width() / scale;
+			float height = bounds.Height() / scale;
+			float left = source.left + (source.Width() - width) / 2;
+			float top = source.top + (source.Height() - height) / 2;
+			DrawBitmap(fPicture, BRect(left, top, left + width, top + height), bounds,
+				B_FILTER_BITMAP_BILINEAR);
+		}
+		SetHighColor(
+			mix_color(ui_color(B_PANEL_BACKGROUND_COLOR), ui_color(B_PANEL_TEXT_COLOR), 40));
+		StrokeRect(bounds);
+	}
+
+private:
+	BBitmap*	fPicture;
+};
+
+
+// One palette on the Appearance page: a round mark, a small swatch, the name and a line about it.
+// A click chooses it; the chosen row has an accent outline.
+class ThemeRow : public BView {
+public:
+	ThemeRow(const char* value, const char* title, const char* subtitle, rgb_color paper,
+		rgb_color ink, rgb_color mark)
+		:
+		BView("theme", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+		fValue(value),
+		fTitle(title),
+		fSubtitle(subtitle),
+		fPaper(paper),
+		fInk(ink),
+		fMark(mark),
+		fSelected(false)
+	{
+		SetExplicitMinSize(BSize(300, 56));
+		SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 56));
+		SetExplicitPreferredSize(BSize(B_SIZE_UNSET, 56));
+	}
+
+	const BString&
+	Value() const
+	{
+		return fValue;
+	}
+
+	void
+	SetSelected(bool selected)
+	{
+		if (selected == fSelected)
+			return;
+		fSelected = selected;
+		Invalidate();
+	}
+
+	virtual void
+	Draw(BRect updateRect)
+	{
+		rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
+		rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+		rgb_color accent = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		SetLowColor(background);
+		FillRect(Bounds(), B_SOLID_LOW);
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+
+		BRect frame = Bounds().InsetByCopy(1, 2);
+		SetHighColor(text.red, text.green, text.blue, fSelected ? 14 : 8);
+		FillRoundRect(frame, 7, 7);
+		SetPenSize(fSelected ? 1.5f : 1);
+		SetHighColor(fSelected ? accent : mix_color(background, text, 50));
+		StrokeRoundRect(frame, 7, 7);
+		SetPenSize(1);
+
+		float middle = (frame.top + frame.bottom) / 2;
+		SetHighColor(fSelected ? accent : mix_color(background, text, 120));
+		StrokeEllipse(BPoint(frame.left + 22, middle), 7, 7);
+		if (fSelected)
+			FillEllipse(BPoint(frame.left + 22, middle), 3.5f, 3.5f);
+
+		BRect swatch(frame.left + 42, middle - 14, frame.left + 70, middle + 14);
+		SetHighColor(fPaper);
+		FillRoundRect(swatch, 6, 6);
+		SetHighColor(fInk);
+		FillEllipse(BPoint(swatch.left + 14, swatch.top + 14), 7, 7);
+		SetHighColor(fMark);
+		FillEllipse(BPoint(swatch.left + 18, swatch.top + 10), 4.5f, 4.5f);
+
+		float textLeft = swatch.right + 14;
+		BFont bold(be_bold_font);
+		SetFont(&bold);
+		SetHighColor(text);
+		DrawString(fTitle.String(), BPoint(textLeft, middle - 2));
+		BFont small(be_plain_font);
+		small.SetSize(be_plain_font->Size() * 0.9f);
+		SetFont(&small);
+		SetHighColor(mix_color(background, text, 150));
+		DrawString(fSubtitle.String(), BPoint(textLeft, middle + 15));
+	}
+
+	virtual void
+	MouseDown(BPoint where)
+	{
+		BMessage message(kMsgPalette);
+		message.AddString("value", fValue.String());
+		Window()->PostMessage(&message);
+	}
+
+private:
+	BString fValue;
+	BString fTitle;
+	BString fSubtitle;
+	rgb_color fPaper;
+	rgb_color fInk;
+	rgb_color fMark;
+	bool fSelected;
+};
+
+
+static const int32 kThemeCount = 4;
 static const int32 kPageCount = 8;
 static const char* const kPageNames[kPageCount] = {"Appearance", "Layout", "Backgrounds",
 	"Weather", "Launcher", "Screen saver", "Apps", "Reset"};
@@ -1037,7 +1213,7 @@ WindowFrame()
 {
 	BRect screen = BScreen().Frame();
 	float width = std::min(940.0f, screen.Width() - 20);
-	float height = std::min(640.0f, screen.Height() - 60);
+	float height = std::min(640.0f, screen.Height() - 130);
 	return BRect(screen.left + 10, screen.top + 30, screen.left + 10 + width - 1,
 		screen.top + 30 + height - 1);
 }
@@ -1077,6 +1253,12 @@ public:
 		}
 		case kMsgSearch:
 			_Search(fSearch->Text());
+			break;
+		case kMsgAppearanceDefaults:
+			_AppearanceDefaults();
+			break;
+		case kMsgApplyAll:
+			_ApplyAll();
 			break;
 		case kMsgShowPage: {
 			// "NocturneSettings weather" opens on the Weather page
@@ -1130,6 +1312,7 @@ public:
 			}
 			wallpaper.Save();
 			ApplyNocturneWallpaper(true);
+			_RefreshBackgrounds();
 			BPath choices[kDesktops];
 			WallpaperChoices(choices);
 			for (int32 i = 0; i < kDesktops; i++) {
@@ -1600,6 +1783,8 @@ private:
 		else
 			text << "Nocturne Dark";
 		fProfile->SetText(text.String());
+		for (int32 i = 0; i < kThemeCount; i++)
+			fThemeRows[i]->SetSelected(fThemeRows[i]->Value() == palette);
 	}
 
 	// Chooses the first page whose name or one of its words has the typed text in it.
@@ -1630,6 +1815,37 @@ private:
 		return v;
 	}
 
+	// A row of settings: a name with a line under it at the left, the control at the right.
+	BBox*
+	_SettingRow(const char* title, const char* subtitle, BView* control)
+	{
+		BBox* box = new BBox("row");
+		BGroupLayout* layout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		layout->SetInsets(14, 10, 14, 10);
+		box->SetLayout(layout);
+
+		BGroupLayout* names = new BGroupLayout(B_VERTICAL, 0);
+		BView* namesView = new BView("names", 0);
+		namesView->SetLayout(names);
+		names->SetInsets(0);
+		BStringView* name = new BStringView(NULL, title);
+		BFont bold(be_bold_font);
+		name->SetFont(&bold);
+		names->AddView(name);
+		if (subtitle != NULL) {
+			BStringView* line = new BStringView(NULL, subtitle);
+			BFont small(be_plain_font);
+			small.SetSize(small.Size() * 0.9f);
+			line->SetFont(&small);
+			line->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
+			names->AddView(line);
+		}
+		layout->AddView(namesView);
+		layout->AddItem(BSpaceLayoutItem::CreateGlue());
+		layout->AddView(control);
+		return box;
+	}
+
 	BView*
 	_AppearancePage()
 	{
@@ -1638,33 +1854,48 @@ private:
 		g->AddView(_Title("Appearance", NULL));
 		g->AddView(new BStringView(
 			NULL, "How windows and controls look, the palette, the accent color and fonts."));
-		BString pal = fAppearance.Get("palette", "dark");
-		g->AddView(
-			_Radio("Nocturne Dark: night colors, light text", kMsgPalette, "dark", pal == "dark"));
-		g->AddView(
-			_Radio("Nocturne Sepia: warm paper, brown ink", kMsgPalette, "sepia", pal == "sepia"));
-		g->AddView(_Radio(
-			"Nocturne Dracula: a lighter night, purple and pink", kMsgPalette, "dracula",
-			pal == "dracula"));
-		g->AddView(_Radio("Haiku: the stock look", kMsgPalette, "stock", pal == "stock"));
 
-		BPopUpMenu* accent = new BPopUpMenu("accent");
+		BGroupLayout* themes;
+		BBox* themesBox = _Panel(themes);
+		themes->SetInsets(14, 10, 14, 12);
+		themes->SetSpacing(6);
+		BStringView* themesTitle = new BStringView(NULL, "Themes");
+		BFont bold(be_bold_font);
+		themesTitle->SetFont(&bold);
+		themes->AddView(themesTitle);
+		fThemeRows[0] = new ThemeRow("dark", "Nocturne Dark: night colors, light text",
+			"Deep charcoal interfaces with warm amber highlights.", make_color(28, 31, 38),
+			make_color(60, 66, 80), make_color(233, 179, 60));
+		fThemeRows[1] = new ThemeRow("sepia", "Nocturne Sepia: warm paper, brown ink",
+			"Cream paper tones with dark brown text.", make_color(238, 226, 200),
+			make_color(205, 184, 148), make_color(130, 84, 40));
+		fThemeRows[2] = new ThemeRow("dracula",
+			"Nocturne Dracula: a lighter night, purple and pink", "A softer dark with purple and pink accents.", make_color(40, 42, 54),
+			make_color(68, 71, 90), make_color(189, 147, 249));
+		fThemeRows[3] = new ThemeRow("stock", "Haiku: the stock look",
+			"Haiku's own colors, windows and fonts.", make_color(216, 216, 216),
+			make_color(170, 170, 170), make_color(51, 102, 152));
+		for (int32 i = 0; i < kThemeCount; i++)
+			themes->AddView(fThemeRows[i]);
+		g->AddView(themesBox);
+
+		fAccentMenu = new BPopUpMenu("accent");
 		int32 cur = AccentIndexFor(fAppearance.Get("accent", "Amber").String());
 		for (int32 i = 0; i < 7; i++) {
 			BMessage* m = new BMessage(kMsgAccent);
 			m->AddInt32("index", i);
 			BMenuItem* item = new BMenuItem(kAccentNames[i], m);
 			item->SetMarked(i == cur);
-			accent->AddItem(item);
+			fAccentMenu->AddItem(item);
 		}
-		g->AddView(new BMenuField("Accent color:", accent));
+		g->AddView(_SettingRow("Accent color", NULL, new BMenuField("accent", NULL, fAccentMenu)));
 
-		fLookBox =
-			_Check("Use Nocturne window tabs and flat controls (reopen apps to see the controls)",
-				kMsgNocturneLook, fAppearance.Get("look", "nocturne") == "nocturne");
-		g->AddView(fLookBox);
+		fLookBox = _Check("", kMsgNocturneLook, fAppearance.Get("look", "nocturne") == "nocturne");
+		g->AddView(_SettingRow("Window Style & Controls",
+			"Use Nocturne window tabs and flat controls (reopen apps to see the controls)",
+			fLookBox));
 
-		BPopUpMenu* fonts = new BPopUpMenu("fonts");
+		fFontMenu = new BPopUpMenu("fonts");
 		int32 fcur = fAppearance.GetInt("fontset", 0);
 		for (int32 i = 0; i < Nocturne::kFontSetCount; i++) {
 			BMessage* m = new BMessage(kMsgFontSet);
@@ -1674,13 +1905,55 @@ private:
 				label << " (not installed)";
 			BMenuItem* item = new BMenuItem(label.String(), m);
 			item->SetMarked(i == fcur);
-			fonts->AddItem(item);
+			fFontMenu->AddItem(item);
 		}
-		g->AddView(new BMenuField("Font set:", fonts));
 		fFontNote = new BStringView(NULL, "");
+		g->AddView(_SettingRow("Font set", NULL, new BMenuField("fonts", NULL, fFontMenu)));
 		g->AddView(fFontNote);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
+
+		// the buttons stay on the left, as on every Nocturne page
+		BGroupView* footer = new BGroupView(B_HORIZONTAL, 8);
+		footer->GroupLayout()->SetInsets(0);
+		BButton* apply = new BButton("Apply to All", new BMessage(kMsgApplyAll));
+		apply->MakeDefault(true);
+		footer->AddChild(apply);
+		footer->AddChild(new BButton("Defaults", new BMessage(kMsgAppearanceDefaults)));
+		footer->AddChild(new BStringView(NULL, "Changes apply immediately to Nocturne apps."));
+		footer->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+		g->AddView(footer);
 		return v;
+	}
+
+	// The palette, accent, window style and font set back to the Nocturne defaults.
+	void
+	_AppearanceDefaults()
+	{
+		fAppearance.Set("palette", "dark");
+		fAppearance.Set("accent", "Amber");
+		fAppearance.Set("look", "nocturne");
+		fAppearance.Set("fontset", "0");
+		fAppearance.Save();
+		_ApplyColors();
+		ApplyNocturneLook(true);
+		Nocturne::ApplyFontSet(0, 12);
+		fLookBox->SetValue(B_CONTROL_ON);
+		fAccentMenu->ItemAt(AccentIndexFor("Amber"))->SetMarked(true);
+		fFontMenu->ItemAt(0)->SetMarked(true);
+		_UpdateProfile();
+		fFontNote->SetText("Back to the Nocturne defaults.");
+	}
+
+	// Applies what is chosen once more, for apps that were opened before the choice.
+	void
+	_ApplyAll()
+	{
+		_ApplyColors();
+		ApplyNocturneLook(fAppearance.Get("look", "nocturne") == "nocturne");
+		int32 fontSet = fAppearance.GetInt("fontset", 0);
+		float size = static_cast<float>(fAppearance.GetInt("fontsize", 12));
+		if (Nocturne::ApplyFontSet(fontSet, size))
+			fFontNote->SetText("Applied. Running apps pick up the choices when reopened.");
 	}
 
 	BView*
@@ -1759,6 +2032,11 @@ private:
 		WallpaperChoices(choices);
 		std::vector<BPath> pictures;
 		ListWallpapers(pictures);
+
+		BView* grid = new BView("desktops", 0);
+		BGridLayout* gridLayout = new BGridLayout(B_USE_BIG_SPACING, B_USE_BIG_SPACING);
+		gridLayout->SetInsets(0);
+		grid->SetLayout(gridLayout);
 		for (int32 i = 0; i < kDesktops; i++) {
 			BPopUpMenu* menu = new BPopUpMenu("pictures");
 			bool marked = false;
@@ -1770,18 +2048,69 @@ private:
 			BMessage* other = new BMessage(kMsgWallpaperOther);
 			other->AddInt32("desktop", i);
 			menu->AddItem(new BMenuItem("Other image" B_UTF8_ELLIPSIS, other));
-			BString label("Desktop ");
-			label << i + 1 << ":";
 			fWallpaperMenus[i] = menu;
-			g->AddView(new BMenuField(label.String(), menu));
-		}
 
+			BGroupLayout* card;
+			BBox* cardBox = _Panel(card);
+			card->SetInsets(12, 10, 12, 12);
+			card->SetSpacing(8);
+			fWallpaperTitles[i] = new BStringView(NULL, "");
+			BFont bold(be_bold_font);
+			fWallpaperTitles[i]->SetFont(&bold);
+			card->AddView(fWallpaperTitles[i]);
+			fWallpaperThumbs[i] = new ThumbnailView();
+			card->AddView(fWallpaperThumbs[i]);
+
+			BGroupView* pick = new BGroupView(B_HORIZONTAL, 8);
+			pick->GroupLayout()->SetInsets(0);
+			pick->AddChild(new BMenuField("pick", NULL, menu));
+			pick->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+			BString tag("Desktop ");
+			tag << i + 1;
+			BStringView* tagView = new BStringView(NULL, tag.String());
+			tagView->SetHighUIColor(B_CONTROL_HIGHLIGHT_COLOR);
+			pick->AddChild(tagView);
+			card->AddView(pick);
+			gridLayout->AddView(cardBox, i % 2, i / 2);
+		}
+		g->AddView(grid);
+		_RefreshBackgrounds();
+
+		// the buttons stay on the left, as on every Nocturne page
+		BGroupView* buttons = new BGroupView(B_HORIZONTAL, 8);
+		buttons->GroupLayout()->SetInsets(0);
 		BButton* defaults = new BButton("Use the four Nocturne desktops",
 			new BMessage(kMsgWallpaperDefault));
-		defaults->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
-		g->AddView(defaults);
+		defaults->MakeDefault(true);
+		buttons->AddChild(defaults);
+		BMessage* browse = new BMessage(kMsgWallpaperOther);
+		browse->AddInt32("desktop", std::min(current_workspace(), kDesktops - 1));
+		buttons->AddChild(new BButton("Browse custom backgrounds" B_UTF8_ELLIPSIS, browse));
+		buttons->GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+		g->AddView(buttons);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
+	}
+
+	// The pictures and names on the desktop cards, from the settings.
+	void
+	_RefreshBackgrounds()
+	{
+		BPath choices[kDesktops];
+		WallpaperChoices(choices);
+		for (int32 i = 0; i < kDesktops; i++) {
+			BString name = choices[i].Leaf();
+			int32 dot = name.FindLast('.');
+			if (dot > 0)
+				name.Truncate(dot);
+			int32 dash = name.FindLast(" - ");
+			if (dash >= 0)
+				name.Remove(0, dash + 3);
+			BString title("Desktop ");
+			title << i + 1 << " \xe2\x80\x94 " << name;
+			fWallpaperTitles[i]->SetText(title.String());
+			fWallpaperThumbs[i]->SetPath(choices[i].Path());
+		}
 	}
 
 	// Adds a picture to a desktop's menu, marked when it is the desktop's current one.
@@ -1813,6 +2142,7 @@ private:
 		wallpaper.Set(key.String(), path);
 		wallpaper.Save();
 		ApplyNocturneWallpaper(true);
+		_RefreshBackgrounds();
 	}
 
 	// A pop-up menu that saves its choice under a key of the weather settings.
@@ -2338,6 +2668,11 @@ private:
 
 	Settings fAppearance, fLayout, fLauncher, fSaver;
 	BListView* fPages;
+	ThemeRow* fThemeRows[kThemeCount];
+	BMenu* fAccentMenu;
+	BMenu* fFontMenu;
+	ThumbnailView* fWallpaperThumbs[kDesktops];
+	BStringView* fWallpaperTitles[kDesktops];
 	BStringView* fProfile;
 	BTextControl* fSearch;
 	BPopUpMenu* fWallpaperMenus[kDesktops];

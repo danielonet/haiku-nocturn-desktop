@@ -422,3 +422,14 @@ Leftovers:
 The right side of the top bar follows concept 1 of the tray designs: larger rounded workspace boxes with the number in the current one, a segmented battery, the layout in a pill, a keyboard icon (new, opens the Keymap preferences; "Keyboard settings" in the bar menu), and the items in the order updates, sound, keyboard, layout, network, Bluetooth, battery, screenshot, workspaces, CPU and memory, weather.
 
 Leftovers: checked on the VM, which has no battery and no weather, so the battery segments and the weather position were not seen there.
+
+
+## 44. Nocturne Settings: Appearance and Backgrounds as cards
+
+Appearance has a Themes card with a row for each palette, and rows for the accent, the window style toggle and the font set; Apply to All applies the choices again for apps opened before, Defaults goes back to dark, amber, Nocturne look and the Nocturne fonts (it does not touch wallpapers or layout). Backgrounds shows a card for each desktop with a picture (scaled down to 480 pixels wide when loaded, so four screen-sized files do not stay in memory), a menu and a tag; "Browse custom backgrounds" sets the picture of the current desktop.
+
+Leftovers:
+- The buttons are on the left, as the Settings pages always do; the concept has them at the right.
+- The accent row has no color dot in front of the name.
+- The window is at most 640 high and 130 less than the screen, so the dock does not cover the bottom of a page on a 768 high screen.
+- Checked on the VM: both pages, a click on the Dracula row and back to Dark. Apply to All, Defaults and Browse were not pressed.
