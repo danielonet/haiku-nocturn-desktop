@@ -200,9 +200,9 @@ WallpaperChoices(BPath choices[])
 	wallpaper.Load();
 	BPath folder;
 	FindNocturneFile("data/artwork/wallpaper/nocturne", folder);
-	static const char* const kDefaults[kDesktops] = {"Nocturne Desktop 1 - Indigo.png",
-		"Nocturne Desktop 2 - Teal.png", "Nocturne Desktop 3 - Ember.png",
-		"Nocturne Desktop 4 - Dusk.png"};
+	static const char* const kDefaults[kDesktops] = {"Nocturne Desktop 1 - Relief.jpg",
+		"Nocturne Desktop 2 - Drift.jpg", "Nocturne Desktop 3 - Veins.jpg",
+		"Nocturne Desktop 4 - Relief.jpg"};
 	bool complete = true;
 	for (int32 i = 0; i < kDesktops; i++) {
 		BString key("desktop");
