@@ -56,12 +56,12 @@
 #include <SeparatorView.h>
 #include <Slider.h>
 #include <StringView.h>
-#include <TabView.h>
 #include <TextControl.h>
 #include <TranslationUtils.h>
 #include <View.h>
 #include <Window.h>
 
+#include "NocturneApps.h"
 #include "NocturneFonts.h"
 #include "NocturneLog.h"
 #include "NocturnePaths.h"
@@ -1197,6 +1197,7 @@ private:
 
 
 static const int32 kThemeCount = 4;
+static const int32 kLauncherKinds = 5;
 static const int32 kPageCount = 8;
 static const char* const kPageNames[kPageCount] = {"Appearance", "Layout", "Backgrounds",
 	"Weather", "Launcher", "Screen saver", "Apps", "Reset"};
@@ -1607,7 +1608,7 @@ private:
 	_SaveComponentPages()
 	{
 		static const char* kLauncherGroups[] = {"apps", "mail", "people", "files", "actions"};
-		for (int32 i = 0; i < 5; i++)
+		for (int32 i = 0; i < kLauncherKinds; i++)
 			fLauncher.SetBool(kLauncherGroups[i], fLauncherChecks[i]->Value() == B_CONTROL_ON);
 		fLauncher.SetBool("footer", fLauncherFooter->Value() == B_CONTROL_ON);
 		fLauncher.SetBool("folders", fLauncherFolders->Value() == B_CONTROL_ON);
@@ -1846,6 +1847,21 @@ private:
 		return box;
 	}
 
+	// A card with a bold heading; "layout" takes its rows.
+	BBox*
+	_Card(const char* title, BGroupLayout*& layout)
+	{
+		BBox* box = _Panel(layout);
+		layout->SetInsets(14, 10, 14, 12);
+		layout->SetSpacing(6);
+		BStringView* name = new BStringView(NULL, title);
+		BFont bold(be_bold_font);
+		name->SetFont(&bold);
+		name->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
+		layout->AddView(name);
+		return box;
+	}
+
 	BView*
 	_AppearancePage()
 	{
@@ -1964,16 +1980,20 @@ private:
 		g->AddView(_Title("Layout", NULL));
 		g->AddView(
 			new BStringView(NULL, "Where the app list, the clock and the status icons live."));
-		BString mode = fLayout.Get("mode", "dock");
-		g->AddView(
-			_Radio("Top bar and dock, with a start button", kMsgLayout, "dock", mode == "dock"));
-		g->AddView(_Radio("Deskbar: Haiku's own, in the top-right corner", kMsgLayout, "deskbar",
-			mode == "deskbar"));
-		g->AddView(new BStringView(
-			NULL, "Switching starts or quits the Nocturne dock and the Deskbar right away."));
 
-		g->AddView(new BSeparatorView(B_HORIZONTAL));
-		g->AddView(new BStringView(NULL, "Dock (right-click the dock for the same options)"));
+		BGroupLayout* desktop;
+		BBox* desktopCard = _Card("Desktop", desktop);
+		BString mode = fLayout.Get("mode", "dock");
+		desktop->AddView(
+			_Radio("Top bar and dock, with a start button", kMsgLayout, "dock", mode == "dock"));
+		desktop->AddView(_Radio("Deskbar: Haiku's own, in the top-right corner", kMsgLayout,
+			"deskbar", mode == "deskbar"));
+		desktop->AddView(new BStringView(
+			NULL, "Switching starts or quits the Nocturne dock and the Deskbar right away."));
+		g->AddView(desktopCard);
+
+		BGroupLayout* dockLayout;
+		BBox* dockCard = _Card("Dock", dockLayout);
 		Settings dock("dock");
 		dock.Load();
 		BString size = dock.Get("size", "small");
@@ -1990,13 +2010,18 @@ private:
 			item->SetMarked(size == kSizeNames[i]);
 			sizes->AddItem(item);
 		}
-		g->AddView(new BMenuField("Dock size:", sizes));
+		dockLayout->AddView(new BMenuField("Dock size:", sizes));
 		fDockHide = _Check("Hide the dock until the mouse reaches the bottom edge", kMsgDockHide,
 			dock.GetBool("autohide", false));
-		g->AddView(fDockHide);
+		dockLayout->AddView(fDockHide);
 		fDockCover = _Check("Hide the dock while a window covers it", kMsgDockHide,
 			dock.GetBool("coverhide", true));
-		g->AddView(fDockCover);
+		dockLayout->AddView(fDockCover);
+		dockLayout->AddView(new BStringView(NULL, "Right-click the dock for the same options."));
+		g->AddView(dockCard);
+
+		BGroupLayout* transparency;
+		BBox* transparencyCard = _Card("Transparency", transparency);
 		Settings topBar("topbar");
 		topBar.Load();
 		fTopBarTransparency = new BSlider("topbartransparency", "Top bar transparency",
@@ -2006,7 +2031,7 @@ private:
 		fTopBarTransparency->SetHashMarkCount(5);
 		fTopBarTransparency->SetLimitLabels("Solid", "Clear");
 		fTopBarTransparency->SetTarget(this);
-		g->AddView(fTopBarTransparency);
+		transparency->AddView(fTopBarTransparency);
 		fDockTransparency = new BSlider("transparency", "Dock transparency",
 			new BMessage(kMsgDockTransparency), 0, 80, B_HORIZONTAL);
 		fDockTransparency->SetValue(dock.GetInt("transparency", 60));
@@ -2014,7 +2039,8 @@ private:
 		fDockTransparency->SetHashMarkCount(5);
 		fDockTransparency->SetLimitLabels("Solid", "80%");
 		fDockTransparency->SetTarget(this);
-		g->AddView(fDockTransparency);
+		transparency->AddView(fDockTransparency);
+		g->AddView(transparencyCard);
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		return v;
 	}
@@ -2178,17 +2204,13 @@ private:
 		weather.Load();
 		Settings bar("topbar");
 		bar.Load();
+		BGroupLayout* place;
+		BBox* placeCard = _Card("Place", place);
 		fWeatherEnabled = _Check("Use the weather", kMsgWeatherToggle,
 			weather.GetBool("enabled", false));
 		fWeatherEnabled->SetTarget(this);
-		g->AddView(fWeatherEnabled);
+		place->AddView(fWeatherEnabled);
 
-		// three small tabs instead of one long page of controls
-		BTabView* tabs = new BTabView("weather tabs", B_WIDTH_FROM_LABEL);
-
-		BGroupLayout* place;
-		BView* placeView = _Page(place);
-		place->SetInsets(B_USE_DEFAULT_SPACING);
 		BView* placeRow = new BView("place", 0);
 		BGroupLayout* placeRowLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
 		placeRowLayout->SetInsets(0);
@@ -2210,12 +2232,9 @@ private:
 		fWeatherScene = new BStringView(NULL, "");
 		place->AddView(fWeatherScene);
 		place->AddItem(BSpaceLayoutItem::CreateGlue());
-		placeView->SetName("Place");
-		tabs->AddTab(placeView);
 
 		BGroupLayout* top;
-		BView* topView = _Page(top);
-		top->SetInsets(B_USE_DEFAULT_SPACING);
+		BBox* topCard = _Card("Top bar", top);
 		static const char* const kUnitValues[] = {"c", "f"};
 		static const char* const kUnitLabels[] = {"Celsius", "Fahrenheit"};
 		top->AddView(_WeatherChoice("Temperature:", "units", kUnitValues, kUnitLabels, 2, "c"));
@@ -2238,12 +2257,17 @@ private:
 		refreshLayout->AddItem(BSpaceLayoutItem::CreateGlue());
 		top->AddView(refreshRow);
 		top->AddItem(BSpaceLayoutItem::CreateGlue());
-		topView->SetName("Top bar");
-		tabs->AddTab(topView);
+
+		BView* upper = new BView("upper", 0);
+		BGroupLayout* upperLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		upperLayout->SetInsets(0);
+		upper->SetLayout(upperLayout);
+		upperLayout->AddView(placeCard);
+		upperLayout->AddView(topCard);
+		g->AddView(upper);
 
 		BGroupLayout* saver;
-		BView* saverView = _Page(saver);
-		saver->SetInsets(B_USE_DEFAULT_SPACING);
+		BBox* saverCard = _Card("Screen saver and lock screen", saver);
 		fWeatherSaver = _Check("Change the screen saver and lock screen with the weather",
 			kMsgWeatherToggle, weather.GetBool("saver", true));
 		fWeatherSaver->SetTarget(this);
@@ -2277,12 +2301,9 @@ private:
 		static const char* const kForceLabels[] = {
 			"Follow the weather", "Rain", "Night sky", "Lighthouses", "Forest", "Winter forest"};
 		saver->AddView(_WeatherChoice("Always show:", "force", kForceValues, kForceLabels, 6, "auto"));
-		saver->AddItem(BSpaceLayoutItem::CreateGlue());
-		saverView->SetName("Screen saver");
-		tabs->AddTab(saverView);
-
-		g->AddView(tabs);
+		g->AddView(saverCard);
 		g->AddView(new BStringView(NULL, "Weather data by Open-Meteo.com (CC BY 4.0)."));
+		g->AddItem(BSpaceLayoutItem::CreateGlue());
 		_ShowPlace();
 		_ShowWeatherStatus();
 		return v;
@@ -2386,25 +2407,71 @@ private:
 		g->AddView(_Title("Launcher", NULL));
 		g->AddView(
 			new BStringView(NULL, "Shortcut: Alt + Space (set in the Shortcuts preferences)."));
-		// each group with the icon of the app it stands for
+
+		BView* cards = new BView("cards", 0);
+		BGroupLayout* cardsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+		cardsLayout->SetInsets(0);
+		cards->SetLayout(cardsLayout);
+		cardsLayout->AddView(_FoldersCard());
+		cardsLayout->AddView(_SearchCard());
+		g->AddView(cards);
+		g->AddItem(BSpaceLayoutItem::CreateGlue());
+		return v;
+	}
+
+	// What the launcher shows before anything is typed: its folders, as it reads them itself.
+	BBox*
+	_FoldersCard()
+	{
+		BGroupLayout* layout;
+		BBox* card = _Card("Folders, when the box is empty", layout);
+		fLauncherFolders = _Check(
+			"Show the applications in folders", kMsgLauncher, fLauncher.GetBool("folders", true));
+		layout->AddView(fLauncherFolders);
+
+		Nocturne::AppCatalog catalog(false);
+		catalog.Scan();
+		for (int32 group = 0; group < catalog.CountGroups(); group++) {
+			int32 count = 0;
+			for (int32 i = 0; i < catalog.CountApps(); i++) {
+				if (catalog.AppAt(i)->group == group)
+					count++;
+			}
+			BString text(catalog.GroupName(group));
+			text << " (" << count << ")";
+			layout->AddView(new BStringView(NULL, text.String()));
+		}
+		layout->AddView(
+			new BStringView(NULL, "Rename and arrange the folders in the launcher."));
+		layout->AddItem(BSpaceLayoutItem::CreateGlue());
+		return card;
+	}
+
+	// The kinds of result the launcher lists once something is typed.
+	BBox*
+	_SearchCard()
+	{
+		BGroupLayout* layout;
+		BBox* card = _Card("Search results, when you type", layout);
+		// each kind with the icon of the app it stands for
 		static const struct {
 			const char* label;
 			const char* key;
 			const char* signature;
 			const char* path;
-		} kGroups[] = {{"Apps", "apps", NULL, "/boot/system/apps"},
+		} kKinds[kLauncherKinds] = {{"Applications", "apps", NULL, "/boot/system/apps"},
 			{"Mail", "mail", "application/x-vnd.Haiku-Mail", NULL},
 			{"People", "people", NULL, "/boot/system/apps/People"},
 			{"Files", "files", "application/x-vnd.Be-TRAK", NULL},
 			{"Actions", "actions", "application/x-vnd.Nocturne-Launcher", NULL}};
-		for (int32 i = 0; i < 5; i++) {
+		for (int32 i = 0; i < kLauncherKinds; i++) {
 			entry_ref ref;
-			bool found = kGroups[i].path != NULL
-				? get_ref_for_path(kGroups[i].path, &ref) == B_OK
-				: be_roster->FindApp(kGroups[i].signature, &ref) == B_OK;
+			bool found = kKinds[i].path != NULL
+				? get_ref_for_path(kKinds[i].path, &ref) == B_OK
+				: be_roster->FindApp(kKinds[i].signature, &ref) == B_OK;
 
-			fLauncherChecks[i] = _Check(kGroups[i].label, kMsgLauncher,
-				fLauncher.GetBool(kGroups[i].key, true));
+			fLauncherChecks[i] = _Check(kKinds[i].label, kMsgLauncher,
+				fLauncher.GetBool(kKinds[i].key, true));
 			BView* row = new BView("row", 0);
 			BGroupLayout* rowLayout = new BGroupLayout(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
 			rowLayout->SetInsets(0);
@@ -2415,18 +2482,14 @@ private:
 				rowLayout->AddItem(BSpaceLayoutItem::CreateHorizontalStrut(24));
 			rowLayout->AddView(fLauncherChecks[i]);
 			rowLayout->AddItem(BSpaceLayoutItem::CreateGlue());
-			g->AddView(row);
+			layout->AddView(row);
 		}
 		fLauncherFooter = _Check(
 			"Show the BFS query in the footer", kMsgLauncher, fLauncher.GetBool("footer", true));
-		g->AddView(fLauncherFooter);
-		fLauncherFolders = _Check("Show the installed applications in folders when the box is empty",
-			kMsgLauncher, fLauncher.GetBool("folders", true));
-		g->AddView(fLauncherFolders);
-		g->AddItem(BSpaceLayoutItem::CreateGlue());
-		return v;
+		layout->AddView(fLauncherFooter);
+		layout->AddItem(BSpaceLayoutItem::CreateGlue());
+		return card;
 	}
-
 	BView*
 	_SaverPage()
 	{
@@ -2438,19 +2501,14 @@ private:
 		BGroupLayout* columnsLayout = new BGroupLayout(B_HORIZONTAL, B_USE_BIG_SPACING);
 		columnsLayout->SetInsets(0);
 		columns->SetLayout(columnsLayout);
-		BView* left = new BView("left", 0);
-		BGroupLayout* leftLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
-		leftLayout->SetInsets(0);
-		left->SetLayout(leftLayout);
-		BView* right = new BView("right", 0);
-		BGroupLayout* rightLayout = new BGroupLayout(B_VERTICAL, B_USE_DEFAULT_SPACING);
-		rightLayout->SetInsets(0);
-		right->SetLayout(rightLayout);
+		BGroupLayout* leftLayout;
+		BBox* left = _Card("Photos, when the weather does not choose", leftLayout);
+		BGroupLayout* rightLayout;
+		BBox* right = _Card("Around the clock", rightLayout);
 		columnsLayout->AddView(left);
 		columnsLayout->AddView(right);
 		g->AddView(columns);
 
-		leftLayout->AddView(new BStringView(NULL, "Photos (when the weather does not choose)"));
 		static const char* glabels[] = {"Night sky", "Lighthouses", "Winter forest", "Rain", "Forest"};
 		static const char* gkeys[] = {"night_sky", "lighthouses", "winter_forest", "rain", "forest"};
 		for (int32 i = 0; i < 5; i++) {
@@ -2458,18 +2516,18 @@ private:
 			leftLayout->AddView(fSaverGroups[i]);
 		}
 		leftLayout->AddItem(BSpaceLayoutItem::CreateGlue());
+		BGroupLayout* timing;
+		BBox* timingCard = _Card("Timing and message", timing);
 		fInterval = new BSlider(
 			"interval", "Seconds per image", new BMessage(kMsgSaverInterval), 5, 120, B_HORIZONTAL);
-		// the slider and the fade box sit under the two columns
 		fInterval->SetValue(fSaver.GetInt("seconds", 30));
 		fInterval->SetHashMarks(B_HASH_MARKS_BOTTOM);
 		fInterval->SetHashMarkCount(5);
 		fInterval->SetLimitLabels("5", "120");
 		fInterval->SetTarget(this);
-		g->AddView(fInterval);
+		timing->AddView(fInterval);
 		fFade = _Check("Crossfade between images", kMsgSaver, fSaver.GetBool("fade", true));
-		g->AddView(fFade);
-		rightLayout->AddView(new BStringView(NULL, "Around the clock"));
+		timing->AddView(fFade);
 		static const char* wlabels[] = {"Clock and date", "Moon phase with sunrise or sunset",
 			"Now playing", "Battery", "Haiku of the day", "Updates ready", "Away since",
 			"Group name and photo credit"};
@@ -2483,7 +2541,8 @@ private:
 		fOwner = new BTextControl(
 			"Owner message:", fSaver.Get("owner_message", "").String(), new BMessage(kMsgOwner));
 		fOwner->SetTarget(this);
-		g->AddView(fOwner);
+		timing->AddView(fOwner);
+		g->AddView(timingCard);
 		BButton* test = new BButton("Test screen saver", new BMessage(kMsgSaverTest));
 		test->SetTarget(this);
 		test->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
@@ -2533,6 +2592,7 @@ private:
 			fInstallButtons[i]->SetExplicitMaxSize(BSize(buttonWidth, B_SIZE_UNSET));
 
 			BGroupView* row = new BGroupView(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+			row->GroupLayout()->SetInsets(14, 8, 14, 8);
 			BGroupLayout* text = new BGroupLayout(B_VERTICAL, 0);
 			BView* textView = new BView(NULL, 0);
 			textView->SetLayout(text);
@@ -2542,8 +2602,12 @@ private:
 			row->GroupLayout()->AddView(textView, 100.0f);
 			row->GroupLayout()->AddView(fInstallStates[i], 0.0f);
 			row->GroupLayout()->AddView(fInstallButtons[i], 0.0f);
-			g->AddView(row);
-			g->AddView(new BSeparatorView(B_HORIZONTAL));
+			BGroupLayout* cardLayout;
+			BBox* card = _Panel(cardLayout);
+			// room for the border, which the row would cover
+			cardLayout->SetInsets(2);
+			cardLayout->AddView(row);
+			g->AddView(card);
 		}
 
 		g->AddItem(BSpaceLayoutItem::CreateGlue());
@@ -2681,7 +2745,7 @@ private:
 	BCardLayout* fCards;
 	BCheckBox* fLookBox;
 	BStringView* fFontNote;
-	BCheckBox* fLauncherChecks[5];
+	BCheckBox* fLauncherChecks[kLauncherKinds];
 	BCheckBox* fLauncherFooter;
 	BCheckBox* fLauncherFolders;
 	BCheckBox* fDockHide;

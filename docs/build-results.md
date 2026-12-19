@@ -433,3 +433,9 @@ Leftovers:
 - The accent row has no color dot in front of the name.
 - The window is at most 640 high and 130 less than the screen, so the dock does not cover the bottom of a page on a 768 high screen.
 - Checked on the VM: both pages, a click on the Dracula row and back to Dark. Apply to All, Defaults and Browse were not pressed.
+
+## 45. Nocturne Settings: the other pages as cards
+
+- Layout, Weather, Launcher, Screen saver and Apps use the cards of the Appearance page. The Weather page has no tabs any more: Place and Top bar side by side, the screen saver choices below.
+- The Launcher page was misleading: its five switches are the kinds of search result, not what the launcher shows. It now has two cards, the folders with their application counts (read with `AppCatalog`, as the launcher does) and the search results. The folders are renamed and arranged in the launcher.
+- Checked on the VM: the five pages draw without clipping at 1920x1080. No switch, menu or button was pressed, and a 768 high screen was not tried.
