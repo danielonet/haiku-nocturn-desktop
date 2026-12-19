@@ -439,3 +439,9 @@ Leftovers:
 - Layout, Weather, Launcher, Screen saver and Apps use the cards of the Appearance page. The Weather page has no tabs any more: Place and Top bar side by side, the screen saver choices below.
 - The Launcher page was misleading: its five switches are the kinds of search result, not what the launcher shows. It now has two cards, the folders with their application counts (read with `AppCatalog`, as the launcher does) and the search results. The folders are renamed and arranged in the launcher.
 - Checked on the VM: the five pages draw without clipping at 1920x1080. No switch, menu or button was pressed, and a 768 high screen was not tried.
+
+## 46. Top bar: battery on real machines
+
+- A PC showed no battery. Two ways to lose a working one were removed: only the first ACPI battery device was tried, though a machine may list an empty slot first, and the one-time capacity read counted against the 100 ms limit. The limit now covers only the read that repeats every minute.
+- When no battery can be read, the log now says so.
+- Not checked: the VM has no battery. It builds, and whether it fixes the PC is open.

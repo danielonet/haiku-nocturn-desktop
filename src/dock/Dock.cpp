@@ -2324,7 +2324,7 @@ private:
 			void				_Loop();
 			bool				_Open();
 			bool				_Read(BatteryStatus& status, bigtime_t& duration);
-			bool				_ReadFullCharge(bigtime_t& duration);
+			bool				_ReadFullCharge();
 
 private:
 			BLocker				fLock;
@@ -2335,6 +2335,7 @@ private:
 			int32				fFullCharge;
 			int32				fLastCapacity;
 			int32				fSamples;
+			bool				fReportedMissing;
 };
 
 
@@ -2350,7 +2351,8 @@ BatterySampler::BatterySampler()
 	fDevice(-1),
 	fFullCharge(0),
 	fLastCapacity(-1),
-	fSamples(0)
+	fSamples(0),
+	fReportedMissing(false)
 {
 	fThread = spawn_thread(_Run, "battery sampler", B_LOW_PRIORITY, this);
 	if (fThread >= 0)
@@ -2400,6 +2402,11 @@ BatterySampler::_Loop()
 			Nocturne::Log::Info("battery: %d%%, a reading takes %d ms", static_cast<int>(
 				status.percent), static_cast<int>(duration / 1000));
 		}
+		if (!present && !fReportedMissing) {
+			// without this line a missing icon leaves no trace in the log
+			Nocturne::Log::Info("battery: none could be read, the top bar shows no battery");
+			fReportedMissing = true;
+		}
 
 		if (duration > kBatterySlowReading) {
 			Nocturne::Log::Error("battery: a reading took %d ms, longer than %d ms: the battery "
@@ -2419,7 +2426,8 @@ BatterySampler::_Loop()
 }
 
 
-// Opens the first battery device, when there is one.
+// Opens the first battery device that holds a battery. A machine may list a slot that is empty
+// before the one in use.
 bool
 BatterySampler::_Open()
 {
@@ -2428,27 +2436,29 @@ BatterySampler::_Open()
 
 	BDirectory directory("/dev/power/acpi_battery");
 	entry_ref ref;
-	if (directory.GetNextRef(&ref) != B_OK)
-		return false;
-
-	BPath path(&ref);
-	fDevice = open(path.Path(), O_RDWR);
-	fFullCharge = 0;
-	fLastCapacity = -1;
-	return fDevice >= 0;
+	while (directory.GetNextRef(&ref) == B_OK) {
+		BPath path(&ref);
+		fDevice = open(path.Path(), O_RDWR);
+		if (fDevice < 0)
+			continue;
+		fFullCharge = 0;
+		fLastCapacity = -1;
+		if (_ReadFullCharge())
+			return true;
+		close(fDevice);
+		fDevice = -1;
+	}
+	return false;
 }
 
 
 // The capacity of the battery when it is full, or what it was designed for when the firmware does
 // not know it.
 bool
-BatterySampler::_ReadFullCharge(bigtime_t& duration)
+BatterySampler::_ReadFullCharge()
 {
 	acpi_extended_battery_info extended;
-	bigtime_t start = system_time();
-	bool read = ioctl(fDevice, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) == B_OK;
-	duration += system_time() - start;
-	if (!read)
+	if (ioctl(fDevice, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) != B_OK)
 		return false;
 
 	fFullCharge = extended.last_full_charge > 0 ? extended.last_full_charge
@@ -2457,14 +2467,12 @@ BatterySampler::_ReadFullCharge(bigtime_t& duration)
 }
 
 
-// False when there is no battery or it cannot be read. "duration" is the time the firmware took.
+// False when there is no battery or it cannot be read. "duration" is the time the firmware took
+// for the charge: the capacity is read only once and may be slow without harm.
 bool
 BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
 {
 	if (!_Open())
-		return false;
-
-	if (fFullCharge == 0 && !_ReadFullCharge(duration))
 		return false;
 
 	acpi_battery_info info;
@@ -2483,7 +2491,7 @@ BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
 
 	if (fLastCapacity >= 0 && (fLastCapacity == 0) != (info.capacity == 0)) {
 		// a battery was put in or taken out: its size may have changed
-		if (!_ReadFullCharge(duration) || info.capacity > fFullCharge)
+		if (!_ReadFullCharge() || info.capacity > fFullCharge)
 			return false;
 	}
 	fLastCapacity = info.capacity;
