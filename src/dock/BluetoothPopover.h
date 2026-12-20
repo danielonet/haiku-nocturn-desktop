@@ -127,48 +127,6 @@ public:
 };
 
 
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-
-// Made-up devices for trying the panel on a machine without an adapter.
-bool
-BluetoothPresent()
-{
-	return true;
-}
-
-
-void
-BluetoothReadKnown(std::vector<BluetoothDeviceRow>& rows)
-{
-	const char* const kNames[] = {"WH-1000XM4", "Keychron K2", "MX Master 3"};
-	const uint32 kClasses[] = {0x240404, 0x000540, 0x000580};
-	for (int32 i = 0; i < 3; i++) {
-		BluetoothDeviceRow row;
-		row.name = kNames[i];
-		row.address << "00:11:22:33:44:5" << i;
-		row.deviceClass = kClasses[i];
-		row.known = true;
-		row.connected = i == 0;
-		rows.push_back(row);
-	}
-}
-
-
-void
-BluetoothReadNearby(std::vector<BluetoothDeviceRow>& rows)
-{
-	BluetoothDeviceRow row;
-	row.name = "Pixel 8";
-	row.address = "AA:BB:CC:DD:EE:FF";
-	row.deviceClass = 0x5a020c;
-	row.known = false;
-	row.connected = false;
-	rows.push_back(row);
-}
-
-#endif	// NOCTURNE_BLUETOOTH_DEMO
-
-
 // What the Bluetooth glyph in the top bar shows.
 struct BluetoothStatus {
 	BluetoothStatus()
@@ -188,9 +146,6 @@ struct BluetoothStatus {
 void
 BluetoothReadKnownDevices(std::vector<BluetoothDeviceRow>& rows)
 {
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-	BluetoothReadKnown(rows);
-#else
 	Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 	if (adapter == NULL)
 		return;
@@ -208,7 +163,6 @@ BluetoothReadKnownDevices(std::vector<BluetoothDeviceRow>& rows)
 		row.connected = device->GetConnectionState() == Bluetooth::RemoteDevice::CONNECTED;
 		rows.push_back(row);
 	}
-#endif
 }
 
 
@@ -216,11 +170,7 @@ BluetoothStatus
 ReadBluetoothStatus()
 {
 	BluetoothStatus status;
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-	status.present = BluetoothPresent();
-#else
 	status.present = BluetoothAdapter() != NULL;
-#endif
 	if (!status.present)
 		return status;
 	std::vector<BluetoothDeviceRow> rows;
@@ -320,10 +270,6 @@ BluetoothJobThread(void* pointer)
 {
 	BluetoothJobData* data = static_cast<BluetoothJobData*>(pointer);
 	status_t status = B_ERROR;
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-	snooze(2500000);
-	status = B_OK;
-#else
 	Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 	if (adapter != NULL) {
 		BluetoothPeer peer(data->address, adapter);
@@ -339,7 +285,6 @@ BluetoothJobThread(void* pointer)
 				break;
 		}
 	}
-#endif
 	BMessage reply(kBluetoothMsgJobDone);
 	reply.AddInt32("job", data->job);
 	reply.AddInt32("status", status);
@@ -904,20 +849,12 @@ private:
 	bool
 	_HasAdapter() const
 	{
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-		return BluetoothPresent();
-#else
 		return BluetoothAdapter() != NULL;
-#endif
 	}
 
 	void
 	_ReadVisible()
 	{
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-		fVisible = true;
-		fName = "haiku-pc";
-#else
 		Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 		if (adapter == NULL)
 			return;
@@ -925,14 +862,12 @@ private:
 		fVisible = mode == Bluetooth::DiscoveryAgent::GIAC
 			|| mode == Bluetooth::DiscoveryAgent::LIAC;
 		fName = adapter->GetFriendlyName();
-#endif
 	}
 
 	void
 	_ToggleVisible()
 	{
 		fVisible = !fVisible;
-#ifndef NOCTURNE_BLUETOOTH_DEMO
 		Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 		if (adapter != NULL) {
 			status_t status = adapter->SetDiscoverable(fVisible
@@ -942,7 +877,6 @@ private:
 				fStatus = "Could not change the visibility";
 			}
 		}
-#endif
 		_Refresh();
 	}
 
@@ -951,12 +885,6 @@ private:
 	{
 		if (!fPresent || fScanning)
 			return;
-#ifdef NOCTURNE_BLUETOOTH_DEMO
-		fScanning = true;
-		fNearby.clear();
-		BluetoothReadNearby(fNearby);
-		PostMessage(kBluetoothMsgScanned);
-#else
 		Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 		if (adapter == NULL)
 			return;
@@ -965,7 +893,6 @@ private:
 		if (agent != NULL
 			&& agent->StartInquiry(Bluetooth::DiscoveryAgent::GIAC, _Finder()) == B_OK)
 			fScanning = true;
-#endif
 	}
 
 	// A device the search found: it is shown unless it is one the computer knows already.
@@ -1037,13 +964,11 @@ private:
 	void
 	_Cancel()
 	{
-#ifndef NOCTURNE_BLUETOOTH_DEMO
 		Bluetooth::LocalDevice* adapter = BluetoothAdapter();
 		if (adapter != NULL && fPairingAddress.Length() > 0) {
 			BluetoothPeer peer(fPairingAddress, adapter);
 			peer.CancelConnection();
 		}
-#endif
 		fStatus = "Cancelled";
 	}
 
