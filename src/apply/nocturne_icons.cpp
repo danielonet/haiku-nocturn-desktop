@@ -12,7 +12,8 @@
 //   nocturne_icons               arrange and restart Tracker
 //   nocturne_icons --no-restart  only write the positions (Tracker shows them after its next start)
 //   nocturne_icons --restore     put the positions back that the first arrangement replaced
-//
+//   nocturne_icons --corner PATH place an item that is about to be moved into the Desktop folder
+//                                in the bottom-left corner; every other icon stays
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -164,10 +165,39 @@ StopTracker()
 }
 
 
+// Writes the position on an item before it is moved into the Desktop folder: Tracker reads it
+// when the item appears there, so Tracker does not have to be restarted.
+static int
+PlaceInCorner(const char* path)
+{
+	BPath desktop;
+	find_directory(B_DESKTOP_DIRECTORY, &desktop);
+	node_ref desktopRef;
+	BNode node(path);
+	if (node.InitCheck() != B_OK || BNode(desktop.Path()).GetNodeRef(&desktopRef) != B_OK)
+		return 1;
+
+	BRect screen = BScreen().Frame();
+	// the dock is in the middle of the bottom edge, so the corner is free of it
+	BPoint where(kMargin + (kColumnWidth - kIconWidth) / 2, screen.bottom - kMargin - kRowHeight);
+	// Tracker's pose info: visible, then the folder the position is for, then the position
+	char buffer[kPoseInfoSize];
+	memset(buffer, 0, sizeof(buffer));
+	memcpy(buffer + 8, &desktopRef.node, sizeof(ino_t));
+	memcpy(buffer + 16, &where.x, sizeof(float));
+	memcpy(buffer + 20, &where.y, sizeof(float));
+	ssize_t written = node.WriteAttr("_trk/pinfo_le", B_RAW_TYPE, 0, buffer, sizeof(buffer));
+	return written == kPoseInfoSize ? 0 : 1;
+}
+
+
 static int
 Run(int argc, char** argv)
 {
 	BApplication application("application/x-vnd.Nocturne-Icons");
+	if (argc > 2 && strcmp(argv[1], "--corner") == 0)
+		return PlaceInCorner(argv[2]);
+
 	bool restart = !(argc > 1 && strcmp(argv[1], "--no-restart") == 0);
 	if (argc > 1 && strcmp(argv[1], "--restore") == 0) {
 		// Tracker keeps the positions in memory and saves them when it quits

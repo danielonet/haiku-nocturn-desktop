@@ -1,0 +1,58 @@
+#!/bin/sh
+# Finishes an upgrade of the Nocturne package, run by its post-install script. The package
+# manager only swaps the files: the dock, the launcher and the window look that are running stay
+# the old ones until they are started again. A copy that install.sh or get-nocturne.sh put in
+# ~/config/non-packaged also has to go, because it is used instead of the package.
+conf="$HOME/config"
+np="$conf/non-packaged"
+settings="$conf/settings/Nocturne"
+bin=/boot/system/bin
+date
+
+pids() { ps | grep "/$1" | grep -v grep | awk '{ print $(NF - 3) }'; }
+
+# 1. stop what runs, the dock first: it holds the Deskbar's signature
+for name in NocturneDock NocturneLauncher NocturneSettings NocturneNetwork NocturneUpdates \
+		NocturneCalculator NocturnePlayer Vitals; do
+	for pid in $(pids $name); do
+		kill "$pid"
+	done
+done
+
+# 2. let app_server drop the add-ons it has loaded. Not "nocturne_look stock": that would save
+# the choice of the stock look.
+look="$(sed -n 's/^look=//p' "$settings/appearance" 2>/dev/null | head -1)"
+if [ "$look" != "stock" ]; then
+	"$bin/nocturne_look" decorator Default
+	"$bin/nocturne_look" controllook ""
+	sleep 1
+fi
+
+# 3. the old copy in the home folder: its programs only, the settings and pictures stay
+if [ -e "$np/bin/nocturne_apply" ]; then
+	echo "removing the old copy in $np"
+	rm -rf "$np/apps/Nocturne"
+	rm -f "$np"/bin/nocturne_* "$np/add-ons/decorators/Nocturne" \
+		"$np/add-ons/control_look/NocturneControlLook" "$np/add-ons/Screen Savers/Nocturne"
+fi
+ub="$conf/settings/boot/UserBootscript"
+if [ -f "$ub" ] && grep -q 'non-packaged/bin/nocturne_start' "$ub"; then
+	sed "s|^.*non-packaged/bin/nocturne_start.*\$|\"$bin/nocturne_start\" \&|" "$ub" > "$ub.new" \
+		&& mv "$ub.new" "$ub"
+fi
+
+# 4. the desktop icon; a new one is placed, one that is there stays where it was put
+link="$HOME/Desktop/Uninstall Nocturne"
+if [ ! -L "$link" ]; then
+	# made and placed out of sight, then moved in: Tracker is not restarted
+	new="$conf/cache/Uninstall Nocturne"
+	ln -sf /boot/system/apps/Nocturne/NocturneUninstall "$new"
+	"$bin/nocturne_icons" --corner "$new"
+	mv "$new" "$link"
+fi
+
+# 5. the new programs and add-ons. nocturne_start waits for a bar, as at login, so the Deskbar
+# is brought up first for it to replace.
+launch_roster start x-vnd.Be-TSKB
+sleep 2
+"$bin/nocturne_start"

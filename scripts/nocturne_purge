@@ -271,6 +271,8 @@ for item in "$HOME"/nocturne*.hpkg "$HOME"/nocturne*.tar.gz "$HOME"/nocturne*.zi
 	[ -e "$item" ] && say "   left alone (a download): $item"
 done
 
+[ -L "$HOME/Desktop/Uninstall Nocturne" ] && run rm -f "$HOME/Desktop/Uninstall Nocturne"
+
 # the settings, the types the apps registered, the caches
 if [ -d "$settings/Nocturne" ]; then
 	if [ "$dry_run" = 1 ]; then

@@ -70,6 +70,8 @@ if [ -f "$ub" ]; then
 	sed '/# >>> nocturne/,/# <<< nocturne/d' "$ub" > "$ub.new" && mv "$ub.new" "$ub"
 fi
 
+rm -f "$HOME/Desktop/Uninstall Nocturne"
+
 # 4. every Nocturne file under non-packaged: add-ons, apps, tools, artwork, Terminal themes,
 # whatever version put them there
 if [ -d "$np" ]; then

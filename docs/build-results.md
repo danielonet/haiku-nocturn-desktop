@@ -445,3 +445,9 @@ Leftovers:
 - A PC showed no battery. Two ways to lose a working one were removed: only the first ACPI battery device was tried, though a machine may list an empty slot first, and the one-time capacity read counted against the 100 ms limit. The limit now covers only the read that repeats every minute.
 - When no battery can be read, the log now says so.
 - Not checked: the VM has no battery. It builds, and whether it fixes the PC is open.
+
+## 47. Uninstall icon and upgrades
+
+- The package puts an "Uninstall Nocturne" icon on the desktop. It asks first, then runs `nocturne_uninstall` in a Terminal. A new icon is placed at the bottom left with `nocturne_icons --corner`, without restarting Tracker.
+- Upgrading over an old version could leave the old one running: the post-install script stopped early, and a copy in `~/config/non-packaged` was used instead of the package. `nocturne_upgrade` now stops the programs, drops the loaded add-ons, removes that copy (not the settings) and starts Nocturne again.
+- Not checked: whether either of these is what failed on the PC.
