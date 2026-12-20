@@ -25,6 +25,7 @@
 #include <Node.h>
 #include <Path.h>
 #include <Roster.h>
+#include <Screen.h>
 #include <SeparatorView.h>
 #include <StringView.h>
 #include <Volume.h>
@@ -50,6 +51,10 @@ static const uint32 kMsgCollapseInfo = 'Clps';
 static const uint32 kMsgCloseInfo = 'Clos';
 
 static const float kRightWidth = 315;
+static const float kRightMinWidth = 260;
+// the size of the window on a screen that has room for it
+static const float kWindowWidth = 1040;
+static const float kWindowHeight = 680;
 
 
 // System folders and the folders Haiku itself needs are never moved to the Trash from here.
@@ -156,7 +161,7 @@ private:
 
 DiskUsageWindow::DiskUsageWindow()
 	:
-	BWindow(BRect(100, 80, 1139, 759), "Disk Usage", B_TITLED_WINDOW,
+	BWindow(BRect(0, 0, kWindowWidth - 1, kWindowHeight - 1), "Disk Usage", B_TITLED_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 	fSettings("diskusage"),
 	fDevice(-1),
@@ -201,12 +206,13 @@ DiskUsageWindow::DiskUsageWindow()
 		.End();
 
 	BGroupView* right = new BGroupView(B_VERTICAL, 0);
-	right->SetExplicitMinSize(BSize(kRightWidth, B_SIZE_UNSET));
+	right->SetExplicitMinSize(BSize(kRightMinWidth, B_SIZE_UNSET));
 	right->SetExplicitMaxSize(BSize(kRightWidth, B_SIZE_UNLIMITED));
 	BLayoutBuilder::Group<>(right)
 		.Add(fLargest)
 		.Add(_BuildInfoPanel())
-		.AddGlue();
+		// takes room only when the panel is closed or folded away
+		.AddGlue(0.0f);
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(_BuildMenu())
@@ -225,6 +231,11 @@ DiskUsageWindow::DiskUsageWindow()
 
 	AddShortcut(B_UP_ARROW, B_COMMAND_KEY, new BMessage(kMsgUp));
 	_ShowInfo(false);
+
+	// the size it had, but never more than the screen holds with the tab and the top bar
+	BRect screen = BScreen(this).Frame();
+	ResizeTo(std::min<float>(fSettings.GetInt("width", kWindowWidth), screen.Width() - 20),
+		std::min<float>(fSettings.GetInt("height", kWindowHeight), screen.Height() - 80));
 
 	float left = fSettings.GetInt("left", -1);
 	float top = fSettings.GetInt("top", -1);
@@ -550,6 +561,8 @@ DiskUsageWindow::QuitRequested()
 {
 	fSettings.SetInt("left", static_cast<int32>(Frame().left));
 	fSettings.SetInt("top", static_cast<int32>(Frame().top));
+	fSettings.SetInt("width", static_cast<int32>(Frame().Width()) + 1);
+	fSettings.SetInt("height", static_cast<int32>(Frame().Height()) + 1);
 	fSettings.Save();
 	return true;
 }

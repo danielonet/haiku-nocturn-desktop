@@ -7,9 +7,12 @@
 #include "InfoView.h"
 
 #include <grp.h>
+#include <math.h>
 #include <pwd.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#include <algorithm>
 
 #include <DateTimeFormat.h>
 #include <Font.h>
@@ -26,6 +29,11 @@
 static const char* const kPages[] = {"Information", "Permissions", "Attributes"};
 static const float kTabHeight = 26;
 static const float kRowHeight = 22;
+static const float kSmallRowHeight = 17;
+// the room the icon and the name take above the information
+static const float kTitleHeight = 46;
+// as much as is below the buttons on the other side of the window, so that both end level
+static const float kBottomInset = 11;
 static const float kLabelRight = 88;
 // attribute names are longer than the other labels
 static const float kNameRight = 134;
@@ -62,7 +70,9 @@ InfoView::InfoView()
 	fIcon(NULL),
 	fPage(0)
 {
-	SetExplicitMinSize(BSize(B_SIZE_UNSET, 270));
+	// without a width here, the width it has at the moment would be its minimum
+	SetExplicitMinSize(BSize(200, 190));
+	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 }
 
@@ -210,7 +220,7 @@ InfoView::Draw(BRect update)
 	rgb_color line = Blend(panel, text, 0.18f);
 	float width = Bounds().Width();
 
-	BRect body(10, 4 + kTabHeight, width - 10, Bounds().bottom - 8);
+	BRect body(10, 4 + kTabHeight, width - 10, Bounds().bottom - kBottomInset);
 	SetHighColor(page);
 	FillRect(body);
 	SetHighColor(line);
@@ -238,7 +248,15 @@ InfoView::Draw(BRect update)
 
 	SetLowColor(page);
 	float y = body.top + 14;
-	if (fPage == 0 && !fName.IsEmpty()) {
+	const std::vector<Row>& rows = fPages[fPage];
+	// a low window drops the icon and name, which the header shows too, and packs the rows
+	float room = body.bottom - y;
+	bool title = fPage == 0 && !fName.IsEmpty()
+		&& kTitleHeight + rows.size() * kRowHeight <= room;
+	float rowHeight = kRowHeight;
+	if (!title && !rows.empty())
+		rowHeight = std::max(kSmallRowHeight, std::min(kRowHeight, floorf(room / rows.size())));
+	if (title) {
 		if (fIcon != NULL) {
 			SetDrawingMode(B_OP_ALPHA);
 			DrawBitmap(fIcon, BPoint(body.left + 14, y));
@@ -252,16 +270,15 @@ InfoView::Draw(BRect update)
 		SetHighColor(text);
 		DrawString(name, BPoint(body.left + 56, y + 22));
 		SetFont(&font);
-		y += 46;
+		y += kTitleHeight;
 	}
 
-	const std::vector<Row>& rows = fPages[fPage];
 	float labelRight = fPage == 2 ? kNameRight : kLabelRight;
 	if (fPage == 2 && rows.empty()) {
 		SetHighColor(dim);
 		DrawString("No attributes", BPoint(body.left + 14, y + 14));
 	}
-	for (size_t i = 0; i < rows.size() && y + kRowHeight <= body.bottom; i++) {
+	for (size_t i = 0; i < rows.size() && y + kSmallRowHeight <= body.bottom; i++) {
 		BString label(rows[i].label);
 		font.TruncateString(&label, B_TRUNCATE_END, labelRight - 16);
 		SetHighColor(dim);
@@ -270,7 +287,7 @@ InfoView::Draw(BRect update)
 		font.TruncateString(&value, B_TRUNCATE_MIDDLE, body.right - labelRight - 14);
 		SetHighColor(text);
 		DrawString(value, BPoint(labelRight + 8, y + 14));
-		y += kRowHeight;
+		y += rowHeight;
 	}
 }
 

@@ -279,7 +279,7 @@ RingView::RingView()
 	fSelected(NULL),
 	fRadius(0)
 {
-	SetExplicitMinSize(BSize(340, 340));
+	SetExplicitMinSize(BSize(200, 200));
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 }
 
@@ -447,9 +447,10 @@ RingView::Draw(BRect update)
 		}
 	}
 
-	_Center(SizeString(fFolder->size), fMiddle.y + 2, fRadius * 0.11f, text);
-	_Center(fFolder->parent == NULL ? "all folders" : "\xe2\x80\xb9 Up", fMiddle.y + 18, 11,
-		dim);
+	_Center(SizeString(fFolder->size), fMiddle.y + 2, std::max(fRadius * 0.11f, 11.0f), text);
+	// the two lines move together in a small hole
+	_Center(fFolder->parent == NULL ? "all folders" : "\xe2\x80\xb9 Up",
+		fMiddle.y + std::min(18.0f, fRadius * 0.16f), 11, dim);
 }
 
 
@@ -503,7 +504,8 @@ LargestView::LargestView()
 	BView("largest", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
 	fSelected(NULL)
 {
-	SetExplicitMinSize(BSize(B_SIZE_UNSET, kListTop + 7 * kListRow));
+	// in a low window the list gives up rows, so that the info panel still fits
+	SetExplicitMinSize(BSize(200, kListTop + 3 * kListRow));
 	// the info panel stays right under the list
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, kListTop + 7 * kListRow));
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
@@ -565,6 +567,9 @@ LargestView::Draw(BRect update)
 	for (size_t i = 0; i < fSlices.size(); i++) {
 		const Slice& slice = fSlices[i];
 		float top = kListTop + i * kListRow;
+		// only whole rows
+		if (top + kListRow > Bounds().Height() + 1)
+			break;
 		rgb_color row = panel;
 		if (fSelected != NULL && slice.node == fSelected) {
 			row = Blend(panel, text, 0.1f);
@@ -594,7 +599,8 @@ void
 LargestView::MouseDown(BPoint where)
 {
 	int32 index = int32((where.y - kListTop) / kListRow);
-	if (where.y < kListTop || NodeAt(index) == NULL)
+	if (where.y < kListTop || kListTop + (index + 1) * kListRow > Bounds().Height() + 1
+		|| NodeAt(index) == NULL)
 		return;
 	int32 clicks = 1;
 	Window()->CurrentMessage()->FindInt32("clicks", &clicks);
