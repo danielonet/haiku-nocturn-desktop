@@ -451,3 +451,12 @@ Leftovers:
 - The package puts an "Uninstall Nocturne" icon on the desktop. It asks first, then runs `nocturne_uninstall` in a Terminal. A new icon is placed at the bottom left with `nocturne_icons --corner`, without restarting Tracker.
 - Upgrading over an old version could leave the old one running: the post-install script stopped early, and a copy in `~/config/non-packaged` was used instead of the package. `nocturne_upgrade` now stops the programs, drops the loaded add-ons, removes that copy (not the settings) and starts Nocturne again.
 - Not checked: whether either of these is what failed on the PC.
+
+## 48. Disk Usage
+
+- A new app, Nocturne Disk Usage, after variant 4 of the design: a list of disks, a ring chart, the largest folders beside it, and Get info, Trash and Open in Tracker. The mockup is `design/screens/diskusage.html`; the Blocks view in it is not built.
+- It counts what is on the chosen disk. packagefs is mounted over parts of the boot volume, so only the folders that shine through it, which keep the boot volume's device number, are counted there.
+- Trash asks first, with Cancel as the default, records the old place for Tracker's Restore, and is off for the system folders, the home folder and its settings, and the Trash.
+- The icon follows concept 4 of the icon sheet (a drive with a raised ring), drawn by `make_heritage_icon_svgs.py` and exported as HVIF in Icon-O-Matic.
+- Checked on the VM: reading the boot disk, going into a folder and up, Get info, Trash with Enter and with Move to Trash. Not checked: a second disk or USB stick, Stop reading, Open in Tracker, the sepia and dracula palettes, installing the package.
+

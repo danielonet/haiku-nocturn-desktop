@@ -32,6 +32,7 @@ ICONS = {
     "updates": "src/updates/Updates.rdef",
     "calculator": "src/calculator/Calculator.rdef",
     "player": "src/player/Player.rdef",
+    "diskusage": "src/diskusage/DiskUsage.rdef",
 }
 
 

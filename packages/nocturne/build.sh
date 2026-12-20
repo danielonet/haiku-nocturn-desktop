@@ -29,7 +29,7 @@ mkdir -p "$staging/boot/post-install" "$staging/apps/Nocturne" "$staging/bin" "$
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$built/NocturneDiskUsage" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 	"$built/nocturne_icons" "$built/nocturne_groups" "$built/nocturne_sysicons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_upgrade scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
@@ -49,6 +49,7 @@ ln -s ../../../../apps/Nocturne/NocturneUpdates "$staging/data/deskbar/menu/Appl
 ln -s ../../../../apps/Nocturne/Vitals "$staging/data/deskbar/menu/Applications/Vitals"
 ln -s ../../../../apps/Nocturne/NocturneCalculator "$staging/data/deskbar/menu/Applications/Nocturne Calculator"
 ln -s ../../../../apps/Nocturne/NocturnePlayer "$staging/data/deskbar/menu/Applications/Nocturne Player"
+ln -s ../../../../apps/Nocturne/NocturneDiskUsage "$staging/data/deskbar/menu/Applications/Nocturne Disk Usage"
 cp packages/nocturne/post-install.sh "$staging/boot/post-install/nocturne.sh"
 chmod +x "$staging/bin/"* "$staging/apps/Nocturne/"* "$staging/boot/post-install/nocturne.sh"
 

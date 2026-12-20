@@ -112,7 +112,7 @@ stop_programs() {
 			run kill "$pid"
 		done
 	done
-	for signature in Launcher Settings Vitals Network Updates Calculator Player; do
+	for signature in Launcher Settings Vitals Network Updates Calculator Player DiskUsage; do
 		run hey "application/x-vnd.Nocturne-$signature" quit
 	done
 	[ "$dry_run" = 1 ] && return 0

@@ -285,7 +285,78 @@ def updates():
 	return icon
 
 
+def on_top(u, v, drop=0.0):
+	"""A point of the drive's top face, (0, 0) its left corner, u and v along its two edges."""
+	return (3 + 30 * u + 29 * v, 27 - 20 * u + 17 * v + drop)
+
+
+def face_sector(outer, inner, start, end, drop=0.0):
+	"""A piece of a ring lying on the top face, seen at an angle. Radii are in face widths."""
+	def arc_points(radius, begin, finish):
+		count = max(1, int(math.ceil(abs(finish - begin) / 45.0)))
+		step = math.radians(finish - begin) / count
+		k = 4.0 / 3.0 * math.tan(step / 4.0)
+		for i in range(count):
+			a = math.radians(begin) + i * step
+			b = a + step
+			yield [on_top(0.5 + radius * x, 0.5 + radius * y, drop) for x, y in (
+				(math.cos(a), math.sin(a)),
+				(math.cos(a) - k * math.sin(a), math.sin(a) + k * math.cos(a)),
+				(math.cos(b) + k * math.sin(b), math.sin(b) - k * math.cos(b)),
+				(math.cos(b), math.sin(b)))]
+
+	path = ""
+	parts = [list(arc_points(outer, start, end))]
+	# a full disk has no inner edge, and so no seam to its middle
+	if inner > 0:
+		parts.append(list(arc_points(inner, end, start)))
+	for part in parts:
+		path += ("L" if path else "M") + "%.2f %.2f " % part[0][0]
+		for curve in part:
+			path += "C" + " ".join("%.2f %.2f" % point for point in curve[1:]) + " "
+	return path + "Z"
+
+
+def diskusage():
+	# a drive seen at an angle, with a raised ring chart on its open top
+	icon = Icon()
+	lid = icon.gradient("#8b929b", "#4a5058", (3, 7, 58, 37), 0.7, 1)
+	left = icon.gradient("#4a5058", "#262a30", (3, 27, 29, 31))
+	right = icon.gradient("#353a41", "#181b1f", (32, 20, 29, 38))
+	well = icon.gradient("#15181c", "#2c3138", (10, 12, 44, 28))
+	hub = icon.gradient("#f4f6f7", "#8c9298", (26, 20, 13, 12), 0.6, 1)
+	edge = "#0d0f12"
+
+	icon.path("M3 27 L32 44 L32 58 L3 41 Z", left, edge, 1)
+	icon.path("M32 44 L61 20 L61 34 L32 58 Z", right, edge, 1)
+	icon.path("M3 27 L33 7 L61 20 L32 44 Z", lid, edge, 1)
+	# the slot, the light and the vents of the front
+	icon.path("M6 33 L19 40.6", "none", edge, 1.4)
+	icon.circle(21.5, 45.5, 1.5, "#4fc3f7")
+	for i in range(4):
+		icon.path("M%.1f %.1f L%.1f %.1f" % (24 + i * 2.2, 47 + i * 1.3, 24 + i * 2.2,
+			51.5 + i * 1.3), "none", edge, 1.1)
+	for u, v in ((0.09, 0.09), (0.91, 0.09), (0.09, 0.91), (0.91, 0.91)):
+		x, y = on_top(u, v)
+		icon.circle(round(x, 2), round(y, 2), 1.5, "#c5cad0", edge, 0.5)
+
+	icon.path(face_sector(0.46, 0.0, 0, 360), well, "#a3a9b0", 0.6)
+	# blue lies at the front, amber at the back left, green at the right
+	pieces = ((73, 202, "#8fd3f8", "#2a72b8", "#1c4a78"),
+		(208, 322, "#fbe27a", "#d08a14", "#8a5a0c"),
+		(328, 427, "#b4e36f", "#4f9a2c", "#2f5e18"))
+	for start, end, light, dark, side in pieces:
+		for drop in (0.0, -0.8, -1.6, -2.4):
+			icon.path(face_sector(0.42, 0.17, start, end, drop), side)
+		colored = icon.gradient(light, dark, (12, 10, 40, 30), 0.6, 1)
+		icon.path(face_sector(0.42, 0.17, start, end, -3.2), colored, side, 0.5)
+	icon.path(face_sector(0.15, 0.0, 0, 360, -1.0), hub, "#3a3f46", 0.7)
+	icon.path(face_sector(0.055, 0.0, 0, 360, -1.6), "#6a7078", edge, 0.5)
+	return icon
+
+
 ICONS = {
+	"diskusage": diskusage,
 	"settings": settings,
 	"calculator": calculator,
 	"vitals": vitals,

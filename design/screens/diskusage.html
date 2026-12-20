@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Disk Usage</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0f;color:#f5f5e9;font:13px/1.4 Inter,system-ui,sans-serif;padding:28px}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;color:#e0a010;margin:30px 0 4px}
+p{color:#aab2bf;margin:0 0 14px;max-width:960px}
+.win{background:#1d2027;border:1px solid #e0a010;box-shadow:0 14px 40px #0009;width:980px}
+.tab{height:26px;background:#262a33;display:flex;font-weight:600;font-size:12px}
+.tab .strip{background:#e0a010;display:flex;align-items:center;gap:6px;padding:0 8px}
+.tab .strip i{width:10px;height:10px;border:1.5px solid #1a1606}.tab .strip i.m{border:0;border-bottom:2px solid #1a1606;height:8px}
+.tab .ttl{background:#e0a010;color:#1a1606;display:flex;align-items:center;padding:0 14px}
+.main{display:flex;height:540px}
+.side{width:200px;background:#191b21;border-right:1px solid #2c313b;padding:12px 10px}
+h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8b93a1}
+.disk{padding:8px 10px;margin-bottom:6px;border:1px solid transparent}
+.disk.on{background:#262a33;border-color:#2c313b;box-shadow:inset 3px 0 #e0a010}
+.disk b{display:block;font-weight:600}.disk small{color:#8b93a1;font-size:11px}
+.bar{height:4px;background:#2c313b;margin:6px 0 4px}.bar i{display:block;height:4px;background:#e0a010}
+.content{flex:1;display:flex;flex-direction:column;min-width:0}
+.head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #2c313b}
+.crumbs{flex:1;color:#8b93a1}.crumbs b{color:#f5f5e9;font-weight:600}
+.seg{display:flex;background:#14161b;border:1px solid #2c313b}.seg span{padding:3px 14px;color:#aab2bf;font-size:12px}.seg span.a{background:#262a33;color:#f5f5e9}
+.btn{background:#262a33;border:1px solid #2c313b;padding:4px 14px;font-size:12px}
+.btn.primary{background:#e0a010;border-color:#e0a010;color:#1a1606;font-weight:600}
+.view{flex:1;display:flex;min-height:0}
+.chart{width:430px;display:flex;align-items:center;justify-content:center}
+.list{flex:1;border-left:1px solid #2c313b;padding:8px 0;overflow:hidden}
+.item{display:grid;grid-template-columns:10px 1fr auto;gap:2px 10px;align-items:center;padding:6px 14px}
+.item.on{background:#262a33}
+.item i{width:10px;height:10px}.item .size{font-variant-numeric:tabular-nums;color:#c9d0db}
+.item .bar{grid-column:2/4;margin:0;height:3px}.item .bar i{height:3px;width:auto}
+.foot{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid #2c313b;background:#191b21}
+.foot .sel{flex:1;min-width:0}.foot .sel small{display:block;color:#8b93a1;font-size:11px}
+svg text{font-family:Inter,system-ui,sans-serif}
+.pair{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.win.small{width:470px}
+.map{position:relative;height:300px;margin:10px}
+.map div{position:absolute;border:2px solid #1d2027;padding:6px 8px;color:#1a1606;font-size:12px;font-weight:600;overflow:hidden}
+.map div small{display:block;font-weight:400}
+.scan{height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.scan .bar{width:260px;height:6px}.scan .bar i{height:6px}
+.scan small{color:#8b93a1}
+</style></head><body>
+<h1>Nocturne Disk Usage</h1>
+<p>A new look for Haiku's DiskUsage. It keeps the ring chart and click to go into a folder, and adds a list of disks, a list of the largest folders beside the chart, and a bar for acting on the selected one. All names and sizes here are examples.</p>
+
+<div class="win">
+<div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Disk Usage</span></div>
+<div class="main">
+	<div class="side">
+		<h3>Disks</h3>
+		<div class="disk on"><b>Haiku</b><div class="bar"><i style="width:62%"></i></div><small>39.6 GiB of 64 GiB used</small></div>
+		<div class="disk"><b>Data</b><div class="bar"><i style="width:34%"></i></div><small>81.2 GiB of 240 GiB used</small></div>
+		<div class="disk"><b>USB stick</b><div class="bar"><i style="width:88%"></i></div><small>14.1 GiB of 16 GiB used</small></div>
+	</div>
+	<div class="content">
+		<div class="head">
+			<span class="btn">‹ Up</span>
+			<span class="crumbs">Haiku / boot / <b>home</b></span>
+			<span class="seg"><span class="a">Rings</span><span>Blocks</span></span>
+			<span class="btn">Rescan</span>
+		</div>
+		<div class="view">
+			<div class="chart"><svg id="rings" width="400" height="400" viewBox="-200 -200 400 400"></svg></div>
+			<div class="list" id="list"></div>
+		</div>
+		<div class="foot">
+			<div class="sel">Videos · 9.8 GiB<small>/boot/home/Videos · 214 files · 35% of home</small></div>
+			<span class="btn">Get info</span>
+			<span class="btn">Move to Trash</span>
+			<span class="btn primary">Open in Tracker</span>
+		</div>
+	</div>
+</div>
+</div>
+
+<div class="pair">
+<div>
+<h2>Blocks view</h2>
+<p style="max-width:470px">The same folder as rectangles sized by what they hold. Easier for comparing sizes and it has room for names.</p>
+<div class="win small"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Disk Usage</span></div>
+<div class="map" id="map"></div></div>
+</div>
+<div>
+<h2>While scanning</h2>
+<p style="max-width:470px">Shown on first opening a disk and on Rescan. The count goes up as folders are read.</p>
+<div class="win small"><div class="tab"><span class="strip"><i></i><i></i><i class="m"></i></span><span class="ttl">Disk Usage</span></div>
+<div class="scan"><b>Reading Haiku…</b><div class="bar"><i style="width:47%"></i></div><small>48,210 files · 18.7 GiB so far<br>/boot/system/data/fonts</small><span class="btn">Stop</span></div></div>
+</div>
+</div>
+
+<script>
+// name, size in GiB, color, parts (share of the parent) for the outer ring
+const folders = [
+	["Videos", 9.8, "#e0a010", [.55, .3, .15]],
+	["Pictures", 6.4, "#5b9bd5", [.4, .25, .2, .15]],
+	["develop", 4.9, "#59b48a", [.5, .3, .1]],
+	["Downloads", 3.7, "#a58bdb", [.45, .35, .2]],
+	["Music", 2.1, "#e0804a", [.6, .4]],
+	["config", .8, "#d9605a", [.7]],
+	["Other", .3, "#4a505c", []]
+];
+const total = folders.reduce((sum, f) => sum + f[1], 0);
+const ns = "http://www.w3.org/2000/svg";
+
+function add(parent, name, attributes, text) {
+	const node = document.createElementNS(ns, name);
+	for (const key in attributes)
+		node.setAttribute(key, attributes[key]);
+	if (text)
+		node.textContent = text;
+	parent.appendChild(node);
+}
+
+function arc(from, to, inner, outer) {
+	const point = (turn, radius) => [radius * Math.sin(turn * 2 * Math.PI),
+		-radius * Math.cos(turn * 2 * Math.PI)].join(" ");
+	const large = to - from > .5 ? 1 : 0;
+	return `M${point(from, outer)}A${outer} ${outer} 0 ${large} 1 ${point(to, outer)}`
+		+ `L${point(to, inner)}A${inner} ${inner} 0 ${large} 0 ${point(from, inner)}Z`;
+}
+
+const rings = document.getElementById("rings");
+let from = 0;
+for (const [name, size, color, parts] of folders) {
+	const to = from + size / total;
+	add(rings, "path", {d: arc(from, to, 84, 144), fill: color, stroke: "#1d2027",
+		"stroke-width": 2});
+	let start = from;
+	for (const part of parts) {
+		const end = start + (to - from) * part;
+		add(rings, "path", {d: arc(start, end, 148, name == "Videos" ? 194 : 186), fill: color,
+			"fill-opacity": .55, stroke: "#1d2027", "stroke-width": 2});
+		start = end;
+	}
+	from = to;
+}
+add(rings, "text", {y: -2, "text-anchor": "middle", fill: "#f5f5e9", "font-size": 30,
+	"font-weight": 300}, total.toFixed(1) + " GiB");
+add(rings, "text", {y: 20, "text-anchor": "middle", fill: "#8b93a1", "font-size": 12}, "in home");
+
+const list = document.getElementById("list");
+list.innerHTML = '<h3 style="padding:4px 14px 0">Largest in home</h3>' + folders.map(
+	([name, size, color], index) => `<div class="item${index == 0 ? " on" : ""}">
+	<i style="background:${color}"></i><span>${name}</span><span class="size">${size.toFixed(1)} GiB</span>
+	<div class="bar"><i style="background:${color};width:${size / folders[0][1] * 100}%"></i></div></div>`
+).join("");
+
+// each rectangle takes its share of what is left, along the longer side
+const map = document.getElementById("map");
+let x = 0, y = 0, width = 448, height = 300, rest = total;
+for (const [name, size, color] of folders) {
+	const share = size / rest;
+	const across = width >= height;
+	const w = across ? width * share : width;
+	const h = across ? height : height * share;
+	const block = document.createElement("div");
+	block.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${color}`;
+	if (w > 60 && h > 34)
+		block.innerHTML = `${name}<small>${size.toFixed(1)} GiB</small>`;
+	map.appendChild(block);
+	if (across) {
+		x += w;
+		width -= w;
+	} else {
+		y += h;
+		height -= h;
+	}
+	rest -= size;
+}
+</script>
+<script src="../theme.js"></script>
+</body></html>
