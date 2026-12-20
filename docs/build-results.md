@@ -454,9 +454,10 @@ Leftovers:
 
 ## 48. Disk Usage
 
-- A new app, Nocturne Disk Usage, after variant 4 of the design: a list of disks, a ring chart, the largest folders beside it, and Get info, Trash and Open in Tracker. The mockup is `design/screens/diskusage.html`; the Blocks view in it is not built.
+- A new app, Nocturne Disk Usage, after variant 4 of the design: a list of disks, a ring chart, the largest folders beside it, and Rescan, Open in Tracker and Move to Trash under the disks. The mockup is `design/screens/diskusage.html`; the Blocks view in it is not built.
+- A click on the ring or the list shows that folder or file in a panel under the list, with Information, Permissions and Attributes pages, in place of Tracker's Get info window. The panel only shows; changing permissions or attributes stays with Tracker. It can be folded away or closed, and File > Get info brings it back. A second click on a selected folder opens it, and the middle of the ring goes up.
 - It counts what is on the chosen disk. packagefs is mounted over parts of the boot volume, so only the folders that shine through it, which keep the boot volume's device number, are counted there.
-- Trash asks first, with Cancel as the default, records the old place for Tracker's Restore, and is off for the system folders, the home folder and its settings, and the Trash.
+- Trash asks first, with Cancel as the default, records the old place for Tracker's Restore, and is off for the disk itself, the system folders, the home folder and its settings, and the Trash.
 - The icon follows concept 4 of the icon sheet (a drive with a raised ring), drawn by `make_heritage_icon_svgs.py` and exported as HVIF in Icon-O-Matic.
-- Checked on the VM: reading the boot disk, going into a folder and up, Get info, Trash with Enter and with Move to Trash. Not checked: a second disk or USB stick, Stop reading, Open in Tracker, the sepia and dracula palettes, installing the package.
+- Checked on the VM: reading the boot disk, going into a folder and up, a click on the ring and the list, the three pages of the panel, folding and closing it, Get info, Move to Trash. Not checked: a second disk or USB stick, Stop reading, Open in Tracker, the sepia and dracula palettes, installing the package.
 

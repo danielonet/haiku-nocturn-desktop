@@ -5,7 +5,7 @@
 
 
 // Nocturne Disk Usage: what takes up room on a disk, as a ring chart and a list of the largest
-// folders.
+// folders, with a panel about the folder or file that was clicked.
 
 
 #include <string.h>
@@ -17,6 +17,7 @@
 #include <Directory.h>
 #include <Entry.h>
 #include <FindDirectory.h>
+#include <GroupView.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
 #include <MenuBar.h>
@@ -30,6 +31,7 @@
 #include <VolumeRoster.h>
 #include <Window.h>
 
+#include "InfoView.h"
 #include "NocturneLog.h"
 #include "NocturneSettings.h"
 #include "Scanner.h"
@@ -44,9 +46,10 @@ static const uint32 kMsgStop = 'Stop';
 static const uint32 kMsgOpen = 'Open';
 static const uint32 kMsgGetInfo = 'Info';
 static const uint32 kMsgTrash = 'Trsh';
+static const uint32 kMsgCollapseInfo = 'Clps';
+static const uint32 kMsgCloseInfo = 'Clos';
 
-// Tracker's own code for showing the info window of the refs
-static const uint32 kTrackerGetInfo = 'Tinf';
+static const float kRightWidth = 315;
 
 
 // System folders and the folders Haiku itself needs are never moved to the Trash from here.
@@ -62,6 +65,44 @@ IsProtected(const BString& path)
 }
 
 
+// the icon beside the title of the info panel
+class IconView : public BView {
+public:
+	IconView()
+		:
+		BView("icon", B_WILL_DRAW),
+		fIcon(NULL)
+	{
+		SetExplicitMinSize(BSize(B_MINI_ICON - 1, B_MINI_ICON - 1));
+		SetExplicitMaxSize(BSize(B_MINI_ICON - 1, B_MINI_ICON - 1));
+		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+	}
+
+	virtual ~IconView()
+	{
+		delete fIcon;
+	}
+
+	void SetNode(const Node* node)
+	{
+		delete fIcon;
+		fIcon = NodeIcon(node, B_MINI_ICON);
+		Invalidate();
+	}
+
+	virtual void Draw(BRect update)
+	{
+		if (fIcon == NULL)
+			return;
+		SetDrawingMode(B_OP_ALPHA);
+		DrawBitmap(fIcon, B_ORIGIN);
+	}
+
+private:
+	BBitmap*	fIcon;
+};
+
+
 class DiskUsageWindow : public BWindow {
 public:
 	NOCTURNE_GUARDED_DISPATCH(BWindow, "DiskUsageWindow")
@@ -73,15 +114,19 @@ public:
 
 private:
 			BMenuBar*			_BuildMenu();
+			BView*				_BuildInfoPanel();
 			void				_ReadDisks();
 			void				_Scan(dev_t device);
 			void				_StopScan();
-			void				_Show(Node* folder, int32 selected = 0);
+			void				_Show(Node* folder, Node* selected = NULL);
 			void				_Update();
-			// the folder or file of the selected slice, or NULL
-			Node*				_Selected() const;
+			void				_UpdateInfo();
+			// the used space of the disk shown
+			off_t				_Used() const;
+			bool				_CanTrash(const Node* node) const;
+			void				_ShowInfo(bool show);
+			void				_CollapseInfo(bool collapse);
 			void				_Open();
-			void				_GetInfo();
 			void				_Trash();
 
 			Nocturne::Settings	fSettings;
@@ -90,16 +135,20 @@ private:
 			Scan*				fScan;
 			Node*				fRoot;
 			Node*				fFolder;
-			std::vector<Slice>	fSlices;
-			int32				fSelected;
+			// what was clicked, in fFolder or deeper; NULL for none
+			Node*				fSelected;
+			bool				fInfoShown;
+			bool				fInfoCollapsed;
 
 			DisksView*			fDisksView;
 			RingView*			fRings;
 			LargestView*		fLargest;
-			BStringView*		fCrumbs;
+			BView*				fInfoPanel;
+			IconView*			fInfoIcon;
+			BStringView*		fInfoTitle;
+			InfoView*			fInfo;
 			BStringView*		fStatus;
-			BButton*			fUpButton;
-			BButton*			fInfoButton;
+			BButton*			fCollapseButton;
 			BButton*			fTrashButton;
 			BButton*			fOpenButton;
 };
@@ -107,70 +156,75 @@ private:
 
 DiskUsageWindow::DiskUsageWindow()
 	:
-	BWindow(BRect(100, 80, 960, 660), "Disk Usage", B_TITLED_WINDOW,
+	BWindow(BRect(100, 80, 1139, 759), "Disk Usage", B_TITLED_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 	fSettings("diskusage"),
 	fDevice(-1),
 	fScan(NULL),
 	fRoot(NULL),
 	fFolder(NULL),
-	fSelected(0)
+	fSelected(NULL),
+	fInfoShown(true),
+	fInfoCollapsed(false)
 {
 	fSettings.Load();
 
 	fDisksView = new DisksView();
 	fRings = new RingView();
 	fLargest = new LargestView();
-	fCrumbs = new BStringView("crumbs", "");
-	fCrumbs->SetTruncation(B_TRUNCATE_MIDDLE);
-	fCrumbs->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-	fCrumbs->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
 	fStatus = new BStringView("status", "");
 	fStatus->SetTruncation(B_TRUNCATE_MIDDLE);
+	fStatus->SetAlignment(B_ALIGN_CENTER);
 	fStatus->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 	fStatus->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
 	BFont small(be_plain_font);
 	small.SetSize(11);
 	fStatus->SetFont(&small);
 
-	fUpButton = new BButton("up", "\xe2\x80\xb9 Up", new BMessage(kMsgUp));
-	fInfoButton = new BButton("info", "Get info", new BMessage(kMsgGetInfo));
-	fTrashButton = new BButton("trash", "Trash", new BMessage(kMsgTrash));
+	BButton* rescanButton = new BButton("rescan", "Rescan", new BMessage(kMsgRescan));
 	fOpenButton = new BButton("open", "Open in Tracker", new BMessage(kMsgOpen));
+	fTrashButton = new BButton("trash", "Move to Trash", new BMessage(kMsgTrash));
+	BButton* buttons[] = {rescanButton, fOpenButton, fTrashButton};
+	for (size_t i = 0; i < B_COUNT_OF(buttons); i++)
+		buttons[i]->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+
+	BGroupView* sidebar = new BGroupView(B_VERTICAL, 0);
+	sidebar->SetViewUIColor(B_PANEL_BACKGROUND_COLOR, B_DARKEN_1_TINT);
+	sidebar->SetExplicitMaxSize(BSize(fDisksView->ExplicitMaxSize().width, B_SIZE_UNLIMITED));
+	BLayoutBuilder::Group<>(sidebar)
+		.Add(fDisksView)
+		.AddGroup(B_VERTICAL, 6)
+			.SetInsets(10, 8, 10, 10)
+			.Add(rescanButton)
+			.Add(fOpenButton)
+			.Add(fTrashButton)
+		.End();
+
+	BGroupView* right = new BGroupView(B_VERTICAL, 0);
+	right->SetExplicitMinSize(BSize(kRightWidth, B_SIZE_UNSET));
+	right->SetExplicitMaxSize(BSize(kRightWidth, B_SIZE_UNLIMITED));
+	BLayoutBuilder::Group<>(right)
+		.Add(fLargest)
+		.Add(_BuildInfoPanel())
+		.AddGlue();
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(_BuildMenu())
 		.AddGroup(B_HORIZONTAL, 0)
-			.Add(fDisksView)
+			.Add(sidebar)
 			.Add(new BSeparatorView(B_VERTICAL, B_PLAIN_BORDER))
 			.AddGroup(B_VERTICAL, 0)
-				.AddGroup(B_HORIZONTAL, 10)
-					.SetInsets(12, 10, 12, 4)
-					.Add(fUpButton)
-					.Add(fCrumbs)
-				.End()
-				.AddGroup(B_HORIZONTAL, 0)
-					.SetInsets(0, 0, 8, 0)
-					.Add(fRings, 3)
-					.Add(fLargest, 1)
-				.End()
-				.Add(new BSeparatorView(B_HORIZONTAL, B_PLAIN_BORDER))
-				.AddGroup(B_HORIZONTAL, 8)
-					.SetInsets(12, 8, 12, 8)
-					.AddGlue()
-					.Add(fInfoButton)
-					.Add(fTrashButton)
-					.Add(fOpenButton)
+				.Add(fRings)
+				.AddGroup(B_HORIZONTAL)
+					.SetInsets(10, 4, 10, 10)
+					.Add(fStatus)
 				.End()
 			.End()
-		.End()
-		.Add(new BSeparatorView(B_HORIZONTAL, B_PLAIN_BORDER))
-		.AddGroup(B_HORIZONTAL)
-			.SetInsets(10, 4, 10, 4)
-			.Add(fStatus)
-		.End();
+			.Add(new BSeparatorView(B_VERTICAL, B_PLAIN_BORDER))
+			.Add(right);
 
 	AddShortcut(B_UP_ARROW, B_COMMAND_KEY, new BMessage(kMsgUp));
+	_ShowInfo(false);
 
 	float left = fSettings.GetInt("left", -1);
 	float top = fSettings.GetInt("top", -1);
@@ -212,7 +266,43 @@ DiskUsageWindow::_BuildMenu()
 	menu = new BMenu("View");
 	menu->AddItem(new BMenuItem("Up one folder", new BMessage(kMsgUp)));
 	bar->AddItem(menu);
+
+	menu = new BMenu("Help");
+	menu->AddItem(new BMenuItem("About Disk Usage", new BMessage(B_ABOUT_REQUESTED)));
+	bar->AddItem(menu);
 	return bar;
+}
+
+
+BView*
+DiskUsageWindow::_BuildInfoPanel()
+{
+	fInfoIcon = new IconView();
+	fInfoTitle = new BStringView("title", "");
+	fInfoTitle->SetFont(be_bold_font);
+	fInfoTitle->SetTruncation(B_TRUNCATE_END);
+	fInfoTitle->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+	fInfoTitle->SetExplicitMinSize(BSize(40, B_SIZE_UNSET));
+	fCollapseButton = new BButton("collapse", "Collapse Info \xe2\x86\x92",
+		new BMessage(kMsgCollapseInfo));
+	BButton* close = new BButton("close", "\xc3\x97", new BMessage(kMsgCloseInfo));
+	close->SetExplicitMinSize(BSize(24, B_SIZE_UNSET));
+	close->SetExplicitMaxSize(BSize(24, B_SIZE_UNSET));
+	fInfo = new InfoView();
+
+	BGroupView* panel = new BGroupView(B_VERTICAL, 0);
+	BLayoutBuilder::Group<>(panel)
+		.Add(new BSeparatorView(B_HORIZONTAL, B_PLAIN_BORDER))
+		.AddGroup(B_HORIZONTAL, 6)
+			.SetInsets(10, 8, 8, 4)
+			.Add(fInfoTitle)
+			.Add(fInfoIcon)
+			.Add(fCollapseButton)
+			.Add(close)
+		.End()
+		.Add(fInfo);
+	fInfoPanel = panel;
+	return panel;
 }
 
 
@@ -254,6 +344,8 @@ void
 DiskUsageWindow::_Scan(dev_t device)
 {
 	_StopScan();
+	// the views still point into the old tree
+	_Show(NULL);
 	delete fRoot;
 	fRoot = NULL;
 	fDevice = device;
@@ -262,7 +354,6 @@ DiskUsageWindow::_Scan(dev_t device)
 	for (size_t i = 0; i < fDisks.size(); i++) {
 		if (fDisks[i].device != device)
 			continue;
-		_Show(NULL);
 		BString title("Reading ");
 		title << fDisks[i].name << "\xe2\x80\xa6";
 		fRings->SetScanning(title, "");
@@ -273,7 +364,6 @@ DiskUsageWindow::_Scan(dev_t device)
 		}
 		return;
 	}
-	_Show(NULL);
 }
 
 
@@ -286,21 +376,13 @@ DiskUsageWindow::_StopScan()
 
 
 void
-DiskUsageWindow::_Show(Node* folder, int32 selected)
+DiskUsageWindow::_Show(Node* folder, Node* selected)
 {
 	fFolder = folder;
 	fSelected = selected;
-	MakeSlices(folder, fSlices);
+	if (selected == NULL)
+		_ShowInfo(false);
 	_Update();
-}
-
-
-Node*
-DiskUsageWindow::_Selected() const
-{
-	if (fSelected < 0 || fSelected >= static_cast<int32>(fSlices.size()))
-		return NULL;
-	return fSlices[fSelected].node;
 }
 
 
@@ -309,41 +391,89 @@ DiskUsageWindow::_Update()
 {
 	fRings->SetFolder(fFolder, fSelected);
 	fLargest->SetFolder(fFolder, fSelected);
+	fDisksView->SetInspected(fSelected);
+	_UpdateInfo();
 
-	// the path from the disk to the folder shown
-	BString crumbs;
-	for (Node* node = fFolder; node != NULL; node = node->parent) {
-		BString name(node->name);
-		if (node->parent == NULL) {
-			for (size_t i = 0; i < fDisks.size(); i++) {
-				if (fDisks[i].device == fDevice)
-					name = fDisks[i].name;
-			}
-		}
-		if (!crumbs.IsEmpty())
-			name << " / ";
-		crumbs.Prepend(name);
-	}
-	fCrumbs->SetText(crumbs);
-
-	Node* node = _Selected();
 	BString status;
+	Node* node = fSelected != NULL ? fSelected : fFolder;
 	if (node != NULL) {
 		status << node->Path() << " \xc2\xb7 " << SizeString(node->size);
-		if (node->folder)
-			status << " \xc2\xb7 " << node->files << (node->files == 1 ? " file" : " files");
-		BString part;
-		part.SetToFormat(" \xc2\xb7 %d%% of %s",
-			static_cast<int>(node->size * 100 / std::max(fFolder->size, off_t(1))),
-			fFolder->parent == NULL ? "all folders" : fFolder->name.String());
-		status << part;
+		if (node->folder) {
+			status << " \xc2\xb7 " << Grouped(node->files)
+				<< (node->files == 1 ? " file" : " files");
+		}
+		if (node->parent != NULL) {
+			BString part;
+			part.SetToFormat(" \xc2\xb7 %d%% of %s",
+				static_cast<int>(node->size * 100 / std::max(node->parent->size, off_t(1))),
+				node->parent->parent == NULL ? "all folders" : node->parent->name.String());
+			status << part;
+		}
 	}
 	fStatus->SetText(status);
 
-	fUpButton->SetEnabled(fFolder != NULL && fFolder->parent != NULL);
-	fInfoButton->SetEnabled(node != NULL);
 	fOpenButton->SetEnabled(fFolder != NULL);
-	fTrashButton->SetEnabled(node != NULL && !IsProtected(node->Path()));
+	fTrashButton->SetEnabled(_CanTrash(fSelected));
+}
+
+
+void
+DiskUsageWindow::_UpdateInfo()
+{
+	Node* node = fInfoShown ? fSelected : NULL;
+	fInfo->SetNode(node, _Used());
+	fInfoIcon->SetNode(node);
+	BString title;
+	if (node != NULL)
+		title << "Info: " << node->name;
+	fInfoTitle->SetText(title);
+}
+
+
+off_t
+DiskUsageWindow::_Used() const
+{
+	for (size_t i = 0; i < fDisks.size(); i++) {
+		if (fDisks[i].device == fDevice)
+			return fDisks[i].used;
+	}
+	return 0;
+}
+
+
+bool
+DiskUsageWindow::_CanTrash(const Node* node) const
+{
+	// the node without a parent is the disk itself
+	return node != NULL && node->parent != NULL && !IsProtected(node->Path());
+}
+
+
+void
+DiskUsageWindow::_ShowInfo(bool show)
+{
+	// Hide() and Show() count, so they are called only on a change
+	if (show == fInfoShown)
+		return;
+	fInfoShown = show;
+	if (show)
+		fInfoPanel->Show();
+	else
+		fInfoPanel->Hide();
+}
+
+
+void
+DiskUsageWindow::_CollapseInfo(bool collapse)
+{
+	if (collapse == fInfoCollapsed)
+		return;
+	fInfoCollapsed = collapse;
+	if (collapse)
+		fInfo->Hide();
+	else
+		fInfo->Show();
+	fCollapseButton->SetLabel(collapse ? "Expand Info" : "Collapse Info \xe2\x86\x92");
 }
 
 
@@ -352,10 +482,10 @@ DiskUsageWindow::_Open()
 {
 	if (fFolder == NULL)
 		return;
-	// a file, and "Other", open the folder they are in
-	Node* node = _Selected();
-	if (node == NULL || !node->folder)
-		node = fFolder;
+	// a file opens the folder it is in
+	Node* node = fSelected != NULL ? fSelected : fFolder;
+	if (!node->folder)
+		node = node->parent;
 	entry_ref ref;
 	if (get_ref_for_path(node->Path(), &ref) != B_OK)
 		return;
@@ -366,23 +496,10 @@ DiskUsageWindow::_Open()
 
 
 void
-DiskUsageWindow::_GetInfo()
-{
-	Node* node = _Selected();
-	entry_ref ref;
-	if (node == NULL || get_ref_for_path(node->Path(), &ref) != B_OK)
-		return;
-	BMessage message(kTrackerGetInfo);
-	message.AddRef("refs", &ref);
-	BMessenger(kTrackerSignature).SendMessage(&message);
-}
-
-
-void
 DiskUsageWindow::_Trash()
 {
-	Node* node = _Selected();
-	if (node == NULL || IsProtected(node->Path()))
+	Node* node = fSelected;
+	if (!_CanTrash(node))
 		return;
 	BString path(node->Path());
 
@@ -420,8 +537,11 @@ DiskUsageWindow::_Trash()
 	// Tracker's Restore reads where it was from this
 	BNode(&entry).WriteAttrString("_trk/original_path", &path);
 
+	// let go of it before it is deleted; it can be the folder shown, after "Get info"
+	_Show(node == fFolder ? node->parent : fFolder);
 	node->parent->Remove(node);
-	_Show(fFolder);
+	_ReadDisks();
+	_Update();
 }
 
 
@@ -469,33 +589,32 @@ DiskUsageWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
-		case kMsgSliceChosen:
-			fSelected = message->GetInt32("index", 0);
-			_Update();
-			break;
-
-		case kMsgSliceOpened:
+		case kMsgNodeChosen:
+		case kMsgNodeOpened:
 		{
-			Node* node = _Selected();
-			if (node != NULL && node->folder && node->size > 0)
+			void* source = NULL;
+			int32 index;
+			if (message->FindPointer("source", &source) != B_OK
+				|| message->FindInt32("index", &index) != B_OK)
+				break;
+			Node* node = source == fRings ? fRings->NodeAt(index) : fLargest->NodeAt(index);
+			if (node == NULL)
+				break;
+			if (message->what == kMsgNodeOpened && node->folder && node->size > 0) {
 				_Show(node);
+				break;
+			}
+			fSelected = node;
+			_ShowInfo(true);
+			_Update();
 			break;
 		}
 
 		case kMsgUp:
-		{
-			if (fFolder == NULL || fFolder->parent == NULL)
-				break;
 			// the folder just left stays selected
-			Node* left = fFolder;
-			_Show(fFolder->parent);
-			for (size_t i = 0; i < fSlices.size(); i++) {
-				if (fSlices[i].node == left)
-					fSelected = i;
-			}
-			_Update();
+			if (fFolder != NULL && fFolder->parent != NULL)
+				_Show(fFolder->parent, fFolder);
 			break;
-		}
 
 		case kMsgRescan:
 			_Scan(fDevice);
@@ -513,7 +632,25 @@ DiskUsageWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgGetInfo:
-			_GetInfo();
+			if (fSelected == NULL)
+				fSelected = fFolder;
+			if (fSelected == NULL)
+				break;
+			_ShowInfo(true);
+			_CollapseInfo(false);
+			_Update();
+			break;
+
+		case kMsgCollapseInfo:
+			_CollapseInfo(!fInfoCollapsed);
+			break;
+
+		case kMsgCloseInfo:
+			_ShowInfo(false);
+			break;
+
+		case B_ABOUT_REQUESTED:
+			be_app->PostMessage(B_ABOUT_REQUESTED);
 			break;
 
 		case kMsgTrash:
@@ -541,6 +678,14 @@ public:
 	ReadyToRun()
 	{
 		(new DiskUsageWindow())->Show();
+	}
+
+	virtual void
+	AboutRequested()
+	{
+		BAlert* alert = new BAlert("About", "Disk Usage\n\nWhat takes up room on a disk.\n"
+			"Part of Nocturne.", "OK");
+		alert->Go(NULL);
 	}
 };
 
