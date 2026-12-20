@@ -12,6 +12,7 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Button.h>
 #include <Path.h>
 #include <String.h>
 
@@ -40,6 +41,8 @@ public:
 			"Nocturne installed is deleted, including its settings and the package.",
 			"Cancel", "Remove Nocturne", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 		alert->SetShortcut(0, B_ESCAPE);
+		// Return must not remove everything
+		alert->ButtonAt(0)->MakeDefault(true);
 		if (alert->Go() == 1)
 			_Remove();
 		PostMessage(B_QUIT_REQUESTED);
