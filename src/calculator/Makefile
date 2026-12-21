@@ -2,7 +2,8 @@ ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: NocturneCalculator
 SOURCES = Calculator.cpp CalculatorApp.cpp CalculatorColors.cpp CalculatorEntry.cpp \
-	CalculatorKeys.cpp CalculatorWindow.cpp DisplayView.cpp Expression.cpp KeyView.cpp
+	CalculatorKeys.cpp CalculatorWindow.cpp DisplayView.cpp Expression.cpp KeyView.cpp \
+	$(ROOT)/src/common/NocturneDrawing.cpp
 
 NocturneCalculator: $(SOURCES) Calculator.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(ROOT)/src/common/NocturneSettings.cpp -lbe

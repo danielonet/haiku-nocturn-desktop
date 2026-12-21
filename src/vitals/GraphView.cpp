@@ -11,9 +11,13 @@
 #include <String.h>
 #include <View.h>
 
+#include "NocturneDrawing.h"
 #include "VitalsDefs.h"
 #include "VitalsDrawing.h"
 #include "VitalsFormat.h"
+
+
+using namespace Nocturne;
 
 
 GraphView::GraphView(const char* name, rgb_color color, const History* primary,

@@ -7,18 +7,6 @@
 #include "CalculatorColors.h"
 
 
-rgb_color
-MixColor(rgb_color first, rgb_color second, int32 percent)
-{
-	rgb_color color;
-	color.red = static_cast<uint8>(first.red + (second.red - first.red) * percent / 100);
-	color.green = static_cast<uint8>(first.green + (second.green - first.green) * percent / 100);
-	color.blue = static_cast<uint8>(first.blue + (second.blue - first.blue) * percent / 100);
-	color.alpha = 255;
-	return color;
-}
-
-
 // The glass of the display: cream, from the design's text color and amber, the same cream as
 // the gauges of the player.
 rgb_color

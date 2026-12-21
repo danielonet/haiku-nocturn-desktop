@@ -12,7 +12,11 @@
 #include "VitalsFormat.h"
 #include "VitalsSampling.h"
 
+#include "NocturneFormat.h"
 #include "NocturneTest.h"
+
+
+using namespace Nocturne;
 
 
 static void

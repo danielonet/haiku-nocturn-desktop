@@ -31,11 +31,15 @@
 #include <View.h>
 #include <Window.h>
 
+#include "NocturneFormat.h"
 #include "ProcessHeader.h"
 #include "VitalsDefs.h"
 #include "VitalsDrawing.h"
 #include "VitalsFormat.h"
 #include "VitalsSampling.h"
+
+
+using namespace Nocturne;
 
 
 VitalsWindow::VitalsWindow(int32 page)

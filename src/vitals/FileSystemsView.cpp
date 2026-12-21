@@ -16,9 +16,14 @@
 #include <VolumeRoster.h>
 #include <fs_info.h>
 
+#include "NocturneDrawing.h"
+#include "NocturneFormat.h"
 #include "VitalsDefs.h"
 #include "VitalsDrawing.h"
 #include "VitalsFormat.h"
+
+
+using namespace Nocturne;
 
 
 FileSystemsView::FileSystemsView()

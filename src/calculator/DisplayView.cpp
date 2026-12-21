@@ -12,6 +12,10 @@
 
 #include "CalculatorColors.h"
 #include "CalculatorKeys.h"
+#include "NocturneDrawing.h"
+
+
+using namespace Nocturne;
 
 
 DisplayView::DisplayView()

@@ -11,6 +11,10 @@
 #include <Window.h>
 
 #include "CalculatorColors.h"
+#include "NocturneDrawing.h"
+
+
+using namespace Nocturne;
 
 
 KeyView::KeyView(const KeyDefinition& definition, int32 index)

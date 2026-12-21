@@ -17,7 +17,6 @@ class BView;
 
 void DrawSeries(BView* view, BRect rect, const History& history, rgb_color color,
 	float maximum);
-rgb_color CardColor();
 
 
 #endif	// VITALS_DRAWING_H

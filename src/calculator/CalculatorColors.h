@@ -9,7 +9,6 @@
 #include <GraphicsDefs.h>
 
 
-rgb_color MixColor(rgb_color first, rgb_color second, int32 percent);
 rgb_color GlassColor();
 rgb_color InkColor();
 

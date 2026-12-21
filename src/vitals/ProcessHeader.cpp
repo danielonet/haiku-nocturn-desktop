@@ -10,9 +10,13 @@
 #include <View.h>
 #include <Window.h>
 
+#include "NocturneDrawing.h"
 #include "ProcessItem.h"
 #include "VitalsDefs.h"
 #include "VitalsDrawing.h"
+
+
+using namespace Nocturne;
 
 
 ProcessHeader::ProcessHeader()

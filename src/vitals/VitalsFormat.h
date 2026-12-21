@@ -10,7 +10,6 @@
 #include <String.h>
 
 
-BString FormatBytes(double bytes);
 BString FormatPercent(float percent);
 BString FormatDuration(bigtime_t time);
 

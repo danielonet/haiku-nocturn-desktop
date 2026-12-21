@@ -9,25 +9,6 @@
 #include <stdio.h>
 
 
-
-
-BString
-FormatBytes(double bytes)
-{
-	static const char* const kUnits[] = {"B", "KiB", "MiB", "GiB", "TiB"};
-	int32 unit = 0;
-	while (bytes >= 1024 && unit < 4) {
-		bytes /= 1024;
-		unit++;
-	}
-	BString text;
-	char buffer[32];
-	snprintf(buffer, sizeof(buffer), unit == 0 ? "%.0f %s" : "%.1f %s", bytes, kUnits[unit]);
-	text = buffer;
-	return text;
-}
-
-
 BString
 FormatPercent(float percent)
 {

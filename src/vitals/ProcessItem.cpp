@@ -10,8 +10,12 @@
 #include <String.h>
 #include <View.h>
 
+#include "NocturneFormat.h"
 #include "VitalsDrawing.h"
 #include "VitalsFormat.h"
+
+
+using namespace Nocturne;
 
 
 ProcessItem::ProcessItem(team_id team)

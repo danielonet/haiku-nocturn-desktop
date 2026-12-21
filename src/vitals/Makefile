@@ -3,7 +3,8 @@ include $(ROOT)/src/Makefile.common
 all: Vitals
 SOURCES = Vitals.cpp VitalsApp.cpp VitalsWindow.cpp VitalsFormat.cpp VitalsDrawing.cpp History.cpp \
 	GraphView.cpp StatsView.cpp SidebarItem.cpp ProcessItem.cpp ProcessRow.cpp ProcessHeader.cpp \
-	FileSystemsView.cpp VitalsSampling.cpp
+	FileSystemsView.cpp VitalsSampling.cpp $(ROOT)/src/common/NocturneDrawing.cpp \
+	$(ROOT)/src/common/NocturneFormat.cpp
 
 Vitals: $(SOURCES) Vitals.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -lbnetapi -ltracker
@@ -11,7 +12,8 @@ Vitals: $(SOURCES) Vitals.rdef
 test: VitalsTest
 	./VitalsTest
 
-VitalsTest: VitalsTest.cpp History.cpp ProcessRow.cpp VitalsFormat.cpp VitalsSampling.cpp
+VitalsTest: VitalsTest.cpp History.cpp ProcessRow.cpp VitalsFormat.cpp VitalsSampling.cpp \
+		$(ROOT)/src/common/NocturneFormat.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
 
 clean:

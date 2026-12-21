@@ -40,18 +40,3 @@ DrawSeries(BView* view, BRect rect, const History& history, rgb_color color, flo
 	view->SetPenSize(1);
 	view->SetDrawingMode(B_OP_COPY);
 }
-
-
-rgb_color
-CardColor()
-{
-	// a little lighter than the window; tint_color() jumps too far on a dark window
-	rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
-	float amount = panel.IsLight() ? 0.6f : 0.06f;
-	rgb_color card;
-	card.red = static_cast<uint8>(panel.red + (255 - panel.red) * amount);
-	card.green = static_cast<uint8>(panel.green + (255 - panel.green) * amount);
-	card.blue = static_cast<uint8>(panel.blue + (255 - panel.blue) * amount);
-	card.alpha = 255;
-	return card;
-}
