@@ -25,6 +25,18 @@ CompareSize(const Node* a, const Node* b)
 }
 
 
+bool
+IsProtectedPath(const BString& path)
+{
+	static const char* const kTrees[] = {"/boot/system", "/boot/home/config", "/boot/trash"};
+	for (size_t i = 0; i < B_COUNT_OF(kTrees); i++) {
+		if (path == kTrees[i] || path.StartsWith(BString(kTrees[i]) << "/"))
+			return true;
+	}
+	return path == "/boot/home" || path == "/boot/home/Desktop";
+}
+
+
 Node::Node(const char* name, Node* parent, bool folder)
 	:
 	name(name),

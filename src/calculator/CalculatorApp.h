@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef CALCULATORAPP_H
-#define CALCULATORAPP_H
+#ifndef CALCULATOR_APP_H
+#define CALCULATOR_APP_H
 
 
 #include <Application.h>
@@ -19,4 +19,4 @@ public:
 };
 
 
-#endif	// CALCULATORAPP_H
+#endif	// CALCULATOR_APP_H

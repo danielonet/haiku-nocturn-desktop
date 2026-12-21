@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef KEYVIEW_H
-#define KEYVIEW_H
+#ifndef KEY_VIEW_H
+#define KEY_VIEW_H
 
 
 #include <String.h>
@@ -32,4 +32,4 @@ private:
 };
 
 
-#endif	// KEYVIEW_H
+#endif	// KEY_VIEW_H

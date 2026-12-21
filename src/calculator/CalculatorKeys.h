@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef CALCULATORKEYS_H
-#define CALCULATORKEYS_H
+#ifndef CALCULATOR_KEYS_H
+#define CALCULATOR_KEYS_H
 
 
 #include <SupportDefs.h>
@@ -62,4 +62,4 @@ static const int32 kKeyCount = 41;
 static const char* const kMinus = "\xE2\x88\x92";
 
 
-#endif	// CALCULATORKEYS_H
+#endif	// CALCULATOR_KEYS_H

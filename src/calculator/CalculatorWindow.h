@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef CALCULATORWINDOW_H
-#define CALCULATORWINDOW_H
+#ifndef CALCULATOR_WINDOW_H
+#define CALCULATOR_WINDOW_H
 
 
 #include <StringView.h>
@@ -42,4 +42,4 @@ private:
 };
 
 
-#endif	// CALCULATORWINDOW_H
+#endif	// CALCULATOR_WINDOW_H

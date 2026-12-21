@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef DISPLAYVIEW_H
-#define DISPLAYVIEW_H
+#ifndef DISPLAY_VIEW_H
+#define DISPLAY_VIEW_H
 
 
 #include <String.h>
@@ -38,4 +38,4 @@ private:
 };
 
 
-#endif	// DISPLAYVIEW_H
+#endif	// DISPLAY_VIEW_H

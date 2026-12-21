@@ -2,8 +2,8 @@
  * Copyright 2026, Nocturne contributors. All rights reserved.
  * Distributed under the terms of the MIT License.
  */
-#ifndef CALCULATORCOLORS_H
-#define CALCULATORCOLORS_H
+#ifndef CALCULATOR_COLORS_H
+#define CALCULATOR_COLORS_H
 
 
 #include <GraphicsDefs.h>
@@ -14,4 +14,4 @@ rgb_color GlassColor();
 rgb_color InkColor();
 
 
-#endif	// CALCULATORCOLORS_H
+#endif	// CALCULATOR_COLORS_H
