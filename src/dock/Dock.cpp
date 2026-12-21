@@ -105,6 +105,8 @@ static const float kWorkspaceWidth = 24, kWorkspaceHeight = 16, kWorkspacePitch 
 
 static const int32 kMaxTiles = 15;
 	// the most the dock shows at once, with the start button; more tiles scroll with the wheel
+static const bigtime_t kDoubleClickWindow = 600000; // two clicks this close are a double click
+static const bigtime_t kMoveTimeout = 1000000; // how long a window is given to answer
 static const bigtime_t kWatchInterval = 500000; // how often the window list is checked
 static const float kHiddenStrip = 4; // what shows of a hidden dock, to reach it with the mouse
 static const float kHandleLeft = 8, kHandleWidth = 10, kStartLeft = 24;
@@ -123,6 +125,7 @@ enum {
 	kDockMsgMoveLeft = 'dkml',
 	kDockMsgMoveRight = 'dkmr',
 	kDockMsgQuitApp = 'dkqt',
+	kDockMsgMoveToDesktop = 'dkwk',
 	kDockMsgAddItem = 'dkad',
 	kDockMsgItemsChosen = 'dkrf',
 	kDockMsgMoveTile = 'dkmv',
@@ -412,16 +415,46 @@ ListWindows(team_id ownTeam)
 }
 
 
-// Changes whenever a window opens, closes, is renamed or is minimized.
+// Changes whenever a window opens, closes, is renamed, is minimized or moves to another desktop,
+// and when the desktop shown changes, because the dock lists the apps of that desktop.
 static BString
 WindowSignature(const std::vector<WindowEntry>& windows)
 {
 	BString signature;
+	signature << "desktop " << current_workspace() << "\n";
 	for (size_t i = 0; i < windows.size(); i++) {
-		signature << windows[i].token << (windows[i].minimized ? "m:" : ":") << windows[i].name
-				  << "\n";
+		signature << windows[i].token << (windows[i].minimized ? "m" : "") << "@"
+				  << windows[i].workspaces << ":" << windows[i].name << "\n";
 	}
 	return signature;
+}
+
+
+// The windows that are on the desktop shown.
+static std::vector<WindowEntry>
+WindowsOnDesktop(const std::vector<WindowEntry>& windows)
+{
+	std::vector<WindowEntry> here;
+	uint32 desktop = 1UL << current_workspace();
+	for (size_t i = 0; i < windows.size(); i++) {
+		if ((windows[i].workspaces & desktop) != 0)
+			here.push_back(windows[i]);
+	}
+	return here;
+}
+
+
+// True when one of the windows belongs to the app with the signature.
+static bool
+HasWindowOf(const std::vector<WindowEntry>& windows, const BString& signature)
+{
+	for (size_t i = 0; i < windows.size(); i++) {
+		app_info info;
+		if (be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK
+			&& signature == info.signature)
+			return true;
+	}
+	return false;
 }
 
 
@@ -623,6 +656,10 @@ private:
 	BRect TileRect(int32 index) const;
 	int32 TileAt(BPoint where) const;
 	void Activate(const Tile& tile);
+	BString _ClickKey(const Tile& tile) const;
+	bool _IsDoubleClick(const Tile& tile) const;
+	std::vector<WindowEntry> _WindowsOf(const Tile& tile) const;
+	void _MoveToDesktop(const std::vector<WindowEntry>& windows, int32 desktop);
 	void LoadItems();
 	void SaveItems();
 	bool AddItem(const DockItem& item, int32 position);
@@ -674,6 +711,10 @@ private:
 	bool fHidden;
 	int32 fOutsideTicks;
 	time_t fSettingsTime;
+	// the tile last clicked, to tell a double click, which closes a running app
+	BString fLastClickKey;
+	bool fLastClickRunning;
+	bigtime_t fLastClickTime;
 };
 
 
@@ -704,7 +745,9 @@ DockView::DockView()
 	fCoverHide(true),
 	fHidden(false),
 	fOutsideTicks(0),
-	fSettingsTime(0)
+	fSettingsTime(0),
+	fLastClickRunning(false),
+	fLastClickTime(0)
 {
 	for (int32 i = 0; i < 4; i++)
 		fCorners[i] = NULL;
@@ -1052,8 +1095,10 @@ DockView::Rebuild()
 
 	// the open windows; the ones that belong to a pinned item show on its tile, not on a tile of
 	// their own
-	std::vector<WindowEntry> windows = ListWindows(be_app->Team());
-	fWindowSignature = WindowSignature(windows);
+	// of this desktop only: the dock of each desktop lists the apps that are open there
+	std::vector<WindowEntry> allWindows = ListWindows(be_app->Team());
+	fWindowSignature = WindowSignature(allWindows);
+	std::vector<WindowEntry> windows = WindowsOnDesktop(allWindows);
 	std::vector<bool> onPinnedTile(windows.size(), false);
 
 	// the pinned items, in the order the user chose
@@ -1082,6 +1127,10 @@ DockView::Rebuild()
 			// the launcher always runs, hidden, so its tile shows nothing
 			tile.running = signature != kLauncherSignature
 				&& be_roster->IsRunning(signature.String());
+			// an app that has windows, but none on this desktop, is not open here
+			if (tile.running && HasWindowOf(allWindows, signature)
+				&& !HasWindowOf(windows, signature))
+				tile.running = false;
 			tile.active = tile.running && signature == active.signature;
 			_TakeWindows(tile, windows, onPinnedTile, signature);
 		} else {
@@ -1149,8 +1198,10 @@ DockView::Rebuild()
 			|| signature == kLauncherSignature)
 			continue;
 		bool known = false;
-		for (size_t k = 0; k < windows.size(); k++)
-			known = known || windows[k].team == team;
+		// an app with windows on another desktop has no tile here; one without any window shows
+		// on every desktop, as it has no desktop to be on
+		for (size_t k = 0; k < allWindows.size(); k++)
+			known = known || allWindows[k].team == team;
 		for (size_t k = 0; k < listed.size(); k++)
 			known = known || listed[k] == signature;
 		for (size_t k = 0; k < pinnedSignatures.size(); k++)
@@ -1894,6 +1945,68 @@ DockView::Activate(const Tile& tile)
 }
 
 
+// What names a tile from one click to the next: the tiles are made again whenever an app starts or
+// is activated, so their places in the dock can not be used.
+BString
+DockView::_ClickKey(const Tile& tile) const
+{
+	BString key;
+	if (tile.isStart || tile.separator)
+		return key;
+	if (tile.windowToken >= 0)
+		key << "window " << tile.windowToken;
+	else
+		key << tile.signature << "|" << tile.path;
+	return key;
+}
+
+
+bool
+DockView::_IsDoubleClick(const Tile& tile) const
+{
+	return _ClickKey(tile).Length() > 0 && _ClickKey(tile) == fLastClickKey
+		&& system_time() - fLastClickTime < kDoubleClickWindow;
+}
+
+
+// The windows a tile stands for on this desktop: all of an app's for a tile of an app, the one
+// window for a tile of a window or of a folder.
+std::vector<WindowEntry>
+DockView::_WindowsOf(const Tile& tile) const
+{
+	std::vector<WindowEntry> windows = WindowsOnDesktop(ListWindows(be_app->Team()));
+	std::vector<WindowEntry> own;
+	bool wholeApp = tile.signature.Length() > 0 && tile.itemIndex >= 0;
+	for (size_t i = 0; i < windows.size(); i++) {
+		app_info info;
+		if (wholeApp) {
+			if (be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK
+				&& tile.signature == info.signature)
+				own.push_back(windows[i]);
+		} else if (tile.windowToken >= 0 && windows[i].token == tile.windowToken)
+			own.push_back(windows[i]);
+	}
+	return own;
+}
+
+
+// There is no call for this on a window of another app, so the window is asked to change its own
+// workspaces, as the "hey" command does.
+void
+DockView::_MoveToDesktop(const std::vector<WindowEntry>& windows, int32 desktop)
+{
+	for (size_t i = 0; i < windows.size(); i++) {
+		BMessage message(B_SET_PROPERTY);
+		message.AddSpecifier("Workspaces");
+		message.AddSpecifier("Window", windows[i].name.String());
+		message.AddInt32("data", 1L << desktop);
+		BMessenger(NULL, windows[i].team)
+			.SendMessage(&message, static_cast<BHandler*>(NULL), kMoveTimeout);
+	}
+	Rebuild();
+}
+
+
 void
 DockView::ShowAddPanel()
 {
@@ -1921,8 +2034,22 @@ DockView::ShowTileMenu(int32 tileIndex, BPoint where)
 		menu->AddItem(new BMenuItem(tile.minimized ? "Restore" : "Minimize",
 			new BMessage(kDockMsgMinimizeWindow)));
 	}
-	if (isApp && tile.running)
-		menu->AddItem(new BMenuItem("Quit", new BMessage(kDockMsgQuitApp)));
+	if (isApp && tile.running && tile.signature != kTrackerSignature)
+		menu->AddItem(new BMenuItem("Close", new BMessage(kDockMsgQuitApp)));
+	std::vector<WindowEntry> toMove = _WindowsOf(tile);
+	if (!toMove.empty() && count_workspaces() > 1) {
+		BMenu* desktops = new BMenu("Move to desktop");
+		for (int32 i = 0; i < count_workspaces(); i++) {
+			BMessage* message = new BMessage(kDockMsgMoveToDesktop);
+			message->AddInt32("desktop", i);
+			BString name;
+			name << "Desktop " << i + 1;
+			BMenuItem* item = new BMenuItem(name, message);
+			item->SetEnabled(i != current_workspace());
+			desktops->AddItem(item);
+		}
+		menu->AddItem(desktops);
+	}
 	menu->AddSeparatorItem();
 	if (pinned) {
 		BMenuItem* left = new BMenuItem("Move left", new BMessage(kDockMsgMoveLeft));
@@ -1954,6 +2081,9 @@ DockView::ShowTileMenu(int32 tileIndex, BPoint where)
 			break;
 		case kDockMsgQuitApp:
 			BMessenger(tile.signature.String()).SendMessage(B_QUIT_REQUESTED);
+			break;
+		case kDockMsgMoveToDesktop:
+			_MoveToDesktop(toMove, chosen->Message()->GetInt32("desktop", 0));
 			break;
 		case kDockMsgMoveLeft:
 			MoveItem(tile.itemIndex, tile.itemIndex - 1);
@@ -2046,6 +2176,19 @@ DockView::MouseDown(BPoint where)
 		return;
 	}
 
+	// A double click closes an app that was running at the first click. When it was not, the
+	// first click is already opening it, so the second does nothing.
+	int32 clicks = 1;
+	current->FindInt32("clicks", &clicks);
+	if (clicks >= 2 && _IsDoubleClick(fTiles[i])) {
+		const Tile& tile = fTiles[i];
+		if (fLastClickRunning && tile.running && tile.signature.Length() > 0
+			&& tile.signature != kTrackerSignature && tile.signature != kLauncherSignature)
+			BMessenger(tile.signature.String()).SendMessage(B_QUIT_REQUESTED);
+		fLastClickTime = 0;
+		return;
+	}
+
 	// a click opens the item when the button is released, unless the tile was dragged
 	fPressedTile = i;
 	fPressPoint = where;
@@ -2076,8 +2219,12 @@ DockView::MouseUp(BPoint where)
 	fPressedTile = -1;
 	fDragging = false;
 	if (pressed >= 0 && pressed < static_cast<int32>(fTiles.size()) && !dragged
-		&& TileAt(where) == pressed)
+		&& TileAt(where) == pressed) {
+		fLastClickKey = _ClickKey(fTiles[pressed]);
+		fLastClickRunning = fTiles[pressed].running;
+		fLastClickTime = system_time();
 		Activate(fTiles[pressed]);
+	}
 }
 
 
@@ -2166,6 +2313,14 @@ public:
 			B_ALL_WORKSPACES)
 	{
 		AddChild(new DockView());
+	}
+
+	virtual void
+	WorkspaceActivated(int32 workspace, bool active)
+	{
+		// the dock lists the apps of the desktop shown, so it does not wait for its next check
+		if (active)
+			PostMessage(kDockMsgWatchWindows, ChildAt(0));
 	}
 };
 

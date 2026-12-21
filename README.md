@@ -71,7 +71,8 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - the Haiku menu in the top bar opens Nocturne Settings from Preferences
 - Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option
 - the start button at the left end of the dock opens the launcher, and a right-click opens the Haiku menu
-- the dock names each app on hover and marks the running ones
+- the dock names each app on hover and marks the running ones on the desktop shown: each desktop has its own list of open apps
+- right-click a dock icon to open, close or move the app to another desktop; a double click closes a running app
 - the bottom-left corner starts the screen saver, which wakes to the password prompt with its Caps Lock warning
 
 Click anywhere on the desktop to take over with your own mouse and keyboard; Alt or Ctrl + Space opens the launcher. The buttons under the desktop jump to each part. As on Haiku, which has no compositor, only the pointer moves smoothly: windows, menus and palette changes are instant.
