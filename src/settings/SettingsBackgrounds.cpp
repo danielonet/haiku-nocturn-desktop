@@ -135,8 +135,8 @@ SettingsWindow::_RefreshBackgrounds()
 
 
 bool
-SettingsWindow::_AddPicture(BPopUpMenu* menu, int32 desktop, const BPath& picture, const BPath& current,
-	int32 at)
+SettingsWindow::_AddPicture(BPopUpMenu* menu, int32 desktop, const BPath& picture,
+	const BPath& current, int32 at)
 {
 	BString label = picture.Leaf();
 	int32 dot = label.FindLast('.');

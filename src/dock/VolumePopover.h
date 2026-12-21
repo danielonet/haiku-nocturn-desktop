@@ -324,8 +324,8 @@ public:
 			SetFont(&small);
 			DrawString("MICROPHONE", BPoint(18, layout.microphoneLabel.top + 19));
 			SetFont(be_plain_font);
-			DrawMicrophoneGlyph(this, BPoint(layout.microphone.left + 4, layout.microphone.top + 12),
-				text);
+			DrawMicrophoneGlyph(this,
+				BPoint(layout.microphone.left + 4, layout.microphone.top + 12), text);
 			_DrawSlider(layout.microphoneTrack, fMicrophone.level, accent, faint, text);
 			_DrawPercent(layout.microphone, fMicrophone.level, quiet);
 		}

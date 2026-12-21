@@ -82,19 +82,19 @@ DownloadsIcon(int32 size)
 	static const float kArrow[][2] = {{14, 36}, {14, 46}, {24, 46}, {21, 43}, {26, 38}, {22, 34},
 		{17, 39}};
 
-	DrawDownloadsShape(view, kShadow, 6, scale, (rgb_color){0, 0, 0, 100}, false);
+	DrawDownloadsShape(view, kShadow, 6, scale, make_color(0, 0, 0, 100), false);
 	DrawDownloadsShape(view, kFolderOutline, 10, scale, kOutline, true);
-	DrawDownloadsShape(view, kBack, 6, scale, (rgb_color){216, 112, 34, 255}, false);
-	DrawDownloadsShape(view, kPaper, 4, scale, (rgb_color){222, 222, 222, 255}, false);
-	DrawDownloadsShape(view, kPaperEdge, 4, scale, (rgb_color){112, 112, 112, 255}, false);
-	DrawDownloadsShape(view, kFront, 4, scale, (rgb_color){248, 187, 79, 255}, false);
-	DrawDownloadsShape(view, kFrontFold, 4, scale, (rgb_color){160, 61, 3, 255}, false);
+	DrawDownloadsShape(view, kBack, 6, scale, make_color(216, 112, 34, 255), false);
+	DrawDownloadsShape(view, kPaper, 4, scale, make_color(222, 222, 222, 255), false);
+	DrawDownloadsShape(view, kPaperEdge, 4, scale, make_color(112, 112, 112, 255), false);
+	DrawDownloadsShape(view, kFront, 4, scale, make_color(248, 187, 79, 255), false);
+	DrawDownloadsShape(view, kFrontFold, 4, scale, make_color(160, 61, 3, 255), false);
 	DrawDownloadsShape(view, kBox, 4, scale, kOutline, true);
-	DrawDownloadsShape(view, kBox, 4, scale, (rgb_color){64, 52, 220, 255}, false);
-	DrawDownloadsShape(view, kLabel, 4, scale, (rgb_color){241, 241, 241, 255}, false);
-	DrawDownloadsShape(view, kFoot, 10, scale, (rgb_color){176, 176, 176, 255}, false);
+	DrawDownloadsShape(view, kBox, 4, scale, make_color(64, 52, 220, 255), false);
+	DrawDownloadsShape(view, kLabel, 4, scale, make_color(241, 241, 241, 255), false);
+	DrawDownloadsShape(view, kFoot, 10, scale, make_color(176, 176, 176, 255), false);
 	DrawDownloadsShape(view, kArrow, 7, scale, kOutline, true);
-	DrawDownloadsShape(view, kArrow, 7, scale, (rgb_color){94, 226, 80, 255}, false);
+	DrawDownloadsShape(view, kArrow, 7, scale, make_color(94, 226, 80, 255), false);
 
 	view->Sync();
 	icon->Unlock();

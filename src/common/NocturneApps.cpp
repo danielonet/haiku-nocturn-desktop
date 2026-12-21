@@ -802,7 +802,8 @@ WriteManifest(const BString& root, const FolderState& state)
 	if (file == NULL)
 		return B_ERROR;
 
-	fprintf(file, "# Made by Nocturne. Do not edit: Remove Nocturne deletes what is listed here.\n");
+	fprintf(file,
+		"# Made by Nocturne. Do not edit: Remove Nocturne deletes what is listed here.\n");
 	for (std::set<std::string>::const_iterator it = state.folders.begin();
 		it != state.folders.end(); ++it)
 		fprintf(file, "folder\t%s\n", it->c_str());

@@ -168,7 +168,8 @@ DrawWeatherGlyph(BView* view, BPoint at, WeatherKind kind, bool day, rgb_color l
 			view->FillEllipse(BRect(at.x + 5, at.y + 5, at.x + 12, at.y + 12));
 			for (int32 i = 0; i < 8; i++) {
 				float angle = i * 3.14159265f / 4;
-				view->StrokeLine(BPoint(at.x + 8.5f + sinf(angle) * 6, at.y + 8.5f - cosf(angle) * 6),
+				view->StrokeLine(
+					BPoint(at.x + 8.5f + sinf(angle) * 6, at.y + 8.5f - cosf(angle) * 6),
 					BPoint(at.x + 8.5f + sinf(angle) * 8.5f, at.y + 8.5f - cosf(angle) * 8.5f));
 			}
 		} else {
@@ -190,7 +191,8 @@ DrawWeatherGlyph(BView* view, BPoint at, WeatherKind kind, bool day, rgb_color l
 	switch (kind) {
 		case kWeatherRain:
 			for (int32 i = 0; i < 3; i++) {
-				view->StrokeLine(BPoint(at.x + 4 + i * 4, at.y + 15), BPoint(at.x + 3 + i * 4, at.y + 17));
+				view->StrokeLine(BPoint(at.x + 4 + i * 4, at.y + 15),
+					BPoint(at.x + 3 + i * 4, at.y + 17));
 			}
 			break;
 		case kWeatherSnow:

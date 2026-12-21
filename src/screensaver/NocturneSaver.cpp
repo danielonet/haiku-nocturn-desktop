@@ -485,8 +485,8 @@ private:
 		if (fSettings.GetBool("moon", true)) {
 			double age = MoonAge();
 			double illum = (1 - cos(2 * M_PI * age / 29.530588853)) / 2 * 100;
-			snprintf(
-				buffer, sizeof(buffer), "%s, %d%% lit", MoonName(age), static_cast<int32>(illum + 0.5));
+			snprintf(buffer, sizeof(buffer), "%s, %d%% lit", MoonName(age),
+				static_cast<int32>(illum + 0.5));
 			_Text(v, buffer, BPoint(m + 4, y), 14 * s, soft);
 			y += 20 * s;
 		}

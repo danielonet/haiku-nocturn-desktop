@@ -65,7 +65,8 @@ SettingsWindow::_AppearancePage()
 		"Cream paper tones with dark brown text.", make_color(238, 226, 200),
 		make_color(205, 184, 148), make_color(130, 84, 40));
 	fThemeRows[2] = new ThemeRow("dracula",
-		"Nocturne Dracula: a lighter night, purple and pink", "A softer dark with purple and pink accents.", make_color(40, 42, 54),
+		"Nocturne Dracula: a lighter night, purple and pink",
+		"A softer dark with purple and pink accents.", make_color(40, 42, 54),
 		make_color(68, 71, 90), make_color(189, 147, 249));
 	fThemeRows[3] = new ThemeRow("stock", "Haiku: the stock look",
 		"Haiku's own colors, windows and fonts.", make_color(216, 216, 216),

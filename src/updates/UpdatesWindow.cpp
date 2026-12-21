@@ -33,6 +33,8 @@
 #include "UpdatesDefs.h"
 #include "UpdatesJobs.h"
 
+using namespace Nocturne;
+
 
 // The window frame: as large as the design, but never larger than the screen.
 BRect
@@ -44,10 +46,6 @@ WindowFrame()
 	return BRect(screen.left + 10, screen.top + 30, screen.left + 10 + width - 1,
 		screen.top + 30 + height - 1);
 }
-
-
-
-using namespace Nocturne;
 
 
 UpdatesWindow::UpdatesWindow()

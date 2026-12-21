@@ -15,7 +15,12 @@ namespace Nocturne {
 
 struct FontSet {
 	const char* name;
-	const char *plainFamily, *plainStyle, *boldFamily, *boldStyle, *fixedFamily, *fixedStyle;
+	const char* plainFamily;
+	const char* plainStyle;
+	const char* boldFamily;
+	const char* boldStyle;
+	const char* fixedFamily;
+	const char* fixedStyle;
 	const char* package;
 };
 

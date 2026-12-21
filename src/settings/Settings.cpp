@@ -10,7 +10,6 @@
 // component, watched by the component that reads it.
 
 
-
 #include "NocturneLog.h"
 #include "SettingsApp.h"
 

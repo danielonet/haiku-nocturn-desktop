@@ -46,6 +46,8 @@
 #include "NocturneSystemIcons.h"
 #include "PopupMenuBuilder.h"
 
+using namespace Nocturne;
+
 
 // Starts the launcher that sits next to the dock. Launching it by signature is not reliable: the
 // roster may know no copy, or an old one from a build folder, and then nothing starts.
@@ -68,10 +70,6 @@ LaunchLauncher()
 	}
 	be_roster->Launch(kLauncherSignature);
 }
-
-
-
-using namespace Nocturne;
 
 
 void
@@ -624,8 +622,8 @@ DockView::_Layout()
 	BScreen screen;
 	float room = screen.Frame().Width() - 32 - kStartLeft - (fTile + kGap) - (1 + kGap) - 12 - 12
 		+ kGap;
-	const int32 slots
-		= std::max<int32>(4, std::min<int32>(kMaxTiles - 1, static_cast<int32>(room / (fTile + kGap))));
+	const int32 slots = std::max<int32>(4,
+		std::min<int32>(kMaxTiles - 1, static_cast<int32>(room / (fTile + kGap))));
 	fRects.assign(count, BRect());
 
 	int32 total = 0;
@@ -1122,8 +1120,8 @@ DockView::Draw(BRect)
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart && t.icon == NULL) {
 			float leaf = floorf(fTile * 28 / 40);
-			DrawLeaf(this, BPoint(r.left + floorf((fTile - leaf) / 2), r.top + floorf((fTile - leaf) / 2)),
-				leaf, accent);
+			float offset = floorf((fTile - leaf) / 2);
+			DrawLeaf(this, BPoint(r.left + offset, r.top + offset), leaf, accent);
 		} else if (t.icon != NULL) {
 			SetDrawingMode(B_OP_ALPHA);
 			if (t.minimized) {

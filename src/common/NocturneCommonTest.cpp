@@ -468,7 +468,8 @@ TestCatalogGroups()
 	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "Internet") == B_NAME_IN_USE);
 	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "internet") == B_NAME_IN_USE);
 	NOCTURNE_CHECK(catalog.RenameGroup(fresh, ".hidden") == B_BAD_VALUE);
-	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "A very long folder name that does not fit in forty") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "A very long folder name that does not fit in forty")
+		== B_BAD_VALUE);
 	NOCTURNE_CHECK(catalog.RenameGroup(99, "X") == B_BAD_VALUE);
 	NOCTURNE_CHECK_STRING(catalog.GroupName(fresh), "Fresh");
 

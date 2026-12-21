@@ -29,6 +29,8 @@
 #include "NocturneDrawing.h"
 #include "NocturneSystemIcons.h"
 
+using namespace Nocturne;
+
 
 static const char* const kGlyphs[][2] = {
 	{"globe", "Globe"},
@@ -223,9 +225,6 @@ DrawGroupGlyph(BView* view, const char* key, BPoint at, float size, rgb_color ac
 	view->SetPenSize(1);
 	view->SetLineMode(B_BUTT_CAP, B_MITER_JOIN);
 }
-
-
-using namespace Nocturne;
 
 
 FolderView::FolderView(LauncherWindow* owner)

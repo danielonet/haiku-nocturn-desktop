@@ -405,7 +405,8 @@ private:
 		if (fText.compare(fPosition, 2, "0b") == 0 || fText.compare(fPosition, 2, "0B") == 0) {
 			fPosition += 2;
 			size_t digits = fPosition;
-			while (fPosition < fText.length() && (fText[fPosition] == '0' || fText[fPosition] == '1'))
+			while (fPosition < fText.length()
+				&& (fText[fPosition] == '0' || fText[fPosition] == '1'))
 				fPosition++;
 			if (digits == fPosition)
 				throw Failure("A binary number needs digits after 0b");

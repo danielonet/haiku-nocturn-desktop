@@ -4,7 +4,6 @@
  */
 
 
-
 // Nocturne Disk Usage: what takes up room on a disk, as a ring chart and a list of the largest
 // folders, with a panel about the folder or file that was clicked.
 

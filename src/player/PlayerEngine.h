@@ -35,7 +35,8 @@ public:
 	BString FormatText();
 
 private:
-	static void _PlayBuffer(void* cookie, void* buffer, size_t size, const media_raw_audio_format& format);
+	static void _PlayBuffer(void* cookie, void* buffer, size_t size,
+		const media_raw_audio_format& format);
 	void _Fill(void* buffer, size_t size);
 	// The loudness of one buffer for the gauges; a mono song feeds both.
 	void _Measure(const float* samples, int64 frames);

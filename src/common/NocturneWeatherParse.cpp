@@ -79,7 +79,8 @@ FoldText(const char* text)
 {
 	static const char kLatin1[] = "aaaaaaaceeeeiiiidnooooo/ouuuuyts"
 		"aaaaaaaceeeeiiiidnooooo/ouuuuyty";
-	static const char kExtended[] = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiiiiijjkkkllllllllllnnnnnnnnnoooooooorrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs";
+	static const char kExtended[] = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiiiii"
+		"jjkkkllllllllllnnnnnnnnnoooooooorrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs";
 
 	BString folded;
 	const unsigned char* c = reinterpret_cast<const unsigned char*>(text);
@@ -226,7 +227,8 @@ PickCity(const BString& json, const char* city, const char* state, const char* c
 		return B_OK;
 	}
 	if (foundInCountry && wantedState.Length() > 0) {
-		error = BString("\"") << name << "\" exists in " << (wanted.Length() > 0 ? wanted.String() : "other countries")
+		error = BString("\"") << name << "\" exists in "
+			<< (wanted.Length() > 0 ? wanted.String() : "other countries")
 			<< ", but not in " << wantedState << ". Pick another city or state.";
 	} else {
 		error = BString("\"") << name << "\" was not found in "

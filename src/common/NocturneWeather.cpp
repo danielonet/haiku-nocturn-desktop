@@ -381,8 +381,9 @@ WeatherScene(const Settings& config, const WeatherNow& now)
 	static const struct {
 		const char* slot;
 		const char* scene;
-	} kDefaults[] = {{"day_rain", "lighthouses"}, {"night_rain", "rain"}, {"day_snow", "winter_forest"},
-		{"night_snow", "winter_forest"}, {"day_dry", "forest"}, {"night_dry", "night_sky"}};
+	} kDefaults[] = {{"day_rain", "lighthouses"}, {"night_rain", "rain"},
+		{"day_snow", "winter_forest"}, {"night_snow", "winter_forest"}, {"day_dry", "forest"},
+		{"night_dry", "night_sky"}};
 	BString key("scene_");
 	key << slot;
 	for (size_t i = 0; i < sizeof(kDefaults) / sizeof(kDefaults[0]); i++) {

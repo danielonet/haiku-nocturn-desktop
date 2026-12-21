@@ -19,11 +19,13 @@
 
 // Draws the glyph for Wi-Fi (arcs, lit by signal), cable (a plug) or no
 // connection (dimmed, with a slash). `at` is the left edge of a 22 pixel box.
-void DrawNetworkGlyph(BView* view, BPoint at, const NetworkStatus& status, rgb_color lit, rgb_color dim);
+void DrawNetworkGlyph(BView* view, BPoint at, const NetworkStatus& status, rgb_color lit,
+	rgb_color dim);
 
 // A battery outline with four segments, lit to the charge: green, then the accent. Low charge is
 // drawn in the failure color.
-void DrawBatteryGlyph(BView* view, BPoint at, const BatteryStatus& status, rgb_color lit, rgb_color dim);
+void DrawBatteryGlyph(BView* view, BPoint at, const BatteryStatus& status, rgb_color lit,
+	rgb_color dim);
 
 // A camera: a body with a lens and a small bump on top.
 void DrawCameraGlyph(BView* view, BPoint at, rgb_color lit);
@@ -39,8 +41,8 @@ void DrawUpdatesMark(BView* view, BPoint at, rgb_color accent);
 
 // A small picture of the weather, 18 by 18 pixels: sun or moon when it is clear, a cloud with
 // rain, snow or a bolt otherwise.
-void DrawWeatherGlyph(BView* view, BPoint at, Nocturne::WeatherKind kind, bool day, rgb_color lit, rgb_color dim,
-	rgb_color accent);
+void DrawWeatherGlyph(BView* view, BPoint at, Nocturne::WeatherKind kind, bool day,
+	rgb_color lit, rgb_color dim, rgb_color accent);
 
 void OpenPreferences(const char* name);
 

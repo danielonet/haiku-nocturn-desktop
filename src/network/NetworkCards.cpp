@@ -143,7 +143,8 @@ BuildNameCards()
 	names.title = "Name and DNS";
 	names.subtitle = "/boot/system/settings/network";
 	names.status = kUpColor;
-	names.Add("Host name", TrimmedFirstLine(ReadWholeFile("/boot/system/settings/network/hostname")));
+	names.Add("Host name",
+		TrimmedFirstLine(ReadWholeFile("/boot/system/settings/network/hostname")));
 	std::vector<BString> servers;
 	BString domain;
 	ReadDnsServers(servers, domain);

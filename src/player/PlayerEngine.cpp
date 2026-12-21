@@ -255,7 +255,8 @@ PlayerEngine::FormatText()
 
 
 void
-PlayerEngine::_PlayBuffer(void* cookie, void* buffer, size_t size, const media_raw_audio_format& format)
+PlayerEngine::_PlayBuffer(void* cookie, void* buffer, size_t size,
+	const media_raw_audio_format& format)
 {
 	static_cast<PlayerEngine*>(cookie)->_Fill(buffer, size);
 }
