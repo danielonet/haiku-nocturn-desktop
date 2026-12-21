@@ -18,6 +18,10 @@ static const uint32 kMsgScanProgress = 'Sprg';
 static const uint32 kMsgScanDone = 'Sdon';
 
 
+// System folders and the folders Haiku itself needs are never moved to the Trash from here.
+bool							IsProtectedPath(const BString& path);
+
+
 struct Node {
 								Node(const char* name, Node* parent, bool folder);
 

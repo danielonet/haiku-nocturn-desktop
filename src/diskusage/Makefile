@@ -3,9 +3,18 @@ include $(ROOT)/src/Makefile.common
 
 all: NocturneDiskUsage
 
-NocturneDiskUsage: DiskUsage.cpp Scanner.cpp Views.cpp InfoView.cpp DiskUsage.rdef
+SOURCES = DiskUsage.cpp DiskUsageApp.cpp DiskUsageWindow.cpp IconView.cpp InfoView.cpp \
+	Scanner.cpp Views.cpp
+
+NocturneDiskUsage: $(SOURCES) DiskUsage.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(ROOT)/src/common/NocturneSettings.cpp -lbe
 	rc -o DiskUsage.rsrc DiskUsage.rdef && xres -o $@ DiskUsage.rsrc && mimeset -f $@
 
+test: ScannerTest
+	./ScannerTest
+
+ScannerTest: ScannerTest.cpp Scanner.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(ROOT)/src/common/NocturneSettings.cpp -lbe
+
 clean:
-	rm -f NocturneDiskUsage DiskUsage.rsrc
+	rm -f NocturneDiskUsage DiskUsage.rsrc ScannerTest

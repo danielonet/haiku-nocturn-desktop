@@ -61,6 +61,11 @@ When touching an existing file, match its style.
 - Log events (start, close, a failure), never every redraw or every message: logs must stay small. Programs are built with `-fno-omit-frame-pointer -rdynamic` so the stack traces have names.
 - `nocturne_logs --report` collects the logs for a bug report.
 
+## Tests
+- One class per `.h`/`.cpp`. Logic that needs no window (text, numbers, parsing, ordering) goes in classes or functions of its own, so it can be tested.
+- `make test` in an app folder runs its tests on Haiku (the Haiku headers do not exist elsewhere), with `src/common/NocturneTest.h`. `src/common` has its own `make test`. Tests never touch the real settings: set `NOCTURNE_SETTINGS_FOLDER` to a temporary folder (see `Nocturne::SettingsFolder()`).
+- A bug found while writing a test gets its own commit, with the check that shows it.
+
 ## Commits and patches
 - Commit title is at most 50 characters and descriptive. Then a blank line, then what and why. `Fixes #<ticket>.` on its own last line when a ticket exists.
 - Commits must end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Do not push unless asked.

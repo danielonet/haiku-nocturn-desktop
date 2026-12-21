@@ -23,8 +23,8 @@ namespace Nocturne {
 // program is not one of Haiku's own. The caller owns the bitmap.
 BBitmap* SystemIconFor(const entry_ref& ref, int32 size);
 
-// A Nocturne icon by its file name in data/Nocturne/system-icons (for example "deskbar"), square, of
-// the given size, or NULL when there is no such file. The caller owns the bitmap.
+// A Nocturne icon by its file name in data/Nocturne/system-icons (for example "deskbar"),
+// square, of the given size, or NULL when there is no such file. The caller owns the bitmap.
 BBitmap* SystemIconNamed(const char* name, int32 size);
 
 // Gives the boot disk and the Trash their Nocturne icons. The first time, the icon each had is

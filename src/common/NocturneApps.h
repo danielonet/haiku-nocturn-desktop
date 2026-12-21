@@ -75,8 +75,9 @@ public:
 	status_t RemoveGroup(int32 group);
 
 	// Gives a group another name, in the user's copy of the table. The change shows in this
-	// catalog at once. B_BAD_VALUE for a name that is empty, too long, has a slash or a bracket,
-	// or is taken; B_NAME_IN_USE for the last.
+	// catalog at once. B_BAD_VALUE for a name that is empty, longer than 40 characters, starts
+	// with a dot or has a slash or a bracket; B_NAME_IN_USE for a name that another group has,
+	// whatever the case.
 	status_t RenameGroup(int32 group, const char* name);
 
 private:

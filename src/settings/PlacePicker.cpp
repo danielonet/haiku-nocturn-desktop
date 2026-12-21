@@ -96,7 +96,8 @@ public:
 		float left = frame.left + 6;
 		if (fFlag != NULL) {
 			owner->SetDrawingMode(B_OP_ALPHA);
-			owner->DrawBitmap(fFlag, BPoint(left, frame.top + floorf((frame.Height() - kFlagSize) / 2)));
+			owner->DrawBitmap(fFlag,
+				BPoint(left, frame.top + floorf((frame.Height() - kFlagSize) / 2)));
 			owner->SetDrawingMode(B_OP_COPY);
 		}
 		owner->MovePenTo(left + kFlagSize + 8, frame.top + 2 + fBaseline);

@@ -26,6 +26,7 @@
 #include <Path.h>
 #include <SymLink.h>
 
+#include "NocturneSettings.h"
 #include "NocturneSystemIcons.h"
 
 namespace Nocturne {
@@ -271,7 +272,7 @@ static status_t
 ExtrasPath(BString* path)
 {
 	BPath settings;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &settings) != B_OK)
+	if (SettingsFolder(settings) != B_OK)
 		return B_ERROR;
 	*path = settings.Path();
 	*path << "/Nocturne/app-extras";
@@ -507,7 +508,7 @@ static void
 _TablePaths(BString paths[3])
 {
 	BPath path;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK)
+	if (SettingsFolder(path) == B_OK)
 		paths[0] << path.Path() << "/Nocturne/app-groups";
 	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK)
 		paths[1] << path.Path() << "/Nocturne/app-groups";
@@ -801,7 +802,8 @@ WriteManifest(const BString& root, const FolderState& state)
 	if (file == NULL)
 		return B_ERROR;
 
-	fprintf(file, "# Made by Nocturne. Do not edit: Remove Nocturne deletes what is listed here.\n");
+	fprintf(file,
+		"# Made by Nocturne. Do not edit: Remove Nocturne deletes what is listed here.\n");
 	for (std::set<std::string>::const_iterator it = state.folders.begin();
 		it != state.folders.end(); ++it)
 		fprintf(file, "folder\t%s\n", it->c_str());
@@ -846,7 +848,7 @@ status_t
 AppFolders::GetRoot(BString* path)
 {
 	BPath settings;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &settings) != B_OK)
+	if (SettingsFolder(settings) != B_OK)
 		return B_ERROR;
 	*path = settings.Path();
 	*path << "/Nocturne/Applications";

@@ -17,6 +17,7 @@
 #include <Rect.h>
 #include <Screen.h>
 #include <View.h>
+#include <Window.h>
 
 
 static const float kGlassOpacity = 0.7f;

@@ -1,8 +1,17 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
+SOURCES = Player.cpp PlayerApp.cpp PlayerWindow.cpp PlayerEngine.cpp PlayerLibrary.cpp \
+	SongListView.cpp SongItem.cpp GroupItem.cpp SliderView.cpp TransportButton.cpp \
+	DividerView.cpp TabStrip.cpp VuMeterView.cpp CoverView.cpp ScanJob.cpp CoverJob.cpp \
+	$(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneCovers.cpp \
+	$(ROOT)/src/common/NocturneDrawing.cpp
 all: NocturnePlayer
-NocturnePlayer: Player.cpp Player.rdef $(ROOT)/src/common/NocturneCovers.cpp $(ROOT)/src/common/NocturneCovers.h
-	$(CXX) $(CXXFLAGS) -o $@ Player.cpp $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneCovers.cpp -lbe -lmedia -ltranslation
+NocturnePlayer: $(SOURCES) Player.rdef
+	$(CXX) $(CXXFLAGS) -o $@ $(SOURCES) -lbe -lmedia -ltranslation
 	rc -o Player.rsrc Player.rdef && xres -o $@ Player.rsrc && mimeset -f $@
+PlayerTest: PlayerTest.cpp PlayerLibrary.cpp
+	$(CXX) $(CXXFLAGS) -o $@ PlayerTest.cpp PlayerLibrary.cpp -lbe
+test: PlayerTest
+	./PlayerTest
 clean:
-	rm -f NocturnePlayer Player.rsrc
+	rm -f NocturnePlayer PlayerTest Player.rsrc

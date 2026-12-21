@@ -17,6 +17,8 @@
 #include <FindDirectory.h>
 #include <Path.h>
 
+#include "NocturneSettings.h"
+
 
 namespace Nocturne {
 
@@ -193,7 +195,7 @@ static BString
 CacheFolder()
 {
 	BPath path;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK)
+	if (SettingsFolder(path) != B_OK)
 		return BString();
 	path.Append("Nocturne/covers");
 	create_directory(path.Path(), 0755);
