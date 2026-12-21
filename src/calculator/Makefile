@@ -1,12 +1,21 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: NocturneCalculator
-NocturneCalculator: Calculator.cpp Expression.cpp Calculator.rdef
+SOURCES = Calculator.cpp CalculatorApp.cpp CalculatorColors.cpp CalculatorEntry.cpp \
+	CalculatorKeys.cpp CalculatorWindow.cpp DisplayView.cpp Expression.cpp KeyView.cpp
+
+NocturneCalculator: $(SOURCES) Calculator.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(ROOT)/src/common/NocturneSettings.cpp -lbe
 	rc -o Calculator.rsrc Calculator.rdef && xres -o $@ Calculator.rsrc && mimeset -f $@
-test: ExpressionTest
+test: ExpressionTest CalculatorEntryTest
 	./ExpressionTest
+	./CalculatorEntryTest
+
 ExpressionTest: ExpressionTest.cpp Expression.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
+
+CalculatorEntryTest: CalculatorEntryTest.cpp CalculatorEntry.cpp CalculatorKeys.cpp Expression.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
+
 clean:
-	rm -f NocturneCalculator Calculator.rsrc ExpressionTest
+	rm -f NocturneCalculator Calculator.rsrc ExpressionTest CalculatorEntryTest
