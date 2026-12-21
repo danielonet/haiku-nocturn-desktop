@@ -6,7 +6,10 @@
 
 #include "NocturneDrawing.h"
 
+#include <GradientLinear.h>
 #include <InterfaceDefs.h>
+#include <Shape.h>
+#include <View.h>
 
 
 namespace Nocturne {
@@ -37,5 +40,44 @@ CardColor()
 	return card;
 }
 
+
+void
+DrawLeaf(BView* view, BPoint at, float size, rgb_color color)
+{
+	// The Nocturne leaf as in the icon set: a filled leaf with a light-to-dark
+	// gradient, a vein and a short stem.
+	float scale = size / 24.0f;
+	BShape shape;
+	shape.MoveTo(BPoint(at.x + 5 * scale, at.y + 20 * scale));
+	shape.BezierTo(BPoint(at.x + 5 * scale, at.y + 11 * scale),
+		BPoint(at.x + 11 * scale, at.y + 5 * scale), BPoint(at.x + 20 * scale, at.y + 4 * scale));
+	shape.BezierTo(BPoint(at.x + 19 * scale, at.y + 13 * scale),
+		BPoint(at.x + 13 * scale, at.y + 19 * scale), BPoint(at.x + 5 * scale, at.y + 20 * scale));
+	shape.Close();
+
+	BGradientLinear gradient;
+	rgb_color light = color;
+	light.red = color.red + (255 - color.red) * 6 / 10;
+	light.green = color.green + (255 - color.green) * 6 / 10;
+	light.blue = color.blue + (255 - color.blue) * 6 / 10;
+	gradient.AddColor(light, 0);
+	gradient.AddColor(color, 255);
+	gradient.SetStart(BPoint(at.x + 20 * scale, at.y + 4 * scale));
+	gradient.SetEnd(BPoint(at.x + 5 * scale, at.y + 20 * scale));
+
+	view->SetViewColor(B_TRANSPARENT_COLOR);
+	view->SetDrawingMode(B_OP_ALPHA);
+	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	view->MovePenTo(B_ORIGIN);
+	view->FillShape(&shape, gradient);
+
+	view->SetHighColor(tint_color(color, B_DARKEN_3_TINT));
+	view->SetPenSize(1.4f * scale < 1 ? 1 : 1.4f * scale);
+	view->StrokeLine(BPoint(at.x + 6 * scale, at.y + 19 * scale),
+		BPoint(at.x + 16 * scale, at.y + 8 * scale));
+	view->StrokeLine(BPoint(at.x + 6 * scale, at.y + 19 * scale),
+		BPoint(at.x + 3 * scale, at.y + 22 * scale));
+	view->SetDrawingMode(B_OP_COPY);
+}
 
 }	// namespace Nocturne

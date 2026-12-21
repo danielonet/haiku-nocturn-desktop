@@ -32,7 +32,5 @@ BBitmap* IconForRef(const entry_ref& ref, int32 size);
 // The icon of a folder window: Tracker's own icon is a dog, and the window is a folder.
 BBitmap* FolderIcon(int32 size);
 
-void DrawLeaf(BView* view, BPoint at, float size, rgb_color color);
-
 
 #endif	// DOCK_ICONS_H

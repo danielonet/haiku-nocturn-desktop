@@ -43,6 +43,7 @@
 #include "DockIcons.h"
 #include "DockMenu.h"
 #include "GlassMenu.h"
+#include "NocturneDrawing.h"
 #include "NocturneSystemIcons.h"
 #include "PopupMenuBuilder.h"
 
