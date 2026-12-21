@@ -74,6 +74,9 @@ TestAudioExtension()
 	NOCTURNE_CHECK(!HasAudioExtension("cover.jpg"));
 	NOCTURNE_CHECK(!HasAudioExtension("song.mp3.txt"));
 	NOCTURNE_CHECK(!HasAudioExtension("notes"));
+	// shorter than the extension by one character: no dot, so no extension
+	NOCTURNE_CHECK(!HasAudioExtension("mp3"));
+	NOCTURNE_CHECK(!HasAudioExtension("flac"));
 	NOCTURNE_CHECK(!HasAudioExtension(""));
 }
 

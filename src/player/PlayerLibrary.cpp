@@ -44,8 +44,8 @@ HasAudioExtension(const char* name)
 	static const char* const kExtensions[] = {".mp3", ".ogg", ".oga", ".opus", ".flac", ".wav",
 		".m4a", ".aac", ".wma"};
 	for (size_t i = 0; i < sizeof(kExtensions) / sizeof(kExtensions[0]); i++) {
-		if (file.IFindLast(kExtensions[i])
-				== file.Length() - static_cast<int32>(strlen(kExtensions[i])))
+		int32 length = static_cast<int32>(strlen(kExtensions[i]));
+		if (file.Length() >= length && file.FindLast(kExtensions[i]) == file.Length() - length)
 			return true;
 	}
 	return false;
