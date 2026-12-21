@@ -7,6 +7,9 @@
 
 
 #include <GraphicsDefs.h>
+#include <Point.h>
+
+class BView;
 
 
 namespace Nocturne {
@@ -17,6 +20,9 @@ rgb_color MixColor(rgb_color first, rgb_color second, int32 percent);
 // The surface of a card: a little lighter than the window on a dark one, and darker on a light
 // one. tint_color() jumps too far on a dark window.
 rgb_color CardColor();
+
+// The Nocturne leaf: the button in the top bar and the start tile of the dock.
+void DrawLeaf(BView* view, BPoint at, float size, rgb_color color);
 
 }	// namespace Nocturne
 

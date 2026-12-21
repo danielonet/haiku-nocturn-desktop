@@ -56,7 +56,7 @@ Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the
 - [`design/screens/settings-saver.html`](design/screens/settings-saver.html): Nocturne Settings on its Screen saver page: on by default with the night sky group, plus the widgets to show, with the extension pack installed
 - [`design/screens/settings-saver-photos.html`](design/screens/settings-saver-photos.html): Nocturne Settings choosing single photos in the night sky group, standard and extension pack
 - [`design/screens/settings-saver-widgets.html`](design/screens/settings-saver-widgets.html): Nocturne Settings choosing what each screen saver widget shows and where it goes
-- [`design/screens/screensaver-unlock.html`](design/screens/screensaver-unlock.html): the password prompt over the screen saver, with a Caps Lock warning, the keymap and the owner message
+- [`design/screens/screensaver-unlock.html`](design/screens/screensaver-unlock.html): the password prompt over the screen saver: a glass panel with a window tab, a button that shows the password, a Caps Lock warning, the keymap and the owner message
 
 Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and CSS. Use the Palette switch in the bottom-right corner to see a screen in dark or sepia, or add `?palette=sepia` to its address. The spec page passes the choice on to the screens it opens. PNG screenshots of each screen are in [`design/screenshots`](design/screenshots), with the sepia ones in [`design/screenshots/sepia`](design/screenshots/sepia).
 

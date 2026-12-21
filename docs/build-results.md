@@ -479,3 +479,14 @@ Leftovers:
 - Bugs the tests found, each fixed in its own commit: the calculator's +/- on a line with a minus or a bracket; Network's `MaskFromText("abc")` giving 0.0.0.0, interface blocks with the brace on the next line cut short, and `address {` read as an address; Player and Settings accepting a file called "mp3" or "jpg" (no dot) as audio or picture.
 - Style: the 24 lines over 100 columns, the runs of blank lines and the compound literals were fixed (Haiku's `checkstyle.py` was run once before the split; its remaining hits are mostly false positives).
 - Checked on the VM: each split app built, started and drew (screenshots), the dock and top bar from a copy with another signature next to the running one. Not checked: clicking through every window of every app after the split, and an install of the package.
+
+## 51. Screen saver: new unlock dialog
+
+- The dialog follows the new `design/screens/screensaver-unlock.html`: a frosted panel with an amber tab, the leaf, a glowing password field, an eye button that shows the password, "Caps Lock is on" (only while it is), the key map, the owner message, an amber Unlock button with a key, and a haiku under the panel. The owner message comes from the setting that was there already, and the haiku follows the "haiku" setting of the saver.
+- `PasswordGlass.h` is now three parts in `src/screensaver`: `UnlockLayout` (where things go, no windows, tested by `make test`), `UnlockPainter` (the background and the icons) and `UnlockDialog` (takes the controls of Haiku's `PasswordWindow` and follows Caps Lock and the eye button).
+- The blanker unloads the saver before it deletes the dialog, so no view of our own class may stay in it. Everything in the window is a stock view and the state is polled ten times a second.
+- Both versions of Haiku's dialog are handled: the box of R1/beta4 and beta5, and the layout of the 2026 nightlies, whose own eye button is moved out of sight. A dialog without a "password" field and an "unlock" button keeps Haiku's look.
+- The password is hidden again when the dialog closes or the field is emptied, which is what the blanker does after a wrong password.
+- The background is the last frame the saver drew, no longer the bare photo, so the clock and the other widgets go on behind the larger window.
+- `DrawLeaf` (to `NocturneDrawing`) and `Keymaps` moved from the dock to `src/common`, because the saver uses them too.
+- Checked: the layout test (124 checks, run on Linux with Haiku's own `BRect` and `BPoint`), and a type check of the saver against the beta5 and nightly headers and of the dock against the nightly ones. Not checked: a build and a run on Haiku, so the look, the unlock with Return and by mouse, the eye button and Caps Lock need a try on the VM.

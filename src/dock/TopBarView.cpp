@@ -39,6 +39,7 @@
 #include "GlassMenu.h"
 #include "Keymaps.h"
 #include "NetworkPopover.h"
+#include "NocturneDrawing.h"
 #include "NocturneUpdates.h"
 #include "PopupMenuBuilder.h"
 #include "TopBarGlyphs.h"
