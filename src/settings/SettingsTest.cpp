@@ -99,6 +99,9 @@ TestPictureName()
 	NOCTURNE_CHECK(!IsPictureName("a.jpeg"));
 	NOCTURNE_CHECK(!IsPictureName("a.jpg.txt"));
 	NOCTURNE_CHECK(!IsPictureName("notes"));
+	// one character shorter than the extension, without the dot
+	NOCTURNE_CHECK(!IsPictureName("jpg"));
+	NOCTURNE_CHECK(!IsPictureName("png"));
 	NOCTURNE_CHECK(!IsPictureName(""));
 }
 

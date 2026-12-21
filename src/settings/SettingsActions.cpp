@@ -284,5 +284,8 @@ PackagesInstalled(const char* packages)
 bool
 IsPictureName(const BString& name)
 {
-	return name.IFindLast(".jpg") == name.Length() - 4 || name.IFindLast(".png") == name.Length() - 4;
+	if (name.Length() < 4)
+		return false;
+	return name.IFindLast(".jpg") == name.Length() - 4
+		|| name.IFindLast(".png") == name.Length() - 4;
 }
