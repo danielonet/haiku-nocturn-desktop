@@ -8,6 +8,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <vector>
 
 #include <String.h>
@@ -88,8 +89,12 @@ MaskFromText(const BString& text)
 {
 	if (IsIPv4(text))
 		return text;
+	// only digits make a prefix length; "abc" is not 0
+	if (text.Length() == 0 || text.FindFirst(' ') >= 0 || strspn(text.String(), "0123456789")
+			!= static_cast<size_t>(text.Length()))
+		return BString();
 	int32 prefix = atoi(text.String());
-	if (text.Length() == 0 || prefix < 0 || prefix > 32)
+	if (prefix > 32)
 		return BString();
 	uint32 mask = prefix == 0 ? 0 : (0xffffffffU << (32 - prefix));
 	char buffer[32];

@@ -33,10 +33,13 @@ FindInterfaceBlock(const std::vector<BString>& lines, const BString& device, siz
 		line.RemoveAll("\"");
 		if (line != device)
 			continue;
+		// the brace may be on the next line
 		int32 depth = 0;
+		bool opened = false;
 		for (size_t j = i; j < lines.size(); j++) {
 			depth += CountChar(lines[j], '{') - CountChar(lines[j], '}');
-			if (depth <= 0 && j >= i) {
+			opened |= CountChar(lines[j], '{') > 0;
+			if (opened && depth <= 0) {
 				first = i;
 				last = j;
 				return true;
@@ -71,7 +74,8 @@ ParseInterfaceConfig(const std::vector<BString>& lines, const BString& device)
 			config.mtu = atoi(line.String() + 3);
 			continue;
 		}
-		if (!inet)
+		// "address {" opens a block, it is not an address
+		if (!inet || line.EndsWith("{") || line == "}")
 			continue;
 		BString value;
 		int32 space = line.FindFirst(' ');

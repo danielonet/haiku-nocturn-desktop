@@ -67,6 +67,10 @@ TestMask()
 	NOCTURNE_CHECK_STRING(MaskFromText("").String(), "");
 	NOCTURNE_CHECK_STRING(MaskFromText("33").String(), "");
 	NOCTURNE_CHECK_STRING(MaskFromText("-1").String(), "");
+	NOCTURNE_CHECK_STRING(MaskFromText("abc").String(), "");
+	NOCTURNE_CHECK_STRING(MaskFromText("24abc").String(), "");
+	NOCTURNE_CHECK_STRING(MaskFromText("/24").String(), "");
+	NOCTURNE_CHECK_STRING(MaskFromText("2 4").String(), "");
 }
 
 
@@ -110,6 +114,12 @@ TestFindInterfaceBlock()
 	NOCTURNE_CHECK(!FindInterfaceBlock(lines, "wlan1", first, last));
 	NOCTURNE_CHECK(!FindInterfaceBlock(lines, "wlan", first, last));
 
+	// the opening brace on a line of its own
+	lines = Lines("interface eth0\n{\n\taddress {\n\t\tfamily inet\n\t}\n}\nother\n");
+	NOCTURNE_CHECK(FindInterfaceBlock(lines, "eth0", first, last));
+	NOCTURNE_CHECK(first == 0);
+	NOCTURNE_CHECK(last == 5);
+
 	NOCTURNE_CHECK(!FindInterfaceBlock(Lines(""), "eth0", first, last));
 }
 
@@ -120,6 +130,7 @@ TestParseInterfaceConfig()
 	std::vector<BString> lines = Lines(kInterfaces);
 
 	InterfaceConfig wired = ParseInterfaceConfig(lines, "/dev/net/virtio/0");
+	NOCTURNE_CHECK(wired.automatic);
 	NOCTURNE_CHECK(!wired.disabled);
 	NOCTURNE_CHECK(wired.mtu == 0);
 	NOCTURNE_CHECK(wired.ipv6);
@@ -197,6 +208,8 @@ TestReplaceInterfaceBlock()
 	// the block of the device is replaced and the others stay
 	BString changed = ReplaceInterfaceBlock(kInterfaces, "wlan0", fixed);
 	std::vector<BString> lines = Lines(changed.String());
+	InterfaceConfig wired = ParseInterfaceConfig(lines, "/dev/net/virtio/0");
+	NOCTURNE_CHECK(wired.automatic);
 	InterfaceConfig wireless = ParseInterfaceConfig(lines, "wlan0");
 	NOCTURNE_CHECK_STRING(wireless.address.String(), "10.0.0.5");
 	NOCTURNE_CHECK(!wireless.disabled);
