@@ -32,9 +32,10 @@
 #include <TranslationUtils.h>
 #include <View.h>
 
+#include "Keymaps.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
-#include "PasswordGlass.h"
+#include "UnlockDialog.h"
 
 using namespace Nocturne;
 
@@ -268,13 +269,14 @@ private:
 	}
 
 	// The screen blanker shows its unlock dialog when the user touches the mouse or keyboard,
-	// and then stops calling Draw(). This thread dresses the dialog once each time it appears.
+	// and then stops calling Draw(). This thread dresses the dialog each time it appears, and
+	// follows Caps Lock and the button that shows the password while it is up.
 	void
 	_WatchPasswordWindow()
 	{
+		UnlockDialog dialog(CurrentKeymapName().String(),
+			fSettings.Get("owner_message", "").String(), fSettings.GetBool("haiku", true));
 		bool styled = false;
-		BWindow* arranged = NULL;
-		PasswordLayout layout;
 		for (;;) {
 			snooze(100000);
 			{
@@ -282,26 +284,24 @@ private:
 				if (!fWatching)
 					return;
 			}
-			BWindow* window = FindPasswordWindow();
+			BWindow* window = UnlockDialog::Find();
 			if (window == NULL || window->LockLooperWithTimeout(100000) != B_OK)
 				continue;
 			bool shown = !window->IsHidden();
 			if (shown && !styled) {
-				if (arranged != window) {
-					ArrangePasswordWindow(window, &layout);
-					arranged = window;
-				}
-				BBitmap* backdrop;
-				{
+				if (dialog.Arrange(window)) {
+					// the last frame that was drawn, so the widgets around the dialog go on
+					// behind it
 					AutoLocker<BLocker> locker(fLock);
-					backdrop = MakePasswordBackdrop(fCurrent, window->Frame(),
-						ui_color(B_PANEL_BACKGROUND_COLOR), layout);
+					dialog.SetPhoto(window, fOffscreen);
 				}
-				ApplyPasswordGlass(window, backdrop);
-				delete backdrop;
 				styled = true;
-			} else if (!shown)
+			} else if (shown)
+				dialog.Update(window);
+			else if (styled) {
+				dialog.Reset();
 				styled = false;
+			}
 			window->UnlockLooper();
 		}
 	}
