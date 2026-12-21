@@ -4,7 +4,7 @@ SOURCES = Dock.cpp DockApp.cpp DockWindow.cpp DockView.cpp DockIcons.cpp DockMen
 	DockWindows.cpp PopupMenuBuilder.cpp NetworkStatus.cpp BatterySampler.cpp MixerVolume.cpp \
 	LoadMeter.cpp Keymaps.cpp WeatherJob.cpp TopBarGlyphs.cpp TopBarView.cpp TopBarMenus.cpp \
 	TopBarWeather.cpp TopBarWindow.cpp \
-	$(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp \
+	$(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp $(ROOT)/src/common/NocturneWeatherParse.cpp \
 	$(ROOT)/src/common/NocturneUpdates.cpp $(ROOT)/src/common/NocturneSystemIcons.cpp
 HEADERS = BluetoothPopover.h GlassMenu.h NetworkPopover.h VolumePopover.h \
 	$(ROOT)/src/common/GlassPanel.h

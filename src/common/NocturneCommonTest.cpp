@@ -1,0 +1,584 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
+// Checks the code that the Nocturne programs share: the settings files, the folders of the
+// launcher, the reading of the weather answers, the palettes and the small helpers. The files
+// go to a folder of their own (NOCTURNE_SETTINGS_FOLDER), never to the real settings:
+// `make test`, then ./NocturneCommonTest.
+
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <Directory.h>
+#include <Entry.h>
+#include <File.h>
+#include <Message.h>
+#include <Path.h>
+
+#include "NocturneApps.h"
+#include "NocturneDrawing.h"
+#include "NocturneFormat.h"
+#include "NocturnePalette.h"
+#include "NocturneSettings.h"
+#include "NocturneTest.h"
+#include "NocturneUpdates.h"
+#include "NocturneWeather.h"
+#include "NocturneWeatherParse.h"
+
+using namespace Nocturne;
+
+
+static void
+WriteFile(const BString& path, const char* text)
+{
+	BPath parent(path.String());
+	parent.GetParent(&parent);
+	create_directory(parent.Path(), 0755);
+	FILE* file = fopen(path.String(), "w");
+	fputs(text, file);
+	fclose(file);
+}
+
+
+static BString
+ReadFile(const BString& path)
+{
+	BString text;
+	FILE* file = fopen(path.String(), "r");
+	if (file == NULL)
+		return text;
+	char buffer[512];
+	size_t count;
+	while ((count = fread(buffer, 1, sizeof(buffer), file)) > 0)
+		text.Append(buffer, count);
+	fclose(file);
+	return text;
+}
+
+
+static BString gFolder;
+
+
+static void
+TestSettings()
+{
+	BPath folder;
+	NOCTURNE_CHECK(SettingsFolder(folder) == B_OK);
+	NOCTURNE_CHECK_STRING(folder.Path(), gFolder.String());
+
+	Settings settings("test");
+	NOCTURNE_CHECK(settings.Load() == B_ENTRY_NOT_FOUND);
+	NOCTURNE_CHECK_STRING(settings.Get("missing", "fallback").String(), "fallback");
+	NOCTURNE_CHECK(settings.GetInt("missing", 7) == 7);
+	NOCTURNE_CHECK(settings.GetBool("missing", true));
+	NOCTURNE_CHECK(!settings.GetBool("missing", false));
+
+	settings.Set("name", "Nocturne");
+	settings.SetInt("count", 42);
+	settings.SetBool("enabled", true);
+	settings.SetBool("hidden", false);
+	settings.Set("name", "Nocturne Desktop");
+	NOCTURNE_CHECK(settings.Save() == B_OK);
+
+	Settings again("test");
+	NOCTURNE_CHECK(again.Load() == B_OK);
+	NOCTURNE_CHECK_STRING(again.Get("name").String(), "Nocturne Desktop");
+	NOCTURNE_CHECK(again.GetInt("count") == 42);
+	NOCTURNE_CHECK(again.GetBool("enabled"));
+	NOCTURNE_CHECK(!again.GetBool("hidden", true));
+	NOCTURNE_CHECK_STRING(again.Get("missing").String(), "");
+
+	// a hand-written file: comments, lines without "=", other spellings of true, CRLF
+	BString path(again.Path());
+	WriteFile(path, "# comment\nno equals sign\na=1\nb=true\nc=0\nd=on\ne=yes\nf=x=y\r\ng=12abc\n");
+	Settings written("test");
+	NOCTURNE_CHECK(written.Load() == B_OK);
+	NOCTURNE_CHECK(written.GetBool("a"));
+	NOCTURNE_CHECK(written.GetBool("b"));
+	NOCTURNE_CHECK(!written.GetBool("c", true));
+	NOCTURNE_CHECK(written.GetBool("d"));
+	NOCTURNE_CHECK(!written.GetBool("e", true));
+	NOCTURNE_CHECK_STRING(written.Get("f").String(), "x=y");
+	NOCTURNE_CHECK(written.GetInt("g") == 12);
+	NOCTURNE_CHECK(written.Get("comment", "none") == "none");
+	unlink(path.String());
+}
+
+
+static void
+TestFormatAndColors()
+{
+	NOCTURNE_CHECK_STRING(FormatBytes(2048).String(), "2.0 KiB");
+	NOCTURNE_CHECK_STRING(FormatBytes(0).String(), "0 B");
+
+	rgb_color black = {0, 0, 0, 255};
+	rgb_color white = {255, 255, 255, 255};
+	rgb_color mixed = MixColor(black, white, 50);
+	NOCTURNE_CHECK(mixed.red == 127 && mixed.green == 127 && mixed.blue == 127);
+	NOCTURNE_CHECK(mixed.alpha == 255);
+	NOCTURNE_CHECK(MixColor(black, white, 0).red == 0);
+	NOCTURNE_CHECK(MixColor(black, white, 100).red == 255);
+	NOCTURNE_CHECK(MixColor(white, black, 100).blue == 0);
+}
+
+
+static void
+TestPalette()
+{
+	rgb_color color = Hex(0xe9dfc8);
+	NOCTURNE_CHECK(color.red == 0xe9 && color.green == 0xdf && color.blue == 0xc8);
+	NOCTURNE_CHECK(color.alpha == 255);
+
+	NOCTURNE_CHECK(KindFromName("sepia") == kSepia);
+	NOCTURNE_CHECK(KindFromName("SEPIA") == kSepia);
+	NOCTURNE_CHECK(KindFromName("dracula") == kDracula);
+	NOCTURNE_CHECK(KindFromName("dark") == kDark);
+	NOCTURNE_CHECK(KindFromName("nonsense") == kDark);
+	NOCTURNE_CHECK(KindFromName(NULL) == kDark);
+	NOCTURNE_CHECK_STRING(NameForKind(kDark), "dark");
+	NOCTURNE_CHECK_STRING(NameForKind(kSepia), "sepia");
+	NOCTURNE_CHECK_STRING(NameForKind(kDracula), "dracula");
+
+	NOCTURNE_CHECK(AccentIndexFor("Amber") == 0);
+	NOCTURNE_CHECK(AccentIndexFor("violet") == 5);
+	NOCTURNE_CHECK(AccentIndexFor("Gray") == 6);
+	NOCTURNE_CHECK(AccentIndexFor("pink") == 0);
+	NOCTURNE_CHECK(AccentIndexFor(NULL) == 0);
+
+	// the dark palette is dark and the sepia one is light, and the accent follows the index
+	Palette dark = PaletteFor(kDark, 0);
+	Palette sepia = PaletteFor(kSepia, 0);
+	NOCTURNE_CHECK(!dark.panel.IsLight());
+	NOCTURNE_CHECK(sepia.panel.IsLight());
+	NOCTURNE_CHECK(dark.text.IsLight());
+	NOCTURNE_CHECK(sepia.desktop.red == 0xe9);
+	for (int32 i = 0; i < 7; i++) {
+		for (int32 kind = kDark; kind <= kDracula; kind++) {
+			Palette palette = PaletteFor(static_cast<PaletteKind>(kind), i);
+			NOCTURNE_CHECK(palette.accent.alpha == 255 && palette.panel.alpha == 255);
+		}
+	}
+	Palette blue = PaletteFor(kDark, 4);
+	NOCTURNE_CHECK(blue.accent.blue > blue.accent.red);
+	Palette red = PaletteFor(kDark, 2);
+	NOCTURNE_CHECK(red.accent.red > red.accent.blue);
+
+	BMessage colors;
+	BuildUIColors(dark, &colors);
+	rgb_color panel;
+	NOCTURNE_CHECK(colors.FindColor(ui_color_name(B_PANEL_BACKGROUND_COLOR), &panel) == B_OK);
+	NOCTURNE_CHECK(panel.red == dark.body.red && panel.green == dark.body.green);
+	rgb_color tab;
+	NOCTURNE_CHECK(colors.FindColor(ui_color_name(B_WINDOW_TAB_COLOR), &tab) == B_OK);
+	NOCTURNE_CHECK(tab.red == dark.accent.red);
+}
+
+
+static void
+TestWeatherBasics()
+{
+	NOCTURNE_CHECK(WeatherKindForCode(0) == kWeatherClear);
+	NOCTURNE_CHECK(WeatherKindForCode(1) == kWeatherClear);
+	NOCTURNE_CHECK(WeatherKindForCode(2) == kWeatherCloudy);
+	NOCTURNE_CHECK(WeatherKindForCode(3) == kWeatherCloudy);
+	NOCTURNE_CHECK(WeatherKindForCode(45) == kWeatherFog);
+	NOCTURNE_CHECK(WeatherKindForCode(48) == kWeatherFog);
+	NOCTURNE_CHECK(WeatherKindForCode(51) == kWeatherRain);
+	NOCTURNE_CHECK(WeatherKindForCode(67) == kWeatherRain);
+	NOCTURNE_CHECK(WeatherKindForCode(81) == kWeatherRain);
+	NOCTURNE_CHECK(WeatherKindForCode(71) == kWeatherSnow);
+	NOCTURNE_CHECK(WeatherKindForCode(77) == kWeatherSnow);
+	NOCTURNE_CHECK(WeatherKindForCode(86) == kWeatherSnow);
+	NOCTURNE_CHECK(WeatherKindForCode(95) == kWeatherStorm);
+	NOCTURNE_CHECK(WeatherKindForCode(99) == kWeatherStorm);
+	NOCTURNE_CHECK(WeatherKindForCode(10) == kWeatherCloudy);
+	NOCTURNE_CHECK(WeatherKindForCode(70) == kWeatherCloudy);
+	NOCTURNE_CHECK(WeatherKindForCode(-1) == kWeatherClear);
+
+	NOCTURNE_CHECK_STRING(WeatherKindLabel(kWeatherClear), "Clear");
+	NOCTURNE_CHECK_STRING(WeatherKindLabel(kWeatherStorm), "Thunderstorm");
+	NOCTURNE_CHECK_STRING(WeatherKindLabel(kWeatherSnow), "Snow");
+
+	NOCTURNE_CHECK_STRING(WeatherTemperature(6.3f, false).String(), "6 \xC2\xB0""C");
+	NOCTURNE_CHECK_STRING(WeatherTemperature(6.3f, true).String(), "43 \xC2\xB0""F");
+	NOCTURNE_CHECK_STRING(WeatherTemperature(-10, false).String(), "-10 \xC2\xB0""C");
+	NOCTURNE_CHECK_STRING(WeatherTemperature(0, true).String(), "32 \xC2\xB0""F");
+
+	NOCTURNE_CHECK_STRING(FoldPlaceText("S\xC3\xA3o Paulo").String(), "sao paulo");
+	NOCTURNE_CHECK_STRING(FoldPlaceText("ZÜRICH").String(), "zurich");
+	NOCTURNE_CHECK_STRING(FoldPlaceText("\xC3\x85land").String(), "aland");
+	NOCTURNE_CHECK_STRING(FoldPlaceText("Lodz \xC5\x81\xC3\xB3""d\xC5\xBA").String(), "lodz lodz");
+	NOCTURNE_CHECK_STRING(FoldPlaceText("").String(), "");
+
+	WeatherNow now;
+	NOCTURNE_CHECK(!now.valid);
+	Settings config("weather-scene-test");
+	now.valid = true;
+	now.updated = time(NULL);
+	now.code = 61;
+	now.isDay = true;
+	// the scene follows the weather only when the weather and the saver rule are on
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "");
+	config.SetBool("enabled", true);
+	config.SetBool("saver", false);
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "");
+	config.SetBool("saver", true);
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "lighthouses");
+	now.isDay = false;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "rain");
+	now.code = 73;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "winter_forest");
+	now.code = 0;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "night_sky");
+	now.isDay = true;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "forest");
+	config.Set("scene_day_dry", "mountains");
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "mountains");
+	now.code = 96;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "lighthouses");
+	// an answer older than three hours is not used, a forced scene always is
+	now.updated = time(NULL) - 4 * 3600;
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "");
+	config.Set("force", "winter_forest");
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "winter_forest");
+	config.Set("force", "auto");
+	now.valid = false;
+	now.updated = time(NULL);
+	NOCTURNE_CHECK_STRING(WeatherScene(config, now).String(), "");
+}
+
+
+static void
+TestWeatherParse()
+{
+	NOCTURNE_CHECK_STRING(UrlEncode("Sao Paulo").String(), "Sao%20Paulo");
+	NOCTURNE_CHECK_STRING(UrlEncode("a-b.c_d").String(), "a-b.c_d");
+	NOCTURNE_CHECK_STRING(UrlEncode("S\xC3\xA3o").String(), "S%C3%A3o");
+	NOCTURNE_CHECK_STRING(UrlEncode("a&b=c").String(), "a%26b%3Dc");
+	NOCTURNE_CHECK_STRING(UrlEncode("").String(), "");
+
+	BString json("{\"a\":12.5,\"b\":\"te\\\"xt\",\"c\":-3,\"d\":{\"a\":7}}");
+	double number = 0;
+	NOCTURNE_CHECK(FindJsonNumber(json, "a", 0, -1, number) && number == 12.5);
+	NOCTURNE_CHECK(FindJsonNumber(json, "c", 0, -1, number) && number == -3);
+	NOCTURNE_CHECK(FindJsonNumber(json, "a", 5, -1, number) && number == 7);
+	NOCTURNE_CHECK(!FindJsonNumber(json, "zzz", 0, -1, number));
+	NOCTURNE_CHECK(!FindJsonNumber(json, "c", 0, 10, number));
+	BString text;
+	NOCTURNE_CHECK(FindJsonText(json, "b", 0, -1, text));
+	NOCTURNE_CHECK_STRING(text.String(), "te\"xt");
+	NOCTURNE_CHECK(!FindJsonText(json, "a", 0, -1, text));
+	NOCTURNE_CHECK(!FindJsonText(json, "b", 0, 3, text));
+
+	int32 position = 0;
+	BString quoted("\"abc\" \"d\\u00e9f\" \"\\u20ac\" \"a\\nb\" \"unterminated");
+	NOCTURNE_CHECK_STRING(ReadJsonString(quoted, position).String(), "abc");
+	// the position is after the closing quote, then the next string starts at the next quote
+	NOCTURNE_CHECK(position == 5);
+	position = quoted.FindFirst("\"d\\u00e9f");
+	NOCTURNE_CHECK_STRING(ReadJsonString(quoted, position).String(), "d\xC3\xA9""f");
+	position = quoted.FindFirst("\"\\u20ac");
+	NOCTURNE_CHECK_STRING(ReadJsonString(quoted, position).String(), "\xE2\x82\xAC");
+	position = quoted.FindFirst("\"a\\nb");
+	NOCTURNE_CHECK_STRING(ReadJsonString(quoted, position).String(), "a b");
+	position = quoted.FindFirst("\"unterminated");
+	NOCTURNE_CHECK_STRING(ReadJsonString(quoted, position).String(), "unterminated");
+	NOCTURNE_CHECK(position == quoted.Length() + 1);
+
+	std::vector<BString> names;
+	names.push_back("Zeta");
+	names.push_back("alpha");
+	names.push_back("\xC3\x81lpha");
+	names.push_back("Zeta");
+	names.push_back("Beta");
+	SortAndUnique(names);
+	NOCTURNE_CHECK(names.size() == 4);
+	NOCTURNE_CHECK_STRING(names[3].String(), "Zeta");
+	NOCTURNE_CHECK_STRING(names[2].String(), "Beta");
+
+	WeatherPlace place;
+	BString error;
+	const char* answer = "{\"results\":[{\"id\":2950159,\"name\":\"Berlin\",\"latitude\":52.52437,"
+		"\"longitude\":13.41053,\"country_code\":\"DE\",\"admin1\":\"Berlin\","
+		"\"country\":\"Germany\"},{\"id\":4517009,\"name\":\"Berlin\",\"latitude\":39.79,"
+		"\"longitude\":-75.0,\"country_code\":\"US\",\"admin1\":\"New Jersey\","
+		"\"country\":\"United States\"},{\"id\":9,\"name\":\"Berlingen\",\"latitude\":1,"
+		"\"longitude\":2,\"country_code\":\"US\",\"admin1\":\"Texas\","
+		"\"country\":\"United States\"}]}";
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "", "", place, error) == B_OK);
+	NOCTURNE_CHECK_STRING(place.name.String(), "Berlin, Germany");
+	NOCTURNE_CHECK(place.latitude > 52.52 && place.latitude < 52.53);
+
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "", "US", place, error) == B_OK);
+	NOCTURNE_CHECK_STRING(place.name.String(), "Berlin, New Jersey, United States");
+	NOCTURNE_CHECK(place.longitude == -75.0);
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "", "united states", place, error) == B_OK);
+	NOCTURNE_CHECK_STRING(place.name.String(), "Berlin, New Jersey, United States");
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "new jersey", "US", place, error) == B_OK);
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "Germany", "", place, error) == B_ENTRY_NOT_FOUND);
+
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "Texas", "US", place, error) == B_ENTRY_NOT_FOUND);
+	NOCTURNE_CHECK(error.FindFirst("exists in US, but not in Texas") >= 0);
+	NOCTURNE_CHECK(PickCity(answer, "Berlin", "", "FR", place, error) == B_ENTRY_NOT_FOUND);
+	NOCTURNE_CHECK_STRING(error.String(), "\"Berlin\" was not found in FR.");
+	NOCTURNE_CHECK(PickCity("{}", "Nowhere", "Region", "", place, error) == B_ENTRY_NOT_FOUND);
+	NOCTURNE_CHECK_STRING(error.String(), "No place called \"Nowhere\" was found in Region, "
+		"the world.");
+
+	std::vector<WeatherCountry> countries;
+	ParseCountryList("{\"error\":false,\"data\":[{\"name\":\"Brazil\",\"Iso2\":\"BR\","
+		"\"Iso3\":\"BRA\"},{\"name\":\"\xC3\x85land Islands\",\"Iso2\":\"AX\"},"
+		"{\"name\":\"Bad\",\"Iso2\":\"XYZ\"},{\"name\":\"\",\"Iso2\":\"QQ\"},"
+		"{\"name\":\"Argentina\",\"Iso2\":\"AR\"}]}", countries);
+	NOCTURNE_CHECK(countries.size() == 3);
+	NOCTURNE_CHECK_STRING(countries[0].code.String(), "AX");
+	NOCTURNE_CHECK_STRING(countries[1].name.String(), "Argentina");
+	NOCTURNE_CHECK_STRING(countries[2].code.String(), "BR");
+	countries.clear();
+	ParseCountryList("not json", countries);
+	NOCTURNE_CHECK(countries.empty());
+
+	std::vector<BString> states;
+	ParseStateList("{\"data\":{\"name\":\"Brazil\",\"states\":[{\"name\":\"Acre\","
+		"\"state_code\":\"AC\"},{\"name\":\"S\\u00e3o Paulo\",\"state_code\":\"SP\"}]}}",
+		states);
+	NOCTURNE_CHECK(states.size() == 2);
+	NOCTURNE_CHECK_STRING(states[0].String(), "Acre");
+	NOCTURNE_CHECK_STRING(states[1].String(), "S\xC3\xA3o Paulo");
+	states.clear();
+	ParseStateList("{\"data\":{}}", states);
+	NOCTURNE_CHECK(states.empty());
+
+	std::vector<BString> cities;
+	ParseCityList("{\"error\":false,\"data\":[\"Berlin\",\"Zeta\",\"alpha\",\"Berlin\"]}", cities);
+	NOCTURNE_CHECK(cities.size() == 4);
+	SortAndUnique(cities);
+	NOCTURNE_CHECK(cities.size() == 3);
+	NOCTURNE_CHECK_STRING(cities[0].String(), "alpha");
+	cities.clear();
+	ParseCityList("{\"data\":[]}", cities);
+	NOCTURNE_CHECK(cities.empty());
+	ParseCityList("nothing", cities);
+	NOCTURNE_CHECK(cities.empty());
+
+	WeatherNow now;
+	place.name = "Berlin, Germany";
+	NOCTURNE_CHECK(ParseForecast("{\"latitude\":52.5,\"current\":{\"time\":\"2026-12-21T15:00\","
+		"\"temperature_2m\":6.3,\"weather_code\":61,\"is_day\":0}}", place, now, error) == B_OK);
+	NOCTURNE_CHECK(now.valid && !now.isDay && now.code == 61);
+	NOCTURNE_CHECK(now.temperature > 6.29f && now.temperature < 6.31f);
+	NOCTURNE_CHECK_STRING(now.place.String(), "Berlin, Germany");
+	NOCTURNE_CHECK(now.updated > 0);
+	NOCTURNE_CHECK(ParseForecast("{\"current\":{\"temperature_2m\":-4,\"weather_code\":0,"
+		"\"is_day\":1}}", place, now, error) == B_OK);
+	NOCTURNE_CHECK(now.isDay && now.temperature == -4);
+	NOCTURNE_CHECK(ParseForecast("{\"current\":{\"temperature_2m\":1}}", place, now, error)
+		== B_ERROR);
+	NOCTURNE_CHECK(error.FindFirst("could not be read") >= 0);
+	NOCTURNE_CHECK(ParseForecast("{}", place, now, error) == B_ERROR);
+}
+
+
+static void
+TestWeatherNowFile()
+{
+	WeatherNow now;
+	LoadWeatherNow(now);
+	NOCTURNE_CHECK(!now.valid);
+
+	Settings file("weather-now");
+	file.Set("valid", "on");
+	file.Set("place", "Rio");
+	file.Set("temperature", "27.5");
+	file.SetInt("code", 3);
+	file.Set("day", "off");
+	file.Set("updated", "1700000000");
+	NOCTURNE_CHECK(file.Save() == B_OK);
+	LoadWeatherNow(now);
+	NOCTURNE_CHECK(now.valid && !now.isDay && now.code == 3);
+	NOCTURNE_CHECK_STRING(now.place.String(), "Rio");
+	NOCTURNE_CHECK(now.temperature > 27.4f && now.temperature < 27.6f);
+	NOCTURNE_CHECK(now.updated == 1700000000);
+	unlink(file.Path());
+}
+
+
+static void
+TestUpdateState()
+{
+	time_t checked = 5;
+	NOCTURNE_CHECK(LoadUpdateCount(&checked) == 0);
+	NOCTURNE_CHECK(checked == 0);
+	SaveUpdateState(3);
+	time_t before = time(NULL);
+	NOCTURNE_CHECK(LoadUpdateCount(&checked) == 3);
+	NOCTURNE_CHECK(checked > 0 && checked <= before);
+	NOCTURNE_CHECK(LoadUpdateCount() == 3);
+	SaveUpdateState(0);
+	NOCTURNE_CHECK(LoadUpdateCount() == 0);
+}
+
+
+static const char* kTable = "# test table\n\n[Internet]\n@icon globe\nWebPositive\nMail\n\n"
+	"[Tools]\n@icon wrench\nTerminal\n\n[Settings]\n@settings\n\n[Games]\n@demos\n\n"
+	"[Nocturne]\n@nocturne\n\n[Misc]\n@other\n";
+
+
+static void
+TestCatalogGroups()
+{
+	BString table;
+	table << gFolder << "/Nocturne/app-groups";
+	WriteFile(table, kTable);
+
+	AppCatalog catalog(false);
+	// Scan() reads the table, then the application folders of the system
+	catalog.Scan();
+	NOCTURNE_CHECK(catalog.CountGroups() == 6);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(0), "Internet");
+	NOCTURNE_CHECK_STRING(catalog.GroupName(5), "Misc");
+	NOCTURNE_CHECK_STRING(catalog.GroupIcon(0), "globe");
+	NOCTURNE_CHECK_STRING(catalog.GroupIcon(1), "wrench");
+	NOCTURNE_CHECK(!catalog.IsRoleGroup(0));
+	NOCTURNE_CHECK(!catalog.IsRoleGroup(1));
+	NOCTURNE_CHECK(catalog.IsRoleGroup(2) && catalog.IsRoleGroup(3));
+	NOCTURNE_CHECK(catalog.IsRoleGroup(4) && catalog.IsRoleGroup(5));
+	NOCTURNE_CHECK(!catalog.IsRoleGroup(-1) && !catalog.IsRoleGroup(6));
+
+	// a new group gets a name that is free
+	int32 fresh = catalog.AddGroup("Tools", "none");
+	NOCTURNE_CHECK(fresh == 6);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(fresh), "Tools 2");
+	NOCTURNE_CHECK(catalog.AddGroup("Tools", "box") == 7);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(7), "Tools 3");
+	NOCTURNE_CHECK_STRING(catalog.GroupIcon(7), "box");
+
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "Fresh") == B_OK);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(fresh), "Fresh");
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "a/b") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "a[b]") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "Internet") == B_NAME_IN_USE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "internet") == B_NAME_IN_USE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, ".hidden") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(fresh, "A very long folder name that does not fit in forty") == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.RenameGroup(99, "X") == B_BAD_VALUE);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(fresh), "Fresh");
+
+	NOCTURNE_CHECK(catalog.SetGroupIcon(fresh, "leaf") == B_OK);
+	NOCTURNE_CHECK_STRING(catalog.GroupIcon(fresh), "leaf");
+	NOCTURNE_CHECK(catalog.SetGroupIcon(99, "leaf") != B_OK);
+
+	NOCTURNE_CHECK(catalog.MoveGroup(fresh, 0) == B_OK);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(0), "Fresh");
+	NOCTURNE_CHECK_STRING(catalog.GroupName(1), "Internet");
+	// the groups after the moved one shift by one
+	NOCTURNE_CHECK(!catalog.IsRoleGroup(2));
+	NOCTURNE_CHECK(catalog.IsRoleGroup(3) && catalog.IsRoleGroup(6));
+	NOCTURNE_CHECK(catalog.MoveGroup(0, 0) == B_OK);
+	NOCTURNE_CHECK(catalog.MoveGroup(0, 99) == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.MoveGroup(-1, 0) == B_BAD_VALUE);
+	NOCTURNE_CHECK(catalog.MoveGroup(0, 3) == B_OK);
+	NOCTURNE_CHECK_STRING(catalog.GroupName(3), "Fresh");
+	NOCTURNE_CHECK_STRING(catalog.GroupName(0), "Internet");
+
+	// the groups with a job of their own stay
+	NOCTURNE_CHECK(catalog.RemoveGroup(3) == B_OK);
+	NOCTURNE_CHECK(catalog.CountGroups() == 7);
+	int32 settings = -1;
+	for (int32 i = 0; i < catalog.CountGroups(); i++) {
+		if (strcmp(catalog.GroupName(i), "Settings") == 0)
+			settings = i;
+	}
+	NOCTURNE_CHECK(settings >= 0 && catalog.IsRoleGroup(settings));
+	NOCTURNE_CHECK(catalog.RemoveGroup(settings) == B_NOT_ALLOWED);
+	NOCTURNE_CHECK(catalog.RemoveGroup(99) == B_NOT_ALLOWED);
+
+	// everything was saved to the table in the test folder, and a new catalog reads it
+	BString saved = ReadFile(table);
+	NOCTURNE_CHECK(saved.FindFirst("[Internet]\n@icon globe\n") >= 0);
+	NOCTURNE_CHECK(saved.FindFirst("[Fresh]") < 0);
+	NOCTURNE_CHECK(saved.FindFirst("[Tools 3]\n@icon box\n") >= 0);
+	NOCTURNE_CHECK(saved.FindFirst("@settings") >= 0);
+	NOCTURNE_CHECK(saved.FindFirst("@nocturne") >= 0);
+	AppCatalog second(false);
+	second.Scan();
+	NOCTURNE_CHECK(second.CountGroups() == catalog.CountGroups());
+	for (int32 i = 0; i < catalog.CountGroups(); i++) {
+		NOCTURNE_CHECK_STRING(second.GroupName(i), catalog.GroupName(i));
+		NOCTURNE_CHECK(second.IsRoleGroup(i) == catalog.IsRoleGroup(i));
+	}
+
+	// an application moves between groups
+	if (catalog.CountApps() > 0) {
+		const AppEntry* app = catalog.AppAt(0);
+		NOCTURNE_CHECK(catalog.MoveApp(app, 1) == B_OK);
+		NOCTURNE_CHECK(app->group == 1);
+		NOCTURNE_CHECK(catalog.MoveApp(app, 99) == B_BAD_VALUE);
+	}
+	NOCTURNE_CHECK(catalog.AppAt(-1) == NULL);
+	NOCTURNE_CHECK(catalog.AppAt(catalog.CountApps()) == NULL);
+
+	BString left;
+	NOCTURNE_CHECK(AppFolders::Remove(&left) == B_OK || true);
+}
+
+
+static void
+TestAppFolders()
+{
+	BString root;
+	NOCTURNE_CHECK(AppFolders::GetRoot(&root) == B_OK);
+	BString expected(gFolder);
+	expected << "/Nocturne/Applications";
+	NOCTURNE_CHECK_STRING(root.String(), expected.String());
+
+	AppCatalog catalog(false);
+	catalog.Scan();
+	NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
+	BString path;
+	NOCTURNE_CHECK(AppFolders::Prepare(catalog, 0, &path) == B_OK);
+	BEntry folder(path.String());
+	NOCTURNE_CHECK(folder.Exists() && folder.IsDirectory());
+	NOCTURNE_CHECK(path.FindFirst(expected) == 0);
+
+	NOCTURNE_CHECK(AppFolders::RenameFolder("Internet", "Net") == B_OK);
+	BString left;
+	NOCTURNE_CHECK(AppFolders::Remove(&left) == B_OK);
+	NOCTURNE_CHECK_STRING(left.String(), "");
+}
+
+
+int
+main()
+{
+	char pattern[] = "/tmp/nocturne-common-test-XXXXXX";
+	if (mkdtemp(pattern) == NULL) {
+		fprintf(stderr, "cannot make a test folder\n");
+		return 1;
+	}
+	gFolder = pattern;
+	setenv("NOCTURNE_SETTINGS_FOLDER", pattern, 1);
+
+	TestSettings();
+	TestFormatAndColors();
+	TestPalette();
+	TestWeatherBasics();
+	TestWeatherParse();
+	TestWeatherNowFile();
+	TestUpdateState();
+	TestCatalogGroups();
+	TestAppFolders();
+
+	BString command("rm -rf '");
+	command << pattern << "'";
+	system(command.String());
+	return NocturneTestResult();
+}

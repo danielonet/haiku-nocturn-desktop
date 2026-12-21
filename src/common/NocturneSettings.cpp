@@ -18,10 +18,20 @@
 
 namespace Nocturne {
 
+status_t
+SettingsFolder(BPath& path)
+{
+	const char* override = getenv("NOCTURNE_SETTINGS_FOLDER");
+	if (override != NULL && override[0] != '\0')
+		return path.SetTo(override);
+	return find_directory(B_USER_SETTINGS_DIRECTORY, &path);
+}
+
+
 Settings::Settings(const char* component)
 {
 	BPath path;
-	find_directory(B_USER_SETTINGS_DIRECTORY, &path);
+	SettingsFolder(path);
 	path.Append("Nocturne");
 	create_directory(path.Path(), 0755);
 	path.Append(component);

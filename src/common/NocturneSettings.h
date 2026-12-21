@@ -10,9 +10,16 @@
 // ~/config/settings/Nocturne/<component>. Plain text so people can read it.
 
 #include <Message.h>
+#include <Path.h>
 #include <String.h>
 
 namespace Nocturne {
+
+// The folder the user's settings are in: ~/config/settings, or the folder named in the
+// NOCTURNE_SETTINGS_FOLDER environment variable when it is set. The tests set it, so they never
+// touch the real files.
+status_t SettingsFolder(BPath& path);
+
 
 class Settings {
 public:
