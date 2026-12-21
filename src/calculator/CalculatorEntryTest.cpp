@@ -154,6 +154,25 @@ TestNegate()
 	entry.Negate();
 	NOCTURNE_CHECK_STRING(entry.Line(), "5");
 
+	// a line with more in it gets a bracket, and its value changes sign
+	entry.ClearLine();
+	entry.Insert("\xE2\x88\x92" "5-3");
+	entry.Negate();
+	NOCTURNE_CHECK_STRING(entry.Line(), "\xE2\x88\x92(\xE2\x88\x92" "5-3)");
+	NOCTURNE_CHECK_STRING(Answer(entry), "8");
+
+	entry.ClearLine();
+	entry.Insert("\xE2\x88\x92" "5\xE2\x88\x92" "3");
+	entry.Negate();
+	NOCTURNE_CHECK_STRING(Answer(entry), "8");
+
+	// the minus bracket is not around the whole line
+	entry.ClearLine();
+	entry.Insert("\xE2\x88\x92(1)+(2)");
+	entry.Negate();
+	NOCTURNE_CHECK_STRING(entry.Line(), "\xE2\x88\x92(\xE2\x88\x92(1)+(2))");
+	NOCTURNE_CHECK_STRING(Answer(entry), "-1");
+
 	entry.ClearLine();
 	entry.Insert("\xE2\x88\x92(1+2)");
 	entry.Negate();

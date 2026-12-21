@@ -22,6 +22,24 @@ StartsWith(const std::string& text, const char* prefix)
 }
 
 
+// Whether the bracket that opens at "open" is closed by the last character of the text
+static bool
+BracketClosesAtEnd(const std::string& text, size_t open)
+{
+	int32 depth = 0;
+	for (size_t i = open; i < text.length(); i++) {
+		if (text[i] == '(')
+			depth++;
+		else if (text[i] == ')') {
+			depth--;
+			if (depth == 0)
+				return i == text.length() - 1;
+		}
+	}
+	return false;
+}
+
+
 CalculatorEntry::CalculatorEntry()
 	:
 	fMemory(0),
@@ -157,13 +175,15 @@ CalculatorEntry::Negate()
 
 	std::string line = fLine;
 	const size_t signLength = strlen(kMinusSign);
-	if (StartsWith(line, "\xE2\x88\x92(") && line[line.length() - 1] == ')') {
+	if (StartsWith(line, "\xE2\x88\x92(") && BracketClosesAtEnd(line, signLength)) {
+		// the minus of a bracket around everything: take it off
 		line = line.substr(signLength + 1, line.length() - signLength - 2);
 	} else if (StartsWith(line, kMinusSign)
-		&& line.find_first_of("(+*/", signLength) == std::string::npos
+		&& line.find_first_of("(+-*/", signLength) == std::string::npos
 		&& line.find(kMinusSign, signLength) == std::string::npos
 		&& line.find("\xC3\x97") == std::string::npos
 		&& line.find("\xC3\xB7") == std::string::npos) {
+		// a minus in front of a plain number: take it off
 		line = line.substr(signLength);
 	} else
 		line = std::string(kMinusSign) + "(" + line + ")";
