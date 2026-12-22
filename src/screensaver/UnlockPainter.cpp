@@ -7,6 +7,7 @@
 #include "UnlockPainter.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <algorithm>
@@ -350,29 +351,134 @@ MakeEyeIcon(float scale, rgb_color base, rgb_color color)
 }
 
 
+// A value between two others: the first for an amount of 0, the second for 1.
+static float
+Mix(float first, float second, float amount)
+{
+	return first + (second - first) * amount;
+}
+
+
+// A little grain that is the same at every start: the hash of the position, between -1 and 1.
+static float
+Grain(int32 x, int32 y)
+{
+	uint32 value = static_cast<uint32>(x) * 73856093u ^ static_cast<uint32>(y) * 19349663u;
+	value ^= value >> 13;
+	value *= 1274126177u;
+	value ^= value >> 16;
+	return static_cast<float>(value & 0xffff) / 32767.5f - 1;
+}
+
+
+// How much of the pixel at (x, y) is inside a rounded rectangle, 0 to 1.
+static float
+RoundedCoverage(int32 x, int32 y, int32 width, int32 height, float radius)
+{
+	float centerX = x + 0.5f;
+	float centerY = y + 0.5f;
+	float cornerX = std::min(centerX, width - centerX);
+	float cornerY = std::min(centerY, height - centerY);
+	if (cornerX >= radius || cornerY >= radius)
+		return 1;
+
+	float distance = sqrtf((radius - cornerX) * (radius - cornerX)
+		+ (radius - cornerY) * (radius - cornerY));
+	return std::max(0.0f, std::min(1.0f, radius - distance + 0.5f));
+}
+
+
 BBitmap*
-MakeUnlockLabel(const char* text, float scale, rgb_color base, rgb_color color)
+MakeUnlockButtonFace(const char* text, float scale, int32 width, int32 height, rgb_color base,
+	rgb_color color, rgb_color ink, bool pressed)
 {
 	BFont font = UnlockFont(kUnlockButtonSize * scale, true);
 	font_height metrics;
 	font.GetHeight(&metrics);
 	float iconSize = roundf(18 * scale);
-	float textLeft = iconSize + roundf(8 * scale);
+	float gap = roundf(8 * scale);
 	float ascent = ceilf(metrics.ascent);
-	float height = std::max(iconSize, ascent + ceilf(metrics.descent));
-	BRect bounds(0, 0, textLeft + ceilf(font.StringWidth(text)), height - 1);
+	float textHeight = ascent + ceilf(metrics.descent);
+	float contentWidth = iconSize + gap + ceilf(font.StringWidth(text));
 
+	// the key and the word go on the plain color first, so that the soft texture can be put
+	// under them afterwards without losing the smooth edges of the letters
+	BRect bounds(0, 0, width - 1, height - 1);
 	BBitmap drawing(bounds, B_RGB32, true);
 	BView* view = StartDrawing(&drawing);
-	view->SetHighColor(base);
+	view->SetHighColor(color);
 	view->FillRect(bounds);
+	float left = floorf((width - contentWidth) / 2);
 	float iconTop = floorf((height - iconSize) / 2);
-	DrawKeyIcon(view, BRect(0, iconTop, iconSize - 1, iconTop + iconSize - 1), color);
+	DrawKeyIcon(view, BRect(left, iconTop, left + iconSize - 1, iconTop + iconSize - 1), ink);
 	view->SetFont(&font);
-	view->SetLowColor(base);
-	view->DrawString(text, BPoint(textLeft, ascent));
+	view->SetLowColor(color);
+	view->SetHighColor(ink);
+	view->DrawString(text, BPoint(left + iconSize + gap,
+		floorf((height - textHeight) / 2) + ascent));
 	FinishDrawing(&drawing, view);
-	return ClearBase(drawing, base);
+
+	BBitmap* face = new BBitmap(bounds, B_RGBA32);
+	float radius = std::max(2.0f, roundf(4 * scale));
+	float inkSpan = std::max(1.0f, static_cast<float>(abs(color.red - ink.red)
+		+ abs(color.green - ink.green) + abs(color.blue - ink.blue)));
+	for (int32 y = 0; y < height; y++) {
+		const uint8* from = static_cast<const uint8*>(drawing.Bits()) + y * drawing.BytesPerRow();
+		uint8* to = static_cast<uint8*>(face->Bits()) + y * face->BytesPerRow();
+
+		// a light top and a darker bottom, the other way round while the button is held
+		float down = height > 1 ? static_cast<float>(y) / (height - 1) : 0;
+		if (pressed)
+			down = 1 - down;
+		float lighten = Mix(0.20f, 0.0f, down);
+		float darken = Mix(0.0f, 0.16f, down);
+		if (pressed)
+			darken += 0.10f;
+
+		for (int32 x = 0; x < width; x++, from += 4, to += 4) {
+			float coverage = RoundedCoverage(x, y, width, height, radius);
+			if (coverage <= 0) {
+				memcpy(to, &B_TRANSPARENT_MAGIC_RGBA32, 4);
+				continue;
+			}
+
+			// how much of this pixel is the word and the key: 0 on the plain color
+			float strength = static_cast<float>(abs(color.red - from[2])
+				+ abs(color.green - from[1]) + abs(color.blue - from[0])) / inkSpan;
+			strength = std::min(1.0f, strength);
+
+			// a bright line along the top edge and a dark one along the bottom
+			float edge = 0;
+			if (y == 0)
+				edge = 0.28f;
+			else if (y == height - 1)
+				edge = -0.2f;
+			float grain = Grain(x, y) * 0.035f;
+
+			float channels[3] = { static_cast<float>(color.blue), static_cast<float>(color.green),
+				static_cast<float>(color.red) };
+			float inks[3]
+				= { static_cast<float>(ink.blue), static_cast<float>(ink.green),
+					static_cast<float>(ink.red) };
+			float edges[3]
+				= { static_cast<float>(base.blue), static_cast<float>(base.green),
+					static_cast<float>(base.red) };
+			for (int32 i = 0; i < 3; i++) {
+				float value = Mix(channels[i], 255, lighten);
+				value = Mix(value, 0, darken);
+				if (edge > 0)
+					value = Mix(value, 255, edge);
+				else if (edge < 0)
+					value = Mix(value, 0, -edge);
+				value = value * (1 + grain);
+				value = Mix(value, inks[i], strength);
+				value = Mix(edges[i], value, coverage);
+				to[i] = static_cast<uint8>(std::max(0.0f, std::min(255.0f, value + 0.5f)));
+			}
+			to[3] = 255;
+		}
+	}
+	return face;
 }
 
 

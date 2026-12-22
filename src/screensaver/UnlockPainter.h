@@ -43,7 +43,10 @@ BBitmap* MakeUnlockBackdrop(const BBitmap* glass, const UnlockLayout& layout,
 
 // The contents of the two buttons, for a button filled with the color "base".
 BBitmap* MakeEyeIcon(float scale, rgb_color base, rgb_color color);
-BBitmap* MakeUnlockLabel(const char* text, float scale, rgb_color base, rgb_color color);
+// The whole face of the Unlock button: the color with a soft texture, the key and the word.
+// What lies outside its rounded corners is transparent, so the button shows through there.
+BBitmap* MakeUnlockButtonFace(const char* text, float scale, int32 width, int32 height,
+	rgb_color base, rgb_color color, rgb_color ink, bool pressed);
 
 // The average color of a bitmap along the edge of an area, which is where a control's rounded
 // corners meet its background.
