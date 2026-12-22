@@ -23,6 +23,9 @@
 // What a default button adds on each side for its frame.
 static const float kDefaultButtonFrame = 3;
 
+// The edge of a button, which the face of the Unlock button stays inside.
+static const float kUnlockFaceInset = 2;
+
 
 UnlockDialog::UnlockDialog(const char* keymap, const char* owner, bool poem)
 	:
@@ -301,9 +304,19 @@ UnlockDialog::_ArrangeButtons()
 	BRect frame = fLayout.unlock.InsetByCopy(-kDefaultButtonFrame, -kDefaultButtonFrame);
 	fUnlock->MoveTo(frame.LeftTop());
 	fUnlock->ResizeTo(frame.Width(), frame.Height());
-	icon = MakeUnlockLabel(fTexts.button.String(), fScale, ui_color(B_CONTROL_HIGHLIGHT_COLOR),
-		ui_color(B_WINDOW_TEXT_COLOR));
+	// the face covers the button inside its edge, the control look draws the rest
+	int32 inset = static_cast<int32>(roundf(kUnlockFaceInset * fScale));
+	int32 width = static_cast<int32>(fLayout.unlock.Width()) + 1 - 2 * inset;
+	int32 height = static_cast<int32>(fLayout.unlock.Height()) + 1 - 2 * inset;
+	rgb_color back = ui_color(B_CONTROL_BACKGROUND_COLOR);
+	rgb_color amber = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	rgb_color ink = ui_color(B_WINDOW_TEXT_COLOR);
+	icon = MakeUnlockButtonFace(fTexts.button.String(), fScale, width, height, back, amber, ink,
+		false);
 	fUnlock->SetIconBitmap(icon, B_INACTIVE_ICON_BITMAP, 0);
+	delete icon;
+	icon = MakeUnlockButtonFace(fTexts.button.String(), fScale, width, height, back, amber, ink,
+		true);
 	fUnlock->SetIconBitmap(icon, B_ACTIVE_ICON_BITMAP, 0);
 	delete icon;
 }
