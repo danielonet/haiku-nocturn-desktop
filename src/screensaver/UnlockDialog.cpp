@@ -252,7 +252,9 @@ UnlockDialog::_EmptyLayout(BLayout* layout)
 void
 UnlockDialog::_ArrangeField()
 {
-	BFont font = UnlockFont(kUnlockLabelSize * fScale);
+	// larger than the label, and bold while hidden, because the dot of a hidden password
+	// grows with both
+	BFont font = UnlockFont(kUnlockFieldSize * fScale, true);
 	fPassword->SetFont(&font);
 	fPassword->MoveTo(fLayout.field.LeftTop());
 	fPassword->ResizeTo(fLayout.field.Width(), fLayout.field.Height());
@@ -260,7 +262,7 @@ UnlockDialog::_ArrangeField()
 	// The text view inside the field was laid out for the old size, so it sits at the top of
 	// the field. It fills the field now, with its line in the middle and room on the left.
 	BTextView* textView = fPassword->TextView();
-	textView->SetFontAndColor(&font, B_FONT_SIZE);
+	textView->SetFontAndColor(&font, B_FONT_ALL);
 	BRect inside = fPassword->Bounds().InsetByCopy(2, 2);
 	textView->MoveTo(inside.LeftTop());
 	textView->ResizeTo(inside.Width(), inside.Height());
@@ -334,6 +336,8 @@ UnlockDialog::_ShowPassword(bool show)
 	int32 start;
 	int32 end;
 	textView->GetSelection(&start, &end);
+	BFont font = UnlockFont(kUnlockFieldSize * fScale, !show);
+	textView->SetFontAndColor(&font, B_FONT_ALL);
 	textView->HideTyping(!show);
 	textView->SetText(text.String());
 	textView->Select(start, end);

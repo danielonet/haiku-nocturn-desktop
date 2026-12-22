@@ -18,6 +18,7 @@
 static const float kUnlockWidth = 704;
 static const float kUnlockHeight = 384;
 static const float kUnlockLabelSize = 18;
+static const float kUnlockFieldSize = 26;
 static const float kUnlockTitleSize = 19;
 static const float kUnlockTabSize = 15;
 static const float kUnlockSmallSize = 14.5f;
