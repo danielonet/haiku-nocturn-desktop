@@ -7,7 +7,7 @@ reconceptualizing Haiku desktop design and usability
 
 ### Systems
 
-Nocturne runs on Haiku (R1/beta6 and the nightlies) and on [RenkuOS](https://github.com/idumych/Source), a fork of Haiku, both x86_64. It is the same package and the same installer on both. The few places that differ ask the system which one it is (a folder called `renkuos` in `/boot/system/data` marks RenkuOS): the build fetches the source of app_server from the right project, the windows say "stock RenkuOS" instead of "stock Haiku", and the logs name the system and its build. Both are tested: `make test` in the app folders, and the package installed, turned on and removed again on each.
+Nocturne runs on Haiku (R1/beta6 and the nightlies) and on [RenkuOS](https://github.com/idumych/Source), a fork of Haiku, both x86_64. It is the same package and the same installer on both. The few places that differ ask the system which one it is (a folder called `renkuos` in `/boot/system/data` marks RenkuOS): the build fetches the source of app_server from the right project, the windows say "stock RenkuOS" instead of "stock Haiku", and the logs name the system and its build. Both are tested: `make test` in the app folders, and the package installed, turned on and removed again on each. A package built on Haiku was also installed on RenkuOS and one built on RenkuOS on Haiku, and both worked, so the release has one `.hpkg` for both systems.
 
 ### As a package (like any Haiku app)
 
