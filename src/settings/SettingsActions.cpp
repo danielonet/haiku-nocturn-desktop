@@ -24,6 +24,7 @@
 
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
+#include "NocturneSystem.h"
 #include "SettingsDefs.h"
 
 
@@ -101,7 +102,7 @@ ListWallpapers(std::vector<BPath>& pictures)
 }
 
 
-// The picture of each desktop: the user's choice, else the Nocturne desktop of that number.
+// The picture of each desktop: the user's choice, else the default of this system for that number.
 // Returns false when the choice of a desktop is missing and the folder has no such picture.
 bool
 WallpaperChoices(BPath choices[])
@@ -110,9 +111,6 @@ WallpaperChoices(BPath choices[])
 	wallpaper.Load();
 	BPath folder;
 	FindNocturneFile("data/artwork/wallpaper/nocturne", folder);
-	static const char* const kDefaults[kDesktops] = {"Nocturne Desktop 1 - Relief.jpg",
-		"Nocturne Desktop 2 - Drift.jpg", "Nocturne Desktop 3 - Veins.jpg",
-		"Nocturne Desktop 4 - Sprout.jpg"};
 	bool complete = true;
 	for (int32 i = 0; i < kDesktops; i++) {
 		BString key("desktop");
@@ -122,8 +120,16 @@ WallpaperChoices(BPath choices[])
 			choices[i].SetTo(chosen.String());
 			continue;
 		}
+		// the pictures of this system, else the Haiku ones when an older install lacks them
+		char name[128];
+		DefaultDesktopWallpaper(RunningSystemFlavor(), i, name, sizeof(name));
 		choices[i].SetTo(folder.Path());
-		choices[i].Append(kDefaults[i]);
+		choices[i].Append(name);
+		if (!BEntry(choices[i].Path()).Exists()) {
+			DefaultDesktopWallpaper(kFlavorHaiku, i, name, sizeof(name));
+			choices[i].SetTo(folder.Path());
+			choices[i].Append(name);
+		}
 		if (!BEntry(choices[i].Path()).Exists())
 			complete = false;
 	}

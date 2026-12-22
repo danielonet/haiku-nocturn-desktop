@@ -183,9 +183,14 @@ if [ "$activate" = 1 ]; then
 	"$np/bin/nocturne_look" nocturne
 	if [ "$wallpaper" = 1 ]; then
 		dir="$np/data/artwork/wallpaper/nocturne"
-		"$np/bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief.jpg" \
-			"$dir/Nocturne Desktop 2 - Drift.jpg" "$dir/Nocturne Desktop 3 - Veins.jpg" \
-			"$dir/Nocturne Desktop 4 - Sprout.jpg" || true
+		# RenkuOS starts with the "(Raiku)" pictures, Haiku with the plain ones
+		suffix=""
+		[ -d /boot/system/data/renkuos ] && suffix=" (Raiku)"
+		[ -f "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" ] || suffix=""
+		"$np/bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" \
+			"$dir/Nocturne Desktop 2 - Drift$suffix.jpg" \
+			"$dir/Nocturne Desktop 3 - Veins$suffix.jpg" \
+			"$dir/Nocturne Desktop 4 - Sprout$suffix.jpg" || true
 	fi
 	"$np/bin/nocturne_start"
 	# the icons go clear of the top bar and the dock, so the dock has to be running

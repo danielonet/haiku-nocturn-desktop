@@ -604,6 +604,19 @@ TestSystemFlavor()
 	SystemBuildAt(renku.String(), tiny, sizeof(tiny));
 	NOCTURNE_CHECK_STRING(tiny, "bui");
 
+	// the pictures the desktops start with: plain on Haiku, "(Raiku)" on a fork
+	char picture[128];
+	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorHaiku, 0, picture, sizeof(picture)));
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 1 - Relief.jpg");
+	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorHaiku, 3, picture, sizeof(picture)));
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 4 - Sprout.jpg");
+	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorRenkuOS, 0, picture, sizeof(picture)));
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 1 - Relief (Raiku).jpg");
+	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorRenkuOS, 2, picture, sizeof(picture)));
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 3 - Veins (Raiku).jpg");
+	NOCTURNE_CHECK(!DefaultDesktopWallpaper(kFlavorHaiku, 4, picture, sizeof(picture)));
+	NOCTURNE_CHECK(!DefaultDesktopWallpaper(kFlavorRenkuOS, -1, picture, sizeof(picture)));
+
 	// what the log says
 	char text[128];
 	DescribeSystemAt(haiku.String(), "Haiku R1~beta6 hrev59866+79", text, sizeof(text));
