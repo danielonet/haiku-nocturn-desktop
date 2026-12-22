@@ -12,12 +12,14 @@
 #include <Message.h>
 #include <Messenger.h>
 #include <Path.h>
+#include <String.h>
 #include <StringView.h>
 #include <TranslationUtils.h>
 #include <Window.h>
 
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
+#include "NocturneSystem.h"
 #include "SettingsDefs.h"
 #include "SplashView.h"
 
@@ -39,14 +41,16 @@ WelcomeWindow::WelcomeWindow(BMessenger target)
 	BButton* turnOn = new BButton("Turn on Nocturne", new BMessage(kMsgTurnOn));
 	turnOn->MakeDefault(true);
 
+	BString goBack;
+	goBack << "You can go back to stock " << RunningSystemName() << " any time: Settings > Reset.";
+
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(new SplashView(picture))
 		.AddGroup(B_VERTICAL, B_USE_DEFAULT_SPACING)
 			.SetInsets(B_USE_WINDOW_SPACING)
 			.Add(new BStringView(NULL,
 				"Nocturne is installed. Turn it on to switch this desktop to the Nocturne look."))
-			.Add(new BStringView(NULL,
-				"You can go back to stock Haiku any time: Settings > Reset."))
+			.Add(new BStringView(NULL, goBack.String()))
 			.AddGroup(B_HORIZONTAL)
 				.AddGlue()
 				.Add(later)

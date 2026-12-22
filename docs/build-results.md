@@ -490,3 +490,11 @@ Leftovers:
 - The background is the last frame the saver drew, no longer the bare photo, so the clock and the other widgets go on behind the larger window.
 - `DrawLeaf` (to `NocturneDrawing`) and `Keymaps` moved from the dock to `src/common`, because the saver uses them too.
 - Checked: the layout test (124 checks, run on Linux with Haiku's own `BRect` and `BPoint`), and a type check of the saver against the beta5 and nightly headers and of the dock against the nightly ones. Not checked: a build and a run on Haiku, so the look, the unlock with Return and by mouse, the eye button and Caps Lock need a try on the VM.
+
+## 52. RenkuOS
+
+- RenkuOS (nightly build00030, a community fork of Haiku) was installed on its own VM next to the Haiku one, built from its ISO, and Nocturne was built and run on it. `uname` still says "Haiku", so the system is told apart by the folder `/boot/system/data/renkuos` (its `build` file holds the build name).
+- `src/common/NocturneSystem.h` holds that check (`RunningSystemFlavor()`, `RunningSystemName()`, `DescribeSystemAt()`). `NOCTURNE_SYSTEM_DATA_FOLDER` points it at a test folder. Programs log the system and build at start, and the texts that said "Haiku" for the stock look (Settings Appearance and Reset, Welcome, Uninstall) say "RenkuOS" there.
+- `install.sh` takes the app_server headers from RenkuOS's own source (`idumych/Source`) on RenkuOS and from Haiku's on Haiku. RenkuOS's `Decorator.h` only adds a non-virtual `GetShape` and a `ShapeRect`, so a decorator built from either set loads; `Desktop.h` differs (the compositor), but Nocturne does not use it.
+- Found on RenkuOS: unmodified `main` builds and all the unit tests pass (1,092 checks before the new ones). The decorator, control look, wallpaper, top bar, dock, themes, Settings, Updates, Network, Vitals, Calculator, Player, Disk Usage, the screen saver with its unlock dialog and the uninstall (stock look back) all worked. No RenkuOS-only code was needed for them, only the names above.
+- Not tested: the RenkuOS images other than the nightly x86_64 one, Haiku-specific features RenkuOS may have changed that Nocturne does not touch, and an upgrade of RenkuOS itself while Nocturne is installed.

@@ -18,6 +18,7 @@
 
 #include "NocturneLog.h"
 #include "NocturnePaths.h"
+#include "NocturneSystem.h"
 
 
 static const char* const kSignature = "application/x-vnd.Nocturne-Uninstall";
@@ -36,10 +37,12 @@ public:
 	virtual void
 	ReadyToRun()
 	{
-		BAlert* alert = new BAlert("Uninstall",
-			"Remove Nocturne completely?\n\nHaiku goes back to its stock look, and everything "
-			"Nocturne installed is deleted, including its settings and the package.",
-			"Cancel", "Remove Nocturne", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		BString question;
+		question << "Remove Nocturne completely?\n\n" << Nocturne::RunningSystemName()
+			<< " goes back to its stock look, and everything Nocturne installed is deleted, "
+			"including its settings and the package.";
+		BAlert* alert = new BAlert("Uninstall", question.String(), "Cancel", "Remove Nocturne",
+			NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 		alert->SetShortcut(0, B_ESCAPE);
 		// Return must not remove everything
 		alert->ButtonAt(0)->MakeDefault(true);

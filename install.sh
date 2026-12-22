@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nocturne installer. Run it on Haiku (x86_64) from the repository folder:
+# Nocturne installer. Run it on Haiku or RenkuOS (x86_64) from the repository folder:
 #
 #   ./install.sh                  build everything and install it for this user
 #   ./install.sh --keep-deskbar   same, but keep the Deskbar (no dock at login)
@@ -42,7 +42,7 @@ done
 # the release download carries the binaries in a prebuilt folder next to this script
 [ -z "$prebuilt" ] && [ -z "$build_only" ] && [ -d "$here/prebuilt" ] && prebuilt="$here/prebuilt"
 
-[ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku only." >&2; exit 1; }
+[ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku and RenkuOS only." >&2; exit 1; }
 [ "$(uname -m)" = "x86_64" ] || echo "warning: only x86_64 has been tested" >&2
 
 # ------------------------------------------------------------------ build
@@ -56,15 +56,22 @@ if [ -z "$prebuilt" ]; then
 	[ -f /boot/system/develop/headers/freetype2/ft2build.h ] || pkgman install -y freetype_devel
 
 	mkdir -p "$build_dir"
-	# The decorator needs app_server's headers, which haiku_devel does not ship.
-	hs="${NOCTURNE_HAIKU_SRC:-$HOME/.cache/nocturne/haiku-src}"
+	# The decorator needs app_server's headers, which haiku_devel does not ship. RenkuOS, a fork
+	# of Haiku, has an app_server of its own, so there they come from its source; its folder in
+	# the system's data folder is what tells the two apart.
+	if [ -d /boot/system/data/renkuos ]; then
+		flavor=RenkuOS; remote=https://github.com/idumych/Source; cache=renkuos-src
+	else
+		flavor=Haiku; remote=https://github.com/haiku/haiku; cache=haiku-src
+	fi
+	hs="${NOCTURNE_HAIKU_SRC:-$HOME/.cache/nocturne/$cache}"
 	if [ ! -f "$hs/src/servers/app/decorator/TabDecorator.h" ]; then
-		log "Fetching Haiku's app_server headers (about 20 MB, sparse)"
+		log "Fetching $flavor's app_server headers (about 20 MB, sparse)"
 		rm -rf "$hs"; mkdir -p "$hs"
-		( cd "$hs" && git init -q && git remote add origin https://github.com/haiku/haiku \
+		( cd "$hs" && git init -q && git remote add origin "$remote" \
 			&& git config core.sparseCheckout true && git sparse-checkout init --cone \
 			&& git sparse-checkout set headers/private src/servers/app headers/libs/agg \
-			&& git fetch -q --depth 1 --filter=blob:none origin master && git checkout -q FETCH_HEAD )
+			&& git fetch -q --depth 1 --filter=blob:none origin HEAD && git checkout -q FETCH_HEAD )
 	fi
 
 	# an app that is running while its file is rebuilt and replaced can crash

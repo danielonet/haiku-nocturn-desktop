@@ -46,6 +46,8 @@
 #include <Message.h>
 #include <OS.h>
 
+#include "NocturneSystem.h"
+
 namespace Nocturne {
 namespace Log {
 
@@ -420,10 +422,20 @@ Start(const char* program)
 	_Rotate(state);
 
 	struct utsname system;
-	char text[256] = "started";
+	char text[512] = "started";
 	if (uname(&system) == 0) {
-		snprintf(text, sizeof(text), "started (%s %s %s)", system.sysname, system.release,
+		char kernel[256];
+		snprintf(kernel, sizeof(kernel), "%s %s %s", system.sysname, system.release,
 			system.version);
+
+		// on a fork of Haiku, such as RenkuOS, uname() still says Haiku
+		char dataFolder[1024];
+		char description[384];
+		if (SystemDataFolder(dataFolder, sizeof(dataFolder)))
+			DescribeSystemAt(dataFolder, kernel, description, sizeof(description));
+		else
+			snprintf(description, sizeof(description), "%s", kernel);
+		snprintf(text, sizeof(text), "started (%s)", description);
 	}
 	_Append(state, "INFO", text);
 	pthread_mutex_unlock(&state.lock);

@@ -34,6 +34,7 @@
 #include "NocturnePalette.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
+#include "NocturneSystem.h"
 #include "NocturneWeather.h"
 #include "PlacePicker.h"
 #include "SettingsActions.h"
@@ -68,9 +69,13 @@ SettingsWindow::_AppearancePage()
 		"Nocturne Dracula: a lighter night, purple and pink",
 		"A softer dark with purple and pink accents.", make_color(40, 42, 54),
 		make_color(68, 71, 90), make_color(189, 147, 249));
-	fThemeRows[3] = new ThemeRow("stock", "Haiku: the stock look",
-		"Haiku's own colors, windows and fonts.", make_color(216, 216, 216),
-		make_color(170, 170, 170), make_color(51, 102, 152));
+	BString system = RunningSystemName();
+	BString stockTitle;
+	stockTitle << system << ": the stock look";
+	BString stockSubtitle;
+	stockSubtitle << system << "'s own colors, windows and fonts.";
+	fThemeRows[3] = new ThemeRow("stock", stockTitle.String(), stockSubtitle.String(),
+		make_color(216, 216, 216), make_color(170, 170, 170), make_color(51, 102, 152));
 	for (int32 i = 0; i < kThemeCount; i++)
 		themes->AddView(fThemeRows[i]);
 	g->AddView(themesBox);
@@ -167,8 +172,9 @@ SettingsWindow::_LayoutPage()
 	BString mode = fLayout.Get("mode", "dock");
 	desktop->AddView(
 		_Radio("Top bar and dock, with a start button", kMsgLayout, "dock", mode == "dock"));
-	desktop->AddView(_Radio("Deskbar: Haiku's own, in the top-right corner", kMsgLayout,
-		"deskbar", mode == "deskbar"));
+	BString deskbar;
+	deskbar << "Deskbar: " << RunningSystemName() << "'s own, in the top-right corner";
+	desktop->AddView(_Radio(deskbar.String(), kMsgLayout, "deskbar", mode == "deskbar"));
 	desktop->AddView(new BStringView(
 		NULL, "Switching starts or quits the Nocturne dock and the Deskbar right away."));
 	g->AddView(desktopCard);
@@ -501,9 +507,12 @@ SettingsWindow::_ResetPage()
 	BGroupLayout* g;
 	BView* v = _Page(g);
 	g->AddView(_Title("Reset", NULL));
-	g->AddView(new BStringView(NULL, "Go back to Nocturne's defaults, or to stock Haiku."));
+	BString system = RunningSystemName();
+	BString intro;
+	intro << "Go back to Nocturne's defaults, or to stock " << system << ".";
+	g->AddView(new BStringView(NULL, intro.String()));
 
-	// the icon of this app stands for Nocturne; Haiku's own logo is the About app's icon
+	// the icon of this app stands for Nocturne; the system's own logo is the About app's icon
 	app_info info;
 	be_app->GetAppInfo(&info);
 	entry_ref haikuRef;
@@ -514,7 +523,9 @@ SettingsWindow::_ResetPage()
 
 	static const char* const kNocturneLines[] = {"Dark palette and amber accent,",
 		"Inter and JetBrains Mono fonts,", "the top bar and dock, and the Nocturne wallpaper."};
-	static const char* const kHaikuLines[] = {"Haiku's own colors and windows,",
+	BString ownColors;
+	ownColors << system << "'s own colors and windows,";
+	const char* const stockLines[] = {ownColors.String(),
 		"original fonts, the classic Deskbar and", "start menu, and the default blue wallpaper."};
 
 	BView* cards = new BView("cards", 0);
@@ -524,9 +535,14 @@ SettingsWindow::_ResetPage()
 	cardsLayout->AddView(_ResetCard(info.ref, "Nocturne Defaults",
 		"Restore Nocturne's signature look.", kNocturneLines, 3,
 		"Restore Nocturne Defaults", kMsgResetDefaults, true));
-	cardsLayout->AddView(_ResetCard(haikuRef, "Stock Haiku",
-		"Switch back to the classic Haiku experience.", kHaikuLines, 3,
-		"Switch to Stock Haiku", kMsgResetStock, false));
+	BString stockName;
+	stockName << "Stock " << system;
+	BString stockSummary;
+	stockSummary << "Switch back to the classic " << system << " experience.";
+	BString stockButton;
+	stockButton << "Switch to Stock " << system;
+	cardsLayout->AddView(_ResetCard(haikuRef, stockName.String(), stockSummary.String(), stockLines,
+		3, stockButton.String(), kMsgResetStock, false));
 	g->AddView(cards);
 
 	BGroupLayout* noteLayout;
@@ -541,8 +557,10 @@ SettingsWindow::_ResetPage()
 	BButton* remove = new BButton("Remove Nocturne" B_UTF8_ELLIPSIS, new BMessage(kMsgRemove));
 	remove->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_UNSET));
 	dangerLayout->AddView(remove);
-	BStringView* warning = new BStringView(NULL, "Removes Nocturne completely from your "
-		"system: stock Haiku comes back and all Nocturne files and settings are deleted.");
+	BString removal;
+	removal << "Removes Nocturne completely from your system: stock " << system
+		<< " comes back and all Nocturne files and settings are deleted.";
+	BStringView* warning = new BStringView(NULL, removal.String());
 	warning->SetHighColor(ui_color(B_FAILURE_COLOR));
 	dangerLayout->AddView(warning);
 	g->AddView(danger);
