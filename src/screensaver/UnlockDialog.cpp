@@ -268,9 +268,14 @@ UnlockDialog::_ArrangeField()
 	font.GetHeight(&metrics);
 	float lineHeight = ceilf(metrics.ascent + metrics.descent + metrics.leading);
 	float side = roundf(10 * fScale);
-	textView->SetInsets(side, std::max(0.0f, floorf((inside.Height() + 1 - lineHeight) / 2)),
-		side, 0);
+	float top = std::max(0.0f, floorf((inside.Height() + 1 - lineHeight) / 2));
+	textView->SetInsets(side, top, side, 0);
 	textView->SetText("");
+
+	// the insets alone left the line at the top of the field on Haiku, so the text rectangle,
+	// which is where the line is drawn, gets the same top and sides
+	BRect bounds = textView->Bounds();
+	textView->SetTextRect(BRect(side, top, bounds.right - side, bounds.bottom));
 	fPassword->MakeFocus(true);
 }
 
