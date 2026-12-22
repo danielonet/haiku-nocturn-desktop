@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Cleans the four desktop wallpapers and makes the "raiku" set from them.
+"""Cleans the four desktop wallpapers and makes the "renkuos" set from them.
 
 The leaf pictures have a pegboard grid of small dots baked into the dark areas and along the
 edges. Step one smooths everything except the artwork (outlines, veins, glowing leaves) and
-puts a little grain back. Step two writes "raiku" instead of "haiku" at the bottom right and
+puts a little grain back. Step two writes "renkuos" instead of "haiku" at the bottom right and
 turns the grey-black ground into a lighter dark blue; the colored leaves keep their colors.
 
 Needs Python 3, Pillow and the Noto Sans font.
 
-    python3 make_raiku_wallpapers.py <folder with the four pictures> <clean-folder> <raiku-folder>
+    python3 make_renkuos_wallpapers.py <folder with the four pictures> <clean-folder> <renkuos-folder>
 
-Run it on the original pictures. The clean folder holds the same names, the raiku folder
-names with " (Raiku)" added.
+Run it on the original pictures. The clean folder holds the same names, the renkuos folder
+names with " (RenkuOS)" added.
 """
 
 import glob
@@ -139,12 +139,14 @@ def write_word(image, box, text, color):
 			break
 		size *= (right - left) / width
 	margin = 40
-	canvas = Image.new("L", ((right - left + 2 * margin) * scale,
-		(bottom - top + 2 * margin) * scale), 0)
+	# room for the new word, which can be wider than the old one
+	room = max(right - left, int(font.getlength(text) / scale) + 1)
+	canvas = Image.new("L", ((room + 2 * margin) * scale, (bottom - top + 2 * margin) * scale), 0)
 	ImageDraw.Draw(canvas).text((canvas.width - margin * scale - font.getlength(text),
 		canvas.height - margin * scale), text, font=font, fill=255, anchor="ls")
 	mask = canvas.resize((canvas.width // scale, canvas.height // scale), Image.LANCZOS)
-	origin = (left - margin, top - margin)
+	# right aligned with the old word
+	origin = (right + margin - mask.width, top - margin)
 	light = ImageChops.offset(mask, 0, -1).point(lambda v: int(v * 0.35))
 	dark = ImageChops.offset(mask, 0, 1).point(lambda v: int(v * 0.45))
 	region = image.crop((origin[0], origin[1], origin[0] + mask.width, origin[1] + mask.height))
@@ -177,9 +179,9 @@ def main():
 	if len(sys.argv) != 4:
 		print(__doc__)
 		sys.exit(1)
-	source, cleanFolder, raikuFolder = sys.argv[1:]
+	source, cleanFolder, renkuosFolder = sys.argv[1:]
 	os.makedirs(cleanFolder, exist_ok=True)
-	os.makedirs(raikuFolder, exist_ok=True)
+	os.makedirs(renkuosFolder, exist_ok=True)
 	for path in sorted(glob.glob(os.path.join(source, "*.jpg"))):
 		name = os.path.basename(path)
 		key = name.split(" - ")[1][:-4]
@@ -197,8 +199,8 @@ def main():
 			shutil.copyfile(path, os.path.join(cleanFolder, name))
 		color = word_color(image, box)
 		erase_word(image, box)
-		write_word(image, box, "raiku", color)
-		blue_ground(image).save(os.path.join(raikuFolder, name.replace(".jpg", " (Raiku).jpg")),
+		write_word(image, box, "renkuos", color)
+		blue_ground(image).save(os.path.join(renkuosFolder, name.replace(".jpg", " (RenkuOS).jpg")),
 			quality=QUALITY)
 		print(key)
 

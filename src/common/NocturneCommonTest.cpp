@@ -604,16 +604,16 @@ TestSystemFlavor()
 	SystemBuildAt(renku.String(), tiny, sizeof(tiny));
 	NOCTURNE_CHECK_STRING(tiny, "bui");
 
-	// the pictures the desktops start with: plain on Haiku, "(Raiku)" on a fork
+	// the pictures the desktops start with: plain on Haiku, "(RenkuOS)" on a fork
 	char picture[128];
 	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorHaiku, 0, picture, sizeof(picture)));
 	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 1 - Relief.jpg");
 	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorHaiku, 3, picture, sizeof(picture)));
 	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 4 - Sprout.jpg");
 	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorRenkuOS, 0, picture, sizeof(picture)));
-	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 1 - Relief (Raiku).jpg");
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 1 - Relief (RenkuOS).jpg");
 	NOCTURNE_CHECK(DefaultDesktopWallpaper(kFlavorRenkuOS, 2, picture, sizeof(picture)));
-	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 3 - Veins (Raiku).jpg");
+	NOCTURNE_CHECK_STRING(picture, "Nocturne Desktop 3 - Veins (RenkuOS).jpg");
 	NOCTURNE_CHECK(!DefaultDesktopWallpaper(kFlavorHaiku, 4, picture, sizeof(picture)));
 	NOCTURNE_CHECK(!DefaultDesktopWallpaper(kFlavorRenkuOS, -1, picture, sizeof(picture)));
 
