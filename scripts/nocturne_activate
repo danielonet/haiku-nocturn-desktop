@@ -40,9 +40,9 @@ ln -sf "$root/apps/Nocturne/NocturneUninstall" "$HOME/Desktop/Uninstall Nocturne
 "$bin/nocturne_look" nocturne
 "$bin/nocturne_apply" saver || true
 if [ "$wallpaper" = 1 ]; then
-	# RenkuOS starts with the "(Raiku)" pictures, Haiku with the plain ones
+	# RenkuOS starts with the "(RenkuOS)" pictures, Haiku with the plain ones
 	system_suffix=""
-	[ -d /boot/system/data/renkuos ] && system_suffix=" (Raiku)"
+	[ -d /boot/system/data/renkuos ] && system_suffix=" (RenkuOS)"
 	for folder in "$np" /boot/system; do
 		dir="$folder/data/artwork/wallpaper/nocturne"
 		suffix="$system_suffix"

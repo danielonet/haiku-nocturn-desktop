@@ -152,7 +152,7 @@ cp "$here/packages/nocturne_desktop/app-image.jpg" "$here/design/assets/splash.p
 mkdir -p "$np/data/artwork/wallpaper/nocturne"
 cp "$here/packages/nocturne_desktop/wallpapers/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 cp "$here/packages/nocturne_desktop/desktops/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
-cp "$here/packages/nocturne_desktop/desktops-raiku/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
+cp "$here/packages/nocturne_desktop/desktops-renkuos/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 
 log "Installing fonts (Inter, JetBrains Mono)"
 pkgman install -y inter jetbrains_mono || echo "fonts not installed; the Appearance page will offer them later"
@@ -183,9 +183,9 @@ if [ "$activate" = 1 ]; then
 	"$np/bin/nocturne_look" nocturne
 	if [ "$wallpaper" = 1 ]; then
 		dir="$np/data/artwork/wallpaper/nocturne"
-		# RenkuOS starts with the "(Raiku)" pictures, Haiku with the plain ones
+		# RenkuOS starts with the "(RenkuOS)" pictures, Haiku with the plain ones
 		suffix=""
-		[ -d /boot/system/data/renkuos ] && suffix=" (Raiku)"
+		[ -d /boot/system/data/renkuos ] && suffix=" (RenkuOS)"
 		[ -f "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" ] || suffix=""
 		"$np/bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" \
 			"$dir/Nocturne Desktop 2 - Drift$suffix.jpg" \
