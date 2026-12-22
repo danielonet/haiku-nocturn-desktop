@@ -160,6 +160,8 @@ Nocturne's default font set is Inter for the plain and bold fonts and JetBrains 
 
 The wallpapers install to `/boot/system/data/artwork/wallpaper/nocturne`. To pick one, open Backgrounds, choose Image > Other…, then open `wallpaper` and `nocturne`.
 
+The four leaf pictures for the desktops (Relief, Drift, Veins, Sprout) also come as a "(Raiku)" set: the same pictures with "raiku" at the bottom right and a lighter dark blue ground. They are in the same folder. [`design/tools/make_raiku_wallpapers.py`](design/tools/make_raiku_wallpapers.py) makes both the cleaned pictures and the raiku set from the originals.
+
 | Wallpapers | Source | License |
 |---|---|---|
 | Hubble Ultra Deep Field, Grazing Galaxies | [ESA/Hubble](https://esahubble.org/copyright/) | CC BY 4.0 |

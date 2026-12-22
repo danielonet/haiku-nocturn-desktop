@@ -43,6 +43,7 @@ cp packages/nocturne_desktop/app-image.jpg design/assets/splash.png "$staging/da
 cp -R packages/nocturne_screensaver/images/. "$staging/data/artwork/screensaver/nocturne/"
 cp packages/nocturne_desktop/wallpapers/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
 cp packages/nocturne_desktop/desktops/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
+cp packages/nocturne_desktop/desktops-raiku/*.jpg "$staging/data/artwork/wallpaper/nocturne/"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$staging/data/deskbar/menu/Applications/Nocturne Network"
 ln -s ../../../../apps/Nocturne/NocturneUpdates "$staging/data/deskbar/menu/Applications/Nocturne Updates"

@@ -152,6 +152,7 @@ cp "$here/packages/nocturne_desktop/app-image.jpg" "$here/design/assets/splash.p
 mkdir -p "$np/data/artwork/wallpaper/nocturne"
 cp "$here/packages/nocturne_desktop/wallpapers/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 cp "$here/packages/nocturne_desktop/desktops/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
+cp "$here/packages/nocturne_desktop/desktops-raiku/"*.jpg "$np/data/artwork/wallpaper/nocturne/" 2>/dev/null || true
 
 log "Installing fonts (Inter, JetBrains Mono)"
 pkgman install -y inter jetbrains_mono || echo "fonts not installed; the Appearance page will offer them later"
