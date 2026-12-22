@@ -498,3 +498,13 @@ Leftovers:
 - `install.sh` takes the app_server headers from RenkuOS's own source (`idumych/Source`) on RenkuOS and from Haiku's on Haiku. RenkuOS's `Decorator.h` only adds a non-virtual `GetShape` and a `ShapeRect`, so a decorator built from either set loads; `Desktop.h` differs (the compositor), but Nocturne does not use it.
 - Found on RenkuOS: unmodified `main` builds and all the unit tests pass (1,092 checks before the new ones). The decorator, control look, wallpaper, top bar, dock, themes, Settings, Updates, Network, Vitals, Calculator, Player, Disk Usage, the screen saver with its unlock dialog and the uninstall (stock look back) all worked. No RenkuOS-only code was needed for them, only the names above.
 - Not tested: the RenkuOS images other than the nightly x86_64 one, Haiku-specific features RenkuOS may have changed that Nocturne does not touch, and an upgrade of RenkuOS itself while Nocturne is installed.
+
+## 53. Dock: fisheye on hover
+
+- The icon under the mouse grows by half its size (24 to 36, 32 to 46, 40 to 54 px: the tile stops 2 px short of the bar's edges), the next ones on each side by half of that and then a fifth, over about 50 ms. The choice was made from five mock-ups, `design/screens/dock-hover.html` (version C, the wave).
+- The bar does not change its width, so the tiles under the mouse do not jump (no flicker): it has room at both ends, 2.4 times the growth in all (about 29 px at the 24 px size), which the row grows into. The bar keeps its height, its glass and its corners, so nothing about the transparency changed.
+- The icons are vectors, so they are drawn again at the new size (`DockView::_IconAt`, kept per tile and size) and stay sharp; each tile remembers where its icon came from (`Tile::iconKind`, `iconRef`).
+- Clicks and the tooltip use the places at rest, and the fisheye is centered on the nearest tile within the gap beside it, so a tile that grows does not take the mouse from its neighbour.
+- Off for the Mini size (16 px icons) and when "Magnify icons under the mouse" in the dock's menu is off (`magnify=off` in the dock settings).
+- `DockMagnifier` has the numbers and no window code: 22 checks of `make test` (the wave, the room at the ends, separators, tiles out of sight, the easing and the rebuild).
+- Checked on the Haiku VM, running the built dock: Small, Medium and Large grow and the bar keeps its width; Mini does not change; the switch turns it off; the installed dock was put back. Not checked: Haiku's own mouse speed in a long run (the animation runs at 60 steps a second), the RenkuOS VM, a dock with more tiles than fit (scrolling) or with open windows, dragging tiles with the fisheye, and the options menu entry by clicking.

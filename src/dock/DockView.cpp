@@ -97,6 +97,13 @@ DockView::DockView()
 	fMoreBefore(false),
 	fMoreAfter(false),
 	fContentRight(0),
+	fSlack(0),
+	fLastShown(-1),
+	fMagnify(true),
+	fMagnifyOn(false),
+	fMagnet(-1),
+	fMagnifyRunner(NULL),
+	fMagnifyTime(0),
 	fHandleRect(kHandleLeft, 14, kHandleLeft + kHandleWidth - 1, 51),
 	fMovingHandle(false),
 	fGrabX(0),
@@ -119,6 +126,8 @@ DockView::DockView()
 
 DockView::~DockView()
 {
+	_ClearIconSizes();
+	delete fMagnifyRunner;
 	for (size_t i = 0; i < fTiles.size(); i++)
 		delete fTiles[i].icon;
 	for (int32 i = 0; i < 4; i++)
@@ -297,6 +306,8 @@ DockView::LoadItems()
 		fTile = 40 + 2 * kTileInset;
 	fAutoHide = fSettings.GetBool("autohide", false);
 	fCoverHide = fSettings.GetBool("coverhide", true);
+	fMagnify = fSettings.GetBool("magnify", true);
+	fMagnifyOn = fMagnify && static_cast<int32>(fTile) - 2 * kTileInset >= kMagnifyMinimum;
 	// how much of what is behind the bar shows through, in percent; app_server has no alpha
 	// between windows, so the bar is drawn over a copy of the desktop taken behind it
 	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 60)));
@@ -415,6 +426,7 @@ DockView::MoveItem(int32 from, int32 to)
 void
 DockView::Rebuild()
 {
+	_ClearIconSizes();
 	for (size_t i = 0; i < fTiles.size(); i++)
 		delete fTiles[i].icon;
 	fTiles.clear();
@@ -443,12 +455,12 @@ DockView::Rebuild()
 	entry_ref launcherRef;
 	if (be_roster->GetAppInfo(kLauncherSignature, &launcherInfo) == B_OK)
 		launcherRef = launcherInfo.ref;
-	int32 startSize = static_cast<int32>(fTile) - 2 * kTileInset;
-	fTiles[0].icon = Nocturne::SystemIconNamed("deskbar", startSize);
-	if (fTiles[0].icon == NULL
-		&& (launcherRef.name != NULL
-			|| be_roster->FindApp(kLauncherSignature, &launcherRef) == B_OK))
-		fTiles[0].icon = IconForRef(launcherRef, startSize);
+	int32 iconSize = static_cast<int32>(fTile) - 2 * kTileInset;
+	if (launcherRef.name == NULL)
+		be_roster->FindApp(kLauncherSignature, &launcherRef);
+	fTiles[0].iconKind = kIconDeskbar;
+	fTiles[0].iconRef = launcherRef;
+	fTiles[0].icon = _RenderIcon(fTiles[0], iconSize);
 
 	app_info active;
 	be_roster->GetActiveAppInfo(&active);
@@ -505,11 +517,11 @@ DockView::Rebuild()
 			// a folder that is open in Tracker counts as running
 			_TakeWindows(tile, windows, onPinnedTile, kTrackerSignature, tile.label.String());
 		}
-		tile.icon = IconForRef(ref, static_cast<int32>(fTile) - 2 * kTileInset);
-		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path()) {
-			delete tile.icon;
-			tile.icon = DownloadsIcon(static_cast<int32>(fTile) - 2 * kTileInset);
-		}
+		tile.iconKind = kIconRef;
+		tile.iconRef = ref;
+		if (!fItems[i].isApp && fItems[i].key == downloadsPath.Path())
+			tile.iconKind = kIconDownloads;
+		tile.icon = _RenderIcon(tile, iconSize);
 		fTiles.push_back(tile);
 	}
 
@@ -534,9 +546,9 @@ DockView::Rebuild()
 		tile.team = windows[i].team;
 		if (hasInfo) {
 			tile.signature = info.signature;
-			tile.icon = tile.signature == kTrackerSignature
-				? FolderIcon(static_cast<int32>(fTile) - 2 * kTileInset)
-				: IconForRef(info.ref, static_cast<int32>(fTile) - 2 * kTileInset);
+			tile.iconKind = tile.signature == kTrackerSignature ? kIconFolder : kIconRef;
+			tile.iconRef = info.ref;
+			tile.icon = _RenderIcon(tile, iconSize);
 			tile.active = info.team == active.team;
 		}
 		fTiles.push_back(tile);
@@ -578,7 +590,9 @@ DockView::Rebuild()
 		tile.separator = false;
 		tile.label = info.ref.name;
 		tile.signature = signature;
-		tile.icon = IconForRef(info.ref, static_cast<int32>(fTile) - 2 * kTileInset);
+		tile.iconKind = kIconRef;
+		tile.iconRef = info.ref;
+		tile.icon = _RenderIcon(tile, iconSize);
 		tile.running = true;
 		tile.active = team == active.team;
 		fTiles.push_back(tile);
@@ -619,10 +633,12 @@ void
 DockView::_Layout()
 {
 	int32 count = static_cast<int32>(fTiles.size());
+	// the bar has room at both ends for the fisheye to grow into, so that it keeps its width
+	fSlack = DockMagnifier::SlackFor(_Growth());
 	// 14 tiles besides the start button, fewer when a large dock would not fit the screen
 	BScreen screen;
-	float room = screen.Frame().Width() - 32 - kStartLeft - (fTile + kGap) - (1 + kGap) - 12 - 12
-		+ kGap;
+	float room = screen.Frame().Width() - 32 - kStartLeft - fSlack - (fTile + kGap) - (1 + kGap)
+		- 12 - 12 + kGap;
 	const int32 slots = std::max<int32>(4,
 		std::min<int32>(kMaxTiles - 1, static_cast<int32>(room / (fTile + kGap))));
 	fRects.assign(count, BRect());
@@ -657,7 +673,7 @@ DockView::_Layout()
 
 	fHandleRect = BRect(kHandleLeft, 8 + floorf((fTile - 38) / 2), kHandleLeft + kHandleWidth - 1,
 		8 + floorf((fTile - 38) / 2) + 37);
-	float x = kStartLeft;
+	float x = kStartLeft + fSlack / 2;
 	fRects[0] = BRect(x, 8, x + fTile - 1, 8 + fTile - 1);
 	x += fTile + kGap;
 	fRects[1] = BRect(x, 8, x, 8 + fTile - 1);
@@ -687,8 +703,30 @@ DockView::_Layout()
 	fContentRight = x - kGap;
 	if (fOverflow) {
 		// the dock keeps its width while it scrolls, as if one separator was in sight
-		fContentRight = kStartLeft + (fTile + kGap) + (1 + kGap) + slots * (fTile + kGap) - kGap
-			+ (1 + kGap);
+		fContentRight = kStartLeft + fSlack / 2 + (fTile + kGap) + (1 + kGap)
+			+ slots * (fTile + kGap) - kGap + (1 + kGap);
+	}
+
+	fLastShown = -1;
+	std::vector<MagnifySlot> magnifySlots(count);
+	for (int32 i = 0; i < count; i++) {
+		MagnifySlot& slot = magnifySlots[i];
+		slot.valid = fRects[i].IsValid();
+		slot.grows = !fTiles[i].separator;
+		slot.left = slot.valid ? fRects[i].left : 0;
+		slot.width = slot.valid ? fRects[i].Width() + 1 : 0;
+		if (slot.valid)
+			fLastShown = i;
+	}
+	fMagnifier.SetGrowth(_Growth());
+	fMagnifier.SetSlots(magnifySlots);
+	if (fMagnet >= count || (fMagnet >= 0 && !fRects[fMagnet].IsValid()))
+		fMagnet = -1;
+	fMagnifier.SetCenter(fMagnet);
+	if (!fMagnifier.IsResting() && fMagnifyRunner == NULL && Window() != NULL) {
+		BMessage tick(kDockMsgMagnifyTick);
+		fMagnifyTime = system_time();
+		fMagnifyRunner = new BMessageRunner(BMessenger(this), &tick, kMagnifyInterval);
 	}
 }
 
@@ -760,6 +798,12 @@ DockView::_AddOptions(BMenu* menu)
 		= new BMenuItem("Hide when a window covers it", new BMessage(kDockMsgToggleCoverHide));
 	cover->SetMarked(fCoverHide);
 	menu->AddItem(cover);
+	BMenuItem* magnify = new BMenuItem("Magnify icons under the mouse",
+		new BMessage(kDockMsgToggleMagnify));
+	magnify->SetMarked(fMagnify);
+	// the smallest icons are too small to grow
+	magnify->SetEnabled(static_cast<int32>(fTile) - 2 * kTileInset >= kMagnifyMinimum);
+	menu->AddItem(magnify);
 }
 
 
@@ -781,6 +825,13 @@ DockView::_HandleOption(const BMessage* message)
 	if (message->what == kDockMsgToggleAutoHide) {
 		fSettings.Load();
 		fSettings.SetBool("autohide", !fSettings.GetBool("autohide", false));
+		fSettings.Save();
+		Rebuild();
+		return true;
+	}
+	if (message->what == kDockMsgToggleMagnify) {
+		fSettings.Load();
+		fSettings.SetBool("magnify", !fSettings.GetBool("magnify", true));
 		fSettings.Save();
 		Rebuild();
 		return true;
@@ -937,7 +988,7 @@ DockView::_ScrollBy(int32 steps)
 float
 DockView::PreferredWidth() const
 {
-	return fContentRight + 12;
+	return fContentRight + fSlack / 2 + 12;
 }
 
 
@@ -947,6 +998,154 @@ DockView::TileRect(int32 index) const
 	if (index < 0 || index >= static_cast<int32>(fRects.size()))
 		return BRect();
 	return fRects[index];
+}
+
+
+// Where a tile is drawn now: its place at rest, with the fisheye's growth and the move of the
+// row. Mouse clicks use the place at rest, which does not change under the pointer.
+BRect
+DockView::_DrawRect(int32 index) const
+{
+	BRect rect = TileRect(index);
+	if (!rect.IsValid() || !fMagnifyOn)
+		return rect;
+
+	MagnifiedSlot slot = fMagnifier.SlotAt(index);
+	float half = slot.extra / 2;
+	return BRect(roundf(slot.left), roundf(rect.top - half), roundf(slot.left + slot.width - 1),
+		roundf(rect.bottom + half));
+}
+
+
+// How much bigger than at rest the tile under the mouse gets: half its icon, but the bar is no
+// higher than the tile with its padding, so the tile stops short of the edges of the bar.
+float
+DockView::_Growth() const
+{
+	if (!fMagnifyOn)
+		return 0;
+
+	float icon = fTile - 2 * kTileInset;
+	return std::min(icon / 2, 2 * kBarPadding - 2 * kMagnifyMargin);
+}
+
+
+// The tile the fisheye is centered on for the mouse at this point: the nearest one, as long as
+// the mouse is over it or in the gap beside it. Clicks use the place at rest, so the tiles that
+// grow do not change which one is under the mouse.
+int32
+DockView::_MagnetAt(BPoint where) const
+{
+	if (!fMagnifyOn || fHidden || fDragging || fMovingHandle || !Bounds().Contains(where)
+		|| fHandleRect.Contains(where))
+		return -1;
+
+	int32 best = -1;
+	float bestDistance = 0;
+	for (size_t i = 0; i < fTiles.size(); i++) {
+		BRect rect = TileRect(i);
+		if (fTiles[i].separator || !rect.IsValid())
+			continue;
+		float distance = fabsf(where.x - (rect.left + rect.right) / 2);
+		if (distance > rect.Width() / 2 + kGap)
+			continue;
+		if (best < 0 || distance < bestDistance) {
+			best = static_cast<int32>(i);
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+
+void
+DockView::_SetMagnet(int32 index)
+{
+	if (index == fMagnet)
+		return;
+
+	fMagnet = index;
+	fMagnifier.SetCenter(index);
+	if (fMagnifyRunner == NULL && !fMagnifier.IsResting()) {
+		BMessage tick(kDockMsgMagnifyTick);
+		fMagnifyTime = system_time();
+		fMagnifyRunner = new BMessageRunner(BMessenger(this), &tick, kMagnifyInterval);
+	}
+}
+
+
+void
+DockView::_MagnifyTick()
+{
+	bigtime_t now = system_time();
+	float seconds = static_cast<float>(now - fMagnifyTime) / 1000000;
+	fMagnifyTime = now;
+	bool moving = fMagnifier.Step(seconds);
+	Invalidate();
+	if (!moving) {
+		delete fMagnifyRunner;
+		fMagnifyRunner = NULL;
+	}
+}
+
+
+// The icon of a tile at a size, made from where it came from. The vector icons are drawn at
+// the size, which keeps them sharp when the fisheye makes them bigger.
+BBitmap*
+DockView::_RenderIcon(const Tile& tile, int32 size) const
+{
+	BBitmap* icon = NULL;
+	switch (tile.iconKind) {
+		case kIconDeskbar:
+			icon = Nocturne::SystemIconNamed("deskbar", size);
+			if (icon == NULL && tile.iconRef.name != NULL)
+				icon = IconForRef(tile.iconRef, size);
+			break;
+		case kIconRef:
+			icon = IconForRef(tile.iconRef, size);
+			break;
+		case kIconDownloads:
+			icon = DownloadsIcon(size);
+			break;
+		case kIconFolder:
+			icon = FolderIcon(size);
+			break;
+		default:
+			break;
+	}
+	return icon;
+}
+
+
+const BBitmap*
+DockView::_IconAt(int32 index, int32 size)
+{
+	const Tile& tile = fTiles[index];
+	if (tile.icon == NULL || size == static_cast<int32>(tile.icon->Bounds().Width()) + 1)
+		return tile.icon;
+
+	if (fIconSizes.size() != fTiles.size())
+		fIconSizes.resize(fTiles.size());
+	std::map<int32, BBitmap*>& sizes = fIconSizes[index];
+	std::map<int32, BBitmap*>::iterator found = sizes.find(size);
+	if (found != sizes.end())
+		return found->second != NULL ? found->second : tile.icon;
+
+	BBitmap* icon = _RenderIcon(tile, size);
+	sizes[size] = icon;
+	return icon != NULL ? icon : tile.icon;
+}
+
+
+void
+DockView::_ClearIconSizes()
+{
+	for (size_t i = 0; i < fIconSizes.size(); i++) {
+		for (std::map<int32, BBitmap*>::iterator it = fIconSizes[i].begin();
+			it != fIconSizes[i].end(); ++it)
+			delete it->second;
+	}
+	fIconSizes.clear();
 }
 
 
@@ -1092,9 +1291,11 @@ DockView::Draw(BRect)
 
 	for (size_t i = 0; i < fTiles.size(); i++) {
 		const Tile& t = fTiles[i];
-		BRect r = TileRect(i);
+		BRect r = _DrawRect(i);
 		if (!r.IsValid())
 			continue;
+		// the side of the tile as drawn, bigger than fTile while the fisheye grows it
+		float box = r.Width() + 1;
 		if (t.separator) {
 			SetHighColor(line);
 			StrokeLine(BPoint(r.left, r.top + 2), BPoint(r.left, r.bottom - 2));
@@ -1105,7 +1306,7 @@ DockView::Draw(BRect)
 		// the soft white box that holds the icon, plain: no edge and no shine
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-		float radius = floorf(fTile * 11 / 40);
+		float radius = floorf(box * 11 / 40);
 		SetHighColor(255, 255, 255, lit ? 40 : 23);
 		FillRoundRect(r, radius, radius);
 		if (t.running && t.active) {
@@ -1120,8 +1321,8 @@ DockView::Draw(BRect)
 		}
 		SetDrawingMode(B_OP_COPY);
 		if (t.isStart && t.icon == NULL) {
-			float leaf = floorf(fTile * 28 / 40);
-			float offset = floorf((fTile - leaf) / 2);
+			float leaf = floorf(box * 28 / 40);
+			float offset = floorf((box - leaf) / 2);
 			DrawLeaf(this, BPoint(r.left + offset, r.top + offset), leaf, accent);
 		} else if (t.icon != NULL) {
 			SetDrawingMode(B_OP_ALPHA);
@@ -1131,23 +1332,31 @@ DockView::Draw(BRect)
 				SetHighColor(0, 0, 0, 110);
 			} else
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-			BBitmap* litCopy = lit && !t.minimized ? LitCopy(t.icon) : NULL;
-			DrawBitmap(litCopy != NULL ? litCopy : t.icon,
-				BPoint(r.left + kTileInset, r.top + kTileInset));
+			// at the size the tile has now, made again rather than stretched
+			const BBitmap* icon = _IconAt(static_cast<int32>(i),
+				static_cast<int32>(box) - 2 * kTileInset);
+			BBitmap* litCopy = lit && !t.minimized ? LitCopy(icon) : NULL;
+			BPoint at(r.left + kTileInset, r.top + kTileInset);
+			if (litCopy == NULL && icon != NULL) {
+				// an icon that could not be made at the size sits in the middle
+				float spare = box - icon->Bounds().Width() - 1;
+				at = BPoint(r.left + floorf(spare / 2), r.top + floorf(spare / 2));
+			}
+			DrawBitmap(litCopy != NULL ? litCopy : icon, at);
 			delete litCopy;
 			SetDrawingMode(B_OP_COPY);
 		} else {
 			// letter tile for apps without an icon
 			SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 			BFont f(be_bold_font);
-			f.SetSize(floorf(fTile * 20 / 40));
+			f.SetSize(floorf(box * 20 / 40));
 			SetFont(&f);
 			BString letter;
 			letter << t.label.ByteAt(0);
 			letter.ToUpper();
 			DrawString(letter.String(),
-				BPoint(r.left + floorf((fTile - StringWidth(letter.String())) / 2),
-					r.top + floorf(fTile * 27 / 40)));
+				BPoint(r.left + floorf((box - StringWidth(letter.String())) / 2),
+					r.top + floorf(box * 27 / 40)));
 		}
 	}
 
@@ -1157,11 +1366,14 @@ DockView::Draw(BRect)
 	SetHighColor(accent);
 	float middle = 8 + fTile / 2;
 	if (fMoreBefore) {
-		float edge = TileRect(fScroll).left - 3;
+		float edge = _DrawRect(fScroll).left - 3;
 		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge - 6, middle));
 	}
 	if (fMoreAfter) {
+		// the arrow keeps beside the last tile, which moves with the fisheye
 		float edge = fContentRight + 3;
+		if (fLastShown >= 0)
+			edge += _DrawRect(fLastShown).right - TileRect(fLastShown).right;
 		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge + 6, middle));
 	}
 
@@ -1179,10 +1391,12 @@ void
 DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 {
 	if (fHidden) {
+		_SetMagnet(-1);
 		_SetHidden(false);
 		return;
 	}
 	if (fMovingHandle) {
+		_SetMagnet(-1);
 		BScreen screen;
 		float width = Window()->Frame().Width() + 1;
 		float left = ConvertToScreen(where).x - fGrabX;
@@ -1194,6 +1408,7 @@ DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 	bool dropTarget = dragMessage != NULL
 		&& (dragMessage->what == kDockMsgMoveTile || dragMessage->what == B_SIMPLE_DATA);
 	if (dropTarget && transit != B_EXITED_VIEW && transit != B_OUTSIDE_VIEW) {
+		_SetMagnet(-1);
 		int32 index = InsertionIndexAt(where);
 		if (index != fDropIndex) {
 			fDropIndex = index;
@@ -1211,10 +1426,14 @@ DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 		&& (fTiles[fPressedTile].itemIndex >= 0 || fTiles[fPressedTile].signature.Length() > 0)) {
 		if (fabsf(where.x - fPressPoint.x) + fabsf(where.y - fPressPoint.y) > 5) {
 			fDragging = true;
+			_SetMagnet(-1);
 			StartDrag(fPressedTile);
 			return;
 		}
 	}
+
+	// leaving the dock lets the tiles shrink again; inside it the fisheye follows the mouse
+	_SetMagnet(transit == B_EXITED_VIEW || transit == B_OUTSIDE_VIEW ? -1 : _MagnetAt(where));
 
 	int32 h = TileAt(where);
 	if (h < 0 && fHandleRect.Contains(where))
@@ -1576,6 +1795,9 @@ DockView::MessageReceived(BMessage* m)
 		break;
 	case kDockMsgWatchWindows:
 		_WatchTick();
+		break;
+	case kDockMsgMagnifyTick:
+		_MagnifyTick();
 		break;
 	case B_MOUSE_WHEEL_CHANGED: {
 		float delta = 0;

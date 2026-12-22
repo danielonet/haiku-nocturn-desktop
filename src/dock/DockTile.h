@@ -7,6 +7,7 @@
 
 
 #include <Bitmap.h>
+#include <Entry.h>
 #include <OS.h>
 #include <String.h>
 #include <SupportDefs.h>
@@ -16,6 +17,16 @@
 struct DockItem {
 	bool isApp;
 	BString key;
+};
+
+
+// Where the icon of a tile comes from, to draw it again at another size.
+enum IconKind {
+	kIconNone = 0,
+	kIconDeskbar,
+	kIconRef,
+	kIconDownloads,
+	kIconFolder
 };
 
 
@@ -33,6 +44,8 @@ struct Tile {
 	int32 windowToken; // the window this tile stands for, -1 for apps, folders and start
 	bool minimized;
 	team_id team; // the team of the window, -1 otherwise
+	int32 iconKind = kIconNone;
+	entry_ref iconRef; // what kIconRef and kIconDeskbar (a fallback) draw
 };
 
 

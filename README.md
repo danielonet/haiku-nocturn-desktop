@@ -74,6 +74,7 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - reading a mail lowers the unread count on the Mail dock tile
 - the Haiku menu in the top bar opens Nocturne Settings from Preferences
 - Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option
+- the dock's icons grow under the mouse like a fisheye (the one under the mouse most, its neighbours less) without the bar changing width; it is off for the smallest size and can be turned off in the dock's right-click menu (Magnify icons)
 - the start button at the left end of the dock opens the launcher, and a right-click opens the Haiku menu
 - the dock names each app on hover and marks the running ones on the desktop shown: each desktop has its own list of open apps
 - right-click a dock icon to open, close or move the app to another desktop; a double click closes a running app
