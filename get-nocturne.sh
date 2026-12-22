@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nocturne bootstrap. Run it on Haiku (x86_64) to fetch Nocturne from GitHub and install it:
+# Nocturne bootstrap. Run it on Haiku or RenkuOS (x86_64) to fetch Nocturne from GitHub and install it:
 #
 #   curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/get-nocturne.sh | sh
 #   curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/get-nocturne.sh | sh -s -- --extras
@@ -13,7 +13,7 @@ repo="https://github.com/danielonet/haiku-nocturn-desktop.git"
 dir="${NOCTURNE_DIR:-$HOME/nocturne}"
 branch="${NOCTURNE_BRANCH:-main}"
 
-[ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku only." >&2; exit 1; }
+[ "$(uname -s)" = "Haiku" ] || { echo "Nocturne installs on Haiku and RenkuOS only." >&2; exit 1; }
 
 command -v git >/dev/null || pkgman install -y git
 

@@ -5,6 +5,10 @@ reconceptualizing Haiku desktop design and usability
 
 ![Nocturne](design/assets/splash.png)
 
+### Systems
+
+Nocturne runs on Haiku (R1/beta6 and the nightlies) and on [RenkuOS](https://github.com/idumych/Source), a fork of Haiku, both x86_64. It is the same package and the same installer on both. The few places that differ ask the system which one it is (a folder called `renkuos` in `/boot/system/data` marks RenkuOS): the build fetches the source of app_server from the right project, the windows say "stock RenkuOS" instead of "stock Haiku", and the logs name the system and its build. Both are tested: `make test` in the app folders, and the package installed, turned on and removed again on each.
+
 ### As a package (like any Haiku app)
 
 Download `nocturne-0.5-98-x86_64.hpkg` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest) and open it. HaikuDepot shows the package and installs it into `/boot/system` (it also fetches the Inter and JetBrains Mono fonts). Then open **Nocturne Settings** from the Deskbar's Applications menu. Its welcome window shows the Nocturne splash and a **Turn on Nocturne** button, which switches the desktop to the dark palette, the window look, the dock and top bar, and starts Nocturne at login.
@@ -29,7 +33,7 @@ The download holds the built programs, the screen saver photos (and the extensio
 
 ### From the source
 
-On Haiku (x86_64), open Terminal and run:
+On Haiku or RenkuOS (x86_64), open Terminal and run:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/danielonet/haiku-nocturn-desktop/main/get-nocturne.sh | sh
