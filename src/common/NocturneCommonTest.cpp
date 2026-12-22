@@ -27,6 +27,7 @@
 #include "NocturneFormat.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
+#include "NocturneSystem.h"
 #include "NocturneTest.h"
 #include "NocturneUpdates.h"
 #include "NocturneWeather.h"
@@ -557,6 +558,81 @@ TestAppFolders()
 }
 
 
+static void
+TestSystemFlavor()
+{
+	// a folder like Haiku's data folder, with and without the mark of a fork
+	BString haiku = gFolder;
+	haiku << "/system-haiku";
+	create_directory(haiku.String(), 0755);
+	BString renku = gFolder;
+	renku << "/system-renku";
+	BString marker = renku;
+	marker << "/renkuos";
+	create_directory(marker.String(), 0755);
+
+	NOCTURNE_CHECK(SystemFlavorAt(haiku.String()) == kFlavorHaiku);
+	NOCTURNE_CHECK(SystemFlavorAt(renku.String()) == kFlavorRenkuOS);
+	NOCTURNE_CHECK(SystemFlavorAt("/this/folder/does/not/exist") == kFlavorHaiku);
+	NOCTURNE_CHECK_STRING(SystemFlavorName(kFlavorHaiku), "Haiku");
+	NOCTURNE_CHECK_STRING(SystemFlavorName(kFlavorRenkuOS), "RenkuOS");
+
+	// a file called renkuos is not the folder of a fork
+	BString file = gFolder;
+	file << "/system-file";
+	create_directory(file.String(), 0755);
+	BString notFolder = file;
+	notFolder << "/renkuos";
+	WriteFile(notFolder, "x");
+	NOCTURNE_CHECK(SystemFlavorAt(file.String()) == kFlavorHaiku);
+
+	// the build, with or without its line end, and when there is none
+	char build[64];
+	SystemBuildAt(renku.String(), build, sizeof(build));
+	NOCTURNE_CHECK_STRING(build, "");
+	BString buildFile = marker;
+	buildFile << "/build";
+	WriteFile(buildFile, "build00030\n");
+	SystemBuildAt(renku.String(), build, sizeof(build));
+	NOCTURNE_CHECK_STRING(build, "build00030");
+	WriteFile(buildFile, "build00031\r\nsecond line\n");
+	SystemBuildAt(renku.String(), build, sizeof(build));
+	NOCTURNE_CHECK_STRING(build, "build00031");
+	SystemBuildAt(haiku.String(), build, sizeof(build));
+	NOCTURNE_CHECK_STRING(build, "");
+	char tiny[4];
+	SystemBuildAt(renku.String(), tiny, sizeof(tiny));
+	NOCTURNE_CHECK_STRING(tiny, "bui");
+
+	// what the log says
+	char text[128];
+	DescribeSystemAt(haiku.String(), "Haiku R1~beta6 hrev59866+79", text, sizeof(text));
+	NOCTURNE_CHECK_STRING(text, "Haiku R1~beta6 hrev59866+79");
+	DescribeSystemAt(renku.String(), "Haiku R1~beta6+development hrev60072+1180", text,
+		sizeof(text));
+	NOCTURNE_CHECK_STRING(text, "RenkuOS build00031, Haiku R1~beta6+development hrev60072+1180");
+	WriteFile(buildFile, "");
+	DescribeSystemAt(renku.String(), "Haiku R1~beta6", text, sizeof(text));
+	NOCTURNE_CHECK_STRING(text, "RenkuOS, Haiku R1~beta6");
+	DescribeSystemAt(renku.String(), "Haiku R1~beta6", tiny, sizeof(tiny));
+	NOCTURNE_CHECK_STRING(tiny, "Ren");
+
+	// the folder can be replaced, which is how a test plays the other system
+	char folder[1024];
+	setenv("NOCTURNE_SYSTEM_DATA_FOLDER", renku.String(), 1);
+	NOCTURNE_CHECK(SystemDataFolder(folder, sizeof(folder)));
+	NOCTURNE_CHECK_STRING(folder, renku.String());
+	NOCTURNE_CHECK(RunningSystemFlavor() == kFlavorRenkuOS);
+	NOCTURNE_CHECK_STRING(RunningSystemName(), "RenkuOS");
+	setenv("NOCTURNE_SYSTEM_DATA_FOLDER", haiku.String(), 1);
+	NOCTURNE_CHECK(RunningSystemFlavor() == kFlavorHaiku);
+	NOCTURNE_CHECK_STRING(RunningSystemName(), "Haiku");
+	unsetenv("NOCTURNE_SYSTEM_DATA_FOLDER");
+	NOCTURNE_CHECK(SystemDataFolder(folder, sizeof(folder)));
+	NOCTURNE_CHECK(strlen(folder) > 0);
+}
+
+
 int
 main()
 {
@@ -577,6 +653,7 @@ main()
 	TestUpdateState();
 	TestCatalogGroups();
 	TestAppFolders();
+	TestSystemFlavor();
 
 	BString command("rm -rf '");
 	command << pattern << "'";
