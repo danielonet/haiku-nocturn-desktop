@@ -132,6 +132,21 @@ DescribeSystemAt(const char* dataFolder, const char* kernel, char* text, size_t 
 }
 
 
+// The picture a desktop starts with, by its index from 0 to 3: the leaf pictures, and on a fork
+// their "(Raiku)" version, with "raiku" in the corner. Both sets are installed on both systems;
+// this only says which one is the default. Returns false for an index that has no picture.
+inline bool
+DefaultDesktopWallpaper(SystemFlavor flavor, int32 desktop, char* name, size_t size)
+{
+	static const char* const kNames[] = {"Relief", "Drift", "Veins", "Sprout"};
+	if (desktop < 0 || desktop >= 4)
+		return false;
+	snprintf(name, size, "Nocturne Desktop %d - %s%s.jpg", int(desktop + 1), kNames[desktop],
+		flavor == kFlavorRenkuOS ? " (Raiku)" : "");
+	return true;
+}
+
+
 }	// namespace Nocturne
 
 

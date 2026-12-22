@@ -40,12 +40,18 @@ ln -sf "$root/apps/Nocturne/NocturneUninstall" "$HOME/Desktop/Uninstall Nocturne
 "$bin/nocturne_look" nocturne
 "$bin/nocturne_apply" saver || true
 if [ "$wallpaper" = 1 ]; then
+	# RenkuOS starts with the "(Raiku)" pictures, Haiku with the plain ones
+	system_suffix=""
+	[ -d /boot/system/data/renkuos ] && system_suffix=" (Raiku)"
 	for folder in "$np" /boot/system; do
 		dir="$folder/data/artwork/wallpaper/nocturne"
-		if [ -f "$dir/Nocturne Desktop 1 - Relief.jpg" ]; then
-			"$bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief.jpg" \
-				"$dir/Nocturne Desktop 2 - Drift.jpg" "$dir/Nocturne Desktop 3 - Veins.jpg" \
-				"$dir/Nocturne Desktop 4 - Sprout.jpg" || true
+		suffix="$system_suffix"
+		[ -f "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" ] || suffix=""
+		if [ -f "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" ]; then
+			"$bin/nocturne_wallpaper" "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" \
+				"$dir/Nocturne Desktop 2 - Drift$suffix.jpg" \
+				"$dir/Nocturne Desktop 3 - Veins$suffix.jpg" \
+				"$dir/Nocturne Desktop 4 - Sprout$suffix.jpg" || true
 			break
 		fi
 		photo="$dir/Milky Way (Brett Ritchie).jpg"

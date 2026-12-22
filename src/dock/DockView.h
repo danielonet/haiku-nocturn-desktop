@@ -6,6 +6,7 @@
 #define DOCK_VIEW_H
 
 
+#include <map>
 #include <vector>
 
 #include <Bitmap.h>
@@ -18,6 +19,7 @@
 #include <SupportDefs.h>
 #include <View.h>
 
+#include "DockMagnifier.h"
 #include "DockTile.h"
 #include "DockWindows.h"
 #include "NocturneSettings.h"
@@ -54,6 +56,14 @@ private:
 	void _SetHidden(bool hidden);
 	time_t _SettingsTime() const;
 	BRect TileRect(int32 index) const;
+	BRect _DrawRect(int32 index) const;
+	float _Growth() const;
+	int32 _MagnetAt(BPoint where) const;
+	void _SetMagnet(int32 index);
+	void _MagnifyTick();
+	BBitmap* _RenderIcon(const Tile& tile, int32 size) const;
+	const BBitmap* _IconAt(int32 index, int32 size);
+	void _ClearIconSizes();
 	int32 TileAt(BPoint where) const;
 	void Activate(const Tile& tile);
 	BString _ClickKey(const Tile& tile) const;
@@ -95,6 +105,18 @@ private:
 	bool fMoreBefore;
 	bool fMoreAfter;
 	float fContentRight;
+	float fSlack;
+	// the room at both ends of the bar that the fisheye grows into, so the bar keeps its width
+	int32 fLastShown;
+	bool fMagnify;
+	bool fMagnifyOn;
+	// the fisheye is wanted, and the icons are big enough for it
+	DockMagnifier fMagnifier;
+	int32 fMagnet;
+	BMessageRunner* fMagnifyRunner;
+	bigtime_t fMagnifyTime;
+	std::vector<std::map<int32, BBitmap*> > fIconSizes;
+	// the icons of each tile at the other sizes the fisheye draws, made when they are first needed
 	BRect fHandleRect;
 	bool fMovingHandle;
 	float fGrabX;

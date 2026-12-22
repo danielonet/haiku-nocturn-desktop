@@ -1,21 +1,23 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 SOURCES = Dock.cpp DockApp.cpp DockWindow.cpp DockView.cpp DockIcons.cpp DockMenu.cpp \
+	DockMagnifier.cpp \
 	DockWindows.cpp PopupMenuBuilder.cpp NetworkStatus.cpp BatterySampler.cpp MixerVolume.cpp \
 	LoadMeter.cpp WeatherJob.cpp TopBarGlyphs.cpp TopBarView.cpp TopBarMenus.cpp \
 	TopBarWeather.cpp TopBarWindow.cpp \
 	$(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp $(ROOT)/src/common/NocturneWeatherParse.cpp \
 	$(ROOT)/src/common/NocturneUpdates.cpp $(ROOT)/src/common/NocturneSystemIcons.cpp \
 	$(ROOT)/src/common/NocturneDrawing.cpp $(ROOT)/src/common/Keymaps.cpp
-HEADERS = BluetoothPopover.h GlassMenu.h NetworkPopover.h VolumePopover.h \
+HEADERS = DockMagnifier.h BluetoothPopover.h GlassMenu.h NetworkPopover.h VolumePopover.h \
 	$(ROOT)/src/common/GlassPanel.h
 all: NocturneDock
 NocturneDock: $(SOURCES) $(HEADERS) NocturneDock.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(SOURCES) -lbe -lbluetooth -lbnetapi -lmedia -lpackage -ltracker
 	rc -o NocturneDock.rsrc NocturneDock.rdef && xres -o $@ NocturneDock.rsrc
 	xres -o NocturneDockIcon.rsrc -x VICN NocturneDock.rsrc && resattr -o $@ NocturneDockIcon.rsrc
-DockTest: DockTest.cpp DockWindows.cpp $(ROOT)/src/common/Keymaps.cpp
-	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp $(ROOT)/src/common/Keymaps.cpp -lbe
+DockTest: DockTest.cpp DockWindows.cpp DockMagnifier.cpp $(ROOT)/src/common/Keymaps.cpp
+	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp DockMagnifier.cpp \
+		$(ROOT)/src/common/Keymaps.cpp -lbe
 test: DockTest
 	./DockTest
 clean:

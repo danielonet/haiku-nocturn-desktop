@@ -74,6 +74,7 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - reading a mail lowers the unread count on the Mail dock tile
 - the Haiku menu in the top bar opens Nocturne Settings from Preferences
 - Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option
+- the dock's icons grow under the mouse like a fisheye (the one under the mouse most, its neighbours less) without the bar changing width; it is off for the smallest size and can be turned off in the dock's right-click menu (Magnify icons)
 - the start button at the left end of the dock opens the launcher, and a right-click opens the Haiku menu
 - the dock names each app on hover and marks the running ones on the desktop shown: each desktop has its own list of open apps
 - right-click a dock icon to open, close or move the app to another desktop; a double click closes a running app
@@ -158,6 +159,8 @@ Nocturne's default font set is Inter for the plain and bold fonts and JetBrains 
 ### Wallpapers
 
 The wallpapers install to `/boot/system/data/artwork/wallpaper/nocturne`. To pick one, open Backgrounds, choose Image > Other…, then open `wallpaper` and `nocturne`.
+
+The four leaf pictures for the desktops (Relief, Drift, Veins, Sprout) also come as a "(Raiku)" set: the same pictures with "raiku" at the bottom right and a lighter dark blue ground. They are in the same folder. RenkuOS starts with the raiku pictures and Haiku with the plain ones (first install, and Nocturne Settings > Reset or Defaults); both sets are listed in Backgrounds on both systems. [`design/tools/make_raiku_wallpapers.py`](design/tools/make_raiku_wallpapers.py) makes both the cleaned pictures and the raiku set from the originals.
 
 | Wallpapers | Source | License |
 |---|---|---|

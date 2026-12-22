@@ -9,6 +9,9 @@
 // `make test`, then ./DockTest.
 
 
+#include <math.h>
+
+#include "DockMagnifier.h"
 #include "DockWindows.h"
 #include "Keymaps.h"
 
@@ -98,11 +101,173 @@ TestKeymapAbbreviation()
 }
 
 
+static bool
+Near(float actual, float expected)
+{
+	return fabsf(actual - expected) < 0.01f;
+}
+
+
+// The start tile, a separator and six tiles, 38 wide with 6 between them, like the dock.
+static std::vector<MagnifySlot>
+MakeSlots()
+{
+	std::vector<MagnifySlot> slots;
+	float left = 40;
+	for (int32 i = 0; i < 8; i++) {
+		MagnifySlot slot;
+		slot.valid = true;
+		slot.grows = i != 1;
+		slot.left = left;
+		slot.width = i == 1 ? 1 : 38;
+		left += slot.width + 6;
+		slots.push_back(slot);
+	}
+	return slots;
+}
+
+
+// Runs the animation to its end.
+static void
+Settle(DockMagnifier& magnifier)
+{
+	for (int32 i = 0; i < 1000 && magnifier.Step(0.1f); i++)
+		;
+}
+
+
+static void
+TestMagnifierWave()
+{
+	std::vector<MagnifySlot> slots = MakeSlots();
+	DockMagnifier magnifier;
+	magnifier.SetGrowth(14);
+	magnifier.SetSlots(slots);
+
+	// nothing under the mouse: every tile is where it is at rest
+	NOCTURNE_CHECK(magnifier.IsResting());
+	NOCTURNE_CHECK(!magnifier.Step(0.1f));
+	for (int32 i = 0; i < 8; i++) {
+		MagnifiedSlot slot = magnifier.SlotAt(i);
+		NOCTURNE_CHECK(Near(slot.left, slots[i].left) && Near(slot.width, slots[i].width));
+		NOCTURNE_CHECK(Near(slot.extra, 0));
+	}
+
+	// the tile in the middle grows by the whole growth, the next ones by half and a fifth
+	magnifier.SetCenter(5);
+	NOCTURNE_CHECK(!magnifier.IsResting());
+	Settle(magnifier);
+	NOCTURNE_CHECK(magnifier.IsResting());
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(5).extra, 14));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(4).extra, 7) && Near(magnifier.SlotAt(6).extra, 7));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, 2.8f) && Near(magnifier.SlotAt(7).extra, 2.8f));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(2).extra, 0) && Near(magnifier.SlotAt(0).extra, 0));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(5).width, 52));
+
+	// the tiles touch no more than before: the gap between neighbours stays the same
+	for (int32 i = 2; i < 7; i++) {
+		MagnifiedSlot first = magnifier.SlotAt(i);
+		MagnifiedSlot second = magnifier.SlotAt(i + 1);
+		NOCTURNE_CHECK(Near(second.left - (first.left + first.width), 6));
+	}
+
+	// the row stays inside the room the bar keeps at both ends, which is what keeps the bar
+	// from changing its width
+	float slack = DockMagnifier::SlackFor(14);
+	NOCTURNE_CHECK(Near(slack, 33.6f));
+	for (int32 center = 0; center < 8; center++) {
+		if (center == 1)
+			continue;
+		magnifier.SetCenter(center);
+		Settle(magnifier);
+		MagnifiedSlot first = magnifier.SlotAt(0);
+		MagnifiedSlot last = magnifier.SlotAt(7);
+		NOCTURNE_CHECK(first.left >= slots[0].left - slack / 2 - 0.01f);
+		NOCTURNE_CHECK(
+			last.left + last.width <= slots[7].left + slots[7].width + slack / 2 + 0.01f);
+	}
+
+	// a tile in the middle of the row does not move under the mouse, one at the end only a little
+	magnifier.SetCenter(4);
+	Settle(magnifier);
+	float restMiddle = slots[4].left + slots[4].width / 2;
+	MagnifiedSlot grown = magnifier.SlotAt(4);
+	NOCTURNE_CHECK(fabsf(grown.left + grown.width / 2 - restMiddle) < 5);
+	magnifier.SetCenter(0);
+	Settle(magnifier);
+	grown = magnifier.SlotAt(0);
+	NOCTURNE_CHECK(fabsf(grown.left + grown.width / 2 - (slots[0].left + slots[0].width / 2)) < 8);
+
+	// the mouse leaves: back to rest
+	magnifier.SetCenter(-1);
+	Settle(magnifier);
+	for (int32 i = 0; i < 8; i++)
+		NOCTURNE_CHECK(Near(magnifier.SlotAt(i).left, slots[i].left));
+}
+
+
+static void
+TestMagnifierRules()
+{
+	std::vector<MagnifySlot> slots = MakeSlots();
+	DockMagnifier magnifier;
+	magnifier.SetGrowth(14);
+	magnifier.SetSlots(slots);
+
+	// a separator is no center, and it does not count as a step away from the center
+	magnifier.SetCenter(1);
+	NOCTURNE_CHECK(magnifier.Center() == -1);
+	magnifier.SetCenter(0);
+	Settle(magnifier);
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(2).extra, 7));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(1).extra, 0));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, 2.8f));
+	magnifier.SetCenter(99);
+	NOCTURNE_CHECK(magnifier.Center() == -1);
+
+	// a tile that is not in sight takes no part
+	slots[7].valid = false;
+	magnifier.SetSlots(slots);
+	magnifier.SetCenter(6);
+	Settle(magnifier);
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(7).extra, 0));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(6).extra, 14));
+	magnifier.SetCenter(7);
+	NOCTURNE_CHECK(magnifier.Center() == -1);
+
+	// a step covers part of the way, and the size is never overshot
+	slots[7].valid = true;
+	magnifier.SetSlots(slots);
+	magnifier.SetCenter(3);
+	NOCTURNE_CHECK(magnifier.Step(0.05f));
+	float part = magnifier.SlotAt(3).extra;
+	NOCTURNE_CHECK(part > 0 && part < 14);
+	NOCTURNE_CHECK(magnifier.Step(0.0f));
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, part));
+	Settle(magnifier);
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, 14));
+
+	// the same tiles after a rebuild keep their sizes, so the row does not jump
+	magnifier.SetSlots(slots);
+	NOCTURNE_CHECK(magnifier.IsResting());
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, 14));
+
+	// no growth: the fisheye is off and needs no room
+	magnifier.SetGrowth(0);
+	Settle(magnifier);
+	NOCTURNE_CHECK(Near(magnifier.SlotAt(3).extra, 0));
+	NOCTURNE_CHECK(Near(DockMagnifier::SlackFor(0), 0));
+	NOCTURNE_CHECK(Near(DockMagnifier::SlackFor(-3), 0));
+}
+
+
 int
 main()
 {
 	TestWindowSignature();
 	TestWindowsOnDesktop();
 	TestKeymapAbbreviation();
+	TestMagnifierWave();
+	TestMagnifierRules();
 	return NocturneTestResult();
 }

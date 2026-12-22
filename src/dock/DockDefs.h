@@ -40,6 +40,10 @@ static const float kCornerRadius = 14;
 static const float kBarPadding = 8; // between the tiles and the edge of the bar
 static const float kBarGap = 9; // between the bar and the bottom of the screen
 static const int32 kTileInset = 3;
+// the fisheye needs icons at least this big, and keeps this much of the bar's height free
+static const int32 kMagnifyMinimum = 24;
+static const float kMagnifyMargin = 2;
+static const bigtime_t kMagnifyInterval = 16000;
 	// between a tile and its icon; icons are drawn at their own size, never scaled
 
 enum {
@@ -60,7 +64,9 @@ enum {
 	kDockMsgMinimizeWindow = 'dkmn',
 	kDockMsgSetSize = 'dksz',
 	kDockMsgToggleAutoHide = 'dkah',
-	kDockMsgToggleCoverHide = 'dkch'
+	kDockMsgToggleCoverHide = 'dkch',
+	kDockMsgToggleMagnify = 'dkmg',
+	kDockMsgMagnifyTick = 'dkmt'
 };
 static const bigtime_t kBatterySampleInterval = 60000000;
 static const bigtime_t kBatterySlowReading = 100000;
