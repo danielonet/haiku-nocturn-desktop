@@ -39,8 +39,7 @@ WindowFrame()
 
 DepotWindow::DepotWindow()
 	:
-	BWindow(WindowFrame(), "Depot", B_TITLED_WINDOW,
-		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
+	BWindow(WindowFrame(), "Depot", B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS),
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
@@ -48,6 +47,8 @@ DepotWindow::DepotWindow()
 	fRefreshingRepositories(false),
 	fInstalling(false)
 {
+	// the limits are set by hand: with automatic ones the window would be fitted to its contents
+	// again whenever the details strip folds or opens
 	SetSizeLimits(900, 4000, 520, 4000);
 
 	fHeader = new HeaderView();
@@ -55,10 +56,6 @@ DepotWindow::DepotWindow()
 	fGrid = new PackageGridView();
 	fScroll = new BScrollView("scroll", fGrid, 0, false, true, B_NO_BORDER);
 	fDetail = new DetailStrip();
-	// the window opens at the size of the design: what is left of it after the header, the
-	// toolbar, the strip and the status line goes to the cards
-	BRect frame = WindowFrame();
-	fScroll->SetExplicitPreferredSize(BSize(frame.Width(), frame.Height() - 280));
 
 	fSearch = new BTextControl("search", "Search:", "", NULL);
 	fSearch->SetModificationMessage(new BMessage(kMsgSearch));
@@ -211,8 +208,16 @@ DepotWindow::MessageReceived(BMessage* message)
 			int32 package;
 			if (message->FindInt32("package", &package) == B_OK)
 				fDetail->Show(package);
+			// a pick of the user opens the details again
+			bool user;
+			if (message->FindBool("user", &user) == B_OK && user)
+				fDetail->SetFolded(false);
 			break;
 		}
+
+		case kMsgFold:
+			fDetail->SetFolded(true);
+			break;
 
 		case kMsgRefresh:
 			if (!fLoading)

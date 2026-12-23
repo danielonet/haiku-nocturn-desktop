@@ -26,6 +26,10 @@
 
 
 static const float kStripHeight = 156;
+static const float kFoldedHeight = 46;
+// the corner that folds the strip, and the icon of the slim line
+static const float kFoldSize = 28;
+static const float kFoldedIconSize = 28;
 static const float kTileSize = 72;
 static const float kTileRadius = 8;
 static const int32 kIconSize = 52;
@@ -48,6 +52,7 @@ DetailStrip::DetailStrip()
 	fInstalled(NULL),
 	fPackage(-1),
 	fIcon(NULL),
+	fFolded(false),
 	fBusy(false),
 	fRemoving(false),
 	fInstall(NULL),
@@ -145,6 +150,37 @@ DetailStrip::UpdateInstallButton()
 
 
 void
+DetailStrip::SetFolded(bool folded)
+{
+	if (folded == fFolded)
+		return;
+	fFolded = folded;
+	float height = fFolded ? kFoldedHeight : kStripHeight;
+	SetExplicitMinSize(BSize(B_SIZE_UNSET, height));
+	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, height));
+	SetExplicitPreferredSize(BSize(B_SIZE_UNSET, height));
+	if (fFolded)
+		fDescriptionScroll->Hide();
+	else
+		fDescriptionScroll->Show();
+	InvalidateLayout();
+	_PlaceChildren();
+	Invalidate();
+}
+
+
+void
+DetailStrip::MouseDown(BPoint where)
+{
+	// the slim line opens with a click; the open strip folds with the corner at the top right
+	if (fFolded)
+		SetFolded(false);
+	else if (where.x >= Bounds().right - kFoldSize && where.y <= kFoldSize)
+		SetFolded(true);
+}
+
+
+void
 DetailStrip::AttachedToWindow()
 {
 	fInstall->SetTarget(Window());
@@ -184,6 +220,11 @@ void
 DetailStrip::_PlaceChildren()
 {
 	fInstall->ResizeToPreferred();
+	if (fFolded) {
+		fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
+			(Bounds().Height() - fInstall->Bounds().Height()) / 2);
+		return;
+	}
 	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
 		Bounds().bottom - kPadding - fInstall->Bounds().Height());
 
@@ -210,6 +251,50 @@ DetailStrip::_DrawFact(BPoint at, const char* label, const char* value, rgb_colo
 }
 
 
+// The slim line: the icon, the name and the summary, an arrow that points up, and the button.
+void
+DetailStrip::_DrawFolded(const DepotPackage& package, rgb_color text, rgb_color dim)
+{
+	float middle = Bounds().Height() / 2;
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	if (fIcon != NULL) {
+		DrawBitmap(fIcon, BRect(kPadding, middle - kFoldedIconSize / 2,
+			kPadding + kFoldedIconSize - 1, middle + kFoldedIconSize / 2 - 1));
+	}
+
+	float left = kPadding + kFoldedIconSize + 12;
+	float right = fInstall->Frame().left - 44;
+	BFont title(be_bold_font);
+	title.SetSize(be_plain_font->Size() * 1.1f);
+	SetFont(&title);
+	SetHighColor(text);
+	BString name = package.title;
+	title.TruncateString(&name, B_TRUNCATE_END, right - left);
+	font_height height;
+	title.GetHeight(&height);
+	float baseline = middle + (height.ascent - height.descent) / 2;
+	DrawString(name.String(), BPoint(left, baseline));
+
+	float summaryLeft = left + title.StringWidth(name.String()) + 14;
+	if (summaryLeft < right - 40) {
+		BFont small(be_plain_font);
+		small.SetSize(be_plain_font->Size() * 0.9f);
+		SetFont(&small);
+		SetHighColor(dim);
+		BString summary = package.summary;
+		small.TruncateString(&summary, B_TRUNCATE_END, right - summaryLeft);
+		DrawString(summary.String(), BPoint(summaryLeft, baseline));
+	}
+
+	// the arrow that opens it again
+	SetHighColor(dim);
+	float arrowX = fInstall->Frame().left - 24;
+	FillTriangle(BPoint(arrowX - 5, middle + 3), BPoint(arrowX + 5, middle + 3),
+		BPoint(arrowX, middle - 3));
+}
+
+
 void
 DetailStrip::Draw(BRect updateRect)
 {
@@ -227,6 +312,10 @@ DetailStrip::Draw(BRect updateRect)
 	if (fPackage < 0 || fCatalog == NULL)
 		return;
 	const DepotPackage& package = fCatalog->PackageAt(fPackage);
+	if (fFolded) {
+		_DrawFolded(package, text, dim);
+		return;
+	}
 	bool narrow = Bounds().Width() < kNarrowWidth;
 
 	BRect tile(kPadding, kPadding, kPadding + kTileSize - 1, kPadding + kTileSize - 1);
@@ -258,6 +347,11 @@ DetailStrip::Draw(BRect updateRect)
 	BString summary = package.summary;
 	small.TruncateString(&summary, B_TRUNCATE_END, right - left);
 	DrawString(summary.String(), BPoint(left, tile.top + 38));
+
+	// the corner that folds the strip: an arrow that points down
+	SetHighColor(dim);
+	float arrowX = Bounds().right - kFoldSize / 2;
+	FillTriangle(BPoint(arrowX - 5, 11), BPoint(arrowX + 5, 11), BPoint(arrowX, 17));
 
 	if (narrow)
 		return;

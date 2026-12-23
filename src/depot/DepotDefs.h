@@ -22,6 +22,7 @@ static const uint32 kMsgManageRepositories = 'dpmr';
 static const uint32 kMsgCheckUpdates = 'dpcu';
 static const uint32 kMsgShowKind = 'dpsk';
 static const uint32 kMsgShowNative = 'dpsn';
+static const uint32 kMsgFold = 'dpfo';
 static const uint32 kMsgInstall = 'dpin';
 static const uint32 kMsgUninstall = 'dpun';
 static const uint32 kMsgUninstallConfirmed = 'dpuc';

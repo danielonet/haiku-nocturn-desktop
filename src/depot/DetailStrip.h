@@ -18,6 +18,7 @@ class BFont;
 class BScrollView;
 class BTextView;
 class IconArchive;
+struct DepotPackage;
 class PackageCatalog;
 
 
@@ -37,14 +38,19 @@ public:
 			// the Install button is off while a package is being installed
 			void				SetBusy(bool busy, bool removing = false);
 			void				UpdateInstallButton();
+			// Folded, the strip is one slim line with the name, the summary and the button.
+			void				SetFolded(bool folded);
 
 	virtual	void				AttachedToWindow();
 	virtual	void				FrameResized(float width, float height);
 	virtual	void				Draw(BRect updateRect);
+	virtual	void				MouseDown(BPoint where);
 
 private:
 			void				_PlaceChildren();
 			float				_TextRight() const;
+			void				_DrawFolded(const DepotPackage& package, rgb_color text,
+									rgb_color dim);
 			void				_DrawFact(BPoint at, const char* label, const char* value,
 									rgb_color dim, rgb_color text, const BFont& font);
 
@@ -53,6 +59,7 @@ private:
 			const std::set<BString>*	fInstalled;
 			int32				fPackage;
 			BBitmap*			fIcon;
+			bool				fFolded;
 			bool				fBusy;
 			bool				fRemoving;
 			BButton*			fInstall;
