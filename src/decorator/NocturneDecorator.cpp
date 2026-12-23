@@ -328,6 +328,26 @@ NocturneDecorator::_DrawHeaderBar(Decorator::Tab* tab, BRect invalid)
 	fDrawingEngine->StrokeLine(tabRect.RightTop(), tabRect.RightBottom(), outline);
 	fDrawingEngine->StrokeLine(tabRect.LeftBottom(), tabRect.RightBottom(), outline);
 
+	// three faint lines on each side of the title, in the focused window only
+	if (tab->buttonFocus) {
+		Nocturne::HeaderTitle title = _HeaderTitleBox(tab);
+		rgb_color stripe = MixColors(colors[COLOR_TAB], colors[COLOR_TAB_TEXT], 0.22f);
+		float middle = floorf((tabRect.top + tabRect.bottom) / 2);
+		float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
+		for (int32 line = 0; line < Nocturne::kHeaderStripeCount; line++) {
+			float y = middle + (line - Nocturne::kHeaderStripeCount / 2)
+				* floorf(Nocturne::kHeaderStripeSpacing * scale);
+			if (title.stripeLeftEnd >= title.stripeLeftStart) {
+				fDrawingEngine->StrokeLine(BPoint(title.stripeLeftStart, y),
+					BPoint(title.stripeLeftEnd, y), stripe);
+			}
+			if (title.stripeRightEnd >= title.stripeRightStart) {
+				fDrawingEngine->StrokeLine(BPoint(title.stripeRightStart, y),
+					BPoint(title.stripeRightEnd, y), stripe);
+			}
+		}
+	}
+
 	_DrawTitle(tab, tabRect);
 	_DrawButtons(tab, invalid);
 }
@@ -816,10 +836,7 @@ NocturneDecorator::_DrawTitle(Decorator::Tab* _tab, BRect rect)
 
 	BPoint titlePos;
 	if (_IsHeader(tab)) {
-		Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tabRect,
-			Nocturne::HeaderScale(fDrawState.Font().Size()), (tab->flags & B_NOT_CLOSABLE) == 0,
-			(tab->flags & B_NOT_ZOOMABLE) == 0, (tab->flags & B_NOT_MINIMIZABLE) == 0);
-		titlePos.x = layout.titleLeft;
+		titlePos.x = _HeaderTitleBox(tab).left;
 		titlePos.y = floorf((tabRect.top + tabRect.bottom + fontHeight.ascent
 			- fontHeight.descent) / 2.0 + 0.5);
 	} else if (tab->look != kLeftTitledWindowLook) {
@@ -1066,6 +1083,22 @@ NocturneDecorator::_PlaceButtonsLeft()
 		if (tab != NULL && tab->tabRect.IsValid())
 			_PlaceButtonsLeft(tab);
 	}
+}
+
+
+// The title is centered, and the stripes on its sides fill the rest of the bar's room.
+Nocturne::HeaderTitle
+NocturneDecorator::_HeaderTitleBox(Decorator::Tab* tab)
+{
+	float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
+	Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tab->tabRect, scale,
+		(tab->flags & B_NOT_CLOSABLE) == 0, (tab->flags & B_NOT_ZOOMABLE) == 0,
+		(tab->flags & B_NOT_MINIMIZABLE) == 0);
+	float width = fDrawingEngine != NULL
+		? ceilf(fDrawingEngine->StringWidth(tab->truncatedTitle.String(),
+			tab->truncatedTitleLength, fDrawState.Font()))
+		: 0;
+	return Nocturne::MakeHeaderTitle(tab->tabRect, layout, width, scale);
 }
 
 

@@ -21,6 +21,10 @@ const float kHeaderBarHeight = 32;
 const float kHeaderButtonWidth = 36;
 const float kHeaderTitleInset = 12;
 const float kHeaderTitleGap = 8;
+const float kHeaderStripeGap = 10;
+const float kHeaderStripeLeast = 8;
+const int32 kHeaderStripeCount = 3;
+const float kHeaderStripeSpacing = 3;
 
 
 // True when the "header" value of the appearance settings asks for the bar. Anything else,
@@ -77,6 +81,46 @@ MakeHeaderLayout(BRect bar, float scale, bool closable, bool zoomable, bool mini
 	layout.titleLeft = bar.left + 1 + floorf(kHeaderTitleInset * scale);
 	layout.titleRight = right - floorf(kHeaderTitleGap * scale);
 	return layout;
+}
+
+
+struct HeaderTitle {
+	float	left;
+	float	stripeLeftStart;
+	float	stripeLeftEnd;
+	float	stripeRightStart;
+	float	stripeRightEnd;
+};
+
+
+// Where the title goes: in the middle of the bar, or as near to it as the buttons and the left
+// inset allow. A stripe fills the room on each side of it, from the inset or the buttons to a gap
+// before the text. A stripe shorter than kHeaderStripeLeast is left out, and its end is then before
+// its start.
+inline HeaderTitle
+MakeHeaderTitle(BRect bar, const HeaderLayout& layout, float textWidth, float scale)
+{
+	HeaderTitle title;
+	float room = layout.titleRight - layout.titleLeft;
+	if (textWidth > room)
+		textWidth = room;
+
+	title.left = floorf((bar.left + bar.right + 1 - textWidth) / 2);
+	if (title.left + textWidth > layout.titleRight)
+		title.left = layout.titleRight - textWidth;
+	if (title.left < layout.titleLeft)
+		title.left = layout.titleLeft;
+
+	float gap = floorf(kHeaderStripeGap * scale);
+	title.stripeLeftStart = layout.titleLeft;
+	title.stripeLeftEnd = title.left - gap - 1;
+	title.stripeRightStart = title.left + textWidth + gap;
+	title.stripeRightEnd = layout.titleRight - 1;
+	if (title.stripeLeftEnd - title.stripeLeftStart + 1 < kHeaderStripeLeast * scale)
+		title.stripeLeftEnd = title.stripeLeftStart - 1;
+	if (title.stripeRightEnd - title.stripeRightStart + 1 < kHeaderStripeLeast * scale)
+		title.stripeRightEnd = title.stripeRightStart - 1;
+	return title;
 }
 
 

@@ -18,6 +18,7 @@
 
 #include "TabDecorator.h"
 #include "DecorManager.h"
+#include "NocturneHeader.h"
 
 
 class Desktop;
@@ -91,6 +92,7 @@ private:
 			rgb_color			_HeaderBarColor(bool focus) const;
 			void				_GetHeaderColors(Component component, uint8 highlight,
 									ComponentColors _colors, bool focus) const;
+			Nocturne::HeaderTitle	_HeaderTitleBox(Decorator::Tab* tab);
 			void				_PlaceButtonsInBar(Decorator::Tab* tab);
 			void				_DrawHeaderBar(Decorator::Tab* tab, BRect invalid);
 			void				_DrawHeaderGlyph(DrawingEngine* engine, const BRect rect,

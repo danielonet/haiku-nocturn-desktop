@@ -690,6 +690,23 @@ TestWindowHeader()
 	NOCTURNE_CHECK(layout.close.Width() + 1 == 54);
 	NOCTURNE_CHECK(layout.titleLeft == 19);
 
+	// the title is centered, with a stripe on each side: bar 100..739, buttons from 631
+	layout = MakeHeaderLayout(bar, 1.0f, true, true, true);
+	HeaderTitle title = MakeHeaderTitle(bar, layout, 100, 1.0f);
+	NOCTURNE_CHECK(title.left == 370);
+	NOCTURNE_CHECK(title.stripeLeftStart == 113 && title.stripeLeftEnd == 359);
+	NOCTURNE_CHECK(title.stripeRightStart == 480 && title.stripeRightEnd == 621);
+
+	// a long title is pushed left by the buttons and leaves no stripe on the right
+	title = MakeHeaderTitle(bar, layout, 480, 1.0f);
+	NOCTURNE_CHECK(title.left == 142);
+	NOCTURNE_CHECK(title.stripeRightEnd < title.stripeRightStart);
+	NOCTURNE_CHECK(title.stripeLeftStart == 113 && title.stripeLeftEnd == 131);
+
+	// a title wider than the room is cut to it
+	title = MakeHeaderTitle(bar, layout, 900, 1.0f);
+	NOCTURNE_CHECK(title.left == layout.titleLeft);
+
 	// the title never gets a negative room at the least width
 	float least = HeaderMinimumWidth(1.0f);
 	layout = MakeHeaderLayout(BRect(0, 0, least - 1, 31), 1.0f, true, true, true);

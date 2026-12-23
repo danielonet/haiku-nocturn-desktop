@@ -16,7 +16,10 @@ h2{position:absolute;margin:0;font-size:12px;font-weight:600;letter-spacing:.08e
 .bar{display:flex;align-items:center;height:32px;background:#262a33;border-bottom:1px solid #e0a010}
 .off .bar{background:#20232a;border-bottom-color:#2c313b}
 .ico{width:16px;height:16px;margin:0 8px 0 10px;flex:none}
-.title{flex:1;font-size:13px;font-weight:600;color:#f5f5e9;white-space:nowrap}
+.title{flex:1;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;font-size:13px;font-weight:600;color:#f5f5e9;white-space:nowrap}
+.title::before,.title::after{content:"";flex:1;height:7px;background:repeating-linear-gradient(to bottom,#4a4d52 0 1px,transparent 1px 3px)}
+.off .title::before,.off .title::after{display:none}
+.off .title{justify-content:center}
 .off .title{font-weight:400;color:#aab2bf}
 .btn{width:36px;height:32px;display:flex;align-items:center;justify-content:center;flex:none;color:#f5f5e9}
 .off .btn{color:#8b93a1}
@@ -39,7 +42,7 @@ h2{position:absolute;margin:0;font-size:12px;font-weight:600;letter-spacing:.08e
 <body>
 <div class="sheet">
 <h1>Window header: a full-width bar</h1>
-<p class="lede">A new window look, an alternative to the tab. The title sits in a bar across the whole top of the window, with a thin outline around the window and its bar. The buttons are on the right: minimize, zoom, and close as a solid amber block. All colors are the Nocturne Dark palette, and the type is Inter.</p>
+<p class="lede">A window look next to the tab. The title is centered in a bar across the whole window, with three faint stripes on each side while the window has the focus. Minimize, zoom and close are on the right, close as a solid amber block. Nocturne Dark palette, Inter type.</p>
 
 <h2 style="left:40px;top:122px">Focused</h2>
 <div class="win" style="left:40px;top:146px;width:640px;height:250px">
@@ -72,28 +75,28 @@ h2{position:absolute;margin:0;font-size:12px;font-weight:600;letter-spacing:.08e
 <h2 style="left:40px;top:452px">Buttons, close up</h2>
 <div class="win" style="left:40px;top:480px;width:300px;border-bottom:none">
 <div class="bar" style="border-bottom:none">
-<div class="title" style="padding-left:12px">Normal</div>
+<div class="title">Normal</div>
 <div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
 <div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
 <div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
 </div></div>
 <div class="win" style="left:380px;top:480px;width:300px;border-bottom:none">
 <div class="bar" style="border-bottom:none">
-<div class="title" style="padding-left:12px">Pressed: minimize</div>
+<div class="title">Pressed: minimize</div>
 <div class="btn hover"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
 <div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
 <div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
 </div></div>
 <div class="win" style="left:720px;top:480px;width:300px;border-bottom:none">
 <div class="bar" style="border-bottom:none">
-<div class="title" style="padding-left:12px">Pressed: close</div>
+<div class="title">Pressed: close</div>
 <div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
 <div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
 <div class="btn close hover"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
 </div></div>
 <div class="win off" style="left:1060px;top:480px;width:300px;border-bottom:none">
 <div class="bar" style="border-bottom:none">
-<div class="title" style="padding-left:12px">Not focused</div>
+<div class="title">Not focused</div>
 <div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
 <div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
 <div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
@@ -109,7 +112,7 @@ h2{position:absolute;margin:0;font-size:12px;font-weight:600;letter-spacing:.08e
 </div>
 <div class="cap" style="left:520px;top:606px">New: a bar across the window</div>
 <div class="win" style="left:520px;top:632px;width:420px;height:177px">
-<div class="bar" style="height:26px"><div class="title" style="padding-left:12px;font-size:12px">Terminal</div>
+<div class="bar" style="height:26px"><div class="title" style="font-size:12px">Terminal</div>
 <div class="btn" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
 <div class="btn" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
 <div class="btn close" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div></div>
