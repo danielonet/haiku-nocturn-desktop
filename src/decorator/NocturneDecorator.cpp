@@ -62,7 +62,16 @@
 #endif
 
 
-static const float kBorderResizeLength = 22.0;
+static const float kBorderResizeLength = 48.0;
+
+
+// The square at the window's bottom right corner that holds the resize wedge.
+static BRect
+ResizeCorner(const BRect& bottomBorder)
+{
+	return BRect(bottomBorder.right - kBorderResizeLength + 1,
+		bottomBorder.bottom - kBorderResizeLength + 1, bottomBorder.right, bottomBorder.bottom);
+}
 
 
 NocturneDecorAddOn::NocturneDecorAddOn(image_id id, const char* name)
@@ -496,6 +505,12 @@ NocturneDecorator::_GetFootprint(BRegion* region)
 {
 	TabDecorator::_GetFootprint(region);
 
+	float leg = _ResizeTriangleLeg();
+	for (int32 reach = 0; reach <= leg; reach++) {
+		float y = fBottomBorder.bottom - reach;
+		region->Include(BRect(fBottomBorder.right - (leg - reach), y, fBottomBorder.right, y));
+	}
+
 	// pixels to cut from the top row down, for a radius of 6
 	static const int32 kCornerCut[] = {4, 2, 1, 1};
 	for (int32 index = 0; index < fTabList.CountItems(); index++) {
@@ -729,25 +744,16 @@ NocturneDecorator::_DrawFrame(BRect rect)
 			case B_MODAL_WINDOW_LOOK:
 			case kLeftTitledWindowLook:
 			{
-				if (!rect.Intersects(BRect(fRightBorder.right - kBorderResizeLength,
-					fBottomBorder.bottom - kBorderResizeLength, fRightBorder.right - 1,
-					fBottomBorder.bottom - 1)))
+				if (!rect.Intersects(ResizeCorner(fBottomBorder)))
 					break;
 
-				// A triangle in the bottom right corner shows where to grab the
-				// window. The window content starts right after the thin
-				// borders, so the triangle is drawn only inside the two border
-				// bands, as a wedge that grows toward the corner.
+				// The wedge is the pointer's target as well: see _ResizeTriangleLeg().
 				rgb_color tip = _ResizeWedgeColor(IsFocus(fTopTab));
-				int32 thickness = static_cast<int32>(fBorderWidth);
-				for (int32 i = 1; i < thickness; i++) {
-					float length = kBorderResizeLength - i;
-					fDrawingEngine->StrokeLine(
-						BPoint(fBottomBorder.right - length, fBottomBorder.bottom - i),
-						BPoint(fBottomBorder.right, fBottomBorder.bottom - i), tip);
-					fDrawingEngine->StrokeLine(
-						BPoint(fRightBorder.right - i, fRightBorder.bottom - length),
-						BPoint(fRightBorder.right - i, fRightBorder.bottom), tip);
+				float leg = _ResizeTriangleLeg();
+				for (int32 reach = 0; reach <= leg; reach++) {
+					float y = fBottomBorder.bottom - reach;
+					fDrawingEngine->StrokeLine(BPoint(fBottomBorder.right - (leg - reach), y),
+						BPoint(fBottomBorder.right, y), tip);
 				}
 
 				break;
@@ -1038,31 +1044,40 @@ NocturneDecorator::_DrawButtons(Decorator::Tab* tab, const BRect& invalid)
 
 
 // The corner of a resizable window grabs the pointer in a right triangle, with its right angle at
-// the window's corner. The triangle reaches past the border into the window, so it is easy to hit
-// and the wedge that shows where it is does not have to be.
-bool
-NocturneDecorator::_InResizeTriangle(BPoint where) const
+// the window's corner. App_server only asks the decorator about the pixels in its footprint, so
+// the triangle is part of the footprint and is drawn as a wedge: it takes those pixels from the
+// window's content. The length of its legs is 0 for a window that cannot be resized this way.
+float
+NocturneDecorator::_ResizeTriangleLeg() const
 {
 	if (fTopTab == NULL || (fTopTab->flags & B_NOT_RESIZABLE) != 0
 		|| !fBottomBorder.IsValid() || !fRightBorder.IsValid())
-		return false;
+		return 0;
 
 	switch (static_cast<int>(fTopTab->look)) {
 		case B_TITLED_WINDOW_LOOK:
-		case B_DOCUMENT_WINDOW_LOOK:
 		case B_MODAL_WINDOW_LOOK:
 		case B_FLOATING_WINDOW_LOOK:
 			break;
 
 		default:
-			return false;
+			return 0;
 	}
+
+	return Nocturne::ResizeTriangleLeg(Nocturne::HeaderScale(fDrawState.Font().Size()));
+}
+
+
+bool
+NocturneDecorator::_InResizeTriangle(BPoint where) const
+{
+	float leg = _ResizeTriangleLeg();
+	if (leg <= 0)
+		return false;
 
 	float reachRight = fBottomBorder.right - where.x;
 	float reachUp = fBottomBorder.bottom - where.y;
-	return reachRight >= 0 && reachUp >= 0
-		&& reachRight + reachUp <= Nocturne::ResizeTriangleLeg(
-			Nocturne::HeaderScale(fDrawState.Font().Size()));
+	return reachRight >= 0 && reachUp >= 0 && reachRight + reachUp <= leg;
 }
 
 
@@ -1168,14 +1183,8 @@ NocturneDecorator::_ResizeBy(BPoint offset, BRegion* dirty)
 	// the bar's width follows the window's
 	if (fTitleBarRect.IsValid() && fTitleBarRect != oldBar)
 		dirty->Include(oldBar | fTitleBarRect);
-	dirty->Include(BRect(oldBottom.right - kBorderResizeLength, oldBottom.top, oldBottom.right,
-		oldBottom.bottom));
-	dirty->Include(BRect(oldRight.left, oldRight.bottom - kBorderResizeLength, oldRight.right,
-		oldRight.bottom));
-	dirty->Include(BRect(fBottomBorder.right - kBorderResizeLength, fBottomBorder.top,
-		fBottomBorder.right, fBottomBorder.bottom));
-	dirty->Include(BRect(fRightBorder.left, fRightBorder.bottom - kBorderResizeLength,
-		fRightBorder.right, fRightBorder.bottom));
+	dirty->Include(ResizeCorner(oldBottom));
+	dirty->Include(ResizeCorner(fBottomBorder));
 }
 
 

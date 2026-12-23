@@ -24,7 +24,7 @@ const float kHeaderIconInset = 10;
 const float kHeaderIconSize = 16;
 const float kHeaderIconGap = 8;
 const float kHeaderTitleGap = 8;
-const float kResizeTriangleLeg = 28;
+const float kResizeTriangleLeg = 16;
 
 
 // True when the "header" value of the appearance settings asks for the bar. Anything else,

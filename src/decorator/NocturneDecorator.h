@@ -90,6 +90,7 @@ private:
 			team_id				fIconTeam;
 			Desktop*			fOwnerDesktop;
 
+			float				_ResizeTriangleLeg() const;
 			bool				_InResizeTriangle(BPoint where) const;
 			rgb_color			_ResizeWedgeColor(bool focus) const;
 			bool				_IsHeader(const Decorator::Tab* tab) const;
