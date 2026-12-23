@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""The RenkuOS copy of the feather wallpaper.
+"""The RenkuOS copies of the feather wallpaper, in the same four colors.
 
-Takes the 2560 x 1440 picture that make_feather_wallpaper.py writes, replaces the word HAIKU
+Takes the first 2560 x 1440 picture that make_feather_wallpaper.py writes, replaces the word HAIKU
 at the bottom right with RENKUOS (the same thin capitals, the same color, set in the same
 place and kept clear of the leaves) and turns the grey-black ground into the lighter dark blue
-of the other RenkuOS pictures. The colored leaves keep their colors.
+of the other RenkuOS pictures. The colored leaves keep their colors. Then the three other
+colorings of make_feather_wallpaper.py are made from that blue picture, so the four RenkuOS
+desktops match the four plain ones.
 
 Needs Python 3, Pillow and the Noto Sans Display font.
 
-    python3 make_renkuos_feather_wallpaper.py <feather picture> <output>
+    python3 make_renkuos_feather_wallpaper.py <feather picture> <output folder>
 """
 
 import os
@@ -17,6 +19,7 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_feather_wallpaper import VARIANTS, recolor  # noqa: E402
 from make_renkuos_wallpapers import blue_ground  # noqa: E402
 
 FONT = "/usr/share/fonts/truetype/noto/NotoSansDisplay-Regular.ttf"
@@ -103,7 +106,11 @@ def main():
 	color = word_color(image)
 	erase_word(image)
 	write_word(image, "RENKUOS", color)
-	blue_ground(image).save(sys.argv[2], quality=QUALITY, subsampling=0, optimize=True)
+	base = blue_ground(image)
+	for name, turn, saturation, brightness in VARIANTS:
+		picture = recolor(base, turn, saturation, brightness)
+		picture.save(os.path.join(sys.argv[2], "Nocturne Desktop %s (RenkuOS).jpg" % name),
+			quality=QUALITY, subsampling=0, optimize=True)
 
 
 main()

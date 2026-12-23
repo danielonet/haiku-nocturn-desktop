@@ -76,4 +76,5 @@ def main():
 			quality=92, subsampling=0, optimize=True)
 
 
-main()
+if __name__ == "__main__":
+	main()
