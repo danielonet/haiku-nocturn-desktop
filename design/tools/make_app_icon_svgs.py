@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Write the SVG sources of the Nocturne app icons to design/icons/apps.
 
-Gold glyphs on a 64 by 64 grid with no tile behind them. Strokes are 5 to 8 units wide so the
+Gold glyphs on a 64 by 64 grid with no tile behind them (Updates and Depot are colored and
+come from make_store_icon_svgs.py). Strokes are 5 to 8 units wide so the
 icons still read at 16 pixels. Open an SVG in Icon-O-Matic on Haiku and export it as HVIF next
 to it (File, Export as, HVIF), then run make_app_icons.py to put the HVIF in the apps' .rdef
 files.
@@ -91,9 +92,6 @@ def icons():
     result["network"] = (stroke(arc(32, 48, 12, 225, 315), 6.5)
         + stroke(arc(32, 48, 23, 225, 315), 6.5) + stroke(arc(32, 48, 34, 225, 315), 6.5)
         + fill(circle(32, 48, 5.5)))
-    result["updates"] = (stroke(arc(32, 32, 24, 200, 335), 6) + fill(triangle(54, 24, 105, 9))
-        + stroke(arc(32, 32, 24, 20, 155), 6) + fill(triangle(10, 40, -75, 9))
-        + stroke("M32 20 V40", 6) + stroke("M23 32 L32 41 L41 32", 6))
     result["settings"] = (fill(gear()) + '<circle cx="32" cy="32" r="11" fill="#1b2136"/>'
         + '<circle cx="32" cy="32" r="5" fill="%s"/>' % GOLD)
     result["calculator"] = (

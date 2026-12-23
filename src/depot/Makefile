@@ -1,0 +1,23 @@
+ROOT ?= ../..
+include $(ROOT)/src/Makefile.common
+all: NocturneDepot
+SOURCES = Depot.cpp DepotApp.cpp DepotWindow.cpp HeaderView.cpp PackageGridView.cpp \
+	DetailStrip.cpp DepotLoader.cpp DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp \
+	IconArchive.cpp DepotDrawing.cpp
+LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp \
+	$(ROOT)/src/common/NocturneWeatherParse.cpp
+LIBS = -lbe -lpackage -lz -L/boot/system/develop/lib -lshared
+
+NocturneDepot: $(SOURCES) $(ROOT)/src/common/NocturneWeatherParse.cpp \
+		$(ROOT)/src/common/NocturneDrawing.cpp \
+		$(ROOT)/src/common/NocturneSettings.cpp Depot.rdef
+	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
+	rc -o Depot.rsrc Depot.rdef && xres -o $@ Depot.rsrc && mimeset -f $@
+test: DepotTest
+	./DepotTest
+
+DepotTest: DepotTest.cpp $(LOGIC)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
+clean:
+	rm -f NocturneDepot Depot.rsrc DepotTest
