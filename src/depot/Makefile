@@ -9,7 +9,7 @@ LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp \
 LIBS = -lbe -lpackage -lz -L/boot/system/develop/lib -lshared
 
 NocturneDepot: $(SOURCES) $(ROOT)/src/common/NocturneWeatherParse.cpp \
-		$(ROOT)/src/common/NocturneDrawing.cpp \
+		$(ROOT)/src/common/NocturneDrawing.cpp $(ROOT)/src/common/NocturneOwnIcon.cpp \
 		$(ROOT)/src/common/NocturneSettings.cpp Depot.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
 	rc -o Depot.rsrc Depot.rdef && xres -o $@ Depot.rsrc && mimeset -f $@

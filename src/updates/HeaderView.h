@@ -13,9 +13,13 @@
 #include "NocturneUpdates.h"
 
 
+class BBitmap;
+
+
 class HeaderView : public BView {
 public:
 	HeaderView(BButton* check);
+	virtual ~HeaderView();
 	void SetText(const char* title, const char* subtitle, float progress);
 	void SetCounts(int32 total, const int32* perKind);
 	virtual void AttachedToWindow();
@@ -24,6 +28,7 @@ public:
 private:
 	void _DrawTiles(rgb_color background, rgb_color text, rgb_color accent, rgb_color dim);
 
+	BBitmap* fIcon;
 	BButton* fCheck;
 	BString fTitle;
 	BString fSubtitle;
