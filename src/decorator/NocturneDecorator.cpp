@@ -337,7 +337,22 @@ NocturneDecorator::_DrawHeaderBar(Decorator::Tab* tab, BRect invalid)
 	ComponentColors colors;
 	_GetComponentColors(COMPONENT_TAB, colors, tab);
 
-	fDrawingEngine->FillRect(tabRect, colors[COLOR_TAB]);
+	// Soft sheen: the fill gets lighter toward the top edge and darker toward the bottom, one
+	// row at a time, so the bar reads as a lacquered surface. The shares follow the concept page.
+	static const rgb_color kWhite = {255, 255, 255, 255};
+	static const rgb_color kBlack = {0, 0, 0, 255};
+	int32 top = static_cast<int32>(tabRect.top);
+	int32 bottom = static_cast<int32>(tabRect.bottom);
+	float height = bottom - top;
+	for (int32 y = top; y <= bottom; y++) {
+		float position = height > 0 ? (y - top) / height : 0;
+		rgb_color row = colors[COLOR_TAB];
+		if (position < 0.55f)
+			row = MixColors(row, kWhite, 0.10f * (1 - position / 0.55f));
+		else
+			row = MixColors(row, kBlack, 0.12f * (position - 0.55f) / 0.45f);
+		fDrawingEngine->StrokeLine(BPoint(tabRect.left, y), BPoint(tabRect.right, y), row);
+	}
 	rgb_color outline = colors[COLOR_TAB_FRAME_DARK];
 	fDrawingEngine->StrokeLine(tabRect.LeftTop(), tabRect.RightTop(), outline);
 	fDrawingEngine->StrokeLine(tabRect.LeftTop(), tabRect.LeftBottom(), outline);
