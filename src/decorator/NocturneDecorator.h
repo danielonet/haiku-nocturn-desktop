@@ -87,14 +87,17 @@ private:
 			rgb_color			fBodyColor;
 			rgb_color			fPrimaryTextColor;
 			bool				fHeaderBar;
+			team_id				fIconTeam;
+			Desktop*			fOwnerDesktop;
 
 			bool				_IsHeader(const Decorator::Tab* tab) const;
 			rgb_color			_HeaderBarColor(bool focus) const;
 			void				_GetHeaderColors(Component component, uint8 highlight,
 									ComponentColors _colors, bool focus) const;
-			Nocturne::HeaderTitle	_HeaderTitleBox(Decorator::Tab* tab);
 			void				_PlaceButtonsInBar(Decorator::Tab* tab);
 			void				_DrawHeaderBar(Decorator::Tab* tab, BRect invalid);
+			void				_DrawHeaderIcon(Decorator::Tab* tab);
+			void				_FindClientTeam();
 			void				_DrawHeaderGlyph(DrawingEngine* engine, const BRect rect,
 									bool down, const ComponentColors& colors, Glyph glyph);
 

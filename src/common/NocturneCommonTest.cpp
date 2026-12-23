@@ -668,7 +668,9 @@ TestWindowHeader()
 	NOCTURNE_CHECK(layout.minimize == BRect(631, 51, 666, 80));
 	NOCTURNE_CHECK(layout.close.Width() + 1 == kHeaderButtonWidth);
 	NOCTURNE_CHECK(layout.close.Height() + 1 == kHeaderBarHeight - 2);
-	NOCTURNE_CHECK(layout.titleLeft == 113);
+	NOCTURNE_CHECK(layout.iconLeft == 111);
+	NOCTURNE_CHECK(layout.iconSize == 16);
+	NOCTURNE_CHECK(layout.titleLeft == 135);
 	NOCTURNE_CHECK(layout.titleRight == 622);
 
 	// a window that cannot be zoomed: minimize takes zoom's place and zoom has no rectangle
@@ -688,24 +690,8 @@ TestWindowHeader()
 	// a larger font scales the buttons and the insets
 	layout = MakeHeaderLayout(BRect(0, 0, 799, 47), 1.5f, true, true, true);
 	NOCTURNE_CHECK(layout.close.Width() + 1 == 54);
-	NOCTURNE_CHECK(layout.titleLeft == 19);
-
-	// the title is centered, with a stripe on each side: bar 100..739, buttons from 631
-	layout = MakeHeaderLayout(bar, 1.0f, true, true, true);
-	HeaderTitle title = MakeHeaderTitle(bar, layout, 100, 1.0f);
-	NOCTURNE_CHECK(title.left == 370);
-	NOCTURNE_CHECK(title.stripeLeftStart == 113 && title.stripeLeftEnd == 359);
-	NOCTURNE_CHECK(title.stripeRightStart == 480 && title.stripeRightEnd == 621);
-
-	// a long title is pushed left by the buttons and leaves no stripe on the right
-	title = MakeHeaderTitle(bar, layout, 480, 1.0f);
-	NOCTURNE_CHECK(title.left == 142);
-	NOCTURNE_CHECK(title.stripeRightEnd < title.stripeRightStart);
-	NOCTURNE_CHECK(title.stripeLeftStart == 113 && title.stripeLeftEnd == 131);
-
-	// a title wider than the room is cut to it
-	title = MakeHeaderTitle(bar, layout, 900, 1.0f);
-	NOCTURNE_CHECK(title.left == layout.titleLeft);
+	NOCTURNE_CHECK(layout.iconSize == 24);
+	NOCTURNE_CHECK(layout.titleLeft == 52);
 
 	// the title never gets a negative room at the least width
 	float least = HeaderMinimumWidth(1.0f);

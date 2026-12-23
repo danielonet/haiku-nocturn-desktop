@@ -41,6 +41,8 @@
 #include <WindowPrivate.h>
 
 #include "BitmapDrawingEngine.h"
+#include "AppIconCache.h"
+#include "Desktop.h"
 #include "DesktopSettings.h"
 #include "DrawingEngine.h"
 #include "DrawState.h"
@@ -48,6 +50,8 @@
 #include "NocturneHeader.h"
 #include "PatternHandler.h"
 #include "ServerBitmap.h"
+#include "ServerWindow.h"
+#include "Window.h"
 
 
 //#define DEBUG_DECORATOR
@@ -144,6 +148,8 @@ NocturneDecorator::NocturneDecorator(DesktopSettings& settings, BRect rect,
 	fBodyColor = settings.UIColor(B_PANEL_BACKGROUND_COLOR);
 	fPrimaryTextColor = settings.UIColor(B_PANEL_TEXT_COLOR);
 	fHeaderBar = ReadHeaderSetting();
+	fIconTeam = -1;
+	fOwnerDesktop = desktop;
 	// TODO: If the decorator was created with a frame too small, it should
 	// resize itself!
 
@@ -328,28 +334,64 @@ NocturneDecorator::_DrawHeaderBar(Decorator::Tab* tab, BRect invalid)
 	fDrawingEngine->StrokeLine(tabRect.RightTop(), tabRect.RightBottom(), outline);
 	fDrawingEngine->StrokeLine(tabRect.LeftBottom(), tabRect.RightBottom(), outline);
 
-	// three faint lines on each side of the title, in the focused window only
-	if (tab->buttonFocus) {
-		Nocturne::HeaderTitle title = _HeaderTitleBox(tab);
-		rgb_color stripe = MixColors(colors[COLOR_TAB], colors[COLOR_TAB_TEXT], 0.22f);
-		float middle = floorf((tabRect.top + tabRect.bottom) / 2);
-		float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
-		for (int32 line = 0; line < Nocturne::kHeaderStripeCount; line++) {
-			float y = middle + (line - Nocturne::kHeaderStripeCount / 2)
-				* floorf(Nocturne::kHeaderStripeSpacing * scale);
-			if (title.stripeLeftEnd >= title.stripeLeftStart) {
-				fDrawingEngine->StrokeLine(BPoint(title.stripeLeftStart, y),
-					BPoint(title.stripeLeftEnd, y), stripe);
-			}
-			if (title.stripeRightEnd >= title.stripeRightStart) {
-				fDrawingEngine->StrokeLine(BPoint(title.stripeRightStart, y),
-					BPoint(title.stripeRightEnd, y), stripe);
-			}
-		}
-	}
-
+	_DrawHeaderIcon(tab);
 	_DrawTitle(tab, tabRect);
 	_DrawButtons(tab, invalid);
+}
+
+
+// The app's icon at the left of the bar. The decorator is not told which app the window belongs to, so
+// the first time it needs the icon it looks for the window that has this decorator, in the desktop's
+// list, and takes the team from that window. An app without an icon gets a plain square.
+void
+NocturneDecorator::_DrawHeaderIcon(Decorator::Tab* tab)
+{
+	if (fIconTeam == -1)
+		_FindClientTeam();
+
+	float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
+	Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tab->tabRect, scale,
+		(tab->flags & B_NOT_CLOSABLE) == 0, (tab->flags & B_NOT_ZOOMABLE) == 0,
+		(tab->flags & B_NOT_MINIMIZABLE) == 0);
+	float top = floorf((tab->tabRect.top + tab->tabRect.bottom + 1 - layout.iconSize) / 2);
+	BRect target(layout.iconLeft, top, layout.iconLeft + layout.iconSize - 1,
+		top + layout.iconSize - 1);
+
+	ServerBitmap* icon = NULL;
+	if (fIconTeam > 0)
+		icon = AppIconCache::IconForTeam(fIconTeam, static_cast<int32>(layout.iconSize));
+	if (icon == NULL) {
+		ComponentColors colors;
+		_GetComponentColors(COMPONENT_TAB, colors, tab);
+		fDrawingEngine->StrokeRect(target.InsetByCopy(1, 1),
+			MixColors(colors[COLOR_TAB], colors[COLOR_TAB_TEXT], 0.5f));
+		return;
+	}
+
+	drawing_mode oldMode;
+	fDrawingEngine->SetDrawingMode(B_OP_ALPHA, oldMode);
+	fDrawingEngine->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	fDrawingEngine->DrawBitmap(icon, icon->Bounds(), target);
+	fDrawingEngine->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+	fDrawingEngine->SetDrawingMode(oldMode);
+}
+
+
+// A decorator draws with the desktop already locked by the caller, so the window list can be read
+// as it is. Locking the desktop again here deadlocks as soon as another thread waits for the write
+// lock, because Haiku's lock lets no new reader in once a writer is waiting.
+void
+NocturneDecorator::_FindClientTeam()
+{
+	// 0 stays when no window is found, so the search is not repeated at every redraw
+	fIconTeam = 0;
+	for (Window* window = fOwnerDesktop->AllWindows().FirstWindow(); window != NULL;
+			window = window->NextWindow(kAllWindowList)) {
+		if (window->Decorator() == this && window->ServerWindow() != NULL) {
+			fIconTeam = window->ServerWindow()->ClientTeam();
+			break;
+		}
+	}
 }
 
 
@@ -836,7 +878,10 @@ NocturneDecorator::_DrawTitle(Decorator::Tab* _tab, BRect rect)
 
 	BPoint titlePos;
 	if (_IsHeader(tab)) {
-		titlePos.x = _HeaderTitleBox(tab).left;
+		Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tabRect,
+			Nocturne::HeaderScale(fDrawState.Font().Size()), (tab->flags & B_NOT_CLOSABLE) == 0,
+			(tab->flags & B_NOT_ZOOMABLE) == 0, (tab->flags & B_NOT_MINIMIZABLE) == 0);
+		titlePos.x = layout.titleLeft;
 		titlePos.y = floorf((tabRect.top + tabRect.bottom + fontHeight.ascent
 			- fontHeight.descent) / 2.0 + 0.5);
 	} else if (tab->look != kLeftTitledWindowLook) {
@@ -1083,22 +1128,6 @@ NocturneDecorator::_PlaceButtonsLeft()
 		if (tab != NULL && tab->tabRect.IsValid())
 			_PlaceButtonsLeft(tab);
 	}
-}
-
-
-// The title is centered, and the stripes on its sides fill the rest of the bar's room.
-Nocturne::HeaderTitle
-NocturneDecorator::_HeaderTitleBox(Decorator::Tab* tab)
-{
-	float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
-	Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tab->tabRect, scale,
-		(tab->flags & B_NOT_CLOSABLE) == 0, (tab->flags & B_NOT_ZOOMABLE) == 0,
-		(tab->flags & B_NOT_MINIMIZABLE) == 0);
-	float width = fDrawingEngine != NULL
-		? ceilf(fDrawingEngine->StringWidth(tab->truncatedTitle.String(),
-			tab->truncatedTitleLength, fDrawState.Font()))
-		: 0;
-	return Nocturne::MakeHeaderTitle(tab->tabRect, layout, width, scale);
 }
 
 
