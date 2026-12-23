@@ -163,7 +163,7 @@ Nocturne's default font set is Inter for the plain and bold fonts and JetBrains 
 
 The wallpapers install to `/boot/system/data/artwork/wallpaper/nocturne`. To pick one, open Backgrounds, choose Image > Other…, then open `wallpaper` and `nocturne`.
 
-The four leaf pictures for the desktops (Relief, Drift, Veins, Sprout) also come as a "(RenkuOS)" set: the same pictures with "renkuos" at the bottom right and a lighter dark blue ground. They are in the same folder. RenkuOS starts with the RenkuOS pictures and Haiku with the plain ones (first install, and Nocturne Settings > Reset or Defaults); both sets are listed in Backgrounds on both systems. [`design/tools/make_renkuos_wallpapers.py`](design/tools/make_renkuos_wallpapers.py) makes both the cleaned pictures and the RenkuOS set from the originals.
+On Haiku the four desktop pictures (Relief, Drift, Veins, Sprout) are all the feather wallpaper. They also come as a "(RenkuOS)" set of the earlier leaf pictures, with "renkuos" at the bottom right and a lighter dark blue ground. They are in the same folder. RenkuOS starts with the RenkuOS pictures and Haiku with the plain ones (first install, and Nocturne Settings > Reset or Defaults); both sets are listed in Backgrounds on both systems. [`design/tools/make_renkuos_wallpapers.py`](design/tools/make_renkuos_wallpapers.py) makes both the cleaned pictures and the RenkuOS set from the originals.
 
 | Wallpapers | Source | License |
 |---|---|---|
