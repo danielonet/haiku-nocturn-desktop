@@ -44,6 +44,7 @@ private:
 			void				_Refilter();
 			void				_UpdateCounts();
 			void				_ToggleKind(int32 kind);
+			void				_Installed(BMessage* message);
 			void				_BuildRepositoriesMenu();
 			void				_LaunchApplication(const char* signature, const char* fallback);
 
@@ -68,6 +69,7 @@ private:
 			PackageQuery		fQuery;
 			bool				fLoading;
 			bool				fRefreshingRepositories;
+			bool				fInstalling;
 };
 
 

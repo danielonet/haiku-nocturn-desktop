@@ -18,6 +18,10 @@ public:
 	// Runs "pkgman refresh" in a thread, then sends target kMsgRepositoriesRefreshed with a
 	// "result" that is B_OK when it worked.
 	static	void				RefreshRepositories(const BMessenger& target);
+
+	// Runs "pkgman install -y" for the package in a thread, then sends target kMsgInstallDone with
+	// the "package", a "result" that is B_OK when it worked and the last "output" of pkgman.
+	static	void				InstallPackage(const BMessenger& target, const char* name);
 };
 
 

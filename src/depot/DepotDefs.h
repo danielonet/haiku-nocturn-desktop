@@ -22,6 +22,8 @@ static const uint32 kMsgManageRepositories = 'dpmr';
 static const uint32 kMsgCheckUpdates = 'dpcu';
 static const uint32 kMsgShowKind = 'dpsk';
 static const uint32 kMsgShowNative = 'dpsn';
+static const uint32 kMsgInstall = 'dpin';
+static const uint32 kMsgInstallDone = 'dpid';
 
 // The lists are fetched again after a day.
 static const int32 kMaxAgeSeconds = 24 * 60 * 60;

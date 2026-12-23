@@ -43,7 +43,8 @@ DepotWindow::DepotWindow()
 	fIcons(NULL),
 	fInstalled(NULL),
 	fLoading(false),
-	fRefreshingRepositories(false)
+	fRefreshingRepositories(false),
+	fInstalling(false)
 {
 	SetSizeLimits(900, 4000, 520, 4000);
 
@@ -257,6 +258,25 @@ DepotWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgInstall:
+		{
+			int32 index = fDetail->PackageIndex();
+			if (fInstalling || fCatalog == NULL || index < 0)
+				break;
+			const BString& name = fCatalog->PackageAt(index).name;
+			fInstalling = true;
+			fDetail->SetBusy(true);
+			BString text("Installing ");
+			text << name << B_UTF8_ELLIPSIS;
+			fStatus->SetText(text.String());
+			DepotLoader::InstallPackage(BMessenger(this), name.String());
+			break;
+		}
+
+		case kMsgInstallDone:
+			_Installed(message);
+			break;
+
 		case kMsgShowNative:
 			fQuery.nativeOnly = !fQuery.nativeOnly;
 			fNativeItem->SetMarked(fQuery.nativeOnly);
@@ -350,6 +370,38 @@ DepotWindow::_UpdateCounts()
 
 
 void
+DepotWindow::_Installed(BMessage* message)
+{
+	fInstalling = false;
+	fDetail->SetBusy(false);
+
+	BString name;
+	int32 result = B_ERROR;
+	BString output;
+	message->FindString("package", &name);
+	message->FindInt32("result", &result);
+	message->FindString("output", &output);
+
+	BString text;
+	if (result == B_OK && fInstalled != NULL) {
+		// the packages it needed are not in the set: they show after the next refresh
+		fInstalled->insert(name);
+		fGrid->Invalidate();
+		fDetail->UpdateInstallButton();
+		_Refilter();
+		text << name << " is installed.";
+	} else {
+		text << name << " could not be installed";
+		if (output.Length() > 0)
+			text << ": " << output;
+		fStatus->SetText(text.String());
+		return;
+	}
+	fStatus->SetText(text.String());
+}
+
+
+void
 DepotWindow::_ToggleKind(int32 kind)
 {
 	fQuery.kinds ^= 1 << kind;
@@ -412,8 +464,11 @@ DepotWindow::_Refilter()
 	fGrid->SetMessage(fResults.empty() ? "No packages match." : "");
 	fGrid->SetResults(fResults);
 
+	char shown[16];
+	char total[16];
+	FormatCount(static_cast<int32>(fResults.size()), shown, sizeof(shown));
+	FormatCount(fCatalog->CountPackages(), total, sizeof(total));
 	BString status;
-	status << static_cast<int32>(fResults.size()) << " of " << fCatalog->CountPackages()
-		<< " packages";
+	status << shown << " of " << total << " packages";
 	fStatus->SetText(status.String());
 }

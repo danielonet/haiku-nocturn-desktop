@@ -33,6 +33,10 @@ public:
 									const std::set<BString>* installed);
 			// index into the catalog, or -1 for nothing
 			void				Show(int32 packageIndex);
+			int32				PackageIndex() const;
+			// the Install button is off while a package is being installed
+			void				SetBusy(bool busy);
+			void				UpdateInstallButton();
 
 	virtual	void				AttachedToWindow();
 	virtual	void				FrameResized(float width, float height);
@@ -49,6 +53,7 @@ private:
 			const std::set<BString>*	fInstalled;
 			int32				fPackage;
 			BBitmap*			fIcon;
+			bool				fBusy;
 			BButton*			fInstall;
 			BTextView*			fDescription;
 			BScrollView*		fDescriptionScroll;

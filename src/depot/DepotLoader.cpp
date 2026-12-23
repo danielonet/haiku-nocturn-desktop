@@ -6,10 +6,13 @@
 
 #include "DepotLoader.h"
 
+#include <ctype.h>
+#include <stdio.h>
 #include <set>
 
 #include <Message.h>
 #include <OS.h>
+#include <String.h>
 #include <package/PackageInfo.h>
 #include <package/PackageInfoSet.h>
 #include <package/PackageRoster.h>
@@ -145,7 +148,83 @@ RefreshThread(void* data)
 	return B_OK;
 }
 
+struct InstallRequest {
+	BMessenger	target;
+	BString		name;
+};
+
+
+int32
+InstallThread(void* data)
+{
+	InstallRequest* request = static_cast<InstallRequest*>(data);
+	BString command;
+	command << "pkgman install -y '" << request->name << "' 2>&1";
+	BString output;
+	status_t result = B_ERROR;
+	FILE* pipe = popen(command.String(), "r");
+	if (pipe != NULL) {
+		char buffer[512];
+		for (;;) {
+			size_t size = fread(buffer, 1, sizeof(buffer) - 1, pipe);
+			if (size == 0)
+				break;
+			buffer[size] = '\0';
+			output << buffer;
+			// only the end is of use: it says what went wrong
+			if (output.Length() > 2000)
+				output.Remove(0, output.Length() - 1000);
+		}
+		result = pclose(pipe) == 0 ? B_OK : B_ERROR;
+	}
+	if (result != B_OK) {
+		Nocturne::Log::Error("depot: installing %s failed", request->name.String());
+		Nocturne::Log::Error("depot: %s", output.String());
+	} else
+		Nocturne::Log::Info("depot: installed %s", request->name.String());
+
+	// the last line that says something
+	output.Trim();
+	int32 lineStart = output.FindLast('\n');
+	BString last;
+	output.CopyInto(last, lineStart + 1, output.Length() - lineStart - 1);
+	BMessage done(kMsgInstallDone);
+	done.AddString("package", request->name);
+	done.AddInt32("result", result);
+	done.AddString("output", last);
+	request->target.SendMessage(&done);
+	delete request;
+	return B_OK;
+}
+
 }	// namespace
+
+
+void
+DepotLoader::InstallPackage(const BMessenger& target, const char* name)
+{
+	// the name goes into a shell command: depot names are plain, anything else is not started
+	for (const char* c = name; *c != '\0'; c++) {
+		if (!isalnum(static_cast<unsigned char>(*c)) && *c != '_' && *c != '-' && *c != '+'
+			&& *c != '.') {
+			BMessage failed(kMsgInstallDone);
+			failed.AddString("package", name);
+			failed.AddInt32("result", B_BAD_VALUE);
+			failed.AddString("output", "The name of the package is not valid.");
+			target.SendMessage(&failed);
+			return;
+		}
+	}
+	InstallRequest* request = new InstallRequest;
+	request->target = target;
+	request->name = name;
+	thread_id thread = spawn_thread(InstallThread, "depot install", B_NORMAL_PRIORITY, request);
+	if (thread < 0) {
+		delete request;
+		return;
+	}
+	resume_thread(thread);
+}
 
 
 void

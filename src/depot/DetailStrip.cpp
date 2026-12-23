@@ -16,7 +16,9 @@
 #include <Font.h>
 #include <ScrollView.h>
 #include <TextView.h>
+#include <Window.h>
 
+#include "DepotDefs.h"
 #include "DepotDrawing.h"
 #include "IconArchive.h"
 #include "PackageCatalog.h"
@@ -46,6 +48,7 @@ DetailStrip::DetailStrip()
 	fInstalled(NULL),
 	fPackage(-1),
 	fIcon(NULL),
+	fBusy(false),
 	fInstall(NULL),
 	fDescription(NULL),
 	fDescriptionScroll(NULL)
@@ -56,7 +59,7 @@ DetailStrip::DetailStrip()
 	SetExplicitPreferredSize(BSize(B_SIZE_UNSET, kStripHeight));
 
 	// installing comes with the next step; the button is here so the strip is as designed
-	fInstall = new BButton("install", "Install", NULL);
+	fInstall = new BButton("install", "Install", new BMessage(kMsgInstall));
 	fInstall->SetEnabled(false);
 	AddChild(fInstall);
 
@@ -96,7 +99,7 @@ DetailStrip::Show(int32 packageIndex)
 	fIcon = NULL;
 	if (fPackage >= 0 && fCatalog != NULL && fIcons != NULL)
 		fIcon = fIcons->CreateIcon(fCatalog->PackageAt(fPackage).name.String(), kIconSize);
-	fInstall->SetEnabled(false);
+	UpdateInstallButton();
 	fDescription->SetText(fPackage >= 0 && fCatalog != NULL
 		? fCatalog->PackageAt(fPackage).description.String() : "");
 	fDescription->ScrollTo(0, 0);
@@ -104,9 +107,43 @@ DetailStrip::Show(int32 packageIndex)
 }
 
 
+int32
+DetailStrip::PackageIndex() const
+{
+	return fPackage;
+}
+
+
+void
+DetailStrip::SetBusy(bool busy)
+{
+	fBusy = busy;
+	UpdateInstallButton();
+}
+
+
+// On when a package that is not installed is picked and nothing is being installed.
+void
+DetailStrip::UpdateInstallButton()
+{
+	bool installed = fPackage >= 0 && fCatalog != NULL && fInstalled != NULL
+		&& fInstalled->count(fCatalog->PackageAt(fPackage).name) != 0;
+	const char* label = "Install";
+	if (fBusy)
+		label = "Installing" B_UTF8_ELLIPSIS;
+	else if (installed)
+		label = "Installed";
+	fInstall->SetLabel(label);
+	fInstall->SetEnabled(fPackage >= 0 && !installed && !fBusy);
+	_PlaceChildren();
+	Invalidate();
+}
+
+
 void
 DetailStrip::AttachedToWindow()
 {
+	fInstall->SetTarget(Window());
 	rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
 	rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
 	BFont small(be_plain_font);
