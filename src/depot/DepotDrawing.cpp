@@ -8,7 +8,6 @@
 
 #include <math.h>
 
-#include <Font.h>
 #include <Polygon.h>
 #include <View.h>
 
@@ -41,60 +40,15 @@ DrawStars(BView* view, BPoint at, float rating, rgb_color filled, rgb_color outl
 			points[point].Set(centerX + radius * cosf(angle), centerY + radius * sinf(angle));
 		}
 		BPolygon polygon(points, 10);
+		// a filled star is also stroked, so it takes the same room as an outline
 		if (rating >= star + 0.75f) {
 			view->SetHighColor(filled);
 			view->FillPolygon(&polygon);
+			view->StrokePolygon(&polygon);
 		} else {
 			view->SetHighColor(outline);
 			view->StrokePolygon(&polygon);
 		}
 	}
 	return 5 * kStarSize + 4 * kStarGap;
-}
-
-
-void
-WrapText(const BFont& font, const BString& text, float width, int32 maxLines,
-	std::vector<BString>& lines)
-{
-	lines.clear();
-	BString flat(text);
-	flat.ReplaceAll("\n", " ");
-	BString current;
-	int32 position = 0;
-	while (position < flat.Length()) {
-		int32 space = flat.FindFirst(' ', position);
-		if (space < 0)
-			space = flat.Length();
-		BString word;
-		flat.CopyInto(word, position, space - position);
-		position = space + 1;
-		if (word.Length() == 0)
-			continue;
-
-		BString attempt(current);
-		if (attempt.Length() > 0)
-			attempt << " ";
-		attempt << word;
-		if (font.StringWidth(attempt.String()) <= width || current.Length() == 0) {
-			current = attempt;
-			continue;
-		}
-		lines.push_back(current);
-		current = word;
-		if (static_cast<int32>(lines.size()) == maxLines - 1) {
-			// the rest goes on the last line and is cut there
-			BString rest(current);
-			if (position < flat.Length()) {
-				BString tail;
-				flat.CopyInto(tail, position, flat.Length() - position);
-				rest << " " << tail;
-			}
-			font.TruncateString(&rest, B_TRUNCATE_END, width);
-			lines.push_back(rest);
-			return;
-		}
-	}
-	if (current.Length() > 0)
-		lines.push_back(current);
 }

@@ -6,14 +6,16 @@
 
 #include "DetailStrip.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
-#include <vector>
 
 #include <Bitmap.h>
 #include <Button.h>
 #include <Font.h>
+#include <ScrollView.h>
+#include <TextView.h>
 
 #include "DepotDrawing.h"
 #include "IconArchive.h"
@@ -26,6 +28,8 @@ static const float kTileSize = 72;
 static const float kTileRadius = 8;
 static const int32 kIconSize = 52;
 static const float kPadding = 18;
+// where the description starts, below the top of the tile
+static const float kDescriptionTop = 50;
 static const float kFactsWidth = 250;
 static const float kFactLabelWidth = 72;
 static const float kFactHeight = 17;
@@ -42,7 +46,9 @@ DetailStrip::DetailStrip()
 	fInstalled(NULL),
 	fPackage(-1),
 	fIcon(NULL),
-	fInstall(NULL)
+	fInstall(NULL),
+	fDescription(NULL),
+	fDescriptionScroll(NULL)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 	SetExplicitMinSize(BSize(B_SIZE_UNSET, kStripHeight));
@@ -53,6 +59,15 @@ DetailStrip::DetailStrip()
 	fInstall = new BButton("install", "Install", NULL);
 	fInstall->SetEnabled(false);
 	AddChild(fInstall);
+
+	// the description has a scroll bar of its own for when it is longer than the room
+	fDescription = new BTextView("description", B_WILL_DRAW | B_FRAME_EVENTS);
+	fDescription->MakeEditable(false);
+	fDescription->SetWordWrap(true);
+	fDescription->SetInsets(0, 0, 0, 0);
+	fDescriptionScroll = new BScrollView("descriptionScroll", fDescription, 0, false, true,
+		B_NO_BORDER);
+	AddChild(fDescriptionScroll);
 }
 
 
@@ -82,6 +97,9 @@ DetailStrip::Show(int32 packageIndex)
 	if (fPackage >= 0 && fCatalog != NULL && fIcons != NULL)
 		fIcon = fIcons->CreateIcon(fCatalog->PackageAt(fPackage).name.String(), kIconSize);
 	fInstall->SetEnabled(false);
+	fDescription->SetText(fPackage >= 0 && fCatalog != NULL
+		? fCatalog->PackageAt(fPackage).description.String() : "");
+	fDescription->ScrollTo(0, 0);
 	Invalidate();
 }
 
@@ -89,23 +107,50 @@ DetailStrip::Show(int32 packageIndex)
 void
 DetailStrip::AttachedToWindow()
 {
-	_PlaceButton();
+	rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
+	rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
+	BFont small(be_plain_font);
+	small.SetSize(be_plain_font->Size() * 0.9f);
+	rgb_color dim = tint_color(text, background.Brightness() < 127 ? B_DARKEN_1_TINT
+		: B_LIGHTEN_1_TINT);
+	fDescription->SetViewColor(Surface(background, 4));
+	fDescription->SetLowColor(Surface(background, 4));
+	fDescription->SetFontAndColor(&small, B_FONT_ALL, &dim);
+	_PlaceChildren();
 }
 
 
 void
 DetailStrip::FrameResized(float width, float height)
 {
-	_PlaceButton();
+	_PlaceChildren();
+}
+
+
+// The right edge of the name, the summary and the description: the facts and the rating take
+// the room on the right, unless the strip is narrow.
+float
+DetailStrip::_TextRight() const
+{
+	float right = Bounds().right - kPadding;
+	if (Bounds().Width() >= kNarrowWidth)
+		right -= kRatingWidth + 16 + kFactsWidth + 16;
+	return right;
 }
 
 
 void
-DetailStrip::_PlaceButton()
+DetailStrip::_PlaceChildren()
 {
 	fInstall->ResizeToPreferred();
 	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
 		Bounds().bottom - kPadding - fInstall->Bounds().Height());
+
+	float left = kPadding + kTileSize + 16;
+	float top = kPadding + kDescriptionTop;
+	fDescriptionScroll->MoveTo(left, top);
+	fDescriptionScroll->ResizeTo(std::max(40.0f, _TextRight() - left),
+		std::max(20.0f, Bounds().bottom - kPadding - top));
 }
 
 
@@ -154,9 +199,7 @@ DetailStrip::Draw(BRect updateRect)
 	}
 
 	float left = tile.right + 16;
-	float right = Bounds().right - kPadding;
-	if (!narrow)
-		right -= kRatingWidth + 16 + kFactsWidth + 16;
+	float right = _TextRight();
 
 	// the name, the summary and as much of the description as fits
 	BFont title(be_bold_font);
@@ -174,12 +217,6 @@ DetailStrip::Draw(BRect updateRect)
 	BString summary = package.summary;
 	small.TruncateString(&summary, B_TRUNCATE_END, right - left);
 	DrawString(summary.String(), BPoint(left, tile.top + 38));
-
-	SetHighColor(dim);
-	std::vector<BString> lines;
-	WrapText(small, package.description, right - left, 6, lines);
-	for (size_t i = 0; i < lines.size(); i++)
-		DrawString(lines[i].String(), BPoint(left, tile.top + 62 + i * 15));
 
 	if (narrow)
 		return;

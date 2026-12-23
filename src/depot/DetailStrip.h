@@ -15,6 +15,8 @@
 class BBitmap;
 class BButton;
 class BFont;
+class BScrollView;
+class BTextView;
 class IconArchive;
 class PackageCatalog;
 
@@ -37,7 +39,8 @@ public:
 	virtual	void				Draw(BRect updateRect);
 
 private:
-			void				_PlaceButton();
+			void				_PlaceChildren();
+			float				_TextRight() const;
 			void				_DrawFact(BPoint at, const char* label, const char* value,
 									rgb_color dim, rgb_color text, const BFont& font);
 
@@ -47,6 +50,8 @@ private:
 			int32				fPackage;
 			BBitmap*			fIcon;
 			BButton*			fInstall;
+			BTextView*			fDescription;
+			BScrollView*		fDescriptionScroll;
 };
 
 
