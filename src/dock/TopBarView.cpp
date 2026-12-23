@@ -549,7 +549,7 @@ TopBarView::MouseDown(BPoint where)
 		return;
 	}
 	if (fKeyboardIconRect.Contains(where)) {
-		OpenPreferences("Keymap");
+		_OpenKeymap();
 		return;
 	}
 	if (fMeterRect.Contains(where)) {
