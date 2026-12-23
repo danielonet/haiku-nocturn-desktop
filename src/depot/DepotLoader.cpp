@@ -121,7 +121,44 @@ LoadThread(void* data)
 	return B_OK;
 }
 
+int32
+RefreshThread(void* data)
+{
+	BMessenger* target = static_cast<BMessenger*>(data);
+	// pkgman prints its progress; it is not shown, only whether it worked
+	FILE* pipe = popen("pkgman refresh 2>&1", "r");
+	status_t result = B_ERROR;
+	if (pipe != NULL) {
+		char buffer[512];
+		for (;;) {
+			if (fread(buffer, 1, sizeof(buffer), pipe) == 0)
+				break;
+		}
+		result = pclose(pipe) == 0 ? B_OK : B_ERROR;
+	}
+	if (result != B_OK)
+		Nocturne::Log::Error("depot: pkgman refresh failed");
+	BMessage done(kMsgRepositoriesRefreshed);
+	done.AddInt32("result", result);
+	target->SendMessage(&done);
+	delete target;
+	return B_OK;
+}
+
 }	// namespace
+
+
+void
+DepotLoader::RefreshRepositories(const BMessenger& target)
+{
+	BMessenger* copy = new BMessenger(target);
+	thread_id thread = spawn_thread(RefreshThread, "depot refresh", B_NORMAL_PRIORITY, copy);
+	if (thread < 0) {
+		delete copy;
+		return;
+	}
+	resume_thread(thread);
+}
 
 
 void

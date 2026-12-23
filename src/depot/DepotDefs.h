@@ -16,6 +16,12 @@ static const uint32 kMsgSearch = 'dpse';
 static const uint32 kMsgCategory = 'dpca';
 static const uint32 kMsgSelect = 'dpsl';
 static const uint32 kMsgRefresh = 'dprf';
+static const uint32 kMsgRefreshRepositories = 'dprr';
+static const uint32 kMsgRepositoriesRefreshed = 'dprd';
+static const uint32 kMsgManageRepositories = 'dpmr';
+static const uint32 kMsgCheckUpdates = 'dpcu';
+static const uint32 kMsgShowKind = 'dpsk';
+static const uint32 kMsgShowNative = 'dpsn';
 
 // The lists are fetched again after a day.
 static const int32 kMaxAgeSeconds = 24 * 60 * 60;

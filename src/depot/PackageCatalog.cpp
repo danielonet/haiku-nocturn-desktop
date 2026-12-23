@@ -11,6 +11,7 @@
 
 #include "DepotFetch.h"
 #include "NocturneWeatherParse.h"
+#include "PackageFilter.h"
 
 
 using BPrivate::BJson;
@@ -23,7 +24,8 @@ struct VersionBuffer {
 	VersionBuffer()
 		:
 		revision(-1),
-		size(0)
+		size(0),
+		modified(0)
 	{
 	}
 
@@ -36,6 +38,7 @@ struct VersionBuffer {
 	BString		description;
 	int32		revision;
 	int64		size;
+	int64		modified;
 };
 
 
@@ -142,6 +145,8 @@ private:
 				_TakeVersion();
 		} else if (isObject && _Depth() == 3 && _In(2, "items")) {
 			if (fItem.name.Length() > 0 && fHaveVersion) {
+				fItem.kind = KindOf(fItem.name.String(), fItem.desktop,
+					fItem.category.Length() > 0);
 				BString searchable(fItem.title);
 				searchable << " " << fItem.name << " " << fItem.summary;
 				fItem.searchText = Nocturne::FoldText(searchable.String());
@@ -160,6 +165,7 @@ private:
 		fItem.summary = fVersion.summary;
 		fItem.description = fVersion.description;
 		fItem.size = fVersion.size;
+		fItem.modified = fVersion.modified;
 
 		BString text(fVersion.major);
 		if (fVersion.minor.Length() > 0)
@@ -211,6 +217,8 @@ private:
 				fVersion.revision = static_cast<int32>(number);
 			else if (fName == "payloadLength")
 				fVersion.size = static_cast<int64>(number);
+			else if (fName == "modifyTimestamp")
+				fVersion.modified = static_cast<int64>(number / 1000);
 		}
 	}
 

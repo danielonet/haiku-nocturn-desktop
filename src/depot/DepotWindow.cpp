@@ -12,10 +12,12 @@
 
 #include <Application.h>
 #include <LayoutBuilder.h>
-#include <MenuItem.h>
 #include <PopUpMenu.h>
+#include <Roster.h>
 #include <Screen.h>
 #include <SeparatorView.h>
+#include <StringList.h>
+#include <package/PackageRoster.h>
 
 #include "DepotDefs.h"
 #include "DepotLoader.h"
@@ -40,7 +42,8 @@ DepotWindow::DepotWindow()
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
-	fLoading(false)
+	fLoading(false),
+	fRefreshingRepositories(false)
 {
 	SetSizeLimits(700, 4000, 460, 4000);
 
@@ -70,15 +73,44 @@ DepotWindow::DepotWindow()
 		menu->AddItem(new BMenuItem(CategoryTitle(CategoryCode(i)), message));
 	}
 	fCategoryField = new BMenuField("categoryField", "Category:", menu);
-	fRefresh = new BButton("refresh", "Refresh", new BMessage(kMsgRefresh));
+
+	fMenuBar = new BMenuBar("menubar");
+	BMenu* tools = new BMenu("Tools");
+	fRefreshItem = new BMenuItem("Refresh package list", new BMessage(kMsgRefresh), 'R');
+	tools->AddItem(fRefreshItem);
+	tools->AddItem(new BMenuItem("Check for updates" B_UTF8_ELLIPSIS,
+		new BMessage(kMsgCheckUpdates)));
+	tools->AddSeparatorItem();
+	tools->AddItem(new BMenuItem("Quit", new BMessage(B_QUIT_REQUESTED), 'Q'));
+	fMenuBar->AddItem(tools);
+
+	fRepositoriesMenu = new BMenu("Repositories");
+	fMenuBar->AddItem(fRepositoriesMenu);
+	_BuildRepositoriesMenu();
+
+	// what the list shows: the same choices as the Show menu of the old HaikuDepot
+	BMenu* show = new BMenu("Show");
+	const char* const kindNames[4] = {"Applications", "Libraries and tools", "Development files",
+		"Debug information"};
+	for (int32 kind = 0; kind < 4; kind++) {
+		BMessage* message = new BMessage(kMsgShowKind);
+		message->AddInt32("kind", kind);
+		fKindItems[kind] = new BMenuItem(kindNames[kind], message);
+		fKindItems[kind]->SetMarked((fQuery.kinds & (1 << kind)) != 0);
+		show->AddItem(fKindItems[kind]);
+	}
+	show->AddSeparatorItem();
+	fNativeItem = new BMenuItem("Native applications only", new BMessage(kMsgShowNative));
+	show->AddItem(fNativeItem);
+	fMenuBar->AddItem(show);
 	fStatus = new BStringView("status", "");
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
+		.Add(fMenuBar)
 		.AddGroup(B_HORIZONTAL, 12)
 			.SetInsets(16, 12, 16, 12)
 			.Add(fSearch)
 			.Add(fCategoryField)
-			.Add(fRefresh)
 			.AddGlue()
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
@@ -121,7 +153,7 @@ void
 DepotWindow::_Load(bool force)
 {
 	fLoading = true;
-	fRefresh->SetEnabled(false);
+	fRefreshItem->SetEnabled(false);
 	fStatus->SetText("Loading\xe2\x80\xa6");
 	fGrid->SetMessage("Loading\xe2\x80\xa6");
 	DepotLoader::Start(BMessenger(this), force);
@@ -184,6 +216,56 @@ DepotWindow::MessageReceived(BMessage* message)
 				_Load(true);
 			break;
 
+		case kMsgRefreshRepositories:
+			if (!fRefreshingRepositories) {
+				fRefreshingRepositories = true;
+				fRefreshRepositoriesItem->SetEnabled(false);
+				fStatus->SetText("Refreshing the repositories\xe2\x80\xa6");
+				DepotLoader::RefreshRepositories(BMessenger(this));
+			}
+			break;
+
+		case kMsgRepositoriesRefreshed:
+		{
+			fRefreshingRepositories = false;
+			fRefreshRepositoriesItem->SetEnabled(true);
+			int32 result;
+			if (message->FindInt32("result", &result) == B_OK && result == B_OK) {
+				_BuildRepositoriesMenu();
+				// the installed packages may have changed with them
+				if (!fLoading)
+					_Load(false);
+			} else
+				fStatus->SetText("The repositories could not be refreshed.");
+			break;
+		}
+
+		case kMsgManageRepositories:
+			_LaunchApplication("application/x-vnd.Haiku-Repositories", NULL);
+			break;
+
+		case kMsgCheckUpdates:
+			_LaunchApplication("application/x-vnd.Nocturne-Updates",
+				"application/x-vnd.haiku-softwareupdater");
+			break;
+
+		case kMsgShowKind:
+		{
+			int32 kind;
+			if (message->FindInt32("kind", &kind) == B_OK && kind >= 0 && kind < 4) {
+				fQuery.kinds ^= 1 << kind;
+				fKindItems[kind]->SetMarked((fQuery.kinds & (1 << kind)) != 0);
+				_Refilter();
+			}
+			break;
+		}
+
+		case kMsgShowNative:
+			fQuery.nativeOnly = !fQuery.nativeOnly;
+			fNativeItem->SetMarked(fQuery.nativeOnly);
+			_Refilter();
+			break;
+
 		default:
 			BWindow::MessageReceived(message);
 			break;
@@ -195,7 +277,7 @@ void
 DepotWindow::_Loaded(BMessage* message)
 {
 	fLoading = false;
-	fRefresh->SetEnabled(true);
+	fRefreshItem->SetEnabled(true);
 
 	const char* error;
 	if (message->FindString("error", &error) == B_OK) {
@@ -229,18 +311,6 @@ DepotWindow::_Loaded(BMessage* message)
 	fGrid->SetSource(fCatalog, fIcons, fInstalled);
 	fDetail->SetSource(fCatalog, fIcons, fInstalled);
 
-	// what each section holds, for the sidebar
-	PackageQuery query;
-	std::vector<int32> found;
-	int32 counts[3];
-	for (int32 section = 0; section < 3; section++) {
-		query.section = section;
-		FindPackages(fCatalog->Packages(), query, *fInstalled, found);
-		counts[section] = static_cast<int32>(found.size());
-	}
-	fSidebar->SetCounts(counts[kSectionFeatured], counts[kSectionAll],
-		counts[kSectionInstalled]);
-
 	time_t now = time(NULL);
 	char when[32];
 	strftime(when, sizeof(when), "%H:%M", localtime(&now));
@@ -251,11 +321,74 @@ DepotWindow::_Loaded(BMessage* message)
 }
 
 
+// What each section holds with the choices of the Show menu, for the sidebar.
+void
+DepotWindow::_UpdateCounts()
+{
+	PackageQuery query;
+	query.kinds = fQuery.kinds;
+	query.nativeOnly = fQuery.nativeOnly;
+	std::vector<int32> found;
+	int32 counts[3];
+	for (int32 section = 0; section < 3; section++) {
+		query.section = section;
+		FindPackages(fCatalog->Packages(), query, *fInstalled, found);
+		counts[section] = static_cast<int32>(found.size());
+	}
+	fSidebar->SetCounts(counts[kSectionFeatured], counts[kSectionAll],
+		counts[kSectionInstalled]);
+}
+
+
+void
+DepotWindow::_BuildRepositoriesMenu()
+{
+	for (;;) {
+		BMenuItem* item = fRepositoriesMenu->RemoveItem(static_cast<int32>(0));
+		if (item == NULL)
+			break;
+		delete item;
+	}
+	fRepositoriesMenu->AddItem(new BMenuItem("Manage repositories" B_UTF8_ELLIPSIS,
+		new BMessage(kMsgManageRepositories)));
+	fRefreshRepositoriesItem = new BMenuItem("Refresh repositories",
+		new BMessage(kMsgRefreshRepositories));
+	fRefreshRepositoriesItem->SetEnabled(!fRefreshingRepositories);
+	fRepositoriesMenu->AddItem(fRefreshRepositoriesItem);
+
+	// the ones that are set up, for a look
+	BStringList names;
+	BPackageKit::BPackageRoster roster;
+	if (roster.GetRepositoryNames(names) == B_OK && names.CountStrings() > 0) {
+		fRepositoriesMenu->AddSeparatorItem();
+		for (int32 i = 0; i < names.CountStrings(); i++) {
+			BMenuItem* item = new BMenuItem(names.StringAt(i).String(), NULL);
+			item->SetEnabled(false);
+			fRepositoriesMenu->AddItem(item);
+		}
+	}
+}
+
+
+// Starts the application with the signature, or the fallback when it is not there. One that is
+// running already counts as started.
+void
+DepotWindow::_LaunchApplication(const char* signature, const char* fallback)
+{
+	status_t status = be_roster->Launch(signature);
+	if (status != B_OK && status != B_ALREADY_RUNNING && fallback != NULL)
+		status = be_roster->Launch(fallback);
+	if (status != B_OK && status != B_ALREADY_RUNNING)
+		fStatus->SetText("That application could not be started.");
+}
+
+
 void
 DepotWindow::_Refilter()
 {
 	if (fCatalog == NULL)
 		return;
+	_UpdateCounts();
 	FindPackages(fCatalog->Packages(), fQuery, *fInstalled, fResults);
 	fGrid->SetMessage(fResults.empty() ? "No packages match." : "");
 	fGrid->SetResults(fResults);

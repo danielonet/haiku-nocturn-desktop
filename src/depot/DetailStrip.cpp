@@ -7,6 +7,9 @@
 #include "DetailStrip.h"
 
 #include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <vector>
 
 #include <Bitmap.h>
 #include <Button.h>
@@ -18,11 +21,17 @@
 #include "PackageFilter.h"
 
 
-static const float kStripHeight = 92;
-static const float kTileSize = 60;
-static const float kTileRadius = 6;
-static const int32 kIconSize = 44;
+static const float kStripHeight = 156;
+static const float kTileSize = 72;
+static const float kTileRadius = 8;
+static const int32 kIconSize = 52;
 static const float kPadding = 18;
+static const float kFactsWidth = 250;
+static const float kFactLabelWidth = 72;
+static const float kFactHeight = 17;
+static const float kRatingWidth = 150;
+// the facts and the rating are left out when the strip is narrower than this
+static const float kNarrowWidth = 620;
 
 
 DetailStrip::DetailStrip()
@@ -96,7 +105,22 @@ DetailStrip::_PlaceButton()
 {
 	fInstall->ResizeToPreferred();
 	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
-		(Bounds().Height() - fInstall->Bounds().Height()) / 2);
+		Bounds().bottom - kPadding - fInstall->Bounds().Height());
+}
+
+
+// A line of the facts: the name of the fact dim, its value after it.
+void
+DetailStrip::_DrawFact(BPoint at, const char* label, const char* value, rgb_color dim,
+	rgb_color text, const BFont& font)
+{
+	SetFont(&font);
+	SetHighColor(dim);
+	DrawString(label, at);
+	SetHighColor(text);
+	BString shown(value);
+	font.TruncateString(&shown, B_TRUNCATE_END, kFactsWidth - kFactLabelWidth);
+	DrawString(shown.String(), BPoint(at.x + kFactLabelWidth, at.y));
 }
 
 
@@ -117,9 +141,9 @@ DetailStrip::Draw(BRect updateRect)
 	if (fPackage < 0 || fCatalog == NULL)
 		return;
 	const DepotPackage& package = fCatalog->PackageAt(fPackage);
+	bool narrow = Bounds().Width() < kNarrowWidth;
 
-	BRect tile(kPadding, (Bounds().Height() + 1 - kTileSize) / 2, kPadding + kTileSize - 1, 0);
-	tile.bottom = tile.top + kTileSize - 1;
+	BRect tile(kPadding, kPadding, kPadding + kTileSize - 1, kPadding + kTileSize - 1);
 	SetDrawingMode(B_OP_ALPHA);
 	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 	SetHighColor(Surface(background, 12));
@@ -130,43 +154,82 @@ DetailStrip::Draw(BRect updateRect)
 	}
 
 	float left = tile.right + 16;
-	float right = fInstall->Frame().left - 16;
+	float right = Bounds().right - kPadding;
+	if (!narrow)
+		right -= kRatingWidth + 16 + kFactsWidth + 16;
+
+	// the name, the summary and as much of the description as fits
 	BFont title(be_bold_font);
-	title.SetSize(be_plain_font->Size() * 1.25f);
+	title.SetSize(be_plain_font->Size() * 1.35f);
 	SetFont(&title);
 	SetHighColor(text);
 	BString name = package.title;
 	title.TruncateString(&name, B_TRUNCATE_END, right - left);
-	DrawString(name.String(), BPoint(left, tile.top + 16));
+	DrawString(name.String(), BPoint(left, tile.top + 18));
 
 	BFont small(be_plain_font);
 	small.SetSize(be_plain_font->Size() * 0.9f);
 	SetFont(&small);
-	SetHighColor(dim);
+	SetHighColor(text);
 	BString summary = package.summary;
 	small.TruncateString(&summary, B_TRUNCATE_END, right - left);
-	DrawString(summary.String(), BPoint(left, tile.top + 34));
+	DrawString(summary.String(), BPoint(left, tile.top + 38));
 
-	// version, size, category and rating, in the fixed face
+	SetHighColor(dim);
+	std::vector<BString> lines;
+	WrapText(small, package.description, right - left, 6, lines);
+	for (size_t i = 0; i < lines.size(); i++)
+		DrawString(lines[i].String(), BPoint(left, tile.top + 62 + i * 15));
+
+	if (narrow)
+		return;
+
+	// the facts, in the fixed face
 	BFont fixed(be_fixed_font);
 	fixed.SetSize(be_plain_font->Size() * 0.85f);
-	SetFont(&fixed);
-	BString facts(package.version);
-	if (package.size > 0) {
-		char size[32];
-		if (package.size >= 1024 * 1024)
-			snprintf(size, sizeof(size), "%.1f MiB", package.size / (1024.0 * 1024.0));
-		else
-			snprintf(size, sizeof(size), "%.0f KiB", package.size / 1024.0);
-		facts << "   " << size;
-	}
-	if (package.category.Length() > 0)
-		facts << "   " << CategoryTitle(package.category.String());
-	DrawString(facts.String(), BPoint(left, tile.top + 54));
+	float factsLeft = Bounds().right - kPadding - kRatingWidth - 16 - kFactsWidth;
+	float top = tile.top + 12;
+	char value[64];
 
+	_DrawFact(BPoint(factsLeft, top), "Package", package.name.String(), dim, text, fixed);
+	top += kFactHeight;
+	_DrawFact(BPoint(factsLeft, top), "Version", package.version.String(), dim, text, fixed);
+	top += kFactHeight;
+	if (package.size >= 1024 * 1024)
+		snprintf(value, sizeof(value), "%.1f MiB", package.size / (1024.0 * 1024.0));
+	else if (package.size > 0)
+		snprintf(value, sizeof(value), "%.0f KiB", package.size / 1024.0);
+	else
+		strcpy(value, "unknown");
+	_DrawFact(BPoint(factsLeft, top), "Size", value, dim, text, fixed);
+	top += kFactHeight;
+	if (package.modified > 0) {
+		time_t modified = static_cast<time_t>(package.modified);
+		strftime(value, sizeof(value), "%d %b %Y", localtime(&modified));
+	} else
+		strcpy(value, "unknown");
+	_DrawFact(BPoint(factsLeft, top), "Updated", value, dim, text, fixed);
+	top += kFactHeight;
+	const char* category = CategoryTitle(package.category.String());
+	_DrawFact(BPoint(factsLeft, top), "Category", category[0] != '\0' ? category : "none", dim,
+		text, fixed);
+	top += kFactHeight;
+	_DrawFact(BPoint(factsLeft, top), "Type", package.nativeDesktop ? "Native application"
+		: KindTitle(package.kind), dim, text, fixed);
+	top += kFactHeight;
+	bool installed = fInstalled != NULL && fInstalled->count(package.name) != 0;
+	_DrawFact(BPoint(factsLeft, top), "Status", installed ? "Installed" : "Not installed", dim,
+		installed ? ui_color(B_SUCCESS_COLOR) : text, fixed);
+
+	// the rating, and the button below it
+	float ratingLeft = Bounds().right - kPadding - kRatingWidth;
 	if (package.ratingCount > 0) {
-		float factsWidth = fixed.StringWidth(facts.String());
-		float starsLeft = left + factsWidth + 16;
-		DrawStars(this, BPoint(starsLeft, tile.top + 44), package.rating, accent, dim);
-	}
+		DrawStars(this, BPoint(ratingLeft, tile.top + 6), package.rating, accent, dim);
+		snprintf(value, sizeof(value), "%.1f from %d rating%s", package.rating,
+			static_cast<int>(package.ratingCount), package.ratingCount == 1 ? "" : "s");
+	} else
+		snprintf(value, sizeof(value), "No ratings yet");
+	SetFont(&small);
+	SetHighColor(dim);
+	DrawString(value, BPoint(ratingLeft, tile.top + 38));
 }

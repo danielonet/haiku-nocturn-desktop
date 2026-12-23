@@ -107,10 +107,40 @@ SplitWords(const BString& text, std::vector<BString>& words)
 }	// namespace
 
 
-bool
-IsBrowsable(const DepotPackage& package)
+static bool
+EndsWith(const BString& text, const char* suffix)
 {
-	return package.desktop || package.category.Length() > 0;
+	int32 offset = text.Length() - static_cast<int32>(strlen(suffix));
+	return offset >= 0 && text.FindLast(suffix) == offset;
+}
+
+
+int32
+KindOf(const char* name, bool desktop, bool hasCategory)
+{
+	BString text(name);
+	if (EndsWith(text, "_devel") || EndsWith(text, "_doc"))
+		return kKindDevelopment;
+	if (EndsWith(text, "_debuginfo") || EndsWith(text, "_source"))
+		return kKindDebug;
+	return desktop || hasCategory ? kKindApplication : kKindLibrary;
+}
+
+
+const char*
+KindTitle(int32 kind)
+{
+	switch (kind) {
+		case kKindApplication:
+			return "Application";
+		case kKindLibrary:
+			return "Library or tool";
+		case kKindDevelopment:
+			return "Development files";
+		case kKindDebug:
+			return "Debug information";
+	}
+	return "";
 }
 
 
@@ -126,6 +156,10 @@ FindPackages(const std::vector<DepotPackage>& packages, const PackageQuery& quer
 	for (size_t index = 0; index < packages.size(); index++) {
 		const DepotPackage& package = packages[index];
 		if (query.category.Length() > 0 && package.category != query.category)
+			continue;
+		if ((query.kinds & (1 << package.kind)) == 0)
+			continue;
+		if (query.nativeOnly && !package.nativeDesktop)
 			continue;
 
 		Match match = {static_cast<int32>(index), 0};
@@ -148,8 +182,6 @@ FindPackages(const std::vector<DepotPackage>& packages, const PackageQuery& quer
 					break;
 
 				default:
-					if (!IsBrowsable(package))
-						continue;
 					break;
 			}
 		}

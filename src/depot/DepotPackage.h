@@ -10,6 +10,15 @@
 #include <SupportDefs.h>
 
 
+// The kinds of package the Show menu tells apart.
+enum {
+	kKindApplication,
+	kKindLibrary,
+	kKindDevelopment,
+	kKindDebug
+};
+
+
 // One package of the depot server's list, with what the window shows of it.
 struct DepotPackage {
 	DepotPackage()
@@ -17,9 +26,11 @@ struct DepotPackage {
 		rating(0),
 		ratingCount(0),
 		prominence(1000),
+		kind(kKindLibrary),
 		desktop(false),
 		nativeDesktop(false),
-		size(0)
+		size(0),
+		modified(0)
 	{
 	}
 
@@ -36,9 +47,13 @@ struct DepotPackage {
 	int32		ratingCount;
 	// the server's order of importance: the lower, the earlier
 	int32		prominence;
+	// one of the kinds above, from the name and the flags
+	int32		kind;
 	bool		desktop;
 	bool		nativeDesktop;
 	int64		size;
+	// when the version was last changed, in seconds since 1970
+	int64		modified;
 };
 
 

@@ -14,12 +14,14 @@
 
 class BBitmap;
 class BButton;
+class BFont;
 class IconArchive;
 class PackageCatalog;
 
 
-// The strip under the cards: the picked package with its icon, summary, version, size, category
-// and rating.
+// The strip under the cards: the picked package with its icon, summary and description, and a list
+// of what is known of it: package name, version, size, date, category, type and whether it is
+// installed, with its rating.
 class DetailStrip : public BView {
 public:
 								DetailStrip();
@@ -36,6 +38,8 @@ public:
 
 private:
 			void				_PlaceButton();
+			void				_DrawFact(BPoint at, const char* label, const char* value,
+									rgb_color dim, rgb_color text, const BFont& font);
 
 			const PackageCatalog*	fCatalog;
 			const IconArchive*	fIcons;

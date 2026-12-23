@@ -17,7 +17,7 @@ The first install turns Nocturne on by itself (a post-install script of the pack
 
 **Nocturne Disk Usage** shows what takes up room on a disk as a ring chart, with the largest folders beside it. A click shows a folder's or file's size, dates, permissions and attributes, and you can move it to the Trash after being asked.
 
-**Nocturne Depot** is a store for the packages of the Haiku depot: a sidebar with Featured, All packages and Installed, a search box, a category menu and cards with icons and ratings. It can browse and search; installing comes next.
+**Nocturne Depot** is a store for the packages of the Haiku depot: a sidebar with Featured, All packages and Installed, a search box, a category menu and cards with icons and ratings, and a bar with all that is known of the picked package. Menus start Haiku's repository settings and the updates, and choose which kinds of package are listed. It can browse and search; installing comes next.
 
 Build it yourself on Haiku with `sh packages/nocturne/build.sh`.
 

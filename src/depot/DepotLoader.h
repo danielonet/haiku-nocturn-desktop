@@ -14,6 +14,10 @@
 class DepotLoader {
 public:
 	static	void				Start(const BMessenger& target, bool force);
+
+	// Runs "pkgman refresh" in a thread, then sends target kMsgRepositoriesRefreshed with a
+	// "result" that is B_OK when it worked.
+	static	void				RefreshRepositories(const BMessenger& target);
 };
 
 

@@ -26,7 +26,8 @@ static const char* const kJson =
 	" \"isNativeDesktop\": true, \"derivedRating\": 4.5, \"derivedRatingSampleSize\": 12,"
 	" \"pkgCategories\": [{\"code\": \"development\"}],"
 	" \"pkgVersions\": [{\"architectureCode\": \"x86_64\", \"major\": \"1\", \"minor\": \"2\","
-	" \"revision\": 3, \"payloadLength\": 2048, \"title\": \"Koder\","
+	" \"revision\": 3, \"payloadLength\": 2048, \"modifyTimestamp\": 1700000000000,"
+	" \"title\": \"Koder\","
 	" \"summary\": \"Code editor\", \"description\": \"An editor.\"}]},"
 	"{\"name\": \"vision\", \"prominenceOrdering\": 1000, \"isDesktop\": true,"
 	" \"isNativeDesktop\": false, \"pkgCategories\": [{\"code\": \"internetandnetwork\"}],"
@@ -40,7 +41,11 @@ static const char* const kJson =
 	" \"major\": \"1\", \"title\": \"Source only\"}]},"
 	"{\"name\": \"caf\\u00e9\", \"prominenceOrdering\": 300, \"isDesktop\": true,"
 	" \"pkgVersions\": [{\"architectureCode\": \"any\", \"major\": \"1\","
-	" \"title\": \"Caf\\u00e9 Editor\", \"summary\": \"Edits menus\"}]}"
+	" \"title\": \"Caf\\u00e9 Editor\", \"summary\": \"Edits menus\"}]},"
+	"{\"name\": \"koder_devel\", \"pkgVersions\": [{\"architectureCode\": \"x86_64\","
+	" \"major\": \"1\", \"title\": \"Koder development files\"}]},"
+	"{\"name\": \"koder_debuginfo\", \"pkgVersions\": [{\"architectureCode\": \"x86_64\","
+	" \"major\": \"1\", \"title\": \"Koder debug info\"}]}"
 	"]}";
 
 
@@ -50,7 +55,7 @@ TestCatalog()
 	PackageCatalog catalog;
 	NOCTURNE_CHECK(catalog.ParseJson(BString(kJson)) == B_OK);
 	// the package that only has source is left out
-	NOCTURNE_CHECK(catalog.CountPackages() == 4);
+	NOCTURNE_CHECK(catalog.CountPackages() == 6);
 
 	const DepotPackage& koder = catalog.PackageAt(0);
 	NOCTURNE_CHECK_STRING(koder.name.String(), "koder");
@@ -63,12 +68,17 @@ TestCatalog()
 	NOCTURNE_CHECK(koder.nativeDesktop);
 	NOCTURNE_CHECK(koder.rating > 4.4f && koder.rating < 4.6f);
 	NOCTURNE_CHECK(koder.ratingCount == 12);
+	NOCTURNE_CHECK(koder.modified == 1700000000);
+	NOCTURNE_CHECK(koder.kind == kKindApplication);
 
 	// the version that is not source is taken
 	const DepotPackage& vision = catalog.PackageAt(1);
 	NOCTURNE_CHECK_STRING(vision.title.String(), "Vision");
 	NOCTURNE_CHECK_STRING(vision.version.String(), "0.9.4-1");
 	NOCTURNE_CHECK(vision.rating == 0);
+	NOCTURNE_CHECK(catalog.PackageAt(2).kind == kKindLibrary);
+	NOCTURNE_CHECK(catalog.PackageAt(4).kind == kKindDevelopment);
+	NOCTURNE_CHECK(catalog.PackageAt(5).kind == kKindDebug);
 
 	// a title that is missing is the name
 	NOCTURNE_CHECK(catalog.ParseJson(BString("{\"items\": [{\"name\": \"x\","
@@ -118,10 +128,33 @@ TestFilter()
 	FindPackages(packages, query, installed, found);
 	NOCTURNE_CHECK(found.size() == 1 && found[0] == 1);
 
-	// a search looks at every package, the best match first: the title starts with it, then the
+	// the Show menu: development files and debug information are hidden until asked for
+	query.section = kSectionAll;
+	query.kinds = 1 << kKindDevelopment;
+	FindPackages(packages, query, installed, found);
+	NOCTURNE_CHECK(found.size() == 1 && found[0] == 4);
+	query.kinds = 1 << kKindDebug;
+	FindPackages(packages, query, installed, found);
+	NOCTURNE_CHECK(found.size() == 1 && found[0] == 5);
+	query.kinds = 1 << kKindLibrary;
+	FindPackages(packages, query, installed, found);
+	NOCTURNE_CHECK(found.size() == 1 && found[0] == 2);
+	// only the applications written for Haiku
+	query.kinds = 1 << kKindApplication;
+	query.nativeOnly = true;
+	FindPackages(packages, query, installed, found);
+	NOCTURNE_CHECK(found.size() == 1 && found[0] == 0);
+	query.nativeOnly = false;
+
+	// a search follows the Show menu: the library is not looked at until its kind is shown
+	query.text = "edit";
+	FindPackages(packages, query, installed, found);
+	NOCTURNE_CHECK(found.size() == 2);
+	query.kinds = kAllKinds;
+
+	// a search looks at the packages, the best match first: the title starts with it, then the
 	// title has it, then the name, then the summary
 	query.section = kSectionAll;
-	query.text = "edit";
 	FindPackages(packages, query, installed, found);
 	NOCTURNE_CHECK(found.size() == 3);
 	NOCTURNE_CHECK(found[0] == 3);
@@ -140,6 +173,24 @@ TestFilter()
 	query.text = "edit";
 	FindPackages(packages, query, installed, found);
 	NOCTURNE_CHECK(found.empty());
+}
+
+
+static void
+TestKinds()
+{
+	NOCTURNE_CHECK(KindOf("koder", true, true) == kKindApplication);
+	NOCTURNE_CHECK(KindOf("haikuporter", false, true) == kKindApplication);
+	NOCTURNE_CHECK(KindOf("libpng16", false, false) == kKindLibrary);
+	NOCTURNE_CHECK(KindOf("libpng16_devel", false, false) == kKindDevelopment);
+	NOCTURNE_CHECK(KindOf("haiku_userguide_doc", false, false) == kKindDevelopment);
+	NOCTURNE_CHECK(KindOf("koder_debuginfo", true, true) == kKindDebug);
+	NOCTURNE_CHECK(KindOf("koder_source", true, true) == kKindDebug);
+	// _devel has to end the name
+	NOCTURNE_CHECK(KindOf("develop", false, false) == kKindLibrary);
+	NOCTURNE_CHECK_STRING(KindTitle(kKindApplication), "Application");
+	NOCTURNE_CHECK_STRING(KindTitle(kKindDebug), "Debug information");
+	NOCTURNE_CHECK_STRING(KindTitle(99), "");
 }
 
 
@@ -221,6 +272,7 @@ main()
 {
 	TestCatalog();
 	TestFilter();
+	TestKinds();
 	TestCategories();
 	TestIconArchive();
 	return NocturneTestResult();

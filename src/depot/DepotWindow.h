@@ -9,8 +9,10 @@
 #include <set>
 #include <vector>
 
-#include <Button.h>
+#include <Menu.h>
+#include <MenuBar.h>
 #include <MenuField.h>
+#include <MenuItem.h>
 #include <Message.h>
 #include <ScrollView.h>
 #include <String.h>
@@ -40,6 +42,9 @@ private:
 			void				_Load(bool force);
 			void				_Loaded(BMessage* message);
 			void				_Refilter();
+			void				_UpdateCounts();
+			void				_BuildRepositoriesMenu();
+			void				_LaunchApplication(const char* signature, const char* fallback);
 
 			SidebarView*		fSidebar;
 			PackageGridView*	fGrid;
@@ -47,7 +52,12 @@ private:
 			DetailStrip*		fDetail;
 			BTextControl*		fSearch;
 			BMenuField*			fCategoryField;
-			BButton*			fRefresh;
+			BMenuBar*			fMenuBar;
+			BMenu*				fRepositoriesMenu;
+			BMenuItem*			fRefreshItem;
+			BMenuItem*			fRefreshRepositoriesItem;
+			BMenuItem*			fKindItems[4];
+			BMenuItem*			fNativeItem;
 			BStringView*		fStatus;
 
 			PackageCatalog*		fCatalog;
@@ -56,6 +66,7 @@ private:
 			std::vector<int32>	fResults;
 			PackageQuery		fQuery;
 			bool				fLoading;
+			bool				fRefreshingRepositories;
 };
 
 
