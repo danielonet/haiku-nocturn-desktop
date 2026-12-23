@@ -39,7 +39,8 @@ PackageGridView::PackageGridView()
 	fIcons(NULL),
 	fInstalled(NULL),
 	fSelected(-1),
-	fMoving(false)
+	fMoving(false),
+	fOverlay(NULL)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 }
@@ -61,6 +62,29 @@ PackageGridView::SetSource(const PackageCatalog* catalog, const IconArchive* ico
 	fInstalled = installed;
 	fResults.clear();
 	fSelected = -1;
+}
+
+
+void
+PackageGridView::SetOverlay(BView* overlay)
+{
+	fOverlay = overlay;
+	AddChild(fOverlay);
+	PlaceOverlay();
+}
+
+
+// A child of a scrolled view moves with the content, so it is put back at the bottom of what is
+// seen after each scroll and resize.
+void
+PackageGridView::PlaceOverlay()
+{
+	if (fOverlay == NULL)
+		return;
+	BRect bounds = Bounds();
+	BRect frame = fOverlay->Frame();
+	fOverlay->MoveTo(bounds.left, bounds.bottom - frame.Height());
+	fOverlay->ResizeTo(bounds.Width(), frame.Height());
 }
 
 
@@ -112,6 +136,7 @@ void
 PackageGridView::FrameResized(float width, float height)
 {
 	_Layout();
+	PlaceOverlay();
 }
 
 
@@ -200,6 +225,7 @@ PackageGridView::ScrollTo(BPoint where)
 	BPoint before = Bounds().LeftTop();
 	BView::ScrollTo(where);
 	// scrolling copies the pixels, with the strip that floats over them: draw it all again
+	PlaceOverlay();
 	Invalidate();
 	if (!fMoving && Window() != NULL && Bounds().LeftTop() != before)
 		Window()->PostMessage(kMsgFold);

@@ -46,7 +46,7 @@ static const float kNarrowWidth = 620;
 
 DetailStrip::DetailStrip(BRect frame)
 	:
-	BView(frame, "detail", B_FOLLOW_LEFT_RIGHT | B_FOLLOW_BOTTOM,
+	BView(frame, "detail", B_FOLLOW_NONE,
 		B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fCatalog(NULL),
 	fIcons(NULL),
@@ -156,7 +156,7 @@ DetailStrip::SetFolded(bool folded)
 		return;
 	fFolded = folded;
 	// the bottom edge stays where it is, the top moves
-	float bottom = Frame().bottom;
+	float bottom = Parent() != NULL ? Parent()->Bounds().bottom : Frame().bottom;
 	float height = Height();
 	if (fFolded)
 		fDescriptionScroll->Hide();
