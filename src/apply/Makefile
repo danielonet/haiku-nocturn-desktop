@@ -6,7 +6,7 @@ nocturne_apply: nocturne_apply.cpp $(COMMON)
 clean:
 	rm -f nocturne_apply nocturne_look nocturne_wallpaper nocturne_icons nocturne_groups nocturne_sysicons
 all: nocturne_look nocturne_wallpaper nocturne_icons nocturne_groups nocturne_sysicons
-nocturne_sysicons: nocturne_sysicons.cpp $(ROOT)/src/common/NocturneSystemIcons.cpp
+nocturne_sysicons: nocturne_sysicons.cpp $(ROOT)/src/common/NocturneSystemIcons.cpp $(ROOT)/src/common/NocturneFileIcons.cpp $(ROOT)/src/common/NocturneSettings.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
 nocturne_groups: nocturne_groups.cpp $(ROOT)/src/common/NocturneApps.cpp $(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneSystemIcons.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -ltracker
