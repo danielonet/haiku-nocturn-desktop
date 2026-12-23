@@ -369,6 +369,20 @@ TopBarView::_OpenUpdates()
 }
 
 
+// The keyboard icon opens Nocturne Keymap; Haiku's own Keymap preferences when it is not there.
+void
+TopBarView::_OpenKeymap()
+{
+	BPath path;
+	Nocturne::FindNocturneFile("apps/Nocturne/NocturneKeymap", path);
+	entry_ref ref;
+	if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
+		return;
+	if (be_roster->Launch("application/x-vnd.Nocturne-Keymap") != B_OK)
+		OpenPreferences("Keymap");
+}
+
+
 void
 TopBarView::_OpenNetwork()
 {

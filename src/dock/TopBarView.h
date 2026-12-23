@@ -83,6 +83,7 @@ private:
 	// The network widget opens a small panel with the connection and the Wi-Fi networks; its
 	// button opens Nocturne Network, which replaces Haiku's Network preferences.
 	void _OpenUpdates();
+	void _OpenKeymap();
 	void _StartUpdateCheck();
 	// The Updates app and the check above both save their answer; the bar follows the file.
 	bool _UpdateCountChanged();

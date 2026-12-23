@@ -19,6 +19,8 @@ The first install turns Nocturne on by itself (a post-install script of the pack
 
 **Nocturne Depot** is a store for the packages of the Haiku depot: a header like the one of Nocturne Updates, with tiles (a ring, a number and a label) for Featured, All packages and Installed, and switches for applications, libraries and tools, development files and debug information, a search box, a category menu and cards with icons and ratings, and a bar with all that is known of the picked package. Menus start Haiku's repository settings and the updates, and choose which kinds of package are listed. It can browse and search; installing comes next.
 
+**Nocturne Keymap** shows the keyboard with what each key gives in the key map in use, with the keys lighting up as you press them. Pick one of the key maps of the system or your own, open or save a key map file, show what the dead keys make, and switch the Command and Control keys for the Windows/Linux habit. It is dark on the dark palettes and light on Sepia, and it is what the keyboard icon in the top bar opens. Editing the characters of single keys is not in it yet; Haiku's own Keymap preferences still does that.
+
 Build it yourself on Haiku with `sh packages/nocturne/build.sh`.
 
 ### From a release (no compiler needed)

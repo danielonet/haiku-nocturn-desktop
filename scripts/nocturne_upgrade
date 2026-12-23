@@ -13,7 +13,7 @@ pids() { ps | grep "/$1" | grep -v grep | awk '{ print $(NF - 3) }'; }
 
 # 1. stop what runs, the dock first: it holds the Deskbar's signature
 for name in NocturneDock NocturneLauncher NocturneSettings NocturneNetwork NocturneUpdates \
-		NocturneCalculator NocturnePlayer NocturneDiskUsage NocturneDepot Vitals; do
+		NocturneCalculator NocturnePlayer NocturneDiskUsage NocturneDepot NocturneKeymap Vitals; do
 	for pid in $(pids $name); do
 		kill "$pid"
 	done

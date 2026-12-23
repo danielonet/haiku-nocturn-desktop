@@ -1,0 +1,37 @@
+resource app_signature "application/x-vnd.Nocturne-Keymap";
+
+resource app_flags B_SINGLE_LAUNCH;
+
+resource app_version {
+	major = 0,
+	middle = 1,
+	minor = 0,
+	variety = B_APPV_DEVELOPMENT,
+	internal = 0,
+	short_info = "Nocturne Keymap",
+	long_info = "Nocturne Keymap, the keyboard and its key maps"
+};
+
+// the icon of Haiku's own Keymap preferences, until Nocturne has a gold glyph for it
+resource vector_icon {
+	$"6e63696605020016023910813a2974bb43733a501c4b20d94aa7f400e9ffb902"
+	$"001602b82588b66c3639ee80bb7bcd4b41fc4b6a3b0066ff9002011603bc39e2"
+	$"364286b516b5bb0ae64b8ef94a7e0500ff56e5ffc1050004006d0e0a04525e5c"
+	$"cae766c6eb5e4b0a0442544648524e525c0a04525c524e5c445e500a04464852"
+	$"4e5c44503e0a02b8daba5fb913ba320a02ba25b92db942ba0f0803b70bbcfdb8"
+	$"c7bb84b7bbbb82000cc151bd52c151bd52c151bd52c0b0bdbec0b0bdbec105bd"
+	$"83c0eebd21c116bd40c0c6bd01c00cbd38c022bd28bfccbd68bfebbdbdbfcbbd"
+	$"a7c016bddbc08abdbec08abdbec072bdd0c080be0cc065bdf9c0adbe2cc19cbd"
+	$"cec15ebe0bc20abd6244bcc9c1a4bcf5c0abbc64bf88bd14bfd6bcc6bee4bdb8"
+	$"bfe6be44bfb33cc052be81c100be6ec0e2be7ac100be6e0406fa0fbd8fc04cbc"
+	$"96bfb3bd553fbcdc3fbdce3fbe873fbe3bbf8dbed4bf27be94be7abedabeb4be"
+	$"4ebe41bdb5be94bdcfbe7abdb5be940802c63340c74dc0670802c5c6c01fc6d8"
+	$"c0cb0802c791bfecc5f9c0e50802c58dc0a5c712bfa00007c361c29ec361c29e"
+	$"c33fc2bbc39ac332c35fc30ec3d5c357c496c30fc468c33ec4c4c2e1c463c25d"
+	$"c4d4c29ec4d4c29ec537c245c515c26dc558c21dc50ac1aa4ec1ddc4c1c177c4"
+	$"4945c461c1a9c449450e0a030303020130001001178322040a0001012000100a"
+	$"0101022000100a0201032000100a030303020130101801178322040a00010120"
+	$"10180a0101022010180a0201032010180a040100000a03030302011001178322"
+	$"040a000101000a010102000a020103000a030a0d090a0b0c0807060504100117"
+	$"812204"
+};
