@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Depot: a package store window</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0f}
+.sheet{position:relative;width:1440px;height:900px;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#f5f5e9}
+h1{position:absolute;left:40px;top:22px;margin:0;font-size:22px;font-weight:600}
+.lede{position:absolute;left:40px;top:58px;margin:0;font-size:14px;color:#aab2bf;width:1200px;line-height:1.5}
+.win{position:absolute;left:40px;top:110px;width:1000px;height:740px;box-sizing:border-box;background:#1b1e24;border:1px solid #e0a010;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;height:32px;background:#262a33;border-bottom:1px solid #e0a010;flex:none}
+.ico{width:16px;height:16px;margin:0 8px 0 10px;border-radius:3px;background:#e0a010;flex:none}
+.title{flex:1;font-size:13px;font-weight:600}
+.btn{width:36px;height:32px;display:flex;align-items:center;justify-content:center;color:#f5f5e9}
+.btn.close{background:#e0a010;color:#1a1606;height:28px;margin-right:1px}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}.btn svg .f{fill:currentColor;stroke:none}
+.main{display:flex;flex:1;min-height:0}
+.side{width:196px;border-right:1px solid #2a2e37;padding:12px 0;font-size:13px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side div{padding:8px 16px 8px 13px;border-left:3px solid transparent;color:#cfd5de;display:flex;align-items:center;gap:10px}
+.side div.on{background:#2f3440;border-left-color:#e0a010;color:#f5f5e9}
+.side div u{margin-left:auto;text-decoration:none;font-size:11px;color:#8b93a1;font-family:'JetBrains Mono',monospace}
+.side svg{width:15px;height:15px;fill:none;stroke:#aab2bf;stroke-width:1.5}
+.side .on svg{stroke:#e0a010}
+.side .foot{margin-top:auto;border-top:1px solid #2a2e37;border-left:none;padding:12px 16px 2px;font-size:11px;color:#8b93a1;display:block}
+.pane{flex:1;display:flex;flex-direction:column;min-width:0}
+.tools{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2e37}
+.search{flex:1;height:32px;box-sizing:border-box;background:#101216;border:1px solid #3a3f4b;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px;color:#8b93a1}
+.search svg{width:15px;height:15px;fill:none;stroke:#8b93a1;stroke-width:1.6}
+.menu{width:170px;height:32px;box-sizing:border-box;background:#262a33;border:1px solid #3a3f4b;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;color:#cfd5de}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:88px;gap:12px;padding:16px;overflow:hidden;align-content:start}
+.app{display:flex;align-items:center;gap:14px;padding:0 16px;background:#20232a;border:1px solid #2a2e37}
+.app.sel{border-color:#e0a010;background:#262a33}
+.tile{width:52px;height:52px;background:#262a33;display:flex;align-items:center;justify-content:center;flex:none;color:#e0a010;font-size:22px}
+.app.sel .tile{background:#2f3440}
+.t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.n{font-size:14px;font-weight:600}.s{font-size:12px;color:#aab2bf}
+.r{font-size:12px;color:#e0a010;letter-spacing:1px}.r i{font-style:normal;color:#8b93a1;letter-spacing:0;margin-left:8px}
+.detail{display:flex;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid #2a2e37;background:#20232a;flex:none}
+.detail .tile{width:60px;height:60px;font-size:26px}
+.detail .m{font-size:12px;color:#aab2bf;display:flex;gap:14px;margin-top:2px;font-family:'JetBrains Mono',monospace}
+.go{margin-left:auto;display:flex;gap:10px}
+.go span{padding:9px 24px;font-size:13px;border:1px solid #3a3f4b;color:#cfd5de}
+.go span.p{background:#e0a010;border-color:#e0a010;color:#1a1606;font-weight:600}
+.status{height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid #2a2e37;font-size:11px;color:#8b93a1;flex:none}
+.cap{position:absolute;left:1080px;width:320px;font-size:13px;color:#aab2bf;line-height:1.6}
+.cap b{color:#f5f5e9;font-weight:600}
+.cap h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8b93a1}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Depot: the package store as a Nocturne app</h1>
+<p class="lede">A new app for browsing and installing packages. Layout from the upper right of the concept sheet: category sidebar, search with a category menu, a grid of app cards and a strip for the selected app. Palette, window header and controls are Nocturne's own.</p>
+<div class="win">
+<div class="bar"><span class="ico"></span><span class="title">Depot</span>
+<span class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></span><span class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></span><span class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></span></div>
+<div class="main">
+<div class="side">
+<div class="on"><svg viewBox="0 0 16 16"><path d="M8 1.5 L10 6 L14.5 6.4 L11 9.5 L12.1 14 L8 11.6 L3.9 14 L5 9.5 L1.5 6.4 L6 6Z"/></svg>Featured</div>
+<div><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>All packages<u>4576</u></div>
+<div><svg viewBox="0 0 16 16"><path d="M2 4 H14 M2 8 H14 M2 12 H14"/></svg>Categories<u>12</u></div>
+<div><svg viewBox="0 0 16 16"><path d="M8 2 V10 M4.5 6.5 L8 10 L11.5 6.5 M3 13.5 H13"/></svg>Installed<u>118</u></div>
+<div><svg viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5.5" ry="2"/><path d="M2.5 4 V12 C2.5 13.2 5 14 8 14 S13.5 13.2 13.5 12 V4"/></svg>Repositories<u>3</u></div>
+<div class="foot">HaikuPorts · synced 08:40</div>
+</div>
+<div class="pane">
+<div class="tools"><div class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 L14 14"/></svg>Search packages...</div><div class="menu">Category<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#aab2bf" stroke-width="1.5"><path d="M2 4 L6 8 L10 4"/></svg></div></div>
+<div class="grid">
+<div class="app sel"><span class="tile"><b>2</b></span><div class="t"><span class="n">2048</span><span class="s">The tile-matching game</span><span class="r">★★★★★<i>5</i></span></div></div>
+<div class="app"><span class="tile"><b>8</b></span><div class="t"><span class="n">8Dock</span><span class="s">App and file launcher</span><span class="r">★★★★½<i>4.5</i></span></div></div>
+<div class="app"><span class="tile"><b>A</b></span><div class="t"><span class="n">A-Book</span><span class="s">Calendar with reminders</span><span class="r">★★★★★<i>5</i></span></div></div>
+<div class="app"><span class="tile"><b>K</b></span><div class="t"><span class="n">Koder</span><span class="s">Code editor</span><span class="r">★★★★★<i>5</i></span></div></div>
+<div class="app"><span class="tile"><b>G</b></span><div class="t"><span class="n">Genio</span><span class="s">Native IDE for Haiku</span><span class="r">★★★★½<i>4.5</i></span></div></div>
+<div class="app"><span class="tile"><b>W</b></span><div class="t"><span class="n">WebPositive</span><span class="s">Haiku's web browser</span><span class="r">★★★★☆<i>4</i></span></div></div>
+<div class="app"><span class="tile"><b>P</b></span><div class="t"><span class="n">Pe</span><span class="s">Programmer's editor</span><span class="r">★★★★☆<i>4</i></span></div></div>
+<div class="app"><span class="tile"><b>V</b></span><div class="t"><span class="n">Vision</span><span class="s">IRC client</span><span class="r">★★★★☆<i>4</i></span></div></div>
+</div>
+<div class="detail"><span class="tile"><b>2</b></span><div class="t"><span class="n" style="font-size:17px">2048</span><span class="s">The tile-matching game</span><div class="m"><span>0.6.01</span><span>2.1 MiB</span><span>Games</span><span style="color:#e0a010">★★★★★ 4.8</span></div></div><div class="go"><span>Details</span><span class="p">Install</span></div></div>
+<div class="status"><span>8 of 4576 packages</span><span>Connected to depot.haiku-os.org</span></div>
+</div></div></div>
+<div class="cap" style="top:130px"><h3>Sidebar</h3>Featured, All packages, Categories, Installed and Repositories, with counts in the mono face. The row you are in has the amber edge.</div>
+<div class="cap" style="top:260px"><h3>Search and category</h3>One search field that filters as you type, and a menu to narrow it to a category.</div>
+<div class="cap" style="top:380px"><h3>Cards</h3>Icon tile, name, summary and a star rating. The selected card has the amber outline. Cards fill the width in two or more columns.</div>
+<div class="cap" style="top:500px"><h3>Selected app</h3>A strip at the bottom shows the app you picked, with version, size, category and rating. Install is the amber button; Details opens the page with screenshots and changes.</div>
+<div class="cap" style="top:660px"><h3>Not in this sheet</h3>The Updates tab and the app page. Updates would reuse the Updates app's list rows.</div>
+</div>
+</body>
+</html>
