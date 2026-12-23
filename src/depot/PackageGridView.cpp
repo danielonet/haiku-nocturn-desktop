@@ -17,6 +17,7 @@
 
 #include "DepotDefs.h"
 #include "DepotDrawing.h"
+#include "DetailStrip.h"
 #include "IconArchive.h"
 #include "PackageCatalog.h"
 
@@ -176,6 +177,8 @@ PackageGridView::_Select(int32 slot)
 	// bring the card into view
 	BRect frame = _CardFrame(slot);
 	BRect visible = Bounds();
+	// the open strip floats over the bottom of the view
+	visible.bottom -= kDetailOpenHeight;
 	fMoving = true;
 	if (frame.top < visible.top)
 		ScrollTo(0, frame.top - kMargin);
@@ -196,6 +199,8 @@ PackageGridView::ScrollTo(BPoint where)
 {
 	BPoint before = Bounds().LeftTop();
 	BView::ScrollTo(where);
+	// scrolling copies the pixels, with the strip that floats over them: draw it all again
+	Invalidate();
 	if (!fMoving && Window() != NULL && Bounds().LeftTop() != before)
 		Window()->PostMessage(kMsgFold);
 }
@@ -211,7 +216,9 @@ PackageGridView::_Layout()
 	fMoving = true;
 	int32 columns = _Columns();
 	int32 rows = (static_cast<int32>(fResults.size()) + columns - 1) / columns;
-	float content = rows > 0 ? 2 * kMargin + rows * kCardHeight + (rows - 1) * kGap : 0;
+	// room under the last row for the strip that floats over the bottom
+	float content = rows > 0 ? 2 * kMargin + rows * kCardHeight + (rows - 1) * kGap
+		+ kDetailOpenHeight : 0;
 	float height = Bounds().Height();
 	float range = std::max(0.0f, content - height);
 	bar->SetRange(0, range);

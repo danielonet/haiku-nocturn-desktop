@@ -22,12 +22,17 @@ struct DepotPackage;
 class PackageCatalog;
 
 
-// The strip under the cards: the picked package with its icon, summary and description, and a list
+// The strip over the bottom of the cards (it floats over the grid, it takes no room of its own): the picked package with its icon, summary and description, and a list
 // of what is known of it: package name, version, size, date, category, type and whether it is
 // installed, with its rating.
+// What the strip takes of the bottom of the grid when it is open or folded.
+static const float kDetailOpenHeight = 156;
+static const float kDetailFoldedHeight = 46;
+
+
 class DetailStrip : public BView {
 public:
-								DetailStrip();
+								DetailStrip(BRect frame);
 	virtual						~DetailStrip();
 
 			void				SetSource(const PackageCatalog* catalog, const IconArchive* icons,
@@ -38,6 +43,8 @@ public:
 			// the Install button is off while a package is being installed
 			void				SetBusy(bool busy, bool removing = false);
 			void				UpdateInstallButton();
+			// the height of the strip as it is now, folded or open
+			float				Height() const;
 			// Folded, the strip is one slim line with the name, the summary and the button.
 			void				SetFolded(bool folded);
 

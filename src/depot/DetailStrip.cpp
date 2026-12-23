@@ -25,8 +25,8 @@
 #include "PackageFilter.h"
 
 
-static const float kStripHeight = 156;
-static const float kFoldedHeight = 46;
+static const float kStripHeight = kDetailOpenHeight;
+static const float kFoldedHeight = kDetailFoldedHeight;
 // the corner that folds the strip, and the icon of the slim line
 static const float kFoldSize = 28;
 static const float kFoldedIconSize = 28;
@@ -44,15 +44,16 @@ static const float kRatingWidth = 150;
 static const float kNarrowWidth = 620;
 
 
-DetailStrip::DetailStrip()
+DetailStrip::DetailStrip(BRect frame)
 	:
-	BView("detail", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
+	BView(frame, "detail", B_FOLLOW_LEFT_RIGHT | B_FOLLOW_BOTTOM,
+		B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
 	fPackage(-1),
 	fIcon(NULL),
-	fFolded(false),
+	fFolded(true),
 	fBusy(false),
 	fRemoving(false),
 	fInstall(NULL),
@@ -60,9 +61,6 @@ DetailStrip::DetailStrip()
 	fDescriptionScroll(NULL)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
-	SetExplicitMinSize(BSize(B_SIZE_UNSET, kStripHeight));
-	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, kStripHeight));
-	SetExplicitPreferredSize(BSize(B_SIZE_UNSET, kStripHeight));
 
 	// installing comes with the next step; the button is here so the strip is as designed
 	fInstall = new BButton("install", "Install", new BMessage(kMsgInstall));
@@ -77,6 +75,8 @@ DetailStrip::DetailStrip()
 	fDescriptionScroll = new BScrollView("descriptionScroll", fDescription, 0, false, true,
 		B_NO_BORDER);
 	AddChild(fDescriptionScroll);
+	// it starts as the slim line
+	fDescriptionScroll->Hide();
 }
 
 
@@ -155,17 +155,24 @@ DetailStrip::SetFolded(bool folded)
 	if (folded == fFolded)
 		return;
 	fFolded = folded;
-	float height = fFolded ? kFoldedHeight : kStripHeight;
-	SetExplicitMinSize(BSize(B_SIZE_UNSET, height));
-	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, height));
-	SetExplicitPreferredSize(BSize(B_SIZE_UNSET, height));
+	// the bottom edge stays where it is, the top moves
+	float bottom = Frame().bottom;
+	float height = Height();
 	if (fFolded)
 		fDescriptionScroll->Hide();
 	else
 		fDescriptionScroll->Show();
-	InvalidateLayout();
+	ResizeTo(Frame().Width(), height - 1);
+	MoveTo(Frame().left, bottom - height + 1);
 	_PlaceChildren();
 	Invalidate();
+}
+
+
+float
+DetailStrip::Height() const
+{
+	return fFolded ? kFoldedHeight : kStripHeight;
 }
 
 

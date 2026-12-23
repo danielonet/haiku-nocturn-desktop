@@ -51,6 +51,7 @@ private:
 
 			HeaderView*			fHeader;
 			PackageGridView*	fGrid;
+			BView*				fHost;
 			BScrollView*		fScroll;
 			DetailStrip*		fDetail;
 			BTextControl*		fSearch;

@@ -17,6 +17,7 @@
 #include <PopUpMenu.h>
 #include <Roster.h>
 #include <Screen.h>
+#include <ScrollBar.h>
 #include <SeparatorView.h>
 #include <StringList.h>
 #include <package/PackageRoster.h>
@@ -55,7 +56,20 @@ DepotWindow::DepotWindow()
 	fHeader->SetKinds(fQuery.kinds);
 	fGrid = new PackageGridView();
 	fScroll = new BScrollView("scroll", fGrid, 0, false, true, B_NO_BORDER);
-	fDetail = new DetailStrip();
+	fScroll->SetResizingMode(B_FOLLOW_ALL);
+	// the strip floats over the bottom of the cards: both are in a view of their own, laid out by
+	// hand, and the window's layout sees only that view
+	fHost = new BView(BRect(0, 0, 899, 499), "host", B_FOLLOW_ALL, 0);
+	fHost->SetExplicitMinSize(BSize(400, 200));
+	fHost->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	fHost->SetExplicitPreferredSize(BSize(900, 500));
+	fScroll->MoveTo(0, 0);
+	fScroll->ResizeTo(900, 500);
+	fHost->AddChild(fScroll);
+	// the scroll bar stays free at the right
+	float barWidth = fScroll->ScrollBar(B_VERTICAL)->Frame().Width() + 1;
+	fDetail = new DetailStrip(BRect(0, 500 - kDetailFoldedHeight, 900 - barWidth, 499));
+	fHost->AddChild(fDetail);
 
 	fSearch = new BTextControl("search", "Search:", "", NULL);
 	fSearch->SetModificationMessage(new BMessage(kMsgSearch));
@@ -116,10 +130,7 @@ DepotWindow::DepotWindow()
 			.AddGlue()
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
-		.AddGroup(B_VERTICAL, 0)
-			.Add(fScroll)
-			.Add(fDetail)
-		.End()
+		.Add(fHost)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddGroup(B_HORIZONTAL, 0)
 			.SetInsets(16, 4, 16, 4)
