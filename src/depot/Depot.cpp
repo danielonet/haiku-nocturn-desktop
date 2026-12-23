@@ -5,7 +5,7 @@
 
 
 // Nocturne Depot: a store for the packages of the Haiku depot. It lists the packages the depot
-// server knows (see PackageCatalog.h) as cards, with a sidebar for Featured, All packages and
+// server knows (see PackageCatalog.h) as cards, with tiles on top for Featured, All packages and
 // Installed, a search box and a category menu. It does not install yet.
 
 

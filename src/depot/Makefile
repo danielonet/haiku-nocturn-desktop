@@ -1,7 +1,7 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 all: NocturneDepot
-SOURCES = Depot.cpp DepotApp.cpp DepotWindow.cpp SidebarView.cpp PackageGridView.cpp \
+SOURCES = Depot.cpp DepotApp.cpp DepotWindow.cpp HeaderView.cpp PackageGridView.cpp \
 	DetailStrip.cpp DepotLoader.cpp DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp \
 	IconArchive.cpp DepotDrawing.cpp
 LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp \

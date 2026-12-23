@@ -32,7 +32,7 @@ static const int32 kAllKinds = (1 << kKindApplication) | (1 << kKindLibrary)
 	| (1 << kKindDevelopment) | (1 << kKindDebug);
 
 
-// What the window asks for: a section of the sidebar, a category (empty for all) and the words in
+// What the window asks for: a section of the header, a category (empty for all) and the words in
 // the search box.
 struct PackageQuery {
 	PackageQuery()

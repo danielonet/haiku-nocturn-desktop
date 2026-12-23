@@ -45,16 +45,17 @@ DepotWindow::DepotWindow()
 	fLoading(false),
 	fRefreshingRepositories(false)
 {
-	SetSizeLimits(700, 4000, 460, 4000);
+	SetSizeLimits(900, 4000, 520, 4000);
 
-	fSidebar = new SidebarView();
+	fHeader = new HeaderView();
+	fHeader->SetKinds(fQuery.kinds);
 	fGrid = new PackageGridView();
 	fScroll = new BScrollView("scroll", fGrid, 0, false, true, B_NO_BORDER);
 	fDetail = new DetailStrip();
-	// the window opens at the size of the design: what is left of it after the sidebar, the
+	// the window opens at the size of the design: what is left of it after the header, the
 	// toolbar, the strip and the status line goes to the cards
 	BRect frame = WindowFrame();
-	fScroll->SetExplicitPreferredSize(BSize(frame.Width() - 200, frame.Height() - 190));
+	fScroll->SetExplicitPreferredSize(BSize(frame.Width(), frame.Height() - 280));
 
 	fSearch = new BTextControl("search", "Search:", "", NULL);
 	fSearch->SetModificationMessage(new BMessage(kMsgSearch));
@@ -107,6 +108,7 @@ DepotWindow::DepotWindow()
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(fMenuBar)
+		.Add(fHeader)
 		.AddGroup(B_HORIZONTAL, 12)
 			.SetInsets(16, 12, 16, 12)
 			.Add(fSearch)
@@ -114,12 +116,9 @@ DepotWindow::DepotWindow()
 			.AddGlue()
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
-		.AddGroup(B_HORIZONTAL, 0)
-			.Add(fSidebar)
-			.AddGroup(B_VERTICAL, 0)
-				.Add(fScroll)
-				.Add(fDetail)
-			.End()
+		.AddGroup(B_VERTICAL, 0)
+			.Add(fScroll)
+			.Add(fDetail)
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddGroup(B_HORIZONTAL, 0)
@@ -183,6 +182,7 @@ DepotWindow::MessageReceived(BMessage* message)
 			int32 section;
 			if (message->FindInt32("section", &section) == B_OK) {
 				fQuery.section = section;
+				fHeader->SelectSection(section);
 				_Refilter();
 			}
 			break;
@@ -252,11 +252,8 @@ DepotWindow::MessageReceived(BMessage* message)
 		case kMsgShowKind:
 		{
 			int32 kind;
-			if (message->FindInt32("kind", &kind) == B_OK && kind >= 0 && kind < 4) {
-				fQuery.kinds ^= 1 << kind;
-				fKindItems[kind]->SetMarked((fQuery.kinds & (1 << kind)) != 0);
-				_Refilter();
-			}
+			if (message->FindInt32("kind", &kind) == B_OK && kind >= 0 && kind < 4)
+				_ToggleKind(kind);
 			break;
 		}
 
@@ -314,14 +311,17 @@ DepotWindow::_Loaded(BMessage* message)
 	time_t now = time(NULL);
 	char when[32];
 	strftime(when, sizeof(when), "%H:%M", localtime(&now));
-	BString footer("HaikuPorts \xc2\xb7 loaded ");
-	footer << when;
-	fSidebar->SetFooter(footer.String());
+	BString subtitle;
+	char count[16];
+	FormatCount(fCatalog->CountPackages(), count, sizeof(count));
+	subtitle << count << " packages \xc2\xb7 synced " << when;
+	fHeader->SetSubtitle(subtitle.String());
 	_Refilter();
 }
 
 
-// What each section holds with the choices of the Show menu, for the sidebar.
+// What each section holds and how many packages each kind has, with the choices of the Show
+// menu, for the tiles in the header.
 void
 DepotWindow::_UpdateCounts()
 {
@@ -329,14 +329,33 @@ DepotWindow::_UpdateCounts()
 	query.kinds = fQuery.kinds;
 	query.nativeOnly = fQuery.nativeOnly;
 	std::vector<int32> found;
-	int32 counts[3];
+	int32 sections[3];
 	for (int32 section = 0; section < 3; section++) {
 		query.section = section;
 		FindPackages(fCatalog->Packages(), query, *fInstalled, found);
-		counts[section] = static_cast<int32>(found.size());
+		sections[section] = static_cast<int32>(found.size());
 	}
-	fSidebar->SetCounts(counts[kSectionFeatured], counts[kSectionAll],
-		counts[kSectionInstalled]);
+
+	// a kind counts its packages whether it is shown or not, so a tile that is off says what
+	// switching it on would add
+	int32 kinds[4];
+	query.section = kSectionAll;
+	for (int32 kind = 0; kind < 4; kind++) {
+		query.kinds = 1 << kind;
+		FindPackages(fCatalog->Packages(), query, *fInstalled, found);
+		kinds[kind] = static_cast<int32>(found.size());
+	}
+	fHeader->SetCounts(fCatalog->CountPackages(), sections, kinds);
+}
+
+
+void
+DepotWindow::_ToggleKind(int32 kind)
+{
+	fQuery.kinds ^= 1 << kind;
+	fKindItems[kind]->SetMarked((fQuery.kinds & (1 << kind)) != 0);
+	fHeader->SetKinds(fQuery.kinds);
+	_Refilter();
 }
 
 

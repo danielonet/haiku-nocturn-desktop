@@ -21,12 +21,12 @@
 #include <Window.h>
 
 #include "DetailStrip.h"
+#include "HeaderView.h"
 #include "IconArchive.h"
 #include "NocturneLog.h"
 #include "PackageCatalog.h"
 #include "PackageFilter.h"
 #include "PackageGridView.h"
-#include "SidebarView.h"
 
 
 class DepotWindow : public BWindow {
@@ -43,10 +43,11 @@ private:
 			void				_Loaded(BMessage* message);
 			void				_Refilter();
 			void				_UpdateCounts();
+			void				_ToggleKind(int32 kind);
 			void				_BuildRepositoriesMenu();
 			void				_LaunchApplication(const char* signature, const char* fallback);
 
-			SidebarView*		fSidebar;
+			HeaderView*			fHeader;
 			PackageGridView*	fGrid;
 			BScrollView*		fScroll;
 			DetailStrip*		fDetail;
