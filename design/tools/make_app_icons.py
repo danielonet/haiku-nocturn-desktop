@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Put the icons of the Nocturne apps in the apps' .rdef files.
 
-The icons are gold glyphs with no tile behind them, after
-design/inserpation/alternative-app-icon-set.jpg. The source of each icon is an SVG
+Most icons are gold glyphs with no tile behind them, after
+design/inserpation/alternative-app-icon-set.jpg. Depot and Updates are colored, after the
+HaikuIcons sheet (make_store_icon_svgs.py). The source of each icon is an SVG
 in design/icons/apps (made by make_app_icon_svgs.py). The SVG was opened in Icon-O-Matic
 on Haiku and exported as HVIF next to it (File, Export as, HVIF). This script writes the
 HVIF bytes as a `resource vector_icon` block between two marker comments in
@@ -30,6 +31,7 @@ ICONS = {
     "vitals": "src/vitals/Vitals.rdef",
     "network": "src/network/Network.rdef",
     "updates": "src/updates/Updates.rdef",
+    "depot": "src/depot/Depot.rdef",
     "calculator": "src/calculator/Calculator.rdef",
     "player": "src/player/Player.rdef",
     "diskusage": "src/diskusage/DiskUsage.rdef",
