@@ -49,6 +49,7 @@ DetailStrip::DetailStrip()
 	fPackage(-1),
 	fIcon(NULL),
 	fBusy(false),
+	fRemoving(false),
 	fInstall(NULL),
 	fDescription(NULL),
 	fDescriptionScroll(NULL)
@@ -115,14 +116,16 @@ DetailStrip::PackageIndex() const
 
 
 void
-DetailStrip::SetBusy(bool busy)
+DetailStrip::SetBusy(bool busy, bool removing)
 {
 	fBusy = busy;
+	fRemoving = removing;
 	UpdateInstallButton();
 }
 
 
-// On when a package that is not installed is picked and nothing is being installed.
+// On when a package is picked and nothing is being installed or removed: Install for one that is
+// not installed, Uninstall for one that is.
 void
 DetailStrip::UpdateInstallButton()
 {
@@ -130,11 +133,12 @@ DetailStrip::UpdateInstallButton()
 		&& fInstalled->count(fCatalog->PackageAt(fPackage).name) != 0;
 	const char* label = "Install";
 	if (fBusy)
-		label = "Installing" B_UTF8_ELLIPSIS;
+		label = fRemoving ? "Removing" B_UTF8_ELLIPSIS : "Installing" B_UTF8_ELLIPSIS;
 	else if (installed)
-		label = "Installed";
+		label = "Uninstall";
 	fInstall->SetLabel(label);
-	fInstall->SetEnabled(fPackage >= 0 && !installed && !fBusy);
+	fInstall->SetMessage(new BMessage(installed ? kMsgUninstall : kMsgInstall));
+	fInstall->SetEnabled(fPackage >= 0 && !fBusy);
 	_PlaceChildren();
 	Invalidate();
 }

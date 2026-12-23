@@ -19,9 +19,11 @@ public:
 	// "result" that is B_OK when it worked.
 	static	void				RefreshRepositories(const BMessenger& target);
 
-	// Runs "pkgman install -y" for the package in a thread, then sends target kMsgInstallDone with
-	// the "package", a "result" that is B_OK when it worked and the last "output" of pkgman.
-	static	void				InstallPackage(const BMessenger& target, const char* name);
+	// Runs "pkgman install -y" (or "pkgman uninstall -y" when remove is true) for the package in a
+	// thread, then sends target kMsgInstallDone with the "package", "remove", a "result" that is
+	// B_OK when it worked and the last "output" of pkgman.
+	static	void				ChangePackage(const BMessenger& target, const char* name,
+									bool remove);
 };
 
 

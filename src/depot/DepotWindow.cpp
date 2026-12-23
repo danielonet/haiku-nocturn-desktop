@@ -11,6 +11,8 @@
 #include <time.h>
 
 #include <Application.h>
+#include <Alert.h>
+#include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
@@ -261,15 +263,38 @@ DepotWindow::MessageReceived(BMessage* message)
 		case kMsgInstall:
 		{
 			int32 index = fDetail->PackageIndex();
+			if (fCatalog != NULL && index >= 0)
+				_Change(fCatalog->PackageAt(index).name.String(), false);
+			break;
+		}
+
+		case kMsgUninstall:
+		{
+			int32 index = fDetail->PackageIndex();
 			if (fInstalling || fCatalog == NULL || index < 0)
 				break;
-			const BString& name = fCatalog->PackageAt(index).name;
-			fInstalling = true;
-			fDetail->SetBusy(true);
-			BString text("Installing ");
-			text << name << B_UTF8_ELLIPSIS;
-			fStatus->SetText(text.String());
-			DepotLoader::InstallPackage(BMessenger(this), name.String());
+			BString text("Uninstall ");
+			text << fCatalog->PackageAt(index).title << "?\n\nThe package "
+				<< fCatalog->PackageAt(index).name
+				<< " is removed. Packages that need it may stop working.";
+			BAlert* alert = new BAlert("uninstall", text.String(), "Cancel", "Uninstall", NULL,
+				B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+			alert->SetShortcut(0, B_ESCAPE);
+			// the package is named in the answer: the pick may change while the alert is open
+			BMessage* answer = new BMessage(kMsgUninstallConfirmed);
+			answer->AddString("package", fCatalog->PackageAt(index).name);
+			alert->Go(new BInvoker(answer, BMessenger(this)));
+			break;
+		}
+
+		case kMsgUninstallConfirmed:
+		{
+			int32 button;
+			const char* name;
+			if (message->FindInt32("which", &button) == B_OK && button == 1
+				&& message->FindString("package", &name) == B_OK) {
+				_Change(name, true);
+			}
 			break;
 		}
 
@@ -369,6 +394,21 @@ DepotWindow::_UpdateCounts()
 }
 
 
+// Installs the package, or removes it.
+void
+DepotWindow::_Change(const char* name, bool remove)
+{
+	if (fInstalling)
+		return;
+	fInstalling = true;
+	fDetail->SetBusy(true, remove);
+	BString text(remove ? "Removing " : "Installing ");
+	text << name << B_UTF8_ELLIPSIS;
+	fStatus->SetText(text.String());
+	DepotLoader::ChangePackage(BMessenger(this), name, remove);
+}
+
+
 void
 DepotWindow::_Installed(BMessage* message)
 {
@@ -377,26 +417,31 @@ DepotWindow::_Installed(BMessage* message)
 
 	BString name;
 	int32 result = B_ERROR;
+	bool remove = false;
 	BString output;
 	message->FindString("package", &name);
 	message->FindInt32("result", &result);
+	message->FindBool("remove", &remove);
 	message->FindString("output", &output);
 
 	BString text;
-	if (result == B_OK && fInstalled != NULL) {
-		// the packages it needed are not in the set: they show after the next refresh
-		fInstalled->insert(name);
-		fGrid->Invalidate();
-		fDetail->UpdateInstallButton();
-		_Refilter();
-		text << name << " is installed.";
-	} else {
-		text << name << " could not be installed";
+	if (result != B_OK || fInstalled == NULL) {
+		text << name << (remove ? " could not be removed" : " could not be installed");
 		if (output.Length() > 0)
 			text << ": " << output;
 		fStatus->SetText(text.String());
 		return;
 	}
+
+	// the packages it needed or left are not in the set: they show after the next refresh
+	if (remove)
+		fInstalled->erase(name);
+	else
+		fInstalled->insert(name);
+	fGrid->Invalidate();
+	fDetail->UpdateInstallButton();
+	_Refilter();
+	text << name << (remove ? " is removed." : " is installed.");
 	fStatus->SetText(text.String());
 }
 

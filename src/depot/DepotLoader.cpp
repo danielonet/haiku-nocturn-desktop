@@ -151,6 +151,7 @@ RefreshThread(void* data)
 struct InstallRequest {
 	BMessenger	target;
 	BString		name;
+	bool		remove;
 };
 
 
@@ -159,7 +160,8 @@ InstallThread(void* data)
 {
 	InstallRequest* request = static_cast<InstallRequest*>(data);
 	BString command;
-	command << "pkgman install -y '" << request->name << "' 2>&1";
+	command << (request->remove ? "pkgman uninstall -y '" : "pkgman install -y '")
+		<< request->name << "' 2>&1";
 	BString output;
 	status_t result = B_ERROR;
 	FILE* pipe = popen(command.String(), "r");
@@ -178,10 +180,12 @@ InstallThread(void* data)
 		result = pclose(pipe) == 0 ? B_OK : B_ERROR;
 	}
 	if (result != B_OK) {
-		Nocturne::Log::Error("depot: installing %s failed", request->name.String());
+		Nocturne::Log::Error("depot: %s %s failed", request->remove ? "removing" : "installing",
+			request->name.String());
 		Nocturne::Log::Error("depot: %s", output.String());
 	} else
-		Nocturne::Log::Info("depot: installed %s", request->name.String());
+		Nocturne::Log::Info("depot: %s %s", request->remove ? "removed" : "installed",
+			request->name.String());
 
 	// the last line that says something
 	output.Trim();
@@ -190,6 +194,7 @@ InstallThread(void* data)
 	output.CopyInto(last, lineStart + 1, output.Length() - lineStart - 1);
 	BMessage done(kMsgInstallDone);
 	done.AddString("package", request->name);
+	done.AddBool("remove", request->remove);
 	done.AddInt32("result", result);
 	done.AddString("output", last);
 	request->target.SendMessage(&done);
@@ -201,7 +206,7 @@ InstallThread(void* data)
 
 
 void
-DepotLoader::InstallPackage(const BMessenger& target, const char* name)
+DepotLoader::ChangePackage(const BMessenger& target, const char* name, bool remove)
 {
 	// the name goes into a shell command: depot names are plain, anything else is not started
 	for (const char* c = name; *c != '\0'; c++) {
@@ -209,6 +214,7 @@ DepotLoader::InstallPackage(const BMessenger& target, const char* name)
 			&& *c != '.') {
 			BMessage failed(kMsgInstallDone);
 			failed.AddString("package", name);
+			failed.AddBool("remove", remove);
 			failed.AddInt32("result", B_BAD_VALUE);
 			failed.AddString("output", "The name of the package is not valid.");
 			target.SendMessage(&failed);
@@ -218,6 +224,7 @@ DepotLoader::InstallPackage(const BMessenger& target, const char* name)
 	InstallRequest* request = new InstallRequest;
 	request->target = target;
 	request->name = name;
+	request->remove = remove;
 	thread_id thread = spawn_thread(InstallThread, "depot install", B_NORMAL_PRIORITY, request);
 	if (thread < 0) {
 		delete request;

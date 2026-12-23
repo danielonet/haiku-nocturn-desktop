@@ -35,7 +35,7 @@ public:
 			void				Show(int32 packageIndex);
 			int32				PackageIndex() const;
 			// the Install button is off while a package is being installed
-			void				SetBusy(bool busy);
+			void				SetBusy(bool busy, bool removing = false);
 			void				UpdateInstallButton();
 
 	virtual	void				AttachedToWindow();
@@ -54,6 +54,7 @@ private:
 			int32				fPackage;
 			BBitmap*			fIcon;
 			bool				fBusy;
+			bool				fRemoving;
 			BButton*			fInstall;
 			BTextView*			fDescription;
 			BScrollView*		fDescriptionScroll;

@@ -23,6 +23,8 @@ static const uint32 kMsgCheckUpdates = 'dpcu';
 static const uint32 kMsgShowKind = 'dpsk';
 static const uint32 kMsgShowNative = 'dpsn';
 static const uint32 kMsgInstall = 'dpin';
+static const uint32 kMsgUninstall = 'dpun';
+static const uint32 kMsgUninstallConfirmed = 'dpuc';
 static const uint32 kMsgInstallDone = 'dpid';
 
 // The lists are fetched again after a day.

@@ -45,6 +45,7 @@ private:
 			void				_UpdateCounts();
 			void				_ToggleKind(int32 kind);
 			void				_Installed(BMessage* message);
+			void				_Change(const char* name, bool remove);
 			void				_BuildRepositoriesMenu();
 			void				_LaunchApplication(const char* signature, const char* fallback);
 
