@@ -462,6 +462,17 @@ StripColor(rgb_color tabColor)
 }
 
 
+// The wedge in the bottom right corner is the accent while the window has the focus, and just a
+// little lighter than the frame when it has not, so it is there to be found but does not shout.
+rgb_color
+NocturneDecorator::_ResizeWedgeColor(bool focus) const
+{
+	if (focus)
+		return _IsHeader(fTopTab) ? fFocusTabColor : SoftTabColor(fFocusTabColor);
+	return MixColors(fNonFocusFrameColor, fNonFocusTextColor, 0.35f);
+}
+
+
 // The top corners of every tab are rounded: the pixels of the corner are taken out of the
 // window's footprint, so the desktop shows through them. The tab is a flat fill, so the cut
 // needs no outline of its own.
@@ -690,8 +701,7 @@ NocturneDecorator::_DrawFrame(BRect rect)
 
 				// A solid triangle in the corner is an easy target to grab.
 				// It turns gold while the window has the focus.
-				rgb_color tip = IsFocus(fTopTab) ? SoftTabColor(fFocusTabColor)
-					: tint_color(colors[4], B_LIGHTEN_2_TINT);
+				rgb_color tip = _ResizeWedgeColor(IsFocus(fTopTab));
 				for (int32 i = 0; i <= 14; i++) {
 					fDrawingEngine->StrokeLine(BPoint(x - 14 + i, y - i), BPoint(x, y - i),
 						tip);
@@ -713,8 +723,7 @@ NocturneDecorator::_DrawFrame(BRect rect)
 				// window. The window content starts right after the thin
 				// borders, so the triangle is drawn only inside the two border
 				// bands, as a wedge that grows toward the corner.
-				rgb_color tip = IsFocus(fTopTab) ? SoftTabColor(fFocusTabColor)
-					: tint_color(colors[0], B_LIGHTEN_2_TINT);
+				rgb_color tip = _ResizeWedgeColor(IsFocus(fTopTab));
 				int32 thickness = static_cast<int32>(fBorderWidth);
 				for (int32 i = 1; i < thickness; i++) {
 					float length = kBorderResizeLength - i;
@@ -1013,11 +1022,43 @@ NocturneDecorator::_DrawButtons(Decorator::Tab* tab, const BRect& invalid)
 }
 
 
+// The corner of a resizable window grabs the pointer in a right triangle, with its right angle at
+// the window's corner. The triangle reaches past the border into the window, so it is easy to hit
+// and the wedge that shows where it is does not have to be.
+bool
+NocturneDecorator::_InResizeTriangle(BPoint where) const
+{
+	if (fTopTab == NULL || (fTopTab->flags & B_NOT_RESIZABLE) != 0
+		|| !fBottomBorder.IsValid() || !fRightBorder.IsValid())
+		return false;
+
+	switch (static_cast<int>(fTopTab->look)) {
+		case B_TITLED_WINDOW_LOOK:
+		case B_DOCUMENT_WINDOW_LOOK:
+		case B_MODAL_WINDOW_LOOK:
+		case B_FLOATING_WINDOW_LOOK:
+			break;
+
+		default:
+			return false;
+	}
+
+	float reachRight = fBottomBorder.right - where.x;
+	float reachUp = fBottomBorder.bottom - where.y;
+	return reachRight >= 0 && reachUp >= 0
+		&& reachRight + reachUp <= Nocturne::ResizeTriangleLeg(
+			Nocturne::HeaderScale(fDrawState.Font().Size()));
+}
+
+
 // The base class does not know the minimize button's rectangle.
 Decorator::Region
 NocturneDecorator::RegionAt(BPoint where, int32& tab) const
 {
 	AutoReadLocker locker(fLocker);
+
+	if (_InResizeTriangle(where))
+		return REGION_RIGHT_BOTTOM_CORNER;
 
 	for (int32 i = 0; i < fTabList.CountItems(); i++) {
 		Decorator::Tab* candidate = fTabList.ItemAt(i);

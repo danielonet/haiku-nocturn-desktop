@@ -24,6 +24,7 @@ const float kHeaderIconInset = 10;
 const float kHeaderIconSize = 16;
 const float kHeaderIconGap = 8;
 const float kHeaderTitleGap = 8;
+const float kResizeTriangleLeg = 28;
 
 
 // True when the "header" value of the appearance settings asks for the bar. Anything else,
@@ -84,6 +85,15 @@ MakeHeaderLayout(BRect bar, float scale, bool closable, bool zoomable, bool mini
 	layout.titleLeft = layout.iconLeft + layout.iconSize + floorf(kHeaderIconGap * scale);
 	layout.titleRight = right - floorf(kHeaderTitleGap * scale);
 	return layout;
+}
+
+
+// The legs of the right triangle in a window's bottom right corner that starts a resize, with the
+// right angle at the corner. It reaches into the window, past the thin border.
+inline float
+ResizeTriangleLeg(float scale)
+{
+	return floorf(kResizeTriangleLeg * scale);
 }
 
 

@@ -693,6 +693,10 @@ TestWindowHeader()
 	NOCTURNE_CHECK(layout.iconSize == 24);
 	NOCTURNE_CHECK(layout.titleLeft == 52);
 
+	// the resize triangle grows with the font like the rest
+	NOCTURNE_CHECK(ResizeTriangleLeg(1.0f) == 28);
+	NOCTURNE_CHECK(ResizeTriangleLeg(1.5f) == 42);
+
 	// the title never gets a negative room at the least width
 	float least = HeaderMinimumWidth(1.0f);
 	layout = MakeHeaderLayout(BRect(0, 0, least - 1, 31), 1.0f, true, true, true);
