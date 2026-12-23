@@ -91,6 +91,8 @@ rm -f "$conf"/settings/mime_db/application/x-vnd.[Nn]octurne-*
 
 # 5. the settings (the icon backup is in there, so this comes after the restore)
 [ "$keep_settings" = 0 ] && rm -rf "$conf/settings/Nocturne"
+# what Nocturne Depot downloaded (the package list and the icons), made again when it runs
+rm -rf "$conf/cache/Nocturne"
 
 echo "Nocturne removed from the home folder; Haiku is back to its stock look."
 [ -n "$NOCTURNE_UNINSTALL_COPY" ] && rm -f "$0"
