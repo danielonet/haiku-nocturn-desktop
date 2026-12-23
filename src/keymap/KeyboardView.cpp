@@ -217,6 +217,9 @@ KeyboardView::Draw(BRect update)
 	float top = floorf((bounds.Height() - unit * KeyboardLayoutHeight()) / 2);
 	float gap = std::max(2.0f, floorf(unit * 0.08f));
 	float radius = std::max(3.0f, floorf(unit * 0.14f));
+	float depth = std::max(3.0f, floorf(unit * 0.12f));
+	float side = std::max(1.0f, floorf(depth / 2));
+	float bevel = std::max(1.0f, floorf(unit * 0.05f));
 
 	BFont plain(be_plain_font);
 	plain.SetSize(unit * 0.40f);
@@ -253,12 +256,45 @@ KeyboardView::Draw(BRect update)
 		} else if (isDeadKey)
 			ink = deadColor;
 
-		SetHighColor(fill);
-		FillRoundRect(rect, radius, radius);
+		// A tall key like on an IBM Model M: a dark skirt, a raised face
+		// with a bevel, and a dished top. Pressing sinks the face.
+		rgb_color skirt = MixColor(fill, black, light ? 30 : 60);
+		rgb_color bevelLight = MixColor(fill, white, light ? 70 : 28);
+		rgb_color bevelDark = MixColor(fill, black, light ? 22 : 45);
+		rgb_color dish = MixColor(fill, black, light ? 7 : 14);
+
 		SetHighColor(isSecondKey ? accent : keyEdge);
-		SetPenSize(isSecondKey ? 2 : 1);
-		StrokeRoundRect(rect.InsetByCopy(0.5f, 0.5f), radius, radius);
-		SetPenSize(1);
+		FillRoundRect(rect, radius, radius);
+		SetHighColor(skirt);
+		FillRoundRect(rect.InsetByCopy(1, 1), radius - 1, radius - 1);
+
+		BRect face(rect.left + 1, rect.top + 1, rect.right - 1 - side, rect.bottom - 1 - depth);
+		if (pressed)
+			face.OffsetBy(0, depth - 1);
+		SetHighColor(bevelDark);
+		FillRoundRect(face, radius, radius);
+		BRect lit(face.left, face.top, face.right - 1, face.bottom - 1);
+		SetHighColor(bevelLight);
+		FillRoundRect(lit, radius, radius);
+		BRect plate(face.left + 1, face.top + 1, face.right - 1, face.bottom - 1);
+		SetHighColor(fill);
+		FillRoundRect(plate, radius - 1, radius - 1);
+
+		BRect inner = face.InsetByCopy(bevel + 1, bevel + 1);
+		SetHighColor(bevelDark);
+		FillRoundRect(inner, radius - 1, radius - 1);
+		SetHighColor(bevelLight);
+		FillRoundRect(BRect(inner.left + 1, inner.top + 1, inner.right, inner.bottom),
+			radius - 1, radius - 1);
+		SetHighColor(dish);
+		FillRoundRect(BRect(inner.left + 1, inner.top + 1, inner.right - 1, inner.bottom - 1),
+			radius - 1, radius - 1);
+		if (pressed) {
+			SetHighColor(fill);
+			FillRoundRect(BRect(inner.left + 2, inner.top + 2, inner.right - 2, inner.bottom - 2),
+				radius - 1, radius - 1);
+		}
+		rect = inner;
 
 		SetHighColor(ink);
 		ArrowDirection arrow = ArrowFor(key.code);
