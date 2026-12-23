@@ -113,6 +113,7 @@ private:
 	ThemeRow* fThemeRows[kThemeCount];
 	BMenu* fAccentMenu;
 	BMenu* fFontMenu;
+	BMenu* fHeaderMenu;
 	ThumbnailView* fWallpaperThumbs[kDesktops];
 	BStringView* fWallpaperTitles[kDesktops];
 	BStringView* fProfile;

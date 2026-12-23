@@ -27,10 +27,13 @@
 #include <cmath>
 #include <new>
 #include <stdio.h>
+#include <string.h>
 
 #include <Autolock.h>
 #include <Debug.h>
+#include <FindDirectory.h>
 #include <GradientLinear.h>
+#include <Path.h>
 #include <Rect.h>
 #include <Region.h>
 #include <View.h>
@@ -42,6 +45,7 @@
 #include "DrawingEngine.h"
 #include "DrawState.h"
 #include "FontManager.h"
+#include "NocturneHeader.h"
 #include "PatternHandler.h"
 #include "ServerBitmap.h"
 
@@ -73,6 +77,46 @@ NocturneDecorAddOn::_AllocateDecorator(DesktopSettings& settings, BRect rect,
 
 
 
+// Whether the person chose the header bar, in the appearance settings. app_server runs as the
+// person, so their settings folder is the one it finds. A missing file or key means the tab.
+static bool
+ReadHeaderSetting()
+{
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK
+		|| path.Append("Nocturne/appearance") != B_OK)
+		return false;
+
+	FILE* file = fopen(path.Path(), "r");
+	if (file == NULL)
+		return false;
+
+	bool bar = false;
+	char line[256];
+	while (fgets(line, sizeof(line), file) != NULL) {
+		if (strncmp(line, "header=", 7) != 0)
+			continue;
+		size_t length = strlen(line);
+		while (length > 0 && (line[length - 1] == '\n' || line[length - 1] == '\r'))
+			line[--length] = '\0';
+		bar = Nocturne::IsHeaderBar(line + 7);
+	}
+	fclose(file);
+	return bar;
+}
+
+
+static rgb_color
+MixColors(rgb_color from, rgb_color to, float share)
+{
+	rgb_color color = from;
+	color.red = static_cast<uint8>(from.red + (to.red - from.red) * share);
+	color.green = static_cast<uint8>(from.green + (to.green - from.green) * share);
+	color.blue = static_cast<uint8>(from.blue + (to.blue - from.blue) * share);
+	return color;
+}
+
+
 static inline uint8
 blend_color_value(uint8 a, uint8 b, float position)
 {
@@ -98,6 +142,8 @@ NocturneDecorator::NocturneDecorator(DesktopSettings& settings, BRect rect,
 	TabDecorator(settings, rect, desktop)
 {
 	fBodyColor = settings.UIColor(B_PANEL_BACKGROUND_COLOR);
+	fPrimaryTextColor = settings.UIColor(B_PANEL_TEXT_COLOR);
+	fHeaderBar = ReadHeaderSetting();
 	// TODO: If the decorator was created with a frame too small, it should
 	// resize itself!
 
@@ -143,6 +189,10 @@ NocturneDecorator::GetComponentColors(Component component, uint8 highlight,
 	ComponentColors _colors, Decorator::Tab* tab)
 {
 	bool focus = tab != NULL && tab->buttonFocus;
+	if (_IsHeader(tab)) {
+		_GetHeaderColors(component, highlight, _colors, focus);
+		return;
+	}
 	rgb_color tabColor = focus ? SoftTabColor(fFocusTabColor) : fNonFocusTabColor;
 	rgb_color textColor = focus ? fFocusTextColor : fNonFocusTextColor;
 	rgb_color frame = focus ? tabColor : fNonFocusFrameColor;
@@ -188,6 +238,140 @@ NocturneDecorator::UpdateColors(DesktopSettings& settings)
 {
 	TabDecorator::UpdateColors(settings);
 	fBodyColor = settings.UIColor(B_PANEL_BACKGROUND_COLOR);
+	fPrimaryTextColor = settings.UIColor(B_PANEL_TEXT_COLOR);
+}
+
+
+// #pragma mark - The header bar
+
+
+// The bar replaces the tab of a window that has one title and a regular titled or document look.
+// Stacked windows, floating windows and the vertical tab keep the tab.
+bool
+NocturneDecorator::_IsHeader(const Decorator::Tab* tab) const
+{
+	return fHeaderBar && tab != NULL && fTabList.CountItems() == 1
+		&& (tab->look == B_TITLED_WINDOW_LOOK || tab->look == B_DOCUMENT_WINDOW_LOOK);
+}
+
+
+// The bar is the inactive tab color, the same as the window's other raised parts. When the window
+// has no focus it steps halfway back to the window body.
+rgb_color
+NocturneDecorator::_HeaderBarColor(bool focus) const
+{
+	return focus ? fNonFocusTabColor : MixColors(fBodyColor, fNonFocusTabColor, 0.5f);
+}
+
+
+// The header's colors. The outline is the accent while the window has the focus and the quiet
+// frame color otherwise. Close is the one filled button: the accent with the ink of the tab as its
+// mark.
+void
+NocturneDecorator::_GetHeaderColors(Component component, uint8 highlight, ComponentColors _colors,
+	bool focus) const
+{
+	rgb_color outline = focus ? fFocusTabColor : fNonFocusFrameColor;
+	rgb_color bar = _HeaderBarColor(focus);
+	rgb_color text = focus ? fPrimaryTextColor : fNonFocusTextColor;
+
+	switch (component) {
+		case COMPONENT_TAB:
+			_colors[COLOR_TAB_FRAME_LIGHT] = outline;
+			_colors[COLOR_TAB_FRAME_DARK] = outline;
+			_colors[COLOR_TAB] = bar;
+			_colors[COLOR_TAB_LIGHT] = bar;
+			_colors[COLOR_TAB_BEVEL] = bar;
+			_colors[COLOR_TAB_SHADOW] = bar;
+			_colors[COLOR_TAB_TEXT] = text;
+			break;
+
+		case COMPONENT_CLOSE_BUTTON:
+			_colors[COLOR_BUTTON] = focus ? fFocusTextColor : fNonFocusTextColor;
+			_colors[COLOR_BUTTON_LIGHT] = focus ? fFocusTabColor : bar;
+			break;
+
+		case COMPONENT_ZOOM_BUTTON:
+			_colors[COLOR_BUTTON] = text;
+			_colors[COLOR_BUTTON_LIGHT] = bar;
+			break;
+
+		default:
+			// a 1px outline, then the window body where Haiku's resize border sits
+			_colors[0] = outline;
+			for (int32 i = 1; i < 6; i++)
+				_colors[i] = fBodyColor;
+			_colors[6] = outline;
+			if (highlight == HIGHLIGHT_RESIZE_BORDER) {
+				_colors[0] = outline;
+				_colors[1] = outline;
+			}
+			break;
+	}
+}
+
+
+// The bar is a flat fill with a 1px outline on all four sides. The left and right outline carry on
+// down the window as its frame, the bottom one is the line between the bar and the window.
+void
+NocturneDecorator::_DrawHeaderBar(Decorator::Tab* tab, BRect invalid)
+{
+	const BRect& tabRect = tab->tabRect;
+
+	ComponentColors colors;
+	_GetComponentColors(COMPONENT_TAB, colors, tab);
+
+	fDrawingEngine->FillRect(tabRect, colors[COLOR_TAB]);
+	rgb_color outline = colors[COLOR_TAB_FRAME_DARK];
+	fDrawingEngine->StrokeLine(tabRect.LeftTop(), tabRect.RightTop(), outline);
+	fDrawingEngine->StrokeLine(tabRect.LeftTop(), tabRect.LeftBottom(), outline);
+	fDrawingEngine->StrokeLine(tabRect.RightTop(), tabRect.RightBottom(), outline);
+	fDrawingEngine->StrokeLine(tabRect.LeftBottom(), tabRect.RightBottom(), outline);
+
+	_DrawTitle(tab, tabRect);
+	_DrawButtons(tab, invalid);
+}
+
+
+// The marks of the header's buttons: a two pixel cross, a short line low in the box and a solid
+// triangle in the lower right corner. Pressed, a button's ground gets lighter.
+void
+NocturneDecorator::_DrawHeaderGlyph(DrawingEngine* engine, const BRect rect, bool down,
+	const ComponentColors& colors, Glyph glyph)
+{
+	rgb_color background = colors[COLOR_BUTTON_LIGHT];
+	rgb_color color = colors[COLOR_BUTTON];
+	if (down) {
+		background = glyph == GLYPH_CLOSE ? tint_color(background, B_LIGHTEN_1_TINT)
+			: MixColors(background, color, 0.2f);
+	}
+	engine->FillRect(rect, background);
+
+	float side = floorf(std::min(rect.Width(), rect.Height()) / 3);
+	float left = floorf(rect.left + (rect.Width() + 1 - side) / 2);
+	float top = floorf(rect.top + (rect.Height() + 1 - side) / 2);
+
+	switch (glyph) {
+		case GLYPH_CLOSE:
+			for (int32 shift = 0; shift < 2; shift++) {
+				engine->StrokeLine(BPoint(left + shift, top),
+					BPoint(left + shift + side - 2, top + side - 2), color);
+				engine->StrokeLine(BPoint(left + shift + side - 2, top),
+					BPoint(left + shift, top + side - 2), color);
+			}
+			break;
+
+		case GLYPH_ZOOM:
+			for (int32 row = 0; row < static_cast<int32>(side); row++) {
+				engine->StrokeLine(BPoint(left + side - 1 - row, top + row),
+					BPoint(left + side - 1, top + row), color);
+			}
+			break;
+
+		case GLYPH_MINIMIZE:
+			engine->FillRect(BRect(left, top + side - 2, left + side - 1, top + side - 1), color);
+			break;
+	}
 }
 
 
@@ -218,7 +402,8 @@ NocturneDecorator::_GetFootprint(BRegion* region)
 	static const int32 kCornerCut[] = {4, 2, 1, 1};
 	for (int32 index = 0; index < fTabList.CountItems(); index++) {
 		const BRect& tabRect = fTabList.ItemAt(index)->tabRect;
-		if (!tabRect.IsValid() || fTabList.ItemAt(index)->look == kLeftTitledWindowLook)
+		if (!tabRect.IsValid() || fTabList.ItemAt(index)->look == kLeftTitledWindowLook
+			|| _IsHeader(fTabList.ItemAt(index)))
 			continue;
 		for (int32 row = 0; row < 4; row++) {
 			float top = tabRect.top + row;
@@ -296,7 +481,13 @@ NocturneDecorator::_DrawFrame(BRect rect)
 				ComponentColors colors;
 				_GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
 
-				for (int8 i = 0; i < 5; i++) {
+				// under the bar the border is plain window body, with no tint
+				bool header = _IsHeader(fTopTab);
+				for (int8 i = 0; header && i < 5; i++) {
+					fDrawingEngine->StrokeLine(BPoint(r.left + 1, r.top + i),
+						BPoint(r.right - 1, r.top + i), colors[i]);
+				}
+				for (int8 i = 0; !header && i < 5; i++) {
 					if (i<4)
 					{
 						fDrawingEngine->StrokeLine(BPoint(r.left + 1, r.top + i),
@@ -493,6 +684,11 @@ NocturneDecorator::_DrawTab(Decorator::Tab* tab, BRect invalid)
 	if (!tabRect.IsValid() || !invalid.Intersects(tabRect))
 		return;
 
+	if (_IsHeader(tab)) {
+		_DrawHeaderBar(tab, invalid);
+		return;
+	}
+
 	ComponentColors colors;
 	_GetComponentColors(COMPONENT_TAB, colors, tab);
 
@@ -619,7 +815,14 @@ NocturneDecorator::_DrawTitle(Decorator::Tab* _tab, BRect rect)
 	fDrawState.Font().GetHeight(fontHeight);
 
 	BPoint titlePos;
-	if (tab->look != kLeftTitledWindowLook) {
+	if (_IsHeader(tab)) {
+		Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tabRect,
+			Nocturne::HeaderScale(fDrawState.Font().Size()), (tab->flags & B_NOT_CLOSABLE) == 0,
+			(tab->flags & B_NOT_ZOOMABLE) == 0, (tab->flags & B_NOT_MINIMIZABLE) == 0);
+		titlePos.x = layout.titleLeft;
+		titlePos.y = floorf((tabRect.top + tabRect.bottom + fontHeight.ascent
+			- fontHeight.descent) / 2.0 + 0.5);
+	} else if (tab->look != kLeftTitledWindowLook) {
 		// after the last button, which are both on the left
 		float buttonsRight = tabRect.left;
 		if (closeRect.IsValid())
@@ -825,11 +1028,16 @@ NocturneDecorator::_ResizeBy(BPoint offset, BRegion* dirty)
 {
 	BRect oldBottom = fBottomBorder;
 	BRect oldRight = fRightBorder;
+	BRect oldBar = fTitleBarRect;
 	TabDecorator::_ResizeBy(offset, dirty);
 	_PlaceButtonsLeft();
 
 	if (dirty == NULL)
 		return;
+
+	// the bar's width follows the window's
+	if (fTitleBarRect.IsValid() && fTitleBarRect != oldBar)
+		dirty->Include(oldBar | fTitleBarRect);
 	dirty->Include(BRect(oldBottom.right - kBorderResizeLength, oldBottom.top, oldBottom.right,
 		oldBottom.bottom));
 	dirty->Include(BRect(oldRight.left, oldRight.bottom - kBorderResizeLength, oldRight.right,
@@ -861,11 +1069,44 @@ NocturneDecorator::_PlaceButtonsLeft()
 }
 
 
+// The bar spans the window from its left border to its right one, so its rectangle follows the
+// window's size, not the title's. The three buttons are at its right end.
+void
+NocturneDecorator::_PlaceButtonsInBar(Decorator::Tab* tab)
+{
+	float scale = Nocturne::HeaderScale(fDrawState.Font().Size());
+	float height = floorf(Nocturne::kHeaderBarHeight * scale);
+	tab->tabRect.Set(fLeftBorder.left, fTopBorder.top - height + 1, fRightBorder.right,
+		fTopBorder.top);
+	tab->tabOffset = 0;
+	tab->minTabSize = Nocturne::HeaderMinimumWidth(scale);
+	fTitleBarRect = tab->tabRect;
+	fTabsRegion = fTitleBarRect;
+
+	Nocturne::HeaderLayout layout = Nocturne::MakeHeaderLayout(tab->tabRect, scale,
+		(tab->flags & B_NOT_CLOSABLE) == 0, (tab->flags & B_NOT_ZOOMABLE) == 0,
+		(tab->flags & B_NOT_MINIMIZABLE) == 0);
+	tab->closeRect = layout.close;
+	tab->zoomRect = layout.zoom;
+	tab->minimizeRect = layout.minimize;
+
+	tab->truncatedTitle = Title(tab);
+	fDrawState.Font().TruncateString(&tab->truncatedTitle, B_TRUNCATE_MIDDLE,
+		layout.titleRight - layout.titleLeft);
+	tab->truncatedTitleLength = tab->truncatedTitle.Length();
+}
+
+
 void
 NocturneDecorator::_PlaceButtonsLeft(Decorator::Tab* tab)
 {
 	if (tab->look == kLeftTitledWindowLook)
 		return;
+
+	if (_IsHeader(tab)) {
+		_PlaceButtonsInBar(tab);
+		return;
+	}
 
 	const BRect& tabRect = tab->tabRect;
 	float offset;
@@ -940,8 +1181,13 @@ NocturneDecorator::_DrawButtonBitmap(ServerBitmap* bitmap, bool direct,
 */
 void
 NocturneDecorator::_DrawBlendedRect(DrawingEngine* engine, const BRect rect,
-	bool down, const ComponentColors& colors, Glyph glyph)
+	bool down, const ComponentColors& colors, Glyph glyph, bool header)
 {
+	if (header) {
+		_DrawHeaderGlyph(engine, rect, down, colors, glyph);
+		return;
+	}
+
 	// Close is a cross in a 12px outlined square; zoom is a small square and minimize an
 	// underscore, both without a box around them. The mark is in the tab's text color. Pressed,
 	// the close square is filled, the zoom square is filled and the underscore gets thicker.
@@ -1001,6 +1247,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 	struct decorator_bitmap {
 		Glyph				glyph;
 		bool				down;
+		bool				header;
 		int32				width;
 		int32				height;
 		rgb_color			baseColor;
@@ -1015,6 +1262,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 	ComponentColors colors;
 	_GetComponentColors(glyph == GLYPH_CLOSE ? COMPONENT_CLOSE_BUTTON : COMPONENT_ZOOM_BUTTON,
 		colors, tab);
+	bool header = _IsHeader(tab);
 
 	BAutolock locker(sBitmapListLock);
 
@@ -1023,6 +1271,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 	decorator_bitmap* current = sBitmapList;
 	while (current) {
 		if (current->glyph == glyph && current->down == down
+			&& current->header == header
 			&& current->width == width && current->height == height
 			&& current->baseColor == colors[COLOR_BUTTON]
 			&& current->lightColor == colors[COLOR_BUTTON_LIGHT]) {
@@ -1045,7 +1294,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 
 	STRACE(("NocturneDecorator creating bitmap for glyph %d %s at size %ldx%ld\n",
 		static_cast<int>(glyph), down ? "down" : "up", width, height));
-	_DrawBlendedRect(sBitmapDrawingEngine, rect, down, colors, glyph);
+	_DrawBlendedRect(sBitmapDrawingEngine, rect, down, colors, glyph, header);
 
 	UtilityBitmap* bitmap = sBitmapDrawingEngine->ExportToBitmap(width, height,
 		B_RGB32);
@@ -1061,6 +1310,7 @@ NocturneDecorator::_GetBitmapForButton(Decorator::Tab* tab, Glyph glyph,
 
 	entry->glyph = glyph;
 	entry->down = down;
+	entry->header = header;
 	entry->width = width;
 	entry->height = height;
 	entry->bitmap = bitmap;

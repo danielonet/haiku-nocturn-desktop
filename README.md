@@ -69,6 +69,7 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 [`design/showcase/demo.html`](design/showcase/demo.html) is a working Nocturne desktop in one page. For about a minute a scripted pointer moves over it and sends real mouse and key events, and the desktop reacts through its own event handlers:
 
 - clicking a window gives it the yellow tab, and windows drag by their tabs
+- Settings > Appearance > Window header switches the tab to a bar across the window, with minimize, zoom and close on the right
 - double-clicking a file in Tracker opens it in StyledEdit
 - ⌘ Space opens the launcher, which filters apps, mail, people and files as it types
 - reading a mail lowers the unread count on the Mail dock tile

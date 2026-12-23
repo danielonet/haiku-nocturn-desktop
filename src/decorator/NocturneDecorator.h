@@ -84,6 +84,17 @@ private:
 			};
 
 			rgb_color			fBodyColor;
+			rgb_color			fPrimaryTextColor;
+			bool				fHeaderBar;
+
+			bool				_IsHeader(const Decorator::Tab* tab) const;
+			rgb_color			_HeaderBarColor(bool focus) const;
+			void				_GetHeaderColors(Component component, uint8 highlight,
+									ComponentColors _colors, bool focus) const;
+			void				_PlaceButtonsInBar(Decorator::Tab* tab);
+			void				_DrawHeaderBar(Decorator::Tab* tab, BRect invalid);
+			void				_DrawHeaderGlyph(DrawingEngine* engine, const BRect rect,
+									bool down, const ComponentColors& colors, Glyph glyph);
 
 			void				_PlaceButtonsLeft();
 			void				_PlaceButtonsLeft(Decorator::Tab* tab);
@@ -93,7 +104,7 @@ private:
 			void				_DrawBlendedRect(DrawingEngine *engine,
 									const BRect rect, bool down,
 									const ComponentColors& colors,
-									Glyph glyph);
+									Glyph glyph, bool header);
 			ServerBitmap*		_GetBitmapForButton(Decorator::Tab* tab,
 									Glyph glyph, bool down, int32 width,
 									int32 height);

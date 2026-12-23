@@ -211,6 +211,16 @@ SettingsWindow::MessageReceived(BMessage* m)
 		fAppearance.Save();
 		break;
 	}
+	case kMsgWindowHeader: {
+		const char* v;
+		if (m->FindString("value", &v) == B_OK) {
+			fAppearance.Set("header", v);
+			fAppearance.Save();
+			// a new decorator reads the choice, and every window gets one
+			ApplyNocturneLook(fAppearance.Get("look", "nocturne") == "nocturne");
+		}
+		break;
+	}
 	case kMsgLayout: {
 		const char* v;
 		if (m->FindString("value", &v) == B_OK) {
