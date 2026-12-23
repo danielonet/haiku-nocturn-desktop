@@ -30,7 +30,8 @@ static const float kGap = 6;
 static const float kWorkspaceWidth = 24, kWorkspaceHeight = 16, kWorkspacePitch = 28;
 	// the boxes of the workspace switcher in the top bar
 static const int32 kMaxTiles = 15;
-	// the most the dock shows at once, with the start button; more tiles scroll with the wheel
+	// the most the dock shows at once, with the start button; more tiles scroll with the wheel,
+	// or with the pointer resting at an end of the dock
 static const bigtime_t kDoubleClickWindow = 600000; // two clicks this close are a double click
 static const bigtime_t kMoveTimeout = 1000000; // how long a window is given to answer
 static const bigtime_t kWatchInterval = 500000; // how often the window list is checked
@@ -44,6 +45,13 @@ static const int32 kTileInset = 3;
 static const int32 kMagnifyMinimum = 24;
 static const float kMagnifyMargin = 2;
 static const bigtime_t kMagnifyInterval = 16000;
+// the pointer at an end of the dock scrolls the tiles: how often that is looked at, how many looks
+// the pointer must rest there before the first step, and how many looks lie between steps
+static const bigtime_t kEdgeInterval = 100000;
+static const int32 kEdgeFirstTicks = 4;
+static const int32 kEdgeStepTicks = 2;
+// how far in from the end of the tiles the scrolling zone reaches
+static const float kEdgeZone = 18;
 	// between a tile and its icon; icons are drawn at their own size, never scaled
 
 enum {
@@ -66,7 +74,8 @@ enum {
 	kDockMsgToggleAutoHide = 'dkah',
 	kDockMsgToggleCoverHide = 'dkch',
 	kDockMsgToggleMagnify = 'dkmg',
-	kDockMsgMagnifyTick = 'dkmt'
+	kDockMsgMagnifyTick = 'dkmt',
+	kDockMsgEdgeTick = 'dked'
 };
 static const bigtime_t kBatterySampleInterval = 60000000;
 static const bigtime_t kBatterySlowReading = 100000;

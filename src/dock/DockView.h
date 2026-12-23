@@ -44,7 +44,10 @@ private:
 	void _Layout();
 	void _Place();
 	void _ScrollBy(int32 steps);
-	int32 _ArrowAt(BPoint where) const;
+	int32 _EdgeAt(BPoint where) const;
+	void _WatchEdge(BPoint where);
+	void _StopEdge();
+	void _EdgeTick();
 	void _AddOptions(BMenu* menu);
 	void _TakeWindows(Tile& tile, const std::vector<WindowEntry>& windows,
 
@@ -113,6 +116,10 @@ private:
 	// the fisheye is wanted, and the icons are big enough for it
 	DockMagnifier fMagnifier;
 	int32 fMagnet;
+	BMessageRunner* fEdgeRunner;
+	int32 fEdgeDirection;
+	int32 fEdgeTicks;
+	// the end of the dock the pointer rests at, and how long it has been there
 	BMessageRunner* fMagnifyRunner;
 	bigtime_t fMagnifyTime;
 	std::vector<std::map<int32, BBitmap*> > fIconSizes;

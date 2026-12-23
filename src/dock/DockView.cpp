@@ -102,6 +102,9 @@ DockView::DockView()
 	fMagnify(true),
 	fMagnifyOn(false),
 	fMagnet(-1),
+	fEdgeRunner(NULL),
+	fEdgeDirection(0),
+	fEdgeTicks(0),
 	fMagnifyRunner(NULL),
 	fMagnifyTime(0),
 	fHandleRect(kHandleLeft, 14, kHandleLeft + kHandleWidth - 1, 51),
@@ -128,6 +131,7 @@ DockView::~DockView()
 {
 	_ClearIconSizes();
 	delete fMagnifyRunner;
+	delete fEdgeRunner;
 	for (size_t i = 0; i < fTiles.size(); i++)
 		delete fTiles[i].icon;
 	for (int32 i = 0; i < 4; i++)
@@ -928,25 +932,67 @@ DockView::_WatchTick()
 }
 
 
-// -1 over the arrow before the first tile shown, 1 over the arrow after the last one, else 0.
+// -1 at the left end of the tiles that scroll when more are hidden before them, 1 at the right
+// end when more are hidden after them, else 0. The start button and the handle do not count.
 int32
-DockView::_ArrowAt(BPoint where) const
+DockView::_EdgeAt(BPoint where) const
 {
-	float top = 8;
-	float bottom = 8 + fTile;
-	if (where.y < top || where.y > bottom)
+	if (!fOverflow || where.y < 0 || where.y > Bounds().bottom)
 		return 0;
-	if (fMoreBefore) {
-		float edge = TileRect(fScroll).left - 3;
-		if (where.x >= edge - 10 && where.x <= edge + 1)
-			return -1;
-	}
-	if (fMoreAfter) {
-		float edge = fContentRight + 3;
-		if (where.x >= edge - 1 && where.x <= edge + 10)
-			return 1;
-	}
+	float left = fRects[1].right;
+	if (fMoreBefore && where.x >= left && where.x <= left + kEdgeZone)
+		return -1;
+	if (fMoreAfter && where.x >= fContentRight - kEdgeZone && where.x <= Bounds().right)
+		return 1;
 	return 0;
+}
+
+
+// Called as the pointer moves: at an end of the tiles it starts a runner that steps the tiles
+// for as long as the pointer stays there, even without moving.
+void
+DockView::_WatchEdge(BPoint where)
+{
+	int32 direction = _EdgeAt(where);
+	if (direction == 0) {
+		_StopEdge();
+		return;
+	}
+	if (fEdgeRunner != NULL && direction == fEdgeDirection)
+		return;
+	_StopEdge();
+	fEdgeDirection = direction;
+	fEdgeTicks = 0;
+	BMessage tick(kDockMsgEdgeTick);
+	fEdgeRunner = new BMessageRunner(BMessenger(this), &tick, kEdgeInterval);
+}
+
+
+void
+DockView::_StopEdge()
+{
+	delete fEdgeRunner;
+	fEdgeRunner = NULL;
+	fEdgeDirection = 0;
+	fEdgeTicks = 0;
+}
+
+
+void
+DockView::_EdgeTick()
+{
+	if (fEdgeRunner == NULL || Window() == NULL)
+		return;
+	BPoint where;
+	uint32 buttons;
+	GetMouse(&where, &buttons, false);
+	if (_EdgeAt(where) != fEdgeDirection) {
+		_StopEdge();
+		return;
+	}
+	fEdgeTicks++;
+	if (fEdgeTicks >= kEdgeFirstTicks && (fEdgeTicks - kEdgeFirstTicks) % kEdgeStepTicks == 0)
+		_ScrollBy(fEdgeDirection);
 }
 
 
@@ -1360,22 +1406,8 @@ DockView::Draw(BRect)
 		}
 	}
 
-	// more tiles than the dock shows: an arrow on the side where they are
 	SetDrawingMode(B_OP_ALPHA);
 	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-	SetHighColor(accent);
-	float middle = 8 + fTile / 2;
-	if (fMoreBefore) {
-		float edge = _DrawRect(fScroll).left - 3;
-		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge - 6, middle));
-	}
-	if (fMoreAfter) {
-		// the arrow keeps beside the last tile, which moves with the fisheye
-		float edge = fContentRight + 3;
-		if (fLastShown >= 0)
-			edge += _DrawRect(fLastShown).right - TileRect(fLastShown).right;
-		FillTriangle(BPoint(edge, middle - 6), BPoint(edge, middle + 6), BPoint(edge + 6, middle));
-	}
 
 	// where a dragged item would land
 	if (fDropIndex >= 0) {
@@ -1404,6 +1436,8 @@ DockView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 		Window()->MoveTo(left, Window()->Frame().top);
 		return;
 	}
+
+	_WatchEdge(transit == B_EXITED_VIEW || transit == B_OUTSIDE_VIEW ? BPoint(-1, -1) : where);
 
 	bool dropTarget = dragMessage != NULL
 		&& (dragMessage->what == kDockMsgMoveTile || dragMessage->what == B_SIMPLE_DATA);
@@ -1675,14 +1709,6 @@ DockView::MouseDown(BPoint where)
 	current->FindInt32("buttons", &buttons);
 	bool secondary = (buttons & B_SECONDARY_MOUSE_BUTTON) != 0;
 
-	if (!secondary) {
-		int32 arrow = _ArrowAt(where);
-		if (arrow != 0) {
-			_ScrollBy(arrow * 4);
-			return;
-		}
-	}
-
 	if (!secondary && fHandleRect.Contains(where)) {
 		int32 clicks = 1;
 		current->FindInt32("clicks", &clicks);
@@ -1798,6 +1824,9 @@ DockView::MessageReceived(BMessage* m)
 		break;
 	case kDockMsgMagnifyTick:
 		_MagnifyTick();
+		break;
+	case kDockMsgEdgeTick:
+		_EdgeTick();
 		break;
 	case B_MOUSE_WHEEL_CHANGED: {
 		float delta = 0;
