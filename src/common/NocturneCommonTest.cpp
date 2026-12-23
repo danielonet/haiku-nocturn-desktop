@@ -25,6 +25,7 @@
 #include "NocturneApps.h"
 #include "NocturneDrawing.h"
 #include "NocturneFormat.h"
+#include "NocturneHeader.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 #include "NocturneSystem.h"
@@ -646,6 +647,56 @@ TestSystemFlavor()
 }
 
 
+static void
+TestWindowHeader()
+{
+	NOCTURNE_CHECK(IsHeaderBar("bar"));
+	NOCTURNE_CHECK(!IsHeaderBar("tab"));
+	NOCTURNE_CHECK(!IsHeaderBar(""));
+	NOCTURNE_CHECK(!IsHeaderBar(NULL));
+
+	// the scale never goes below one
+	NOCTURNE_CHECK(HeaderScale(9) == 1.0f);
+	NOCTURNE_CHECK(HeaderScale(12) == 1.0f);
+	NOCTURNE_CHECK(HeaderScale(18) == 1.5f);
+
+	// a 640 px wide bar, 32 px high: the outline takes a pixel all round
+	BRect bar(100, 50, 739, 81);
+	HeaderLayout layout = MakeHeaderLayout(bar, 1.0f, true, true, true);
+	NOCTURNE_CHECK(layout.close == BRect(703, 51, 738, 80));
+	NOCTURNE_CHECK(layout.zoom == BRect(667, 51, 702, 80));
+	NOCTURNE_CHECK(layout.minimize == BRect(631, 51, 666, 80));
+	NOCTURNE_CHECK(layout.close.Width() + 1 == kHeaderButtonWidth);
+	NOCTURNE_CHECK(layout.close.Height() + 1 == kHeaderBarHeight - 2);
+	NOCTURNE_CHECK(layout.titleLeft == 113);
+	NOCTURNE_CHECK(layout.titleRight == 622);
+
+	// a window that cannot be zoomed: minimize takes zoom's place and zoom has no rectangle
+	layout = MakeHeaderLayout(bar, 1.0f, true, false, true);
+	NOCTURNE_CHECK(layout.close == BRect(703, 51, 738, 80));
+	NOCTURNE_CHECK(!layout.zoom.IsValid());
+	NOCTURNE_CHECK(layout.minimize == BRect(667, 51, 702, 80));
+	NOCTURNE_CHECK(layout.titleRight == 658);
+
+	// no buttons at all
+	layout = MakeHeaderLayout(bar, 1.0f, false, false, false);
+	NOCTURNE_CHECK(!layout.close.IsValid());
+	NOCTURNE_CHECK(!layout.zoom.IsValid());
+	NOCTURNE_CHECK(!layout.minimize.IsValid());
+	NOCTURNE_CHECK(layout.titleRight == 730);
+
+	// a larger font scales the buttons and the insets
+	layout = MakeHeaderLayout(BRect(0, 0, 799, 47), 1.5f, true, true, true);
+	NOCTURNE_CHECK(layout.close.Width() + 1 == 54);
+	NOCTURNE_CHECK(layout.titleLeft == 19);
+
+	// the title never gets a negative room at the least width
+	float least = HeaderMinimumWidth(1.0f);
+	layout = MakeHeaderLayout(BRect(0, 0, least - 1, 31), 1.0f, true, true, true);
+	NOCTURNE_CHECK(layout.titleRight - layout.titleLeft >= 30);
+}
+
+
 int
 main()
 {
@@ -667,6 +718,7 @@ main()
 	TestCatalogGroups();
 	TestAppFolders();
 	TestSystemFlavor();
+	TestWindowHeader();
 
 	BString command("rm -rf '");
 	command << pattern << "'";
