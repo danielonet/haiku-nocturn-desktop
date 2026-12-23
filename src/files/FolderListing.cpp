@@ -12,14 +12,19 @@
 #include <map>
 
 #include <Directory.h>
+#include <Mime.h>
 #include <MimeType.h>
 #include <Node.h>
 #include <NodeInfo.h>
+#include <Path.h>
 
 #include "FilesLogic.h"
 
 
 static const char* const kDirectoryType = "application/x-vnd.Be-directory";
+
+// a folder full of untyped files is typed over a few readings, so that opening it stays quick
+static const int32 kMostUntyped = 150;
 
 
 status_t
@@ -31,6 +36,7 @@ ReadFolder(const entry_ref& folder, bool showHidden, std::vector<FileItem>& item
 	if (status != B_OK)
 		return status;
 
+	int32 untyped = 0;
 	for (;;) {
 		BEntry entry;
 		if (directory.GetNextEntry(&entry, false) != B_OK)
@@ -58,7 +64,17 @@ ReadFolder(const entry_ref& folder, bool showHidden, std::vector<FileItem>& item
 			type[0] = '\0';
 			BNode node(&item.ref);
 			BNodeInfo info(&node);
-			if (info.GetType(type) == B_OK)
+			if (info.GetType(type) != B_OK || type[0] == '\0') {
+				// a file that no program has typed yet, such as one made in a Terminal: give
+				// it its type now, as Tracker does, so it gets the icon of its kind
+				BPath path(&item.ref);
+				if (untyped < kMostUntyped && path.InitCheck() == B_OK
+					&& update_mime_info(path.Path(), false, true, B_UPDATE_MIME_INFO_NO_FORCE)
+						== B_OK)
+					info.GetType(type);
+				untyped++;
+			}
+			if (type[0] != '\0')
 				item.type = type;
 		}
 		items.push_back(item);
