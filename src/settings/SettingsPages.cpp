@@ -96,6 +96,21 @@ SettingsWindow::_AppearancePage()
 		"Use Nocturne window tabs and flat controls (reopen apps to see the controls)",
 		fLookBox));
 
+	fHeaderMenu = new BPopUpMenu("header");
+	BString header = fAppearance.Get("header", "tab");
+	static const char* const kHeaderValues[] = {"tab", "bar"};
+	static const char* const kHeaderLabels[] = {"Tab", "Bar across the window"};
+	for (int32 i = 0; i < 2; i++) {
+		BMessage* m = new BMessage(kMsgWindowHeader);
+		m->AddString("value", kHeaderValues[i]);
+		BMenuItem* item = new BMenuItem(kHeaderLabels[i], m);
+		item->SetMarked(header == kHeaderValues[i]);
+		fHeaderMenu->AddItem(item);
+	}
+	g->AddView(_SettingRow("Window header",
+		"A tab on top of the window, or a bar across it with the buttons on the right",
+		new BMenuField("header", NULL, fHeaderMenu)));
+
 	fFontMenu = new BPopUpMenu("fonts");
 	int32 fcur = fAppearance.GetInt("fontset", 0);
 	for (int32 i = 0; i < Nocturne::kFontSetCount; i++) {
@@ -133,12 +148,14 @@ SettingsWindow::_AppearanceDefaults()
 	fAppearance.Set("palette", "dark");
 	fAppearance.Set("accent", "Amber");
 	fAppearance.Set("look", "nocturne");
+	fAppearance.Set("header", "tab");
 	fAppearance.Set("fontset", "0");
 	fAppearance.Save();
 	_ApplyColors();
 	ApplyNocturneLook(true);
 	Nocturne::ApplyFontSet(0, 12);
 	fLookBox->SetValue(B_CONTROL_ON);
+	fHeaderMenu->ItemAt(0)->SetMarked(true);
 	fAccentMenu->ItemAt(AccentIndexFor("Amber"))->SetMarked(true);
 	fFontMenu->ItemAt(0)->SetMarked(true);
 	_UpdateProfile();

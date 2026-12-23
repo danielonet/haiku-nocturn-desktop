@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nocturne window header: a full-width bar</title>
+<meta name="viewport" content="width=1440">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0c0f}
+.sheet{width:1440px;height:900px;position:relative;overflow:hidden;background:#14161b;font-family:Inter,sans-serif;color:#f5f5e9}
+h1{position:absolute;left:40px;top:28px;margin:0;font-size:24px;font-weight:600}
+.lede{position:absolute;left:40px;top:66px;margin:0;font-size:14px;color:#aab2bf;width:1160px;line-height:1.5}
+h2{position:absolute;margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8b93a1}
+.win{position:absolute;box-sizing:border-box;background:#1b1e24;border:1px solid #e0a010}
+.win.off{border-color:#2c313b}
+.bar{display:flex;align-items:center;height:32px;background:#262a33;border-bottom:1px solid #e0a010}
+.off .bar{background:#20232a;border-bottom-color:#2c313b}
+.ico{width:16px;height:16px;margin:0 8px 0 10px;flex:none}
+.title{flex:1;font-size:13px;font-weight:600;color:#f5f5e9;white-space:nowrap}
+.off .title{font-weight:400;color:#aab2bf}
+.btn{width:36px;height:32px;display:flex;align-items:center;justify-content:center;flex:none;color:#f5f5e9}
+.off .btn{color:#8b93a1}
+.btn.close{background:#e0a010;color:#1a1606;height:28px;margin-right:1px}
+.off .btn.close{background:none;color:#8b93a1}
+.btn.hover{background:#2f3440}
+.btn.close.hover{background:#f0b830;color:#1a1606}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+.btn svg .f{fill:currentColor;stroke:none}
+.body{padding:16px;font-size:13px;color:#aab2bf;line-height:1.6}
+.row{display:flex;gap:8px;margin-top:10px}
+.in{flex:1;height:28px;background:#101216;border:1px solid #2c313b;border-radius:4px}
+.cap{position:absolute;font-size:12px;color:#8b93a1;line-height:1.5}
+.rule{position:absolute;left:40px;width:1360px;height:1px;background:#2c313b}
+.note{position:absolute;left:40px;width:620px;font-size:13px;color:#aab2bf;line-height:1.6}
+.note b{color:#f5f5e9;font-weight:600}
+.tab{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 12px;font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Window header: a full-width bar</h1>
+<p class="lede">A window look next to the tab. The app's icon and the title are at the left of a bar across the whole window. Minimize, zoom and close are on the right, close as a solid amber block. Nocturne Dark palette, Inter type.</p>
+
+<h2 style="left:40px;top:122px">Focused</h2>
+<div class="win" style="left:40px;top:146px;width:640px;height:250px">
+<div class="bar">
+<svg class="ico" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" fill="#e0a010"/><path d="M4 11 L8 4 L12 11 Z" fill="#1a1606"/></svg>
+<div class="title">Terminal</div>
+<div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div>
+<div class="body">A focused window. The outline and the line under the bar are amber, the title is bold, and close is the only filled button.
+<div class="row"><div class="in"></div><div class="in" style="max-width:120px"></div></div></div>
+</div>
+
+<h2 style="left:720px;top:122px">Not focused</h2>
+<div class="win off" style="left:720px;top:146px;width:640px;height:250px">
+<div class="bar">
+<svg class="ico" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" fill="#5e666d"/><path d="M4 11 L8 4 L12 11 Z" fill="#14161b"/></svg>
+<div class="title">Asset Inspector</div>
+<div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div>
+<div class="body">An unfocused window. Everything steps back to hairline and gray, and close loses its fill.
+<div class="row"><div class="in"></div><div class="in" style="max-width:120px"></div></div></div>
+</div>
+
+<div class="rule" style="top:432px"></div>
+
+<h2 style="left:40px;top:452px">Buttons, close up</h2>
+<div class="win" style="left:40px;top:480px;width:300px;border-bottom:none">
+<div class="bar" style="border-bottom:none">
+<div class="title" style="padding-left:34px">Normal</div>
+<div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div></div>
+<div class="win" style="left:380px;top:480px;width:300px;border-bottom:none">
+<div class="bar" style="border-bottom:none">
+<div class="title" style="padding-left:34px">Pressed: minimize</div>
+<div class="btn hover"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div></div>
+<div class="win" style="left:720px;top:480px;width:300px;border-bottom:none">
+<div class="bar" style="border-bottom:none">
+<div class="title" style="padding-left:34px">Pressed: close</div>
+<div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close hover"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div></div>
+<div class="win off" style="left:1060px;top:480px;width:300px;border-bottom:none">
+<div class="bar" style="border-bottom:none">
+<div class="title" style="padding-left:34px">Not focused</div>
+<div class="btn"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div>
+</div></div>
+
+<div class="rule" style="top:560px"></div>
+
+<h2 style="left:40px;top:580px">Against the tab it replaces</h2>
+<div class="cap" style="left:40px;top:606px">Today: a tab on top of the window</div>
+<div style="position:absolute;left:40px;top:632px">
+<div class="tab" style="background:#e0a010;color:#1a1606;font-weight:600"><span style="width:12px;height:12px;border:1.5px solid #1a1606;box-sizing:border-box"></span>Terminal</div>
+<div style="width:420px;height:150px;background:#1b1e24;border:1px solid #2c313b"></div>
+</div>
+<div class="cap" style="left:520px;top:606px">New: a bar across the window</div>
+<div class="win" style="left:520px;top:632px;width:420px;height:177px">
+<div class="bar" style="height:26px"><div class="title" style="font-size:12px;padding-left:34px">Terminal</div>
+<div class="btn" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path d="M2 11 H12"/></svg></div>
+<div class="btn" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path class="f" d="M12 2 V12 H2 Z"/></svg></div>
+<div class="btn close" style="height:26px;width:30px"><svg viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11"/></svg></div></div>
+</div>
+<div class="note" style="left:980px;top:606px;width:380px"><b>Sizes.</b> Bar 26 px like the tab today, or 32 px as above for a roomier look. Buttons are as tall as the bar and 30 to 36 px wide. <b>Resize.</b> The window keeps its border, so the whole edge stays the grab area.</div>
+</div>
+</body>
+</html>

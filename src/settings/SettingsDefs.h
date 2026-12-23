@@ -25,6 +25,7 @@ enum {
 	kMsgAccent = 'accn',
 	kMsgFontSet = 'fset',
 	kMsgNocturneLook = 'nlok',
+	kMsgWindowHeader = 'whdr',
 	kMsgLayout = 'layo',
 	kMsgSaver = 'sver',
 	kMsgSaverInterval = 'sint',
