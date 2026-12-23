@@ -663,29 +663,29 @@ TestWindowHeader()
 	// a 640 px wide bar, 32 px high: the outline takes a pixel all round
 	BRect bar(100, 50, 739, 81);
 	HeaderLayout layout = MakeHeaderLayout(bar, 1.0f, true, true, true);
-	NOCTURNE_CHECK(layout.close == BRect(703, 51, 738, 80));
-	NOCTURNE_CHECK(layout.zoom == BRect(667, 51, 702, 80));
-	NOCTURNE_CHECK(layout.minimize == BRect(631, 51, 666, 80));
+	NOCTURNE_CHECK(layout.close == BRect(702, 52, 737, 79));
+	NOCTURNE_CHECK(layout.zoom == BRect(666, 52, 701, 79));
+	NOCTURNE_CHECK(layout.minimize == BRect(630, 52, 665, 79));
 	NOCTURNE_CHECK(layout.close.Width() + 1 == kHeaderButtonWidth);
-	NOCTURNE_CHECK(layout.close.Height() + 1 == kHeaderBarHeight - 2);
+	NOCTURNE_CHECK(layout.close.Height() + 1 == kHeaderBarHeight - 4);
 	NOCTURNE_CHECK(layout.iconLeft == 111);
 	NOCTURNE_CHECK(layout.iconSize == 16);
 	NOCTURNE_CHECK(layout.titleLeft == 135);
-	NOCTURNE_CHECK(layout.titleRight == 622);
+	NOCTURNE_CHECK(layout.titleRight == 621);
 
 	// a window that cannot be zoomed: minimize takes zoom's place and zoom has no rectangle
 	layout = MakeHeaderLayout(bar, 1.0f, true, false, true);
-	NOCTURNE_CHECK(layout.close == BRect(703, 51, 738, 80));
+	NOCTURNE_CHECK(layout.close == BRect(702, 52, 737, 79));
 	NOCTURNE_CHECK(!layout.zoom.IsValid());
-	NOCTURNE_CHECK(layout.minimize == BRect(667, 51, 702, 80));
-	NOCTURNE_CHECK(layout.titleRight == 658);
+	NOCTURNE_CHECK(layout.minimize == BRect(666, 52, 701, 79));
+	NOCTURNE_CHECK(layout.titleRight == 657);
 
 	// no buttons at all
 	layout = MakeHeaderLayout(bar, 1.0f, false, false, false);
 	NOCTURNE_CHECK(!layout.close.IsValid());
 	NOCTURNE_CHECK(!layout.zoom.IsValid());
 	NOCTURNE_CHECK(!layout.minimize.IsValid());
-	NOCTURNE_CHECK(layout.titleRight == 730);
+	NOCTURNE_CHECK(layout.titleRight == 729);
 
 	// a larger font scales the buttons and the insets
 	layout = MakeHeaderLayout(BRect(0, 0, 799, 47), 1.5f, true, true, true);

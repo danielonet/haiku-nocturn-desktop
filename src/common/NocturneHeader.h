@@ -19,6 +19,7 @@ namespace Nocturne {
 
 const float kHeaderBarHeight = 32;
 const float kHeaderButtonWidth = 36;
+const float kHeaderButtonInset = 2;
 const float kHeaderIconInset = 10;
 const float kHeaderIconSize = 16;
 const float kHeaderIconGap = 8;
@@ -56,7 +57,7 @@ struct HeaderLayout {
 
 // Lays the buttons out in a bar: close at the right end, then zoom, then minimize, each as tall
 // as the bar's inside and kHeaderButtonWidth wide. The bar's outline takes one pixel at the top,
-// the left, the right and the bottom. A button the window does not have gets an invalid
+// the left, the right and the bottom, and a pixel of the bar's color keeps the buttons off it. A button the window does not have gets an invalid
 // rectangle, and the others move up to its place. The title runs from the left inset to the gap
 // before the leftmost button. The app's icon is at the left, the title follows it.
 inline HeaderLayout
@@ -64,9 +65,9 @@ MakeHeaderLayout(BRect bar, float scale, bool closable, bool zoomable, bool mini
 {
 	HeaderLayout layout;
 	float width = floorf(kHeaderButtonWidth * scale);
-	float top = bar.top + 1;
-	float bottom = bar.bottom - 1;
-	float right = bar.right - 1;
+	float top = bar.top + kHeaderButtonInset;
+	float bottom = bar.bottom - kHeaderButtonInset;
+	float right = bar.right - kHeaderButtonInset;
 
 	BRect* rects[3] = {&layout.close, &layout.zoom, &layout.minimize};
 	bool wanted[3] = {closable, zoomable, minimizable};

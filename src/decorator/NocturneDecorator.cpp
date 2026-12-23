@@ -261,6 +261,16 @@ NocturneDecorator::_IsHeader(const Decorator::Tab* tab) const
 }
 
 
+// Haiku makes a button's bitmap one pixel smaller than its rectangle in each direction, which is a
+// part of the tab's look. The header's buttons fill their rectangles, so a pressed or filled one
+// reaches the edge it is meant to.
+int32
+NocturneDecorator::_HeaderExtra(const Decorator::Tab* tab) const
+{
+	return _IsHeader(tab) ? 1 : 0;
+}
+
+
 // The bar is the inactive tab color, the same as the window's other raised parts. When the window
 // has no focus it steps halfway back to the window body.
 rgb_color
@@ -933,7 +943,8 @@ NocturneDecorator::_DrawClose(Decorator::Tab* _tab, bool direct, BRect rect)
 	ServerBitmap* bitmap = tab->closeBitmaps[index];
 	if (bitmap == NULL) {
 		bitmap = _GetBitmapForButton(tab, GLYPH_CLOSE,
-			tab->closePressed, rect.IntegerWidth(), rect.IntegerHeight());
+			tab->closePressed, rect.IntegerWidth() + _HeaderExtra(tab),
+			rect.IntegerHeight() + _HeaderExtra(tab));
 		tab->closeBitmaps[index] = bitmap;
 	}
 
@@ -964,7 +975,8 @@ NocturneDecorator::_DrawZoom(Decorator::Tab* _tab, bool direct, BRect rect)
 	ServerBitmap* bitmap = tab->zoomBitmaps[index];
 	if (bitmap == NULL) {
 		bitmap = _GetBitmapForButton(tab, GLYPH_ZOOM,
-			tab->zoomPressed, rect.IntegerWidth(), rect.IntegerHeight());
+			tab->zoomPressed, rect.IntegerWidth() + _HeaderExtra(tab),
+			rect.IntegerHeight() + _HeaderExtra(tab));
 		tab->zoomBitmaps[index] = bitmap;
 	}
 
@@ -983,7 +995,7 @@ NocturneDecorator::_DrawMinimize(Decorator::Tab* _tab, bool direct, BRect rect)
 	ServerBitmap* bitmap = tab->minimizeBitmaps[index];
 	if (bitmap == NULL) {
 		bitmap = _GetBitmapForButton(tab, GLYPH_MINIMIZE, tab->minimizePressed,
-			rect.IntegerWidth(), rect.IntegerHeight());
+			rect.IntegerWidth() + _HeaderExtra(tab), rect.IntegerHeight() + _HeaderExtra(tab));
 		tab->minimizeBitmaps[index] = bitmap;
 	}
 

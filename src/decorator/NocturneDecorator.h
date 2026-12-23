@@ -91,6 +91,7 @@ private:
 			Desktop*			fOwnerDesktop;
 
 			bool				_IsHeader(const Decorator::Tab* tab) const;
+			int32				_HeaderExtra(const Decorator::Tab* tab) const;
 			rgb_color			_HeaderBarColor(bool focus) const;
 			void				_GetHeaderColors(Component component, uint8 highlight,
 									ComponentColors _colors, bool focus) const;
