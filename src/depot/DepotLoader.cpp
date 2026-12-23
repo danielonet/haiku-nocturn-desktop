@@ -1,0 +1,139 @@
+/*
+ * Copyright 2026, Nocturne contributors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ */
+
+
+#include "DepotLoader.h"
+
+#include <set>
+
+#include <Message.h>
+#include <OS.h>
+#include <package/PackageInfo.h>
+#include <package/PackageInfoSet.h>
+#include <package/PackageRoster.h>
+
+#include "DepotDefs.h"
+#include "DepotFetch.h"
+#include "IconArchive.h"
+#include "NocturneLog.h"
+#include "PackageCatalog.h"
+
+
+using namespace BPackageKit;
+
+
+namespace {
+
+struct LoadRequest {
+	BMessenger	target;
+	bool		force;
+};
+
+
+void
+SendStatus(const BMessenger& target, const char* text)
+{
+	BMessage message(kMsgLoadStatus);
+	message.AddString("text", text);
+	target.SendMessage(&message);
+}
+
+
+void
+ReadInstalled(std::set<BString>& installed)
+{
+	BPackageRoster roster;
+	const BPackageInstallationLocation locations[] = {B_PACKAGE_INSTALLATION_LOCATION_SYSTEM,
+		B_PACKAGE_INSTALLATION_LOCATION_HOME};
+	for (size_t i = 0; i < sizeof(locations) / sizeof(locations[0]); i++) {
+		BPackageInfoSet packages;
+		if (roster.GetActivePackages(locations[i], packages) != B_OK)
+			continue;
+		BPackageInfoSet::Iterator iterator = packages.GetIterator();
+		for (;;) {
+			const BPackageInfo* info = iterator.Next();
+			if (info == NULL)
+				break;
+			installed.insert(info->Name());
+		}
+	}
+}
+
+
+int32
+LoadThread(void* data)
+{
+	LoadRequest* request = static_cast<LoadRequest*>(data);
+	BMessenger target = request->target;
+	bool force = request->force;
+	delete request;
+
+	BPath folder;
+	if (Nocturne::DepotCacheFolder(folder) != B_OK) {
+		Nocturne::Log::Error("depot: no cache folder");
+		SendStatus(target, "Cannot make the folder for the downloads.");
+		return B_ERROR;
+	}
+	BPath packagesFile(folder);
+	packagesFile.Append("packages.json.gz");
+	BPath iconsFile(folder);
+	iconsFile.Append("icons.tar.gz");
+
+	SendStatus(target, "Getting the list of packages\xe2\x80\xa6");
+	if (Nocturne::FetchFile(Nocturne::kDepotPackagesUrl, packagesFile.Path(), kMaxAgeSeconds,
+			force) != B_OK)
+		Nocturne::Log::Error("depot: the list of packages was not downloaded");
+
+	PackageCatalog* catalog = new PackageCatalog();
+	SendStatus(target, "Reading the packages\xe2\x80\xa6");
+	if (catalog->LoadFile(packagesFile.Path()) != B_OK) {
+		Nocturne::Log::Error("depot: the list of packages cannot be read");
+		delete catalog;
+		BMessage failed(kMsgLoaded);
+		failed.AddString("error", "The list of packages could not be loaded. Is the "
+			"network connected?");
+		target.SendMessage(&failed);
+		return B_ERROR;
+	}
+	Nocturne::Log::Info("depot: %d packages", static_cast<int>(catalog->CountPackages()));
+
+	SendStatus(target, "Getting the icons\xe2\x80\xa6");
+	if (Nocturne::FetchFile(Nocturne::kDepotIconsUrl, iconsFile.Path(), kMaxAgeSeconds,
+			force) != B_OK)
+		Nocturne::Log::Error("depot: the icons were not downloaded");
+	IconArchive* icons = new IconArchive();
+	icons->Load(iconsFile.Path());
+
+	std::set<BString>* installed = new std::set<BString>();
+	ReadInstalled(*installed);
+
+	BMessage done(kMsgLoaded);
+	done.AddPointer("catalog", catalog);
+	done.AddPointer("icons", icons);
+	done.AddPointer("installed", installed);
+	if (target.SendMessage(&done) != B_OK) {
+		delete catalog;
+		delete icons;
+		delete installed;
+	}
+	return B_OK;
+}
+
+}	// namespace
+
+
+void
+DepotLoader::Start(const BMessenger& target, bool force)
+{
+	LoadRequest* request = new LoadRequest;
+	request->target = target;
+	request->force = force;
+	thread_id thread = spawn_thread(LoadThread, "depot loader", B_NORMAL_PRIORITY, request);
+	if (thread < 0) {
+		delete request;
+		return;
+	}
+	resume_thread(thread);
+}
