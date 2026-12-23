@@ -32,8 +32,8 @@ elif [ ! -f "$layout" ]; then
 	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=dock\n' > "$layout"
 fi
 
-# the way to remove all of it again, in plain sight
-ln -sf "$root/apps/Nocturne/NocturneUninstall" "$HOME/Desktop/Uninstall Nocturne"
+# the desktop holds Files, Depot, Player and the way to remove all of it again
+"$bin/nocturne_desktop" apply "$root/apps/Nocturne"
 
 "$bin/nocturne_apply" dark
 "$bin/nocturne_apply" fonts 0 || true

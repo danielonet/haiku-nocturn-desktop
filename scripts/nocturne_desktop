@@ -1,0 +1,57 @@
+#!/bin/sh
+# The shortcuts on the desktop. Haiku starts with Home, HaikuDepot, BeBook, Quick Tour and User
+# Guide there. With Nocturne the desktop holds Nocturne Files, Depot, Player and Uninstall
+# Nocturne instead. The stock shortcuts are moved to ~/config/settings/Nocturne/desktop-backup,
+# not deleted, and "restore" puts them back. Shortcuts the person made are not touched.
+#
+#   nocturne_desktop apply [folder with the apps]
+#   nocturne_desktop restore
+desktop="$HOME/Desktop"
+backup="$HOME/config/settings/Nocturne/desktop-backup"
+np="$HOME/config/non-packaged"
+[ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
+apps="${2:-$root/apps/Nocturne}"
+
+# name of the shortcut, then what it points to in a stock Haiku
+stock() {
+	cat <<LIST
+Home|/boot/home
+HaikuDepot|/boot/system/apps/HaikuDepot
+BeBook|/boot/system/documentation/BeBook/index.html
+Quick Tour|/boot/system/bin/quicktour
+User Guide|/boot/system/bin/userguide
+LIST
+}
+
+case "$1" in
+	apply)
+		mkdir -p "$backup" "$desktop"
+		stock | while IFS='|' read -r name target; do
+			link="$desktop/$name"
+			if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ] && [ ! -e "$backup/$name" ]; then
+				mv "$link" "$backup/$name"
+			fi
+		done
+		ln -sf "$apps/NocturneFiles" "$desktop/Nocturne Files"
+		ln -sf "$apps/NocturneDepot" "$desktop/Nocturne Depot"
+		ln -sf "$apps/NocturnePlayer" "$desktop/Nocturne Player"
+		ln -sf "$apps/NocturneUninstall" "$desktop/Uninstall Nocturne"
+		;;
+	restore)
+		for name in "Nocturne Files" "Nocturne Depot" "Nocturne Player" "Uninstall Nocturne"; do
+			[ -L "$desktop/$name" ] && rm -f "$desktop/$name"
+		done
+		if [ -d "$backup" ]; then
+			stock | while IFS='|' read -r name target; do
+				if [ -L "$backup/$name" ] && [ ! -e "$desktop/$name" ]; then
+					mv "$backup/$name" "$desktop/$name"
+				fi
+			done
+			rmdir "$backup" 2>/dev/null
+		fi
+		;;
+	*)
+		echo "usage: nocturne_desktop apply|restore" >&2
+		exit 1
+		;;
+esac
