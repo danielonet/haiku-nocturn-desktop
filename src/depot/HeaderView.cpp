@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <stdio.h>
 
+#include <Bitmap.h>
 #include <Font.h>
 #include <Message.h>
 #include <Window.h>
 
 #include "DepotDefs.h"
 #include "DepotDrawing.h"
+#include "NocturneOwnIcon.h"
 
 
 static const float kHeaderHeight = 120;
@@ -50,6 +52,7 @@ FormatCount(int32 count, char* buffer, size_t size)
 HeaderView::HeaderView()
 	:
 	BView("header", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+	fIcon(NULL),
 	fTotal(0),
 	fSelected(0),
 	fShown(0)
@@ -62,6 +65,21 @@ HeaderView::HeaderView()
 		fSections[i] = -1;
 	for (int32 i = 0; i < 4; i++)
 		fKinds[i] = -1;
+}
+
+
+HeaderView::~HeaderView()
+{
+	delete fIcon;
+}
+
+
+void
+HeaderView::AttachedToWindow()
+{
+	// the icon of the app, so the header and the Deskbar show the same mark
+	delete fIcon;
+	fIcon = Nocturne::OwnIcon(static_cast<int32>(kMarkSize));
 }
 
 
@@ -129,37 +147,6 @@ HeaderView::_Share(int32 index) const
 	if (count < 0 || whole <= 0)
 		return 0;
 	return std::min(1.0f, static_cast<float>(count) / whole);
-}
-
-
-void
-HeaderView::_DrawMark(BRect frame, rgb_color accent)
-{
-	SetHighColor(accent);
-	FillRoundRect(frame, 12, 12);
-
-	// a box seen from a corner
-	SetHighColor(make_color(40, 30, 10));
-	SetPenSize(2);
-	SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
-	BPoint center((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2 + 1);
-	float side = 13;
-	BPoint top(center.x, center.y - side);
-	BPoint upperRight(center.x + side, center.y - side / 2);
-	BPoint lowerRight(center.x + side, center.y + side / 2);
-	BPoint bottom(center.x, center.y + side);
-	BPoint lowerLeft(center.x - side, center.y + side / 2);
-	BPoint upperLeft(center.x - side, center.y - side / 2);
-	StrokeLine(top, upperRight);
-	StrokeLine(upperRight, lowerRight);
-	StrokeLine(lowerRight, bottom);
-	StrokeLine(bottom, lowerLeft);
-	StrokeLine(lowerLeft, upperLeft);
-	StrokeLine(upperLeft, top);
-	StrokeLine(upperLeft, center);
-	StrokeLine(upperRight, center);
-	StrokeLine(center, bottom);
-	SetPenSize(1);
 }
 
 
@@ -251,8 +238,8 @@ HeaderView::Draw(BRect updateRect)
 	SetDrawingMode(B_OP_ALPHA);
 	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
-	_DrawMark(BRect(kMargin, (kHeaderHeight - kMarkSize) / 2, kMargin + kMarkSize - 1,
-		(kHeaderHeight + kMarkSize) / 2 - 1), accent);
+	if (fIcon != NULL)
+		DrawBitmap(fIcon, BPoint(kMargin, (kHeaderHeight - kMarkSize) / 2));
 
 	float textLeft = kMargin + kMarkSize + 14;
 	float textRight = _TileFrame(0).left - 16;

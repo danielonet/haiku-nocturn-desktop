@@ -18,25 +18,30 @@ void FormatCount(int32 count, char* buffer, size_t size);
 // left, and tiles at the right, each with a ring, a number and a label. Browse holds the section,
 // one at a time (Featured, All packages, Installed). Show holds switches for the kinds of package
 // (applications, libraries and tools, development files, debug information).
+class BBitmap;
+
+
 class HeaderView : public BView {
 public:
 								HeaderView();
+	virtual						~HeaderView();
 
 			void				SetSubtitle(const char* text);
 			void				SetCounts(int32 total, const int32* sections, const int32* kinds);
 			void				SelectSection(int32 section);
 			void				SetKinds(uint32 kinds);
 
+	virtual	void				AttachedToWindow();
 	virtual	void				Draw(BRect updateRect);
 	virtual	void				MouseDown(BPoint where);
 
 private:
 			BRect				_TileFrame(int32 index) const;
 			float				_Share(int32 index) const;
-			void				_DrawMark(BRect frame, rgb_color accent);
 			void				_DrawTile(BRect frame, int32 index, rgb_color background,
 									rgb_color text, rgb_color accent, rgb_color dim);
 
+			BBitmap*			fIcon;
 			BString				fSubtitle;
 			int32				fTotal;
 			int32				fSections[3];

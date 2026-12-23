@@ -11,10 +11,13 @@
 #include <time.h>
 
 #include <Application.h>
+#include <Alert.h>
+#include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
 #include <Screen.h>
+#include <ScrollBar.h>
 #include <SeparatorView.h>
 #include <StringList.h>
 #include <package/PackageRoster.h>
@@ -37,8 +40,7 @@ WindowFrame()
 
 DepotWindow::DepotWindow()
 	:
-	BWindow(WindowFrame(), "Depot", B_TITLED_WINDOW,
-		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
+	BWindow(WindowFrame(), "Depot", B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS),
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
@@ -46,17 +48,28 @@ DepotWindow::DepotWindow()
 	fRefreshingRepositories(false),
 	fInstalling(false)
 {
+	// the limits are set by hand: with automatic ones the window would be fitted to its contents
+	// again whenever the details strip folds or opens
 	SetSizeLimits(900, 4000, 520, 4000);
 
 	fHeader = new HeaderView();
 	fHeader->SetKinds(fQuery.kinds);
 	fGrid = new PackageGridView();
 	fScroll = new BScrollView("scroll", fGrid, 0, false, true, B_NO_BORDER);
-	fDetail = new DetailStrip();
-	// the window opens at the size of the design: what is left of it after the header, the
-	// toolbar, the strip and the status line goes to the cards
-	BRect frame = WindowFrame();
-	fScroll->SetExplicitPreferredSize(BSize(frame.Width(), frame.Height() - 280));
+	fScroll->SetResizingMode(B_FOLLOW_ALL);
+	// the strip floats over the bottom of the cards: both are in a view of their own, laid out by
+	// hand, and the window's layout sees only that view
+	fHost = new BView(BRect(0, 0, 899, 499), "host", B_FOLLOW_ALL, 0);
+	fHost->SetExplicitMinSize(BSize(400, 200));
+	fHost->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	fHost->SetExplicitPreferredSize(BSize(900, 500));
+	fScroll->MoveTo(0, 0);
+	fScroll->ResizeTo(900, 500);
+	fHost->AddChild(fScroll);
+	// the scroll bar stays free at the right
+	float barWidth = fScroll->ScrollBar(B_VERTICAL)->Frame().Width() + 1;
+	fDetail = new DetailStrip(BRect(0, 500 - kDetailFoldedHeight, 900 - barWidth, 499));
+	fHost->AddChild(fDetail);
 
 	fSearch = new BTextControl("search", "Search:", "", NULL);
 	fSearch->SetModificationMessage(new BMessage(kMsgSearch));
@@ -117,10 +130,7 @@ DepotWindow::DepotWindow()
 			.AddGlue()
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
-		.AddGroup(B_VERTICAL, 0)
-			.Add(fScroll)
-			.Add(fDetail)
-		.End()
+		.Add(fHost)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddGroup(B_HORIZONTAL, 0)
 			.SetInsets(16, 4, 16, 4)
@@ -209,8 +219,16 @@ DepotWindow::MessageReceived(BMessage* message)
 			int32 package;
 			if (message->FindInt32("package", &package) == B_OK)
 				fDetail->Show(package);
+			// a pick of the user opens the details again
+			bool user;
+			if (message->FindBool("user", &user) == B_OK && user)
+				fDetail->SetFolded(false);
 			break;
 		}
+
+		case kMsgFold:
+			fDetail->SetFolded(true);
+			break;
 
 		case kMsgRefresh:
 			if (!fLoading)
@@ -261,15 +279,38 @@ DepotWindow::MessageReceived(BMessage* message)
 		case kMsgInstall:
 		{
 			int32 index = fDetail->PackageIndex();
+			if (fCatalog != NULL && index >= 0)
+				_Change(fCatalog->PackageAt(index).name.String(), false);
+			break;
+		}
+
+		case kMsgUninstall:
+		{
+			int32 index = fDetail->PackageIndex();
 			if (fInstalling || fCatalog == NULL || index < 0)
 				break;
-			const BString& name = fCatalog->PackageAt(index).name;
-			fInstalling = true;
-			fDetail->SetBusy(true);
-			BString text("Installing ");
-			text << name << B_UTF8_ELLIPSIS;
-			fStatus->SetText(text.String());
-			DepotLoader::InstallPackage(BMessenger(this), name.String());
+			BString text("Uninstall ");
+			text << fCatalog->PackageAt(index).title << "?\n\nThe package "
+				<< fCatalog->PackageAt(index).name
+				<< " is removed. Packages that need it may stop working.";
+			BAlert* alert = new BAlert("uninstall", text.String(), "Cancel", "Uninstall", NULL,
+				B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+			alert->SetShortcut(0, B_ESCAPE);
+			// the package is named in the answer: the pick may change while the alert is open
+			BMessage* answer = new BMessage(kMsgUninstallConfirmed);
+			answer->AddString("package", fCatalog->PackageAt(index).name);
+			alert->Go(new BInvoker(answer, BMessenger(this)));
+			break;
+		}
+
+		case kMsgUninstallConfirmed:
+		{
+			int32 button;
+			const char* name;
+			if (message->FindInt32("which", &button) == B_OK && button == 1
+				&& message->FindString("package", &name) == B_OK) {
+				_Change(name, true);
+			}
 			break;
 		}
 
@@ -369,6 +410,21 @@ DepotWindow::_UpdateCounts()
 }
 
 
+// Installs the package, or removes it.
+void
+DepotWindow::_Change(const char* name, bool remove)
+{
+	if (fInstalling)
+		return;
+	fInstalling = true;
+	fDetail->SetBusy(true, remove);
+	BString text(remove ? "Removing " : "Installing ");
+	text << name << B_UTF8_ELLIPSIS;
+	fStatus->SetText(text.String());
+	DepotLoader::ChangePackage(BMessenger(this), name, remove);
+}
+
+
 void
 DepotWindow::_Installed(BMessage* message)
 {
@@ -377,26 +433,31 @@ DepotWindow::_Installed(BMessage* message)
 
 	BString name;
 	int32 result = B_ERROR;
+	bool remove = false;
 	BString output;
 	message->FindString("package", &name);
 	message->FindInt32("result", &result);
+	message->FindBool("remove", &remove);
 	message->FindString("output", &output);
 
 	BString text;
-	if (result == B_OK && fInstalled != NULL) {
-		// the packages it needed are not in the set: they show after the next refresh
-		fInstalled->insert(name);
-		fGrid->Invalidate();
-		fDetail->UpdateInstallButton();
-		_Refilter();
-		text << name << " is installed.";
-	} else {
-		text << name << " could not be installed";
+	if (result != B_OK || fInstalled == NULL) {
+		text << name << (remove ? " could not be removed" : " could not be installed");
 		if (output.Length() > 0)
 			text << ": " << output;
 		fStatus->SetText(text.String());
 		return;
 	}
+
+	// the packages it needed or left are not in the set: they show after the next refresh
+	if (remove)
+		fInstalled->erase(name);
+	else
+		fInstalled->insert(name);
+	fGrid->Invalidate();
+	fDetail->UpdateInstallButton();
+	_Refilter();
+	text << name << (remove ? " is removed." : " is installed.");
 	fStatus->SetText(text.String());
 }
 

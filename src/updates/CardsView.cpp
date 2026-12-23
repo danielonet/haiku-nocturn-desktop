@@ -10,6 +10,7 @@
 #include <string.h>
 #include <vector>
 
+#include <Bitmap.h>
 #include <Font.h>
 #include <Message.h>
 #include <ScrollBar.h>

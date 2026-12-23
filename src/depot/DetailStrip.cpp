@@ -25,7 +25,11 @@
 #include "PackageFilter.h"
 
 
-static const float kStripHeight = 156;
+static const float kStripHeight = kDetailOpenHeight;
+static const float kFoldedHeight = kDetailFoldedHeight;
+// the corner that folds the strip, and the icon of the slim line
+static const float kFoldSize = 28;
+static const float kFoldedIconSize = 28;
 static const float kTileSize = 72;
 static const float kTileRadius = 8;
 static const int32 kIconSize = 52;
@@ -40,23 +44,23 @@ static const float kRatingWidth = 150;
 static const float kNarrowWidth = 620;
 
 
-DetailStrip::DetailStrip()
+DetailStrip::DetailStrip(BRect frame)
 	:
-	BView("detail", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
+	BView(frame, "detail", B_FOLLOW_LEFT_RIGHT | B_FOLLOW_BOTTOM,
+		B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
 	fPackage(-1),
 	fIcon(NULL),
+	fFolded(true),
 	fBusy(false),
+	fRemoving(false),
 	fInstall(NULL),
 	fDescription(NULL),
 	fDescriptionScroll(NULL)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
-	SetExplicitMinSize(BSize(B_SIZE_UNSET, kStripHeight));
-	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, kStripHeight));
-	SetExplicitPreferredSize(BSize(B_SIZE_UNSET, kStripHeight));
 
 	// installing comes with the next step; the button is here so the strip is as designed
 	fInstall = new BButton("install", "Install", new BMessage(kMsgInstall));
@@ -71,6 +75,8 @@ DetailStrip::DetailStrip()
 	fDescriptionScroll = new BScrollView("descriptionScroll", fDescription, 0, false, true,
 		B_NO_BORDER);
 	AddChild(fDescriptionScroll);
+	// it starts as the slim line
+	fDescriptionScroll->Hide();
 }
 
 
@@ -115,14 +121,16 @@ DetailStrip::PackageIndex() const
 
 
 void
-DetailStrip::SetBusy(bool busy)
+DetailStrip::SetBusy(bool busy, bool removing)
 {
 	fBusy = busy;
+	fRemoving = removing;
 	UpdateInstallButton();
 }
 
 
-// On when a package that is not installed is picked and nothing is being installed.
+// On when a package is picked and nothing is being installed or removed: Install for one that is
+// not installed, Uninstall for one that is.
 void
 DetailStrip::UpdateInstallButton()
 {
@@ -130,13 +138,52 @@ DetailStrip::UpdateInstallButton()
 		&& fInstalled->count(fCatalog->PackageAt(fPackage).name) != 0;
 	const char* label = "Install";
 	if (fBusy)
-		label = "Installing" B_UTF8_ELLIPSIS;
+		label = fRemoving ? "Removing" B_UTF8_ELLIPSIS : "Installing" B_UTF8_ELLIPSIS;
 	else if (installed)
-		label = "Installed";
+		label = "Uninstall";
 	fInstall->SetLabel(label);
-	fInstall->SetEnabled(fPackage >= 0 && !installed && !fBusy);
+	fInstall->SetMessage(new BMessage(installed ? kMsgUninstall : kMsgInstall));
+	fInstall->SetEnabled(fPackage >= 0 && !fBusy);
 	_PlaceChildren();
 	Invalidate();
+}
+
+
+void
+DetailStrip::SetFolded(bool folded)
+{
+	if (folded == fFolded)
+		return;
+	fFolded = folded;
+	// the bottom edge stays where it is, the top moves
+	float bottom = Frame().bottom;
+	float height = Height();
+	if (fFolded)
+		fDescriptionScroll->Hide();
+	else
+		fDescriptionScroll->Show();
+	ResizeTo(Frame().Width(), height - 1);
+	MoveTo(Frame().left, bottom - height + 1);
+	_PlaceChildren();
+	Invalidate();
+}
+
+
+float
+DetailStrip::Height() const
+{
+	return fFolded ? kFoldedHeight : kStripHeight;
+}
+
+
+void
+DetailStrip::MouseDown(BPoint where)
+{
+	// the slim line opens with a click; the open strip folds with the corner at the top right
+	if (fFolded)
+		SetFolded(false);
+	else if (where.x >= Bounds().right - kFoldSize && where.y <= kFoldSize)
+		SetFolded(true);
 }
 
 
@@ -180,6 +227,11 @@ void
 DetailStrip::_PlaceChildren()
 {
 	fInstall->ResizeToPreferred();
+	if (fFolded) {
+		fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
+			(Bounds().Height() - fInstall->Bounds().Height()) / 2);
+		return;
+	}
 	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
 		Bounds().bottom - kPadding - fInstall->Bounds().Height());
 
@@ -206,6 +258,50 @@ DetailStrip::_DrawFact(BPoint at, const char* label, const char* value, rgb_colo
 }
 
 
+// The slim line: the icon, the name and the summary, an arrow that points up, and the button.
+void
+DetailStrip::_DrawFolded(const DepotPackage& package, rgb_color text, rgb_color dim)
+{
+	float middle = Bounds().Height() / 2;
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	if (fIcon != NULL) {
+		DrawBitmap(fIcon, BRect(kPadding, middle - kFoldedIconSize / 2,
+			kPadding + kFoldedIconSize - 1, middle + kFoldedIconSize / 2 - 1));
+	}
+
+	float left = kPadding + kFoldedIconSize + 12;
+	float right = fInstall->Frame().left - 44;
+	BFont title(be_bold_font);
+	title.SetSize(be_plain_font->Size() * 1.1f);
+	SetFont(&title);
+	SetHighColor(text);
+	BString name = package.title;
+	title.TruncateString(&name, B_TRUNCATE_END, right - left);
+	font_height height;
+	title.GetHeight(&height);
+	float baseline = middle + (height.ascent - height.descent) / 2;
+	DrawString(name.String(), BPoint(left, baseline));
+
+	float summaryLeft = left + title.StringWidth(name.String()) + 14;
+	if (summaryLeft < right - 40) {
+		BFont small(be_plain_font);
+		small.SetSize(be_plain_font->Size() * 0.9f);
+		SetFont(&small);
+		SetHighColor(dim);
+		BString summary = package.summary;
+		small.TruncateString(&summary, B_TRUNCATE_END, right - summaryLeft);
+		DrawString(summary.String(), BPoint(summaryLeft, baseline));
+	}
+
+	// the arrow that opens it again
+	SetHighColor(dim);
+	float arrowX = fInstall->Frame().left - 24;
+	FillTriangle(BPoint(arrowX - 5, middle + 3), BPoint(arrowX + 5, middle + 3),
+		BPoint(arrowX, middle - 3));
+}
+
+
 void
 DetailStrip::Draw(BRect updateRect)
 {
@@ -223,6 +319,10 @@ DetailStrip::Draw(BRect updateRect)
 	if (fPackage < 0 || fCatalog == NULL)
 		return;
 	const DepotPackage& package = fCatalog->PackageAt(fPackage);
+	if (fFolded) {
+		_DrawFolded(package, text, dim);
+		return;
+	}
 	bool narrow = Bounds().Width() < kNarrowWidth;
 
 	BRect tile(kPadding, kPadding, kPadding + kTileSize - 1, kPadding + kTileSize - 1);
@@ -254,6 +354,11 @@ DetailStrip::Draw(BRect updateRect)
 	BString summary = package.summary;
 	small.TruncateString(&summary, B_TRUNCATE_END, right - left);
 	DrawString(summary.String(), BPoint(left, tile.top + 38));
+
+	// the corner that folds the strip: an arrow that points down
+	SetHighColor(dim);
+	float arrowX = Bounds().right - kFoldSize / 2;
+	FillTriangle(BPoint(arrowX - 5, 11), BPoint(arrowX + 5, 11), BPoint(arrowX, 17));
 
 	if (narrow)
 		return;

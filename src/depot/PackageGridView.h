@@ -40,6 +40,8 @@ public:
 	virtual	void				Draw(BRect updateRect);
 	virtual	void				MouseDown(BPoint where);
 	virtual	void				KeyDown(const char* bytes, int32 numBytes);
+	using BView::ScrollTo;
+	virtual	void				ScrollTo(BPoint where);
 
 private:
 			int32				_Columns() const;
@@ -60,6 +62,8 @@ private:
 			std::map<int32, BBitmap*>	fIconCache;
 			int32				fSelected;
 			BString				fMessage;
+			// set while the view moves itself, so only the scrolling of the user is told
+			bool				fMoving;
 };
 
 

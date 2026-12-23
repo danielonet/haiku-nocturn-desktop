@@ -8,11 +8,13 @@
 
 #include <algorithm>
 
+#include <Bitmap.h>
 #include <Button.h>
 #include <Font.h>
 #include <String.h>
 #include <View.h>
 
+#include "NocturneOwnIcon.h"
 #include "UpdatesDefs.h"
 #include "UpdatesDrawing.h"
 
@@ -23,6 +25,7 @@ using namespace Nocturne;
 HeaderView::HeaderView(BButton* check)
 	:
 	BView("header", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+	fIcon(NULL),
 	fCheck(check),
 	fProgress(-1),
 	fTotal(0)
@@ -34,6 +37,12 @@ HeaderView::HeaderView(BButton* check)
 	for (int32 kind = 0; kind <= kUpdateOther; kind++)
 		fPerKind[kind] = 0;
 	AddChild(fCheck);
+}
+
+
+HeaderView::~HeaderView()
+{
+	delete fIcon;
 }
 
 
@@ -62,6 +71,10 @@ HeaderView::AttachedToWindow()
 {
 	fCheck->ResizeToPreferred();
 	fCheck->MoveTo(kMargin + 62, 68);
+
+	// the icon of the app, so the header and the Deskbar show the same mark
+	delete fIcon;
+	fIcon = Nocturne::OwnIcon(56);
 }
 
 
@@ -78,16 +91,8 @@ HeaderView::Draw(BRect updateRect)
 	SetDrawingMode(B_OP_ALPHA);
 	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 
-	// the mark: an amber rounded square with an arrow going down into a tray
-	BRect tile(kMargin, kMargin, kMargin + 48, kMargin + 48);
-	SetHighColor(accent);
-	FillRoundRect(tile, 10, 10);
-	SetHighColor(make_color(40, 30, 10));
-	float centerX = (tile.left + tile.right) / 2;
-	FillRect(BRect(centerX - 3, tile.top + 9, centerX + 3, tile.top + 24));
-	FillTriangle(BPoint(centerX - 11, tile.top + 22), BPoint(centerX + 11, tile.top + 22),
-		BPoint(centerX, tile.top + 34));
-	FillRect(BRect(centerX - 12, tile.top + 37, centerX + 12, tile.top + 39));
+	if (fIcon != NULL)
+		DrawBitmap(fIcon, BPoint(kMargin - 3, kMargin - 3));
 
 	BFont font(be_bold_font);
 	font.SetSize(be_plain_font->Size() * 1.7f);

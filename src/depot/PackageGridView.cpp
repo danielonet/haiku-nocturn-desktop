@@ -17,6 +17,7 @@
 
 #include "DepotDefs.h"
 #include "DepotDrawing.h"
+#include "DetailStrip.h"
 #include "IconArchive.h"
 #include "PackageCatalog.h"
 
@@ -37,7 +38,8 @@ PackageGridView::PackageGridView()
 	fCatalog(NULL),
 	fIcons(NULL),
 	fInstalled(NULL),
-	fSelected(-1)
+	fSelected(-1),
+	fMoving(false)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 }
@@ -69,12 +71,16 @@ PackageGridView::SetResults(const std::vector<int32>& results)
 	// the pick stays when the package is still listed, and is the first card otherwise
 	if (_SelectedSlot() < 0)
 		fSelected = fResults.empty() ? -1 : fResults[0];
+	fMoving = true;
 	ScrollTo(0, 0);
 	_Layout();
+	fMoving = false;
 	Invalidate();
 	if (Window() != NULL) {
+		// not a pick of the user: the details stay as they are, folded or not
 		BMessage message(kMsgSelect);
 		message.AddInt32("package", fSelected);
+		message.AddBool("user", false);
 		Window()->PostMessage(&message);
 	}
 }
@@ -171,14 +177,32 @@ PackageGridView::_Select(int32 slot)
 	// bring the card into view
 	BRect frame = _CardFrame(slot);
 	BRect visible = Bounds();
+	// the open strip floats over the bottom of the view
+	visible.bottom -= kDetailOpenHeight;
+	fMoving = true;
 	if (frame.top < visible.top)
 		ScrollTo(0, frame.top - kMargin);
 	else if (frame.bottom > visible.bottom)
 		ScrollTo(0, frame.bottom - visible.Height() + kMargin);
+	fMoving = false;
 
 	BMessage message(kMsgSelect);
 	message.AddInt32("package", fSelected);
+	message.AddBool("user", true);
 	Window()->PostMessage(&message);
+}
+
+
+// Scrolling by the wheel or the scroll bar folds the details strip, so the cards get the room.
+void
+PackageGridView::ScrollTo(BPoint where)
+{
+	BPoint before = Bounds().LeftTop();
+	BView::ScrollTo(where);
+	// scrolling copies the pixels, with the strip that floats over them: draw it all again
+	Invalidate();
+	if (!fMoving && Window() != NULL && Bounds().LeftTop() != before)
+		Window()->PostMessage(kMsgFold);
 }
 
 
@@ -188,15 +212,20 @@ PackageGridView::_Layout()
 	BScrollBar* bar = ScrollBar(B_VERTICAL);
 	if (bar == NULL)
 		return;
+	// the bar may move the view when the range gets smaller: that is not the user
+	fMoving = true;
 	int32 columns = _Columns();
 	int32 rows = (static_cast<int32>(fResults.size()) + columns - 1) / columns;
-	float content = rows > 0 ? 2 * kMargin + rows * kCardHeight + (rows - 1) * kGap : 0;
+	// room under the last row for the strip that floats over the bottom
+	float content = rows > 0 ? 2 * kMargin + rows * kCardHeight + (rows - 1) * kGap
+		+ kDetailOpenHeight : 0;
 	float height = Bounds().Height();
 	float range = std::max(0.0f, content - height);
 	bar->SetRange(0, range);
 	if (content > 0)
 		bar->SetProportion(std::min(1.0f, height / content));
 	bar->SetSteps(kCardHeight / 2, height - kCardHeight);
+	fMoving = false;
 }
 
 
