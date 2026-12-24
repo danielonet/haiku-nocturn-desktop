@@ -45,6 +45,7 @@ const size_t kRecentCount = 20;
 
 // Sizes, in pixels.
 const float kPlacesWidth = 200;
+const float kPreviewWidth = 300;
 const float kToolbarHeight = 44;
 const float kStatusHeight = 26;
 const float kIconSize = 48;

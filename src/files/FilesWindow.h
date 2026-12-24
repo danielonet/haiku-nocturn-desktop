@@ -21,6 +21,7 @@
 #include "NocturneSettings.h"
 #include "PathBarView.h"
 #include "PlacesView.h"
+#include "PreviewView.h"
 #include "StatusBarView.h"
 
 
@@ -46,6 +47,7 @@ private:
 			void				_AskName(const char* title, const char* initial, uint32 what);
 			void				_ScheduleReload();
 			void				_SetMode(FolderView::ViewMode mode);
+			void				_UpdatePreview();
 			void				_UpdateState();
 			void				_Alert(const char* text);
 			BMenuBar*			_BuildMenus();
@@ -64,6 +66,8 @@ private:
 			PlacesView*			fPlaces;
 			FolderView*			fFolderView;
 			BScrollView*		fScroll;
+			PreviewView*		fPreview;
+			bool				fPreviewGrewWindow;
 			StatusBarView*		fStatus;
 			BMenuItem*			fBackItem;
 			BMenuItem*			fForwardItem;

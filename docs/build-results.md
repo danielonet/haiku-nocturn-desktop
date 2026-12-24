@@ -600,3 +600,23 @@ Leftovers:
 - Checked: the bytes parse; the Files icon shows in the dock tile on the Haiku VM. The Network
   and Dock icons were checked only in the preview sheet and as the program's list icon; at 16 px
   the three are small blurs, as the pictures would be.
+
+## 62. A preview panel in Files
+
+- A panel on the right of a Files window (`PreviewView`, 300 px) shows the one picture that is
+  selected (`ImagePreviewView`: the picture as large as fits, never blown up, with name, size in
+  pixels and on disk; pictures over 48 MiB are not decoded) or holds a small player for the one
+  sound that is selected (`AudioPreviewView`). It works in every folder, for any file whose type is
+  image/* or audio/*, not only in Pictures and Music. The panel is hidden for everything else, and
+  the window grows by its width when it appears (when the screen has room) and shrinks back.
+- The player is Nocturne Player's own `PlayerEngine`, `VuMeterView`, `SliderView` and
+  `TransportButton`, built into Files from `src/player` (`-lmedia -ltranslation`). It does not start
+  by itself: the sound is loaded and the play button starts it. The volume is kept in the settings
+  of Files; the sound stops when another file is selected or the window closes.
+- `PlayerEngine::Load` now answers `B_DEVICE_NOT_FOUND` when the sound decodes but there is no
+  sound output; the panel says "No sound output found".
+- Checked on the Haiku VM: the panel for a picture (and the window growing), and the player's
+  layout with the gauges, bar, play button and volume. Not checked: playing, the needles, the
+  bar and the times while playing, and the end of a sound. The VM has no working sound output (the
+  HDA device does not open: "Failed to open /dev/audio/hmulti/hda/0"), so BSoundPlayer fails there
+  for every program, Nocturne Player included. The RenkuOS VM was off.

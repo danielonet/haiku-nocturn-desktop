@@ -18,6 +18,7 @@
 #include <NodeMonitor.h>
 #include <Path.h>
 #include <Roster.h>
+#include <Screen.h>
 #include <Volume.h>
 
 #include "FilesDefs.h"
@@ -25,6 +26,7 @@
 #include "FolderOperations.h"
 #include "NameDialog.h"
 #include "NocturneFormat.h"
+#include "PreviewView.h"
 #include "RecentList.h"
 
 
@@ -34,7 +36,8 @@ FilesWindow::FilesWindow(const char* path, const char* select)
 	fSettings("files"),
 	fHistoryIndex(-1),
 	fWatching(false),
-	fReloadRunner(NULL)
+	fReloadRunner(NULL),
+	fPreviewGrewWindow(false)
 {
 	fSettings.Load();
 
@@ -49,6 +52,8 @@ FilesWindow::FilesWindow(const char* path, const char* select)
 	fFolderView = new FolderView();
 	fScroll = new BScrollView("scroll", fFolderView, 0, false, true, B_NO_BORDER);
 	fScroll->SetExplicitMinSize(BSize(320, 200));
+	fPreview = new PreviewView();
+	fPreview->Hide();
 	fStatus = new StatusBarView();
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
@@ -57,6 +62,7 @@ FilesWindow::FilesWindow(const char* path, const char* select)
 		.AddGroup(B_HORIZONTAL, 0)
 			.Add(fPlaces)
 			.Add(fScroll)
+			.Add(fPreview)
 		.End()
 		.Add(fStatus)
 	.End();
@@ -199,6 +205,36 @@ FilesWindow::_Step(int32 direction)
 	BString path(fHistory[target]);
 	if (_GoTo(path.String(), false) == B_OK)
 		fHistoryIndex = target;
+}
+
+
+// A picture or a sound that is the only thing selected shows in the panel on the right.
+void
+FilesWindow::_UpdatePreview()
+{
+	FileItem item;
+	if (fFolderView->CountSelected() == 1 && fFolderView->FirstSelected(item)
+		&& PreviewView::Wants(item)) {
+		fPreview->SetItem(item);
+		if (fPreview->IsHidden()) {
+			fPreview->Show();
+			// the files keep their room: the window grows by the width of the panel, when the
+			// screen has it
+			if (Frame().right + kPreviewWidth < BScreen(this).Frame().right) {
+				ResizeBy(kPreviewWidth, 0);
+				fPreviewGrewWindow = true;
+			}
+		}
+		return;
+	}
+	fPreview->Clear();
+	if (!fPreview->IsHidden()) {
+		fPreview->Hide();
+		if (fPreviewGrewWindow) {
+			ResizeBy(-kPreviewWidth, 0);
+			fPreviewGrewWindow = false;
+		}
+	}
 }
 
 
@@ -488,6 +524,7 @@ FilesWindow::MessageReceived(BMessage* message)
 			break;
 		case kMsgSelectionChanged:
 			_UpdateState();
+			_UpdatePreview();
 			break;
 		case kMsgSelectAll:
 			fFolderView->SelectAll();
@@ -563,6 +600,8 @@ FilesWindow::MessageReceived(BMessage* message)
 			break;
 		}
 		default:
+			if (fPreview->HandleMessage(message))
+				break;
 			BWindow::MessageReceived(message);
 			break;
 	}
