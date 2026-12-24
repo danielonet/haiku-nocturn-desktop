@@ -6,6 +6,7 @@
 
 #include "PlacesView.h"
 
+#include <algorithm>
 #include <string.h>
 
 #include <Directory.h>
@@ -26,6 +27,7 @@
 #include "FilesLogic.h"
 #include "NocturneDrawing.h"
 #include "NocturneSettings.h"
+#include "RecentList.h"
 
 using Nocturne::MixColor;
 
@@ -37,7 +39,8 @@ static const float kPlaceIcon = 20;
 
 PlacesView::PlacesView()
 	:
-	BView("places", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE)
+	BView("places", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE),
+	fRecentOpen(false)
 {
 	SetViewColor(B_TRANSPARENT_COLOR);
 	SetExplicitMinSize(BSize(kPlacesWidth, 0));
@@ -78,6 +81,8 @@ PlacesView::_Add(const char* title, const char* path, BBitmap* icon, bool isBook
 	place.icon = icon;
 	place.isSection = false;
 	place.isBookmark = isBookmark;
+	place.isRecent = false;
+	place.isFolded = false;
 	fPlaces.push_back(place);
 }
 
@@ -90,6 +95,8 @@ PlacesView::_AddSection(const char* title)
 	place.icon = NULL;
 	place.isSection = true;
 	place.isBookmark = false;
+	place.isRecent = false;
+	place.isFolded = false;
 	fPlaces.push_back(place);
 }
 
@@ -167,18 +174,12 @@ PlacesView::_AddPlaces()
 	// the folders the person added
 	Nocturne::Settings settings("files");
 	settings.Load();
-	BString list = settings.Get("bookmarks");
-	int32 start = 0;
-	while (start < list.Length()) {
-		int32 end = list.FindFirst('\n', start);
-		if (end < 0)
-			end = list.Length();
-		BString path;
-		list.CopyInto(path, start, end - start);
-		start = end + 1;
-		if (path.Length() > 0 && BEntry(path.String()).IsDirectory()) {
-			BPath leaf(path.String());
-			_Add(leaf.Leaf(), path.String(), _FolderIcon(path.String()), true);
+	std::vector<BString> bookmarks;
+	SplitList(settings.Get("bookmarks").String(), bookmarks);
+	for (size_t i = 0; i < bookmarks.size(); i++) {
+		if (BEntry(bookmarks[i].String()).IsDirectory()) {
+			BPath leaf(bookmarks[i].String());
+			_Add(leaf.Leaf(), bookmarks[i].String(), _FolderIcon(bookmarks[i].String()), true);
 		}
 	}
 
@@ -188,12 +189,60 @@ PlacesView::_AddPlaces()
 }
 
 
+// The last files and folders that were opened, newest first. The section is folded until a
+// person opens it, so it takes one row of the side bar.
+void
+PlacesView::_AddRecent()
+{
+	_AddSection("RECENT");
+	fPlaces.back().isFolded = true;
+	if (!fRecentOpen)
+		return;
+
+	std::vector<BString> paths;
+	RecentList::Load(paths);
+	int32 shown = 0;
+	for (size_t i = 0; i < paths.size(); i++) {
+		// what was moved or deleted since is left out
+		if (!BEntry(paths[i].String()).Exists())
+			continue;
+		BPath leaf(paths[i].String());
+		_Add(leaf.Leaf(), paths[i].String(), _FolderIcon(paths[i].String()), false);
+		fPlaces.back().isRecent = true;
+		shown++;
+	}
+	if (shown == 0) {
+		_Add("Nothing opened yet", "", NULL, false);
+		fPlaces.back().isRecent = true;
+	}
+}
+
+
+float
+PlacesView::_ContentHeight() const
+{
+	if (fPlaces.empty())
+		return 0;
+	return _RowFrame(static_cast<int32>(fPlaces.size()) - 1).bottom + 10;
+}
+
+
+void
+PlacesView::_ScrollInRange(float top)
+{
+	float range = std::max(0.0f, _ContentHeight() - Bounds().Height());
+	ScrollTo(BPoint(0, std::max(0.0f, std::min(top, range))));
+}
+
+
 void
 PlacesView::Rebuild()
 {
 	_Clear();
 	_AddVolumes();
 	_AddPlaces();
+	_AddRecent();
+	_ScrollInRange(Bounds().top);
 	Invalidate();
 }
 
@@ -213,13 +262,14 @@ PlacesView::AddBookmark(const char* path)
 {
 	Nocturne::Settings settings("files");
 	settings.Load();
-	BString list = settings.Get("bookmarks");
-	BString line;
-	line << path << '\n';
-	if (list.FindFirst(line) >= 0)
-		return;
-	list << line;
-	settings.Set("bookmarks", list.String());
+	std::vector<BString> bookmarks;
+	SplitList(settings.Get("bookmarks").String(), bookmarks);
+	for (size_t i = 0; i < bookmarks.size(); i++) {
+		if (bookmarks[i] == path)
+			return;
+	}
+	bookmarks.push_back(BString(path));
+	settings.Set("bookmarks", JoinList(bookmarks).String());
 	settings.Save();
 }
 
@@ -229,11 +279,15 @@ PlacesView::RemoveBookmark(const char* path)
 {
 	Nocturne::Settings settings("files");
 	settings.Load();
-	BString list = settings.Get("bookmarks");
-	BString line;
-	line << path << '\n';
-	list.ReplaceFirst(line.String(), "");
-	settings.Set("bookmarks", list.String());
+	std::vector<BString> bookmarks;
+	SplitList(settings.Get("bookmarks").String(), bookmarks);
+	for (size_t i = 0; i < bookmarks.size(); i++) {
+		if (bookmarks[i] == path) {
+			bookmarks.erase(bookmarks.begin() + i);
+			break;
+		}
+	}
+	settings.Set("bookmarks", JoinList(bookmarks).String());
 	settings.Save();
 }
 
@@ -313,11 +367,29 @@ PlacesView::Draw(BRect updateRect)
 			BFont small(be_plain_font);
 			small.SetSize(small.Size() * 0.82f);
 			SetFont(&small);
-			DrawString(place.title.String(), BPoint(frame.left + 18, frame.bottom - 8));
+			float left = frame.left + 18;
+			if (place.isFolded) {
+				// the triangle points right when the section is closed, down when it is open
+				float middle = frame.bottom - 12;
+				if (fRecentOpen) {
+					FillTriangle(BPoint(left, middle - 2), BPoint(left + 8, middle - 2),
+						BPoint(left + 4, middle + 3));
+				} else {
+					FillTriangle(BPoint(left + 1, middle - 4), BPoint(left + 1, middle + 4),
+						BPoint(left + 6, middle));
+				}
+				left += 16;
+			}
+			DrawString(place.title.String(), BPoint(left, frame.bottom - 8));
 			SetFont(be_plain_font);
 			continue;
 		}
 
+		if (place.isRecent && place.path.Length() == 0) {
+			SetHighColor(MixColor(text, panel, 55));
+			DrawString(place.title.String(), BPoint(frame.left + 18, baseline));
+			continue;
+		}
 		if (i == current) {
 			BRect pill = frame.InsetByCopy(8, 1);
 			SetHighColor(MixColor(panel, accent, 26));
@@ -342,12 +414,32 @@ void
 PlacesView::MouseDown(BPoint where)
 {
 	int32 index = _IndexAt(where);
-	if (index < 0 || fPlaces[index].isSection)
+	if (index < 0)
+		return;
+	if (fPlaces[index].isSection) {
+		if (fPlaces[index].isFolded) {
+			fRecentOpen = !fRecentOpen;
+			float top = _RowFrame(index).top - 4;
+			Rebuild();
+			// the items of an open section come into view
+			if (fRecentOpen)
+				_ScrollInRange(top);
+		}
+		return;
+	}
+	if (fPlaces[index].path.Length() == 0)
 		return;
 
 	int32 buttons = 0;
 	Window()->CurrentMessage()->FindInt32("buttons", &buttons);
 	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		if (fPlaces[index].isRecent) {
+			BPopUpMenu* menu = new BPopUpMenu("recent", false, false);
+			menu->AddItem(new BMenuItem("Clear Recent", new BMessage(kMsgClearRecent)));
+			menu->SetTargetForItems(Window());
+			menu->Go(ConvertToScreen(where), true, true, true);
+			return;
+		}
 		if (!fPlaces[index].isBookmark)
 			return;
 		BPopUpMenu* menu = new BPopUpMenu("place", false, false);
@@ -359,7 +451,30 @@ PlacesView::MouseDown(BPoint where)
 		return;
 	}
 
+	// a recent folder is shown, a recent file is opened
+	entry_ref ref;
+	if (fPlaces[index].isRecent && !BEntry(fPlaces[index].path.String()).IsDirectory()) {
+		if (get_ref_for_path(fPlaces[index].path.String(), &ref) != B_OK)
+			return;
+		BMessage open(kMsgOpenItem);
+		open.AddRef("refs", &ref);
+		Window()->PostMessage(&open);
+		return;
+	}
 	BMessage go(kMsgGoTo);
 	go.AddString("path", fPlaces[index].path);
 	Window()->PostMessage(&go);
+}
+
+
+void
+PlacesView::MessageReceived(BMessage* message)
+{
+	if (message->what == B_MOUSE_WHEEL_CHANGED) {
+		float delta = 0;
+		if (message->FindFloat("be:wheel_delta_y", &delta) == B_OK)
+			_ScrollInRange(Bounds().top + delta * kRow);
+		return;
+	}
+	BView::MessageReceived(message);
 }

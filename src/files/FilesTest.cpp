@@ -134,10 +134,47 @@ TestSort()
 }
 
 
+static void
+TestRecent()
+{
+	std::vector<BString> list;
+	AddRecent(list, "/a", 3);
+	AddRecent(list, "/b", 3);
+	AddRecent(list, "/c", 3);
+	NOCTURNE_CHECK_STRING(list[0].String(), "/c");
+
+	// the oldest falls off at the end
+	AddRecent(list, "/d", 3);
+	NOCTURNE_CHECK(list.size() == 3);
+	NOCTURNE_CHECK_STRING(list[2].String(), "/b");
+
+	// an item opened again moves to the front and is there once
+	AddRecent(list, "/b", 3);
+	NOCTURNE_CHECK(list.size() == 3);
+	NOCTURNE_CHECK_STRING(list[0].String(), "/b");
+	NOCTURNE_CHECK_STRING(list[1].String(), "/d");
+}
+
+
+static void
+TestList()
+{
+	std::vector<BString> items;
+	SplitList("/a b\t/c\t\t/d", items);
+	NOCTURNE_CHECK(items.size() == 3);
+	NOCTURNE_CHECK_STRING(items[0].String(), "/a b");
+	NOCTURNE_CHECK_STRING(JoinList(items).String(), "/a b\t/c\t/d");
+	SplitList("", items);
+	NOCTURNE_CHECK(items.empty());
+}
+
+
 int
 main()
 {
 	TestPaths();
+	TestRecent();
+	TestList();
 	TestNames();
 	TestSummary();
 	TestSort();

@@ -117,3 +117,50 @@ FreeName(const char* base, bool (*taken)(const char* name, void* context), void*
 	}
 	return name;
 }
+
+
+void
+AddRecent(std::vector<BString>& list, const char* path, size_t maximum)
+{
+	for (size_t i = 0; i < list.size(); i++) {
+		if (list[i] == path) {
+			list.erase(list.begin() + i);
+			break;
+		}
+	}
+	list.insert(list.begin(), BString(path));
+	if (list.size() > maximum)
+		list.resize(maximum);
+}
+
+
+void
+SplitList(const char* text, std::vector<BString>& items)
+{
+	items.clear();
+	BString all(text);
+	int32 start = 0;
+	while (start < all.Length()) {
+		int32 end = all.FindFirst('\t', start);
+		if (end < 0)
+			end = all.Length();
+		BString item;
+		all.CopyInto(item, start, end - start);
+		start = end + 1;
+		if (item.Length() > 0)
+			items.push_back(item);
+	}
+}
+
+
+BString
+JoinList(const std::vector<BString>& items)
+{
+	BString text;
+	for (size_t i = 0; i < items.size(); i++) {
+		if (i > 0)
+			text << '\t';
+		text << items[i];
+	}
+	return text;
+}

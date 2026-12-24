@@ -25,6 +25,7 @@
 #include "FolderOperations.h"
 #include "NameDialog.h"
 #include "NocturneFormat.h"
+#include "RecentList.h"
 
 
 static const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
@@ -275,7 +276,9 @@ FilesWindow::_Open(BMessage* message)
 	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
 		BEntry entry(&ref, true);
 		BPath path;
-		if (entry.IsDirectory() && entry.GetPath(&path) == B_OK) {
+		if (entry.GetPath(&path) == B_OK)
+			RecentList::Add(path.Path());
+		if (entry.IsDirectory() && path.InitCheck() == B_OK) {
 			if (i == 0)
 				_GoTo(path.Path());
 			else
@@ -400,6 +403,16 @@ FilesWindow::_NewFolder(BMessage* message)
 	}
 	fFolderView->Reload();
 	fFolderView->SelectName(name.String());
+}
+
+
+// Another window may have opened something since: the recent list is read again.
+void
+FilesWindow::WindowActivated(bool active)
+{
+	BWindow::WindowActivated(active);
+	if (active)
+		fPlaces->Rebuild();
 }
 
 
@@ -540,6 +553,10 @@ FilesWindow::MessageReceived(BMessage* message)
 			break;
 		case kMsgAddBookmark:
 			PlacesView::AddBookmark(fCurrent.String());
+			fPlaces->Rebuild();
+			break;
+		case kMsgClearRecent:
+			RecentList::Clear();
 			fPlaces->Rebuild();
 			break;
 		case kMsgRemoveBookmark:

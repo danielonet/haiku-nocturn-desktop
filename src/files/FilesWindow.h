@@ -32,6 +32,7 @@ public:
 	virtual						~FilesWindow();
 
 	virtual	bool				QuitRequested();
+	virtual	void				WindowActivated(bool active);
 	virtual	void				MessageReceived(BMessage* message);
 
 private:

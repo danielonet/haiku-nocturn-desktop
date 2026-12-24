@@ -11,6 +11,7 @@
 #include <Path.h>
 
 #include "FilesWindow.h"
+#include "RecentList.h"
 
 
 static const char* const kSignature = "application/x-vnd.Nocturne-Files";
@@ -53,6 +54,7 @@ FilesApp::_Show(const entry_ref& ref)
 	if (entry.GetPath(&path) != B_OK)
 		return;
 	if (entry.IsDirectory()) {
+		RecentList::Add(path.Path());
 		_ShowPath(path.Path());
 		return;
 	}

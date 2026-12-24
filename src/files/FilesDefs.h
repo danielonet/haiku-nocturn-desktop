@@ -38,7 +38,11 @@ const uint32 kMsgNewWindow = 'fNWi';
 const uint32 kMsgSelectAll = 'fSAl';
 const uint32 kMsgAddBookmark = 'fAdB';
 const uint32 kMsgRemoveBookmark = 'fRmB';
+const uint32 kMsgClearRecent = 'fClR';
 const uint32 kMsgDropped = 'fDrp';			// "refs", "path": things dropped on a folder
+
+// How many recent files and folders the side bar keeps.
+const size_t kRecentCount = 20;
 
 // Sizes, in pixels.
 const float kPlacesWidth = 200;

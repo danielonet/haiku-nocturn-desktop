@@ -25,6 +25,7 @@ public:
 	virtual	void				AttachedToWindow();
 	virtual	void				Draw(BRect updateRect);
 	virtual	void				MouseDown(BPoint where);
+	virtual	void				MessageReceived(BMessage* message);
 
 			void				Rebuild();
 			void				SetCurrent(const char* path);
@@ -39,12 +40,17 @@ private:
 		BBitmap*	icon;
 		bool		isSection;
 		bool		isBookmark;		// added by the person, so it can be removed
+		bool		isRecent;
+		bool		isFolded;		// the section of the recent items, with its triangle
 	};
 
 			void				_Add(const char* title, const char* path, BBitmap* icon,
 									bool isBookmark);
 			void				_AddSection(const char* title);
 			void				_AddVolumes();
+			void				_AddRecent();
+			void				_ScrollInRange(float top);
+			float				_ContentHeight() const;
 			void				_AddPlaces();
 			BBitmap*			_FolderIcon(const char* path);
 			void				_Clear();
@@ -54,6 +60,7 @@ private:
 
 			std::vector<Place>	fPlaces;
 			BString				fCurrent;
+			bool				fRecentOpen;	// always closed when a window opens
 };
 
 
