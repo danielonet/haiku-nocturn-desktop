@@ -56,3 +56,10 @@ fi
 launch_roster start x-vnd.Be-TSKB
 sleep 2
 "$bin/nocturne_start"
+
+# 6. what an older install did not have: the desktop shortcuts, and the file icons with Files as
+# the folder handler. Only with the Nocturne look, a person who went back to stock keeps stock.
+if [ "$look" != "stock" ]; then
+	[ -L "$HOME/Desktop/Nocturne Files" ] || "$bin/nocturne_desktop" apply /boot/system/apps/Nocturne
+	"$bin/nocturne_sysicons" || true
+fi
