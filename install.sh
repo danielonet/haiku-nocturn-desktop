@@ -65,7 +65,9 @@ if [ -z "$prebuilt" ]; then
 		flavor=Haiku; remote=https://github.com/haiku/haiku; cache=haiku-src
 	fi
 	hs="${NOCTURNE_HAIKU_SRC:-$HOME/.cache/nocturne/$cache}"
-	if [ ! -f "$hs/src/servers/app/decorator/TabDecorator.h" ]; then
+	# the AGG headers too: a copy that has the decorator headers but not these does not build
+	if [ ! -f "$hs/src/servers/app/decorator/TabDecorator.h" ] \
+			|| [ ! -f "$hs/headers/libs/agg/agg_trans_affine.h" ]; then
 		log "Fetching $flavor's app_server headers (about 20 MB, sparse)"
 		rm -rf "$hs"; mkdir -p "$hs"
 		( cd "$hs" && git init -q && git remote add origin "$remote" \
