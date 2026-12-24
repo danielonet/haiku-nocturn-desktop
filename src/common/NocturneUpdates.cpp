@@ -142,7 +142,9 @@ CheckForUpdates(std::vector<UpdateItem>& items, BString& error)
 	items.clear();
 	error = "";
 
-	FILE* pipe = popen("echo n | timeout 120 pkgman update 2>&1", "r");
+	// timeout cannot find "pkgman" through the PATH an app gets when the dock or the launcher
+	// starts it, so the full path is used
+	FILE* pipe = popen("echo n | timeout 120 /boot/system/bin/pkgman update 2>&1", "r");
 	if (pipe == NULL) {
 		error = "Could not run pkgman.";
 		Log::Error("updates: %s", error.String());
