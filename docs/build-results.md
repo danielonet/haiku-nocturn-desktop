@@ -585,3 +585,18 @@ Leftovers:
 - The user's database is `~/config/settings/mime_db` (first guessed `beos_mime`, wrong: found by looking for the file after the first test). An icon the person had set for a type is saved to `~/config/settings/Nocturne/file-icons-backup` before it is replaced, and comes back with `--restore`; tried with a custom icon on `application/x-xar`: 742 bytes, then ours (1268), then 742 again. Without a saved icon, restore deletes the attribute and Haiku's own icon shows again (checked on the folder type).
 - The same call makes Nocturne Files the preferred application of the folder type, so `BRoster::Launch` on a folder opens a Files window; the old one (Tracker) is saved in `file-icons-handler` and set again by `--restore`. Tracker's own double click on a folder (desktop, Tracker windows) does not ask the type and still opens Tracker windows; the `open` command also goes to Tracker for folders. Checked with a small program that launches a folder ref: a Files window opened.
 - Checked on the Haiku VM (hand build): the icon view and the list show the new folder, page, text, picture, archive and package icons; the side bar too. The desktop's Tracker kept its old icons for items that were already shown (its icon cache) until it restarts. A shell script shows a gear if it is typed as a program; `.cpp` made in a shell is `text/plain` by Haiku's own rules, so it gets the text page, not the code page. Not done: icons for the other 150 types (programs and servers keep theirs), icons for the special folders Haiku marks with attributes (config, Desktop), the icon of Nocturne Files itself (it uses a generic one).
+
+## 61. New icons for Files, Network and Dock
+
+- Three pictures from the design owner: a cream page in an amber folder on a dark plate (Nocturne
+  Files), a router with a blue globe (Nocturne Network) and a dark tray with a window, a folder and
+  a leaf (Nocturne Dock). The pictures are raster art, so `design/tools/make_new_app_icons.py`
+  redraws them as vector shapes on the 64 grid, with gradients for the volume, and writes
+  `files`, `network` and `dock` as HVIF and SVG in `design/icons/apps` (with
+  `new-icons-preview.png`, the three at 256, 64, 32 and 16 px). `make_app_icons.py` puts the
+  bytes in the three `.rdef` files; `files` is new in its list.
+- These were not exported through Icon-O-Matic's window: the script writes the same HVIF
+  format itself, as for the file icons. A hand-made export from the SVGs would look the same.
+- Checked: the bytes parse; the Files icon shows in the dock tile on the Haiku VM. The Network
+  and Dock icons were checked only in the preview sheet and as the program's list icon; at 16 px
+  the three are small blurs, as the pictures would be.
