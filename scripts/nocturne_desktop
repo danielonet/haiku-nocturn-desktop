@@ -5,12 +5,29 @@
 # not deleted, and "restore" puts them back. Shortcuts the person made are not touched.
 #
 #   nocturne_desktop apply [folder with the apps]
+#   nocturne_desktop icons [folder with the apps]
 #   nocturne_desktop restore
+#
+# A link to an app in the package shows the plain application icon on the desktop, so each link
+# gets a copy of its app's icon. "icons" does only that, for links that are there already, and
+# leaves their places on the desktop alone.
 desktop="$HOME/Desktop"
 backup="$HOME/config/settings/Nocturne/desktop-backup"
 np="$HOME/config/non-packaged"
 [ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
 apps="${2:-$root/apps/Nocturne}"
+
+# copies the icon of each app onto its link on the desktop
+copy_icons() {
+	for pair in "Nocturne Files|NocturneFiles" "Nocturne Depot|NocturneDepot" \
+			"Nocturne Player|NocturnePlayer" "Uninstall Nocturne|NocturneUninstall"; do
+		name="${pair%%|*}"
+		app="${pair##*|}"
+		[ -L "$desktop/$name" ] && [ -f "$apps/$app" ] \
+			&& copyattr -n BEOS:ICON "$apps/$app" "$desktop/$name" 2>/dev/null
+	done
+	return 0
+}
 
 # name of the shortcut, then what it points to in a stock Haiku
 stock() {
@@ -36,6 +53,10 @@ case "$1" in
 		ln -sf "$apps/NocturneDepot" "$desktop/Nocturne Depot"
 		ln -sf "$apps/NocturnePlayer" "$desktop/Nocturne Player"
 		ln -sf "$apps/NocturneUninstall" "$desktop/Uninstall Nocturne"
+		copy_icons
+		;;
+	icons)
+		copy_icons
 		;;
 	restore)
 		for name in "Nocturne Files" "Nocturne Depot" "Nocturne Player" "Uninstall Nocturne"; do
@@ -51,7 +72,7 @@ case "$1" in
 		fi
 		;;
 	*)
-		echo "usage: nocturne_desktop apply|restore" >&2
+		echo "usage: nocturne_desktop apply|icons|restore" >&2
 		exit 1
 		;;
 esac

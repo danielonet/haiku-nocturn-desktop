@@ -552,6 +552,72 @@ TestAppFolders()
 	NOCTURNE_CHECK(folder.Exists() && folder.IsDirectory());
 	NOCTURNE_CHECK(path.FindFirst(expected) == 0);
 
+	// a link to a program that is gone, as after the package took the place of the old copy in
+	// the home folder: the new link gets the plain name, not "name 2"
+	BString stale;
+	BString plain;
+	BString target;
+	BDirectory top(root.String());
+	BEntry folderEntry;
+	while (plain.Length() == 0 && top.GetNextEntry(&folderEntry, false) == B_OK) {
+		BDirectory folderDirectory(&folderEntry);
+		BEntry linkEntry;
+		char folderName[B_FILE_NAME_LENGTH];
+		if (!folderEntry.IsDirectory() || folderEntry.GetName(folderName) != B_OK)
+			continue;
+		while (folderDirectory.GetNextEntry(&linkEntry, false) == B_OK) {
+			char linkName[B_FILE_NAME_LENGTH];
+			char linkTarget[B_PATH_NAME_LENGTH];
+			if (!linkEntry.IsSymLink() || linkEntry.GetName(linkName) != B_OK)
+				continue;
+			ssize_t length = readlink(BPath(&linkEntry).Path(), linkTarget, sizeof(linkTarget) - 1);
+			if (length <= 0)
+				continue;
+			linkTarget[length] = '\0';
+			plain << folderName << '/' << linkName;
+			target = linkTarget;
+			break;
+		}
+	}
+	NOCTURNE_CHECK(plain.Length() > 0);
+	if (plain.Length() > 0) {
+		stale << "/nowhere" << target;
+		BString manifestPath(root);
+		manifestPath << "/.nocturne-groups";
+		BString manifest = ReadFile(manifestPath);
+		manifest.ReplaceAll(target.String(), stale.String());
+		WriteFile(manifestPath, manifest.String());
+		BString linkPath(root);
+		linkPath << '/' << plain;
+		unlink(linkPath.String());
+		NOCTURNE_CHECK(symlink(stale.String(), linkPath.String()) == 0);
+
+		NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
+		char linkTarget[B_PATH_NAME_LENGTH];
+		ssize_t length = readlink(linkPath.String(), linkTarget, sizeof(linkTarget) - 1);
+		NOCTURNE_CHECK(length > 0);
+		if (length > 0) {
+			linkTarget[length] = '\0';
+			NOCTURNE_CHECK_STRING(linkTarget, target.String());
+		}
+		BString numbered(linkPath);
+		numbered << " 2";
+		NOCTURNE_CHECK(!BEntry(numbered.String()).Exists());
+
+		// and one that an earlier version numbered gets its plain name back
+		BString manifest2 = ReadFile(manifestPath);
+		BString plainLine("link\t");
+		plainLine << plain << '\t';
+		BString numberedLine("link\t");
+		numberedLine << plain << " 2\t";
+		manifest2.ReplaceAll(plainLine.String(), numberedLine.String());
+		WriteFile(manifestPath, manifest2.String());
+		NOCTURNE_CHECK(rename(linkPath.String(), numbered.String()) == 0);
+		NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
+		NOCTURNE_CHECK(BEntry(linkPath.String()).Exists());
+		NOCTURNE_CHECK(!BEntry(numbered.String()).Exists());
+	}
+
 	NOCTURNE_CHECK(AppFolders::RenameFolder("Internet", "Net") == B_OK);
 	BString left;
 	NOCTURNE_CHECK(AppFolders::Remove(&left) == B_OK);
