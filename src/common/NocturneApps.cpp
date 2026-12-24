@@ -876,10 +876,57 @@ AppFolders::Sync(const AppCatalog& catalog)
 
 	std::set<std::string> wanted;
 	for (int32 i = 0; i < catalog.CountApps(); i++) {
+		BPath target(&catalog.AppAt(i)->ref);
+		wanted.insert(target.Path());
+	}
+
+	// links that Nocturne made for applications that are gone, such as the ones to the old copy
+	// in the home folder after the package took its place. They go first: while they are there
+	// their names are taken, and the new link would be called "name 2".
+	for (std::map<std::string, std::string>::iterator it = state.links.begin();
+		it != state.links.end();) {
+		if (wanted.count(it->second) > 0) {
+			++it;
+			continue;
+		}
+		BString linkPath(root);
+		linkPath << '/' << it->first.c_str();
+		struct stat linkStat;
+		if (lstat(linkPath.String(), &linkStat) == 0 && S_ISLNK(linkStat.st_mode))
+			unlink(linkPath.String());
+		found.erase(it->first);
+		std::map<std::string, std::string>::iterator place = placeOfTarget.find(it->second);
+		if (place != placeOfTarget.end() && place->second == it->first)
+			placeOfTarget.erase(place);
+		state.links.erase(it++);
+	}
+
+	for (int32 i = 0; i < catalog.CountApps(); i++) {
 		const AppEntry* app = catalog.AppAt(i);
 		BPath target(&app->ref);
 		std::string targetPath = target.Path();
-		wanted.insert(targetPath);
+
+		std::string folderName = catalog.GroupName(app->group);
+		std::string plainKey = folderName + "/" + app->name.String();
+
+		// a link that an earlier version numbered, because the name was taken by a link that
+		// is gone now, gets its plain name back
+		std::map<std::string, std::string>::iterator numbered = placeOfTarget.find(targetPath);
+		if (numbered != placeOfTarget.end() && numbered->second != plainKey
+			&& numbered->second.compare(0, plainKey.length() + 1, plainKey + " ") == 0
+			&& found.count(plainKey) == 0 && state.links.count(numbered->second) > 0) {
+			BString oldPath(root);
+			oldPath << '/' << numbered->second.c_str();
+			BString newPath(root);
+			newPath << '/' << plainKey.c_str();
+			if (rename(oldPath.String(), newPath.String()) == 0) {
+				found.erase(numbered->second);
+				state.links.erase(numbered->second);
+				found[plainKey] = targetPath;
+				state.links[plainKey] = targetPath;
+				numbered->second = plainKey;
+			}
+		}
 
 		if (placeOfTarget.count(targetPath) > 0 || state.hidden.count(targetPath) > 0)
 			continue;
@@ -897,7 +944,6 @@ AppFolders::Sync(const AppCatalog& catalog)
 			continue;
 		}
 
-		std::string folderName = catalog.GroupName(app->group);
 		BString folderPath(root);
 		folderPath << '/' << folderName.c_str();
 		struct stat folderStat;
@@ -906,7 +952,7 @@ AppFolders::Sync(const AppCatalog& catalog)
 				continue;
 			state.folders.insert(folderName);
 		}
-		std::string key = folderName + "/" + app->name.String();
+		std::string key = plainKey;
 		for (int32 number = 2; found.count(key) > 0; number++) {
 			BString numbered;
 			numbered << folderName.c_str() << '/' << app->name << ' ' << number;
@@ -920,21 +966,7 @@ AppFolders::Sync(const AppCatalog& catalog)
 		state.links[key] = targetPath;
 	}
 
-	// links that Nocturne made for applications that are gone
-	for (std::map<std::string, std::string>::iterator it = state.links.begin();
-		it != state.links.end();) {
-		if (wanted.count(it->second) > 0) {
-			++it;
-			continue;
-		}
-		BString linkPath(root);
-		linkPath << '/' << it->first.c_str();
-		struct stat linkStat;
-		if (lstat(linkPath.String(), &linkStat) == 0 && S_ISLNK(linkStat.st_mode))
-			unlink(linkPath.String());
-		state.links.erase(it++);
-	}
-	// and the links the user moved: the manifest follows them
+	// the links the user moved: the manifest follows them
 	for (std::map<std::string, std::string>::iterator it = state.links.begin();
 		it != state.links.end();) {
 		std::map<std::string, std::string>::const_iterator place = found.find(it->first);
