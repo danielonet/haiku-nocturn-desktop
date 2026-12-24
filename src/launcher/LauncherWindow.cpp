@@ -20,6 +20,7 @@
 
 #include "BackView.h"
 #include "GlassPanel.h"
+#include "NocturneOpen.h"
 #include "ScanJob.h"
 #include "SearchJob.h"
 
@@ -359,7 +360,7 @@ LauncherWindow::OpenFolder(int32 group)
 	if (get_ref_for_path(path.String(), &ref) != B_OK)
 		return;
 	Close();
-	be_roster->Launch(&ref);
+	Nocturne::OpenRef(ref);
 }
 
 

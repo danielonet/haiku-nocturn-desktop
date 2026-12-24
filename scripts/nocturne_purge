@@ -112,7 +112,7 @@ stop_programs() {
 			run kill "$pid"
 		done
 	done
-	for signature in Launcher Settings Vitals Network Updates Calculator Player DiskUsage Depot Keymap; do
+	for signature in Launcher Settings Vitals Network Updates Calculator Player DiskUsage Depot Keymap Files FolderGuard; do
 		run hey "application/x-vnd.Nocturne-$signature" quit
 	done
 	[ "$dry_run" = 1 ] && return 0
@@ -127,6 +127,10 @@ stop_programs() {
 # ---------------------------------------------------------------------------------------------
 step "1. Stopping Nocturne's programs"
 stop_programs
+# Tracker shows its folder windows again, as before
+for tool in /boot/system/bin/nocturne_tracker "$HOME/config/non-packaged/bin/nocturne_tracker"; do
+	[ -x "$tool" ] && run "$tool" off
+done
 left="$(nocturne_pids | wc -l | tr -d ' ')"
 say "   programs still running: $left"
 
@@ -271,7 +275,16 @@ for item in "$HOME"/nocturne*.hpkg "$HOME"/nocturne*.tar.gz "$HOME"/nocturne*.zi
 	[ -e "$item" ] && say "   left alone (a download): $item"
 done
 
-[ -L "$HOME/Desktop/Uninstall Nocturne" ] && run rm -f "$HOME/Desktop/Uninstall Nocturne"
+# the desktop shortcuts: Nocturne's go, the stock ones that were moved aside come back
+for name in "Nocturne Files" "Nocturne Depot" "Nocturne Player" "Uninstall Nocturne"; do
+	[ -L "$HOME/Desktop/$name" ] && run rm -f "$HOME/Desktop/$name"
+done
+for name in Home HaikuDepot BeBook "Quick Tour" "User Guide"; do
+	saved="$settings/Nocturne/desktop-backup/$name"
+	if [ -L "$saved" ] && [ ! -e "$HOME/Desktop/$name" ]; then
+		run mv "$saved" "$HOME/Desktop/$name"
+	fi
+done
 
 # the settings, the types the apps registered, the caches
 if [ -d "$settings/Nocturne" ]; then

@@ -570,3 +570,53 @@ Leftovers:
 - Checked on the Haiku VM (hand build): dark and Sepia look, picking Dvorak (the keys changed and Key_map is Dvorak's bytes), Revert (Key_map is byte for byte the original), the Command/Control switch (the four codes swapped, the button changed) and back with Revert. Not checked: the keyboard icon in the top bar (the dock was not swapped), Open and Save As, the dead key menu, the ISO layout, RenkuOS, a key map with dead keys while one is pressed.
 - Not done: editing the characters of a key (Haiku's Keymap does), Font menu. The icon is the one of Haiku's Keymap preferences, until a gold glyph is made for it in Icon-O-Matic like the other apps'.
 
+## 60. Nocturne Files: a file manager after Tracker concept 1
+
+- A new app, `src/files`, signature `application/x-vnd.Nocturne-Files`. The sheet (three Tracker concepts) was given with the wish to replace Haiku's Tracker; concept 1 (the classic spatial Tracker, evolved) was the one asked for. Chosen with the user: a new app, not a fork of Tracker (a broken Tracker takes the desktop with it, and Tracker has no hooks for a side bar or a trail). Tracker keeps the desktop, its icons and the Trash.
+- Pieces: `PlacesView` (disks without the packagefs volumes `system` and `config`, bookmarks), `PathBarView` (back, forward, up, the trail, icon and list buttons, search field), `FolderView` (icons or list, selection, keys, type-ahead, drag out, drop in, context menu), `StatusBarView`, `NameDialog`, `FilesWindow`. Logic without a window is in `FilesLogic` (paths, names, date, status line) and `FolderListing` (reading and sorting), with 38 checks in `FilesTest` (`make test`).
+- Colors come from the palette roles, so Sepia and Dracula follow. Icons come from `BNodeInfo::GetTrackerIcon`, so whatever icon set is installed shows.
+- The folder is watched with a node monitor and read again 250 ms after the last change, so a copy of many files reads once. A removed folder shows its parent. Mounted and unmounted volumes rebuild the side bar.
+- Move to Trash puts the item in the Trash of its own disk, numbers a name already there, and writes `_trk/original_path`, as Disk Usage does. Drag and drop moves on the same disk only; another disk answers that copying is not done here yet, a name that is taken and a folder into itself are refused with a message.
+- Checked on the Haiku VM (hand build): dark, Sepia and Dracula look; icon and list view; double click into a folder, the trail, the side bar highlight, Back; New Folder through the menu and the name dialog (made, selected, counted); Move to Trash through the menu (gone from the view, in `/boot/trash`, `_trk/original_path` right). Not checked: rename, drag and drop, the context menu (the qemu mouse could not open menus before), opening a file, bookmarks, the search field, keyboard shortcuts through the injected keys (the menu items work), a second window, other volumes.
+- Not done: copy and paste, copying between disks, Get Info, the "Columns" view of the sheet, concepts 2 and 3, the Tracker icon set.
+- The desktop after a first install: `scripts/nocturne_desktop apply` (called by `nocturne_activate` and `install.sh`) moves Haiku's own shortcuts (Home, HaikuDepot, BeBook, Quick Tour, User Guide, only when they still point where Haiku put them) to `~/config/settings/Nocturne/desktop-backup` and makes Nocturne Files, Nocturne Depot, Nocturne Player and Uninstall Nocturne. `restore` (called by `nocturne_uninstall`, and inline in `nocturne_purge`, which needs nothing installed) removes ours and puts the stock ones back. Shortcuts the person made are left alone. Tried in a scratch home folder on the VM: moved five, kept "My own", restored five. An upgrade does not touch the desktop (only the old rule that restores a missing Uninstall icon), so someone who deleted an icon does not get it back.
+- The icon set (a later step of the same change). `design/tools/hvif_writer.py` writes HVIF itself (styles with solid colors and linear gradients, closed paths of lines and cubic curves, shapes; coordinates on the 64 grid, one byte for whole numbers from -32 to 95 and two bytes with 1/102 steps otherwise, float24 for the gradient matrix), plus SVG and a PIL renderer for a preview sheet, because ImageMagick draws these gradients black. The bytes read back with `make_icons.parse_hvif`. `make_file_icons.py` draws 11 icons after the first concept: folder (amber, with a sheet in it), page with a folded corner in six kinds (plain, text, code, picture, sound, film), document with a red label, archive box, blue package box, gear for programs. Each has a soft ground shadow and a thin dark rim. The preview sheet is `design/icons/files/preview.png`, checked at 96, 48, 32 and 16 px.
+- `src/common/NocturneFileIcons.cpp` (`ApplyFileIcons`, `RestoreFileIcons`) is called by `nocturne_sysicons` and so by every place that already applied or restored the system icons (activate, install.sh, uninstall, purge, the Settings window). It reads `data/Nocturne/file-icons/file-icons.tsv` (39 file types: the folder, the supertypes text, image, audio and video, source and mail and archive and office types, packages, programs, and the generic type), and calls `BMimeType::SetIcon` for each, which writes the user's database `~/config/settings/mime_db`; Haiku's database in the system package is not touched. Tracker and the other programs are told by the system and update.
+- The user's database is `~/config/settings/mime_db` (first guessed `beos_mime`, wrong: found by looking for the file after the first test). An icon the person had set for a type is saved to `~/config/settings/Nocturne/file-icons-backup` before it is replaced, and comes back with `--restore`; tried with a custom icon on `application/x-xar`: 742 bytes, then ours (1268), then 742 again. Without a saved icon, restore deletes the attribute and Haiku's own icon shows again (checked on the folder type).
+- The same call makes Nocturne Files the preferred application of the folder type, so `BRoster::Launch` on a folder opens a Files window; the old one (Tracker) is saved in `file-icons-handler` and set again by `--restore`. Tracker's own double click on a folder (desktop, Tracker windows) does not ask the type and still opens Tracker windows; the `open` command also goes to Tracker for folders. Checked with a small program that launches a folder ref: a Files window opened.
+- Checked on the Haiku VM (hand build): the icon view and the list show the new folder, page, text, picture, archive and package icons; the side bar too. The desktop's Tracker kept its old icons for items that were already shown (its icon cache) until it restarts. A shell script shows a gear if it is typed as a program; `.cpp` made in a shell is `text/plain` by Haiku's own rules, so it gets the text page, not the code page. Not done: icons for the other 150 types (programs and servers keep theirs), icons for the special folders Haiku marks with attributes (config, Desktop), the icon of Nocturne Files itself (it uses a generic one).
+
+## 61. New icons for Files, Network and Dock
+
+- Three pictures from the design owner: a cream page in an amber folder on a dark plate (Nocturne
+  Files), a router with a blue globe (Nocturne Network) and a dark tray with a window, a folder and
+  a leaf (Nocturne Dock). The pictures are raster art, so `design/tools/make_new_app_icons.py`
+  redraws them as vector shapes on the 64 grid, with gradients for the volume, and writes
+  `files`, `network` and `dock` as HVIF and SVG in `design/icons/apps` (with
+  `new-icons-preview.png`, the three at 256, 64, 32 and 16 px). `make_app_icons.py` puts the
+  bytes in the three `.rdef` files; `files` is new in its list.
+- These were not exported through Icon-O-Matic's window: the script writes the same HVIF
+  format itself, as for the file icons. A hand-made export from the SVGs would look the same.
+- Checked: the bytes parse; the Files icon shows in the dock tile on the Haiku VM. The Network
+  and Dock icons were checked only in the preview sheet and as the program's list icon; at 16 px
+  the three are small blurs, as the pictures would be.
+
+## 62. A preview panel in Files
+
+- A panel on the right of a Files window (`PreviewView`, 300 px) shows the one picture that is
+  selected (`ImagePreviewView`: the picture as large as fits, never blown up, with name, size in
+  pixels and on disk; pictures over 48 MiB are not decoded) or holds a small player for the one
+  sound that is selected (`AudioPreviewView`). It works in every folder, for any file whose type is
+  image/* or audio/*, not only in Pictures and Music. The panel is hidden for everything else, and
+  the window grows by its width when it appears (when the screen has room) and shrinks back.
+- The player is Nocturne Player's own `PlayerEngine`, `VuMeterView`, `SliderView` and
+  `TransportButton`, built into Files from `src/player` (`-lmedia -ltranslation`). It does not start
+  by itself: the sound is loaded and the play button starts it. The volume is kept in the settings
+  of Files; the sound stops when another file is selected or the window closes.
+- `PlayerEngine::Load` now answers `B_DEVICE_NOT_FOUND` when the sound decodes but there is no
+  sound output; the panel says "No sound output found".
+- Checked on the Haiku VM: the panel for a picture (and the window growing), and the player's
+  layout with the gauges, bar, play button and volume. Not checked: playing, the needles, the
+  bar and the times while playing, and the end of a sound. The VM has no working sound output (the
+  HDA device does not open: "Failed to open /dev/audio/hmulti/hda/0"), so BSoundPlayer fails there
+  for every program, Nocturne Player included. The RenkuOS VM was off.

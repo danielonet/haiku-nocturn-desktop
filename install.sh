@@ -95,12 +95,14 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/diskusage" && ROOT="$R" make -s )
 	( cd "$R/src/depot" && ROOT="$R" make -s )
 	( cd "$R/src/keymap" && ROOT="$R" make -s )
+	( cd "$R/src/files" && ROOT="$R" make -s )
+	( cd "$R/src/folderguard" && ROOT="$R" make -s )
 	( cd "$R/src/uninstall" && ROOT="$R" make -s )
 	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" "$R/src/apply/nocturne_sysicons" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
-		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$R/src/calculator/NocturneCalculator" "$R/src/player/NocturnePlayer" "$R/src/uninstall/NocturneUninstall" "$R/src/diskusage/NocturneDiskUsage" "$R/src/depot/NocturneDepot" "$R/src/keymap/NocturneKeymap" "$build_dir/"
+		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$R/src/calculator/NocturneCalculator" "$R/src/player/NocturnePlayer" "$R/src/uninstall/NocturneUninstall" "$R/src/diskusage/NocturneDiskUsage" "$R/src/depot/NocturneDepot" "$R/src/keymap/NocturneKeymap" "$R/src/files/NocturneFiles" "$R/src/folderguard/NocturneFolderGuard" "$build_dir/"
 fi
 [ -n "$build_only" ] && { echo "Built into $build_dir"; exit 0; }
 
@@ -110,15 +112,15 @@ mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/con
 	"$np/add-ons/Screen Savers"
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" "$build_dir/nocturne_sysicons" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" \
-	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$np/bin/"
+	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$here/scripts/nocturne_desktop" "$here/scripts/nocturne_tracker" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall" "$np/bin/nocturne_purge" \
-	"$np/bin/nocturne_logs"
-for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap; do
+	"$np/bin/nocturne_logs" "$np/bin/nocturne_desktop" "$np/bin/nocturne_tracker"
+for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles NocturneFolderGuard; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
 # a copy that went through tar has lost its attributes (icon, signature); the dock must not
 # be mimeset, it shares the Deskbar's signature
-for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap; do
+for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles NocturneFolderGuard; do
 	mimeset -f "$np/apps/Nocturne/$app" >/dev/null 2>&1 || true
 done
 
@@ -139,8 +141,9 @@ mkdir -p "$np/data/Terminal/Themes"
 cp "$here/packages/nocturne_theme/terminal/"* "$np/data/Terminal/Themes/"
 mkdir -p "$np/data/Nocturne"
 cp "$here/src/common/app-groups" "$np/data/Nocturne/"
-mkdir -p "$np/data/Nocturne/system-icons"
+mkdir -p "$np/data/Nocturne/system-icons" "$np/data/Nocturne/file-icons"
 cp "$here/design/icons/system/"*.hvif "$here/design/icons/folders/"*.hvif "$np/data/Nocturne/system-icons/"
+cp "$here/design/icons/files/"*.hvif "$here/design/icons/files/file-icons.tsv" "$np/data/Nocturne/file-icons/"
 
 log "Installing screen saver photos"
 sd="$np/data/artwork/screensaver/nocturne"
@@ -159,7 +162,7 @@ cp "$here/packages/nocturne_desktop/desktops-renkuos/"*.jpg "$np/data/artwork/wa
 log "Installing fonts (Inter, JetBrains Mono)"
 pkgman install -y inter jetbrains_mono || echo "fonts not installed; the Appearance page will offer them later"
 
-ln -sf "$np/apps/Nocturne/NocturneUninstall" "$HOME/Desktop/Uninstall Nocturne"
+"$np/bin/nocturne_desktop" apply "$np/apps/Nocturne"
 
 log "Starting Nocturne at login"
 ub="$conf/settings/boot/UserBootscript"

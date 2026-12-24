@@ -1,0 +1,58 @@
+#!/bin/sh
+# Makes Tracker show the full path in the title of its folder windows, so that
+# NocturneFolderGuard can tell which folder a Tracker window shows and send it to
+# Nocturne Files. The first "on" keeps the old value of the setting; "off" puts it back.
+#
+#   nocturne_tracker on
+#   nocturne_tracker off
+#
+# Tracker writes its settings when it quits and reads them when it starts, so a change
+# needs Tracker to be stopped and started again (the open Tracker windows close).
+
+settings="$HOME/config/settings/Tracker/TrackerSettings"
+backup="$HOME/config/settings/Nocturne/tracker-title-backup"
+key=ShowFullPathInTitleBar
+
+current() {
+	[ -f "$settings" ] && sed -n "s/^$key //p" "$settings" | head -1
+}
+
+# set_value <on|off>: only touches Tracker when the value is not that already
+set_value() {
+	[ "$(current)" = "$1" ] && return 0
+	launch_roster stop x-vnd.Be-TRAK
+	n=0
+	while [ $n -lt 20 ] && hey application/x-vnd.Be-TRAK COUNT Window >/dev/null 2>&1; do
+		sleep 1
+		n=$((n + 1))
+	done
+	mkdir -p "$(dirname "$settings")"
+	if [ -f "$settings" ] && grep -q "^$key " "$settings"; then
+		sed -i "s/^$key .*/$key $1/" "$settings"
+	else
+		echo "$key $1" >> "$settings"
+	fi
+	launch_roster start x-vnd.Be-TRAK
+}
+
+case "$1" in
+on)
+	if [ ! -f "$backup" ]; then
+		mkdir -p "$(dirname "$backup")"
+		old="$(current)"
+		echo "${old:-off}" > "$backup"
+	fi
+	set_value on
+	;;
+off)
+	if [ -f "$backup" ]; then
+		old="$(cat "$backup")"
+		set_value "$old"
+		rm -f "$backup"
+	fi
+	;;
+*)
+	echo "usage: nocturne_tracker on|off" >&2
+	exit 1
+	;;
+esac

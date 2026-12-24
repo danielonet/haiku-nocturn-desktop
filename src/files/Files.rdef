@@ -1,0 +1,88 @@
+resource app_signature "application/x-vnd.Nocturne-Files";
+
+resource app_flags B_SINGLE_LAUNCH;
+
+resource app_version {
+	major = 0,
+	middle = 1,
+	minor = 0,
+	variety = B_APPV_DEVELOPMENT,
+	internal = 0,
+	short_info = "Nocturne Files",
+	long_info = "Nocturne Files, the file manager"
+};
+
+resource file_types message {
+	"types" = "application/x-vnd.Be-directory",
+	"types" = "application/x-vnd.Be-volume"
+};
+
+// the folder icon of the file icon set (design/tools/make_file_icons.py)
+
+// begin icon (made by design/tools/make_app_icons.py)
+resource vector_icon {
+	$"6e6369660e02000602378c853d280fbd280f378c8545a80c4a5f9700343c4aff"
+	$"171b2402000602339e563937e7b937e7339e5645d1d74857bd00ffd95effe3a4"
+	$"1c020006023ce4e93c2e51bc2e513ce4e949fb4a4a48b900fffdf2ffdcd6bc02"
+	$"00060238dbbf386013b8601338dbbf4ab2244879ff00fbf8e8ffb9b398010000"
+	$"00380200060232c8903879c5b879c532c890454a2e484c5900ffdb62ffeeb226"
+	$"01ffffff73033a86c8032c374803d2ccb202000602395198380ee2b80ee23951"
+	$"9849337a4ae01900a7d46aff5ea23a01f2b232f2039aa1ae03f2b82a120208b4"
+	$"adb955b4adb955b494b8a2b5c3b7e4b511b7fdb5c3b7e4c4feb5c0c4feb5c0c5"
+	$"b1b5a7c66fb6d6c656b624c66fb6d6c8e8c86fc8e8c86fc901c922c7d2c9e0c8"
+	$"85c9c7c7d2c9e0b897cc04b897cc04b7e5cc1db726caeeb740cba0b726caee02"
+	$"0bb6ffbcf3b6ffbcf3b6abbcffb667bc6fb667bcc4b667bc6fb664b97cb664b9"
+	$"7cb663b900b739b85ab6c3b87eb739b85abaa3b74dbaa3b74dbaf4b735bb9eb7"
+	$"8fbb64b752bb9eb78fbbfab7f0bbfab7f0bc34b82dbcf9b840bca6b851bcf9b8"
+	$"40c468b6b7c468b6b7c50db695c5d9b7a3c5b3b6ffc5d9b7a3c695bac2c695ba"
+	$"c2c695bac20208b6a9bbfeb6a9bbfeb69dbbaab729bb46b6d7bb58b729bb46c1"
+	$"e9b900c1e9b900c1e9b900c73abc7bc73abc7bc73abc7bc8c0c754c8c0c754c8"
+	$"d8c7fcc7bcc8aec863c896c7bcc8aeb9bacaa6b9bacaa6b92ecab9b89ac9cdb8"
+	$"adca58b89ac9cd0203c1e9b900c1e9b900c1e9b900c73abc7bc73abc7bc73abc"
+	$"7bc341bcd6c341bcd6c341bcd60206c1ccb933c1ccb933c1ccb933c2ffbd02c2"
+	$"ffbd02c2ffbd02c716bcaec716bcaec716bcaec710bc67c710bc67c710bc67c3"
+	$"32bcb6c332bcb6c332bcb6c210b91ec210b91ec210b91e020ab677bc05b677bc"
+	$"05b623bc10b5eabb81b5e4bbd6b5eabb81b603ba21b603ba21b60cb9a6b6eab9"
+	$"02b674b925b6eab902bab8b7e3bab8b7e3bb09b7cbbbbab821bb7cb7e7bbbab8"
+	$"21bc28b889bc28b889bc65b8c3bd2cb8cfbcdab8e2bd2cb8cfc0f4b7eec0f4b7"
+	$"eec0f4b7eec150ba7ec150ba7ec150ba7e0204b659b999b659b999b659b999bb"
+	$"61b82bbb61b82bbb61b82bbb48b7d2bb48b7d2bb48b7d2b640b941b640b941b6"
+	$"40b9410208b943bd51b943bd51b939bd0eb9abbcc6b968bcd0b9abbcc6bc45bc"
+	$"69bc45bc69bc88bc5fbcd0bcd1bcc6bc8ebcd0bcd1bcd0bcd1bcd0bcd1bcd9bd"
+	$"14bc68bd5bbcabbd52bc68bd5bb9cdbdb9b9cdbdb9b98abdc2b943bd51b94cbd"
+	$"94b943bd510208bd9abcb4bd9abcb4bd90bc71be02bc2abdbfbc34be02bc2ac1"
+	$"02bbbec102bbbec145bbb5c18cbc26c182bbe4c18cbc26c18cbc26c18cbc26c1"
+	$"95bc69c124bcb1c167bca7c124bcb1be24bd1dbe24bd1dbde1bd26bd9abcb4bd"
+	$"a3bcf7bd9abcb40208b930bfa9b930bfa9b928bf71b987bf35b94fbf3db987bf"
+	$"35c3c9bdc4c3c9bdc4c401bdbcc43cbe1bc434bde3c43cbe1bc43cbe1bc43cbe"
+	$"1bc444be53c3e5be8ec41dbe86c3e5be8eb9a3bfffb9a3bfffb96bc007b930bf"
+	$"a9b938bfe0b930bfa90208b969c13db969c13db961c105b9c0c0c9b988c0d1b9"
+	$"c0c0c9c402bf58c402bf58c43abf50c475bfafc46dbf77c475bfafc475bfafc4"
+	$"75bfafc47dbfe7c41ec022c456c01bc41ec022b9dcc193b9dcc193b9a4c19bb9"
+	$"69c13db971c174b969c13d0208b9a2c2d1b9a2c2d1b99ac299b9f8c25db9c1c2"
+	$"65b9f8c25dc0aec16cc0aec16cc0e5c164c121c1c3c119c18bc121c1c3c121c1"
+	$"c3c121c1c3c129c1fbc0cac236c102c22ec0cac236ba15c327ba15c327b9ddc3"
+	$"2fb9a2c2d1b9a9c308b9a2c2d10208baadc485baadc485baa0c42cbb38c3cdba"
+	$"dfc3d9bb38c3cdbeb1c350beb1c350bf0ac343bf69c3dbbf5cc381bf69c3dbbf"
+	$"bbc624bfbbc624bfc8c67ebf30c6ddbf8ac6d0bf30c6ddbbb8c75abbb8c75abb"
+	$"5ec766baffc6cfbb0cc728baffc6cf0204bf97c5b8bf80c511bfafc65fbe93c7"
+	$"12bf3ac6fabdecc729bd39c60dbd51c6b5bd22c566be3ec4b4bd97c4cbbee5c4"
+	$"9c0208c0c1c4d5c0c1c4d5c0b9c49dc118c462c0e0c46ac118c462c69ec39bc6"
+	$"9ec39bc6d6c393c711c3f2c709c3bac711c3f2c711c3f2c711c3f2c719c42ac6"
+	$"bac465c6f2c45dc6bac465c134c52cc134c52cc0fdc534c0c1c4d5c0c9c50dc0"
+	$"c1c4d50208c0fac669c0fac669c0f2c631c151c5f6c119c5fec151c5f6c6d7c5"
+	$"2fc6d7c52fc70fc527c74ac586c742c54ec74ac586c74ac586c74ac586c752c5"
+	$"bec6f3c5f9c72bc5f1c6f3c5f9c16dc6c0c16dc6c0c135c6c8c0fac669c102c6"
+	$"a1c0fac6690208c133c7fdc133c7fdc12bc7c5c18ac78ac152c792c18ac78ac5"
+	$"17c70ac517c70ac54ec702c58ac761c582c729c58ac761c58ac761c58ac761c5"
+	$"92c799c533c7d4c56bc7ccc533c7d4c1a6c854c1a6c854c16ec85cc133c7fdc1"
+	$"3bc835c133c7fd020cba13c8d4ba13c8d4ba0ec8b3ba47c88fba26c894ba47c8"
+	$"8fbb2fc86ebb2fc86ebb51c86abb99c88fbb80c878bb99c88fbbc4c8b5bbc4c8"
+	$"b5bbd4c8c5bc0ac8cbbbf4c8cebc0ac8cbbca2c8b6bca2c8b6bcc3c8b1bce7c8"
+	$"eabce2c8c8bce7c8eabd09c9dcbd09c9dcbd0fca09bcc4ca38bcf0ca32bcc4ca"
+	$"38baa2ca85baa2ca85ba76ca8bba46ca40ba4cca6cba46ca40120a000100000a"
+	$"010101000a020102000a030103000a040104000a050105000a060106000a0701"
+	$"07000a080108000a090109000a09010a000a09010b000a0a010c000a0b010d00"
+	$"0a0c010e000a0c010f000a0c0110000a0d011100"
+};
+// end icon

@@ -94,7 +94,8 @@ PlayerEngine::Load(const char* path)
 		delete player;
 		file->ReleaseTrack(track);
 		delete file;
-		return B_ERROR;
+		// the sound decodes, but nothing can play it: no sound card, or its driver did not start
+		return B_DEVICE_NOT_FOUND;
 	}
 	player->SetVolume(fVolume);
 

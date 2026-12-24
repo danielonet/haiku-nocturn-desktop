@@ -28,8 +28,8 @@
 #include <Volume.h>
 #include <VolumeRoster.h>
 
+#include "NocturneOpen.h"
 
-static const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
 
 static const uint32 kMsgRescan = 'Resc';
 static const uint32 kMsgStop = 'Stop';
@@ -74,7 +74,7 @@ DiskUsageWindow::DiskUsageWindow()
 	fStatus->SetFont(&small);
 
 	BButton* rescanButton = new BButton("rescan", "Rescan", new BMessage(kMsgRescan));
-	fOpenButton = new BButton("open", "Open in Tracker", new BMessage(kMsgOpen));
+	fOpenButton = new BButton("open", "Open in Files", new BMessage(kMsgOpen));
 	fTrashButton = new BButton("trash", "Move to Trash", new BMessage(kMsgTrash));
 	BButton* buttons[] = {rescanButton, fOpenButton, fTrashButton};
 	for (size_t i = 0; i < B_COUNT_OF(buttons); i++)
@@ -149,7 +149,7 @@ DiskUsageWindow::_BuildMenu()
 	BMenuBar* bar = new BMenuBar("menu");
 
 	BMenu* menu = new BMenu("File");
-	menu->AddItem(new BMenuItem("Open in Tracker", new BMessage(kMsgOpen), 'O'));
+	menu->AddItem(new BMenuItem("Open in Files", new BMessage(kMsgOpen), 'O'));
 	menu->AddItem(new BMenuItem("Get info", new BMessage(kMsgGetInfo), 'I'));
 	menu->AddItem(new BMenuItem("Move to Trash", new BMessage(kMsgTrash), 'T'));
 	menu->AddSeparatorItem();
@@ -387,9 +387,7 @@ DiskUsageWindow::_Open()
 	entry_ref ref;
 	if (get_ref_for_path(node->Path(), &ref) != B_OK)
 		return;
-	BMessage message(B_REFS_RECEIVED);
-	message.AddRef("refs", &ref);
-	BMessenger(kTrackerSignature).SendMessage(&message);
+	Nocturne::OpenRef(ref);
 }
 
 

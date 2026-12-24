@@ -17,7 +17,7 @@ const Action kActions[] = {
 	{"Open Shortcuts", "Haiku preferences: key bindings", "application/x-vnd.Haiku-Shortcuts",
 		NULL},
 	{"Open Terminal", "Command line", "application/x-vnd.Haiku-Terminal", NULL},
-	{"Open the Home folder", "Tracker", NULL, "/boot/home"},
+	{"Open the Home folder", "Nocturne Files", NULL, "/boot/home"},
 	{"Restart", "Restart the computer", NULL, "restart"},
 	{"Shut down", "Turn the computer off", NULL, "shutdown"},
 };

@@ -9,7 +9,7 @@
 // actions. Arrow keys move, Enter opens, Tab switches group, Esc closes.
 // With nothing typed it shows the installed applications as a grid of named folders; typing
 // narrows the folders to the ones that hold a matching application. A folder opens as the real
-// folder of shortcuts in a Tracker window.
+// folder of shortcuts in Nocturne Files.
 // Run it again (or bind it to a key in Shortcuts) to show or hide it.
 
 

@@ -44,6 +44,7 @@
 #include "DockMenu.h"
 #include "GlassMenu.h"
 #include "NocturneDrawing.h"
+#include "NocturneOpen.h"
 #include "NocturneSystemIcons.h"
 #include "PopupMenuBuilder.h"
 
@@ -1530,7 +1531,7 @@ DockView::Activate(const Tile& tile)
 	if (tile.path.Length() > 0) {
 		entry_ref ref;
 		if (get_ref_for_path(tile.path.String(), &ref) == B_OK)
-			be_roster->Launch(&ref);
+			Nocturne::OpenRef(ref);
 	}
 }
 
