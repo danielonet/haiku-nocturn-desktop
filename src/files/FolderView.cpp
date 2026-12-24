@@ -74,6 +74,8 @@ FolderView::SetFolder(const entry_ref& folder)
 	status_t status = ReadFolder(fFolder, fShowHidden, fAll);
 	_Rebuild();
 	ScrollTo(BPoint(0, 0));
+	// the scroll does not redraw when the view is at the top already
+	Invalidate();
 	_Changed();
 	return status;
 }
