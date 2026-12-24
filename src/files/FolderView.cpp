@@ -791,12 +791,8 @@ FolderView::_ShowMenu(BPoint where)
 {
 	BPopUpMenu* menu = new BPopUpMenu("context", false, false);
 	bool any = CountSelected() > 0;
-	FileItem first;
-	bool oneFolder = CountSelected() == 1 && FirstSelected(first) && first.isDirectory;
 	if (any) {
 		menu->AddItem(new BMenuItem("Open", new BMessage(kMsgOpenSelection)));
-		if (oneFolder)
-			menu->AddItem(new BMenuItem("Open in Tracker", new BMessage(kMsgOpenInTracker)));
 		menu->AddSeparatorItem();
 		if (CountSelected() == 1)
 			menu->AddItem(new BMenuItem("Rename...", new BMessage(kMsgRename)));

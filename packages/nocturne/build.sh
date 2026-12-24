@@ -29,9 +29,9 @@ mkdir -p "$staging/boot/post-install" "$staging/apps/Nocturne" "$staging/bin" "$
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$built/NocturneDiskUsage" "$built/NocturneDepot" "$built/NocturneKeymap" "$built/NocturneFiles" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$built/NocturneDiskUsage" "$built/NocturneDepot" "$built/NocturneKeymap" "$built/NocturneFiles" "$built/NocturneFolderGuard" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
-	"$built/nocturne_icons" "$built/nocturne_groups" "$built/nocturne_sysicons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_upgrade scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs scripts/nocturne_desktop "$staging/bin/"
+	"$built/nocturne_icons" "$built/nocturne_groups" "$built/nocturne_sysicons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_upgrade scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs scripts/nocturne_desktop scripts/nocturne_tracker "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
 cp "$built/NocturneControlLook" "$staging/add-ons/control_look/NocturneControlLook"
 cp "$built/Nocturne" "$staging/add-ons/Screen Savers/Nocturne"

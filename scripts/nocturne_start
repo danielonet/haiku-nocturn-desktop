@@ -50,6 +50,10 @@ fi
 # the launcher is part of the Nocturne look: Stock Haiku in Nocturne Settings leaves it off
 if [ "$(setting appearance look)" != "stock" ]; then
 	"$apps/NocturneLauncher" --hidden &
+	# Tracker never shows a folder: Files does. Tracker puts the path in the title of a folder
+	# window (restarting Tracker the first time), and the guard sends those windows to Files.
+	"$bin/nocturne_tracker" on
+	"$apps/NocturneFolderGuard" &
 fi
 
 mode="$(setting layout mode)"

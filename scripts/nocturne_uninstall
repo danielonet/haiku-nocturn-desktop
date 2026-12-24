@@ -51,6 +51,13 @@ hey application/x-vnd.Nocturne-DiskUsage quit >/dev/null 2>&1
 hey application/x-vnd.Nocturne-Depot quit >/dev/null 2>&1
 hey application/x-vnd.Nocturne-Keymap quit >/dev/null 2>&1
 hey application/x-vnd.Nocturne-Files quit >/dev/null 2>&1
+hey application/x-vnd.Nocturne-FolderGuard quit >/dev/null 2>&1
+# Tracker shows its folder windows again, as before
+if [ -x "$HOME/config/non-packaged/bin/nocturne_tracker" ]; then
+	"$HOME/config/non-packaged/bin/nocturne_tracker" off
+elif [ -x /boot/system/bin/nocturne_tracker ]; then
+	/boot/system/bin/nocturne_tracker off
+fi
 
 # the folders of application shortcuts the launcher made: only the links and folders Nocturne
 # made are deleted, never an application, and anything else found in there stays

@@ -28,7 +28,6 @@ const uint32 kMsgFilter = 'fFil';			// the search field changed
 const uint32 kMsgSelectionChanged = 'fSel';
 const uint32 kMsgOpenSelection = 'fOpn';
 const uint32 kMsgOpenItem = 'fOpI';			// "refs": the items to open
-const uint32 kMsgOpenInTracker = 'fOTr';
 const uint32 kMsgTrash = 'fTrs';
 const uint32 kMsgRename = 'fRen';
 const uint32 kMsgRenameTo = 'fRnT';			// "name": the answer of the name dialog

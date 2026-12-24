@@ -28,9 +28,6 @@
 #include "RecentList.h"
 
 
-static const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
-
-
 FilesWindow::FilesWindow(const char* path, const char* select)
 	:
 	BWindow(BRect(100, 80, 1060, 640), "Files", B_TITLED_WINDOW, B_AUTO_UPDATE_SIZE_LIMITS),
@@ -107,9 +104,6 @@ FilesWindow::_BuildMenus()
 	file->AddSeparatorItem();
 	fOpenItem = _Item("Open", kMsgOpenSelection, 'O');
 	file->AddItem(fOpenItem);
-	fOpenInTrackerItem = _Item("Open in Tracker", kMsgOpenInTracker, 'O',
-		B_COMMAND_KEY | B_SHIFT_KEY);
-	file->AddItem(fOpenInTrackerItem);
 	fRenameItem = _Item("Rename...", kMsgRename, 'E');
 	file->AddItem(fRenameItem);
 	fTrashItem = _Item("Move to Trash", kMsgTrash, 'T');
@@ -225,9 +219,6 @@ FilesWindow::_UpdateState()
 	fOpenItem->SetEnabled(selected > 0);
 	fRenameItem->SetEnabled(selected == 1);
 	fTrashItem->SetEnabled(selected > 0);
-	FileItem first;
-	fOpenInTrackerItem->SetEnabled(selected == 1 && fFolderView->FirstSelected(first)
-		&& first.isDirectory);
 
 	BString right;
 	BVolume volume(fFolderView->Folder().device);
@@ -511,13 +502,6 @@ FilesWindow::MessageReceived(BMessage* message)
 		case kMsgOpenItem:
 			_Open(message);
 			break;
-		case kMsgOpenInTracker:
-		{
-			BMessage refs(B_REFS_RECEIVED);
-			if (fFolderView->SelectedRefs(&refs))
-				be_roster->Launch(kTrackerSignature, &refs);
-			break;
-		}
 		case kMsgTrash:
 			_Trash();
 			break;

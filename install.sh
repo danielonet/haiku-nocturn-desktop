@@ -96,12 +96,13 @@ if [ -z "$prebuilt" ]; then
 	( cd "$R/src/depot" && ROOT="$R" make -s )
 	( cd "$R/src/keymap" && ROOT="$R" make -s )
 	( cd "$R/src/files" && ROOT="$R" make -s )
+	( cd "$R/src/folderguard" && ROOT="$R" make -s )
 	( cd "$R/src/uninstall" && ROOT="$R" make -s )
 	cp "$R/src/apply/nocturne_apply" "$R/src/apply/nocturne_look" "$R/src/apply/nocturne_wallpaper" "$R/src/apply/nocturne_icons" "$R/src/apply/nocturne_groups" "$R/src/apply/nocturne_sysicons" \
 		"$R/src/decorator/NocturneDecorator" \
 		"$R/src/controllook/NocturneControlLook" "$R/src/screensaver/Nocturne" \
 		"$R/src/settings/NocturneSettings" "$R/src/launcher/NocturneLauncher" \
-		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$R/src/calculator/NocturneCalculator" "$R/src/player/NocturnePlayer" "$R/src/uninstall/NocturneUninstall" "$R/src/diskusage/NocturneDiskUsage" "$R/src/depot/NocturneDepot" "$R/src/keymap/NocturneKeymap" "$R/src/files/NocturneFiles" "$build_dir/"
+		"$R/src/dock/NocturneDock" "$R/src/vitals/Vitals" "$R/src/network/NocturneNetwork" "$R/src/updates/NocturneUpdates" "$R/src/calculator/NocturneCalculator" "$R/src/player/NocturnePlayer" "$R/src/uninstall/NocturneUninstall" "$R/src/diskusage/NocturneDiskUsage" "$R/src/depot/NocturneDepot" "$R/src/keymap/NocturneKeymap" "$R/src/files/NocturneFiles" "$R/src/folderguard/NocturneFolderGuard" "$build_dir/"
 fi
 [ -n "$build_only" ] && { echo "Built into $build_dir"; exit 0; }
 
@@ -111,15 +112,15 @@ mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/con
 	"$np/add-ons/Screen Savers"
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" "$build_dir/nocturne_sysicons" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" \
-	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$here/scripts/nocturne_desktop" "$np/bin/"
+	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$here/scripts/nocturne_desktop" "$here/scripts/nocturne_tracker" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall" "$np/bin/nocturne_purge" \
-	"$np/bin/nocturne_logs" "$np/bin/nocturne_desktop"
-for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles; do
+	"$np/bin/nocturne_logs" "$np/bin/nocturne_desktop" "$np/bin/nocturne_tracker"
+for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles NocturneFolderGuard; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
 # a copy that went through tar has lost its attributes (icon, signature); the dock must not
 # be mimeset, it shares the Deskbar's signature
-for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles; do
+for app in NocturneSettings NocturneLauncher Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles NocturneFolderGuard; do
 	mimeset -f "$np/apps/Nocturne/$app" >/dev/null 2>&1 || true
 done
 

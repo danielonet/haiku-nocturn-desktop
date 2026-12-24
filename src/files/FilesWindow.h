@@ -69,7 +69,6 @@ private:
 			BMenuItem*			fForwardItem;
 			BMenuItem*			fUpItem;
 			BMenuItem*			fOpenItem;
-			BMenuItem*			fOpenInTrackerItem;
 			BMenuItem*			fRenameItem;
 			BMenuItem*			fTrashItem;
 			BMenuItem*			fIconItem;

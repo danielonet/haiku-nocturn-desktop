@@ -112,7 +112,7 @@ stop_programs() {
 			run kill "$pid"
 		done
 	done
-	for signature in Launcher Settings Vitals Network Updates Calculator Player DiskUsage Depot Keymap Files; do
+	for signature in Launcher Settings Vitals Network Updates Calculator Player DiskUsage Depot Keymap Files FolderGuard; do
 		run hey "application/x-vnd.Nocturne-$signature" quit
 	done
 	[ "$dry_run" = 1 ] && return 0
@@ -127,6 +127,10 @@ stop_programs() {
 # ---------------------------------------------------------------------------------------------
 step "1. Stopping Nocturne's programs"
 stop_programs
+# Tracker shows its folder windows again, as before
+for tool in /boot/system/bin/nocturne_tracker "$HOME/config/non-packaged/bin/nocturne_tracker"; do
+	[ -x "$tool" ] && run "$tool" off
+done
 left="$(nocturne_pids | wc -l | tr -d ' ')"
 say "   programs still running: $left"
 
