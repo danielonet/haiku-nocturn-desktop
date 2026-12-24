@@ -27,6 +27,7 @@ struct FileItem {
 	off_t		size;
 	time_t		modified;
 	BString		type;		// the MIME type, "application/x-vnd.Be-directory" for a folder
+	bool		guessed;	// the file has no type of its own, "type" comes from its contents
 };
 
 

@@ -45,6 +45,7 @@ ReadFolder(const entry_ref& folder, bool showHidden, std::vector<FileItem>& item
 		if (entry.GetRef(&item.ref) != B_OK)
 			continue;
 		item.name = item.ref.name;
+		item.guessed = false;
 		if (!showHidden && item.name.ByteAt(0) == '.')
 			continue;
 
@@ -72,6 +73,15 @@ ReadFolder(const entry_ref& folder, bool showHidden, std::vector<FileItem>& item
 					&& update_mime_info(path.Path(), false, true, B_UPDATE_MIME_INFO_NO_FORCE)
 						== B_OK)
 					info.GetType(type);
+				if (type[0] == '\0' && untyped < kMostUntyped) {
+					// a file that cannot be typed, such as one inside a package: look at its
+					// name and contents instead
+					BMimeType guess;
+					if (BMimeType::GuessMimeType(&item.ref, &guess) == B_OK && guess.IsValid()) {
+						strlcpy(type, guess.Type(), sizeof(type));
+						item.guessed = true;
+					}
+				}
 				untyped++;
 			}
 			if (type[0] != '\0')

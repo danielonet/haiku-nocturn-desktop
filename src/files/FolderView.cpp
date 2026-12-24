@@ -14,6 +14,7 @@
 #include <Font.h>
 #include <Message.h>
 #include <MenuItem.h>
+#include <MimeType.h>
 #include <NodeInfo.h>
 #include <PopUpMenu.h>
 #include <ScrollBar.h>
@@ -309,6 +310,17 @@ FolderView::_IconFor(int32 index)
 		entry.GetRef(&ref);
 
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
+	if (fItems[index].guessed) {
+		// as Tracker does: the icon of the type, or else of its kind, such as "image"
+		BMimeType type(fItems[index].type.String());
+		BMimeType kind;
+		if (type.GetIcon(icon, static_cast<icon_size>(size)) == B_OK
+			|| (type.GetSupertype(&kind) == B_OK
+				&& kind.GetIcon(icon, static_cast<icon_size>(size)) == B_OK)) {
+			fIcons[index] = icon;
+			return icon;
+		}
+	}
 	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) != B_OK) {
 		delete icon;
 		return NULL;
