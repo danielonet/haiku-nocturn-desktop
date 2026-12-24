@@ -300,9 +300,14 @@ FolderView::_IconFor(int32 index)
 		return fIcons[index];
 
 	float size = fMode == kIconMode ? kIconSize : kSmallIconSize;
+	// a link wears the icon of what it points to, as in Tracker
+	entry_ref ref = fItems[index].ref;
+	BEntry entry(&ref, true);
+	if (entry.InitCheck() == B_OK)
+		entry.GetRef(&ref);
+
 	BBitmap* icon = new BBitmap(BRect(0, 0, size - 1, size - 1), B_RGBA32);
-	if (BNodeInfo::GetTrackerIcon(&fItems[index].ref, icon, static_cast<icon_size>(size))
-			!= B_OK) {
+	if (BNodeInfo::GetTrackerIcon(&ref, icon, static_cast<icon_size>(size)) != B_OK) {
 		delete icon;
 		return NULL;
 	}

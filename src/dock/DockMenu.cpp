@@ -9,6 +9,8 @@
 #include <Message.h>
 #include <Roster.h>
 
+#include "NocturneOpen.h"
+
 
 void
 HandleMenuResult(BMessage* m)
@@ -19,7 +21,7 @@ HandleMenuResult(BMessage* m)
 	case 'open': {
 		entry_ref ref;
 		if (m->FindRef("refs", &ref) == B_OK)
-			be_roster->Launch(&ref);
+			Nocturne::OpenRef(ref);
 		break;
 	}
 	case 'rest':

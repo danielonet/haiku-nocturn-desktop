@@ -37,7 +37,7 @@ public:
 	void QueryChanged();
 	void FoldersChanged();
 	status_t RenameFolder(int32 group, const char* name);
-	// Shows the folder of a group in Tracker and closes the launcher.
+	// Shows the folder of a group in Nocturne Files and closes the launcher.
 	void OpenFolder(int32 group);
 	// Shaping the folders: each is saved at once. CreateFolder() returns the new group.
 	int32 CreateFolder();

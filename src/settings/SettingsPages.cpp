@@ -313,7 +313,7 @@ SettingsWindow::_SearchCard()
 	} kKinds[kLauncherKinds] = {{"Applications", "apps", NULL, "/boot/system/apps"},
 		{"Mail", "mail", "application/x-vnd.Haiku-Mail", NULL},
 		{"People", "people", NULL, "/boot/system/apps/People"},
-		{"Files", "files", "application/x-vnd.Be-TRAK", NULL},
+		{"Files", "files", "application/x-vnd.Nocturne-Files", NULL},
 		{"Actions", "actions", "application/x-vnd.Nocturne-Launcher", NULL}};
 	for (int32 i = 0; i < kLauncherKinds; i++) {
 		entry_ref ref;

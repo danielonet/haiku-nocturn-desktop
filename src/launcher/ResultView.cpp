@@ -21,6 +21,7 @@
 #include "GlassPanel.h"
 #include "LauncherActions.h"
 #include "LauncherWindow.h"
+#include "NocturneOpen.h"
 
 
 void
@@ -320,9 +321,9 @@ ResultView::OpenSelected()
 		else {
 			entry_ref ref;
 			if (get_ref_for_path(a.path, &ref) == B_OK)
-				be_roster->Launch(&ref);
+				Nocturne::OpenRef(ref);
 		}
 		return;
 	}
-	be_roster->Launch(&r->ref);
+	Nocturne::OpenRef(r->ref);
 }
