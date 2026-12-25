@@ -12,6 +12,10 @@ script=nocturne_activate
 [ -f "$settings/layout" ] && script=nocturne_upgrade
 [ -x "/boot/system/bin/$script" ] || exit 0
 mkdir -p "$settings/logs"
-# in the background: the package manager waits for this script, and this takes a while
-nohup "/boot/system/bin/$script" > "$settings/logs/$script.log" 2>&1 &
+# in the background: the package manager waits for this script, and this takes a while.
+# The fonts are not required by the package, because not every Haiku release has them in its
+# repositories; they are fetched when the repositories have them, and the Appearance page of
+# Nocturne Settings offers them otherwise.
+nohup sh -c "\"/boot/system/bin/$script\"; pkgman install -y inter jetbrains_mono || true" \
+	> "$settings/logs/$script.log" 2>&1 &
 exit 0
