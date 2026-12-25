@@ -77,7 +77,7 @@ Open the files in a browser. Each screen is a 1440×900 mockup in plain HTML and
 - clicking a window gives it the yellow tab, and windows drag by their tabs
 - Settings > Appearance > Window header switches the tab to a bar across the window, with minimize, zoom and close on the right
 - double-clicking a file in Tracker opens it in StyledEdit
-- ⌘ Space opens the launcher, which filters apps, mail, people and files as it types
+- ⌘ Space opens the launcher, which filters apps, mail, people and files as it types and also searches Haiku's User Guide (the Handbook) for the words: a hit shows the page and the text around the words, and opens in a Nocturne reader window instead of Haiku's help viewer, with the words marked, links to other pages of the guide, and Back and Forward (Alt + left and right arrow). The guide is read in the language of the system, English when there is none; Nocturne Settings > Launcher can turn the Handbook off
 - reading a mail lowers the unread count on the Mail dock tile
 - the Haiku menu in the top bar opens Nocturne Settings from Preferences
 - Settings switches the palette to sepia; the top bar and dock are the default layout, and the Deskbar stays available as an option

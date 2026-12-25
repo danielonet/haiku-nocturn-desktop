@@ -52,6 +52,8 @@ private:
 	int32 fSelected; // index into fRows
 	int32 fFilter; // -1 all
 	BString fFooter;
+	// what was typed: the words to mark in a page of the User Guide
+	BString fQueryText;
 	bool fSearching;
 };
 

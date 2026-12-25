@@ -56,7 +56,7 @@ enum {
 };
 
 static const int32 kThemeCount = 4;
-static const int32 kLauncherKinds = 5;
+static const int32 kLauncherKinds = 6;
 static const int32 kPageCount = 8;
 extern const char* const kPageNames[kPageCount];
 // what else a person may type to find a page

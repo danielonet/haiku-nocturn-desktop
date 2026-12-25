@@ -314,6 +314,7 @@ SettingsWindow::_SearchCard()
 		{"Mail", "mail", "application/x-vnd.Haiku-Mail", NULL},
 		{"People", "people", NULL, "/boot/system/apps/People"},
 		{"Files", "files", "application/x-vnd.Nocturne-Files", NULL},
+		{"Haiku Handbook", "handbook", NULL, "/boot/system/documentation/userguide"},
 		{"Actions", "actions", "application/x-vnd.Nocturne-Launcher", NULL}};
 	for (int32 i = 0; i < kLauncherKinds; i++) {
 		entry_ref ref;
