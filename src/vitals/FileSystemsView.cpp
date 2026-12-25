@@ -12,6 +12,7 @@
 #include <Path.h>
 #include <String.h>
 #include <View.h>
+#include <Window.h>
 #include <Volume.h>
 #include <VolumeRoster.h>
 #include <fs_info.h>
@@ -66,6 +67,11 @@ FileSystemsView::Refresh()
 	}
 	if (fSelected >= static_cast<int32>(fRows.size()))
 		fSelected = -1;
+	// the table is as tall as its rows, the room that is left goes to the applications
+	float height = kHeaderHeight + kRowHeight * static_cast<float>(fRows.size()) + 8;
+	SetExplicitMinSize(BSize(520, height));
+	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, height));
+	InvalidateLayout();
 	Invalidate();
 }
 
@@ -77,6 +83,13 @@ FileSystemsView::MouseDown(BPoint where)
 	fSelected = where.y >= kHeaderHeight && index < static_cast<int32>(fRows.size())
 		? index : -1;
 	Invalidate();
+
+	BMessage picked(kMsgVolumeSelected);
+	if (fSelected >= 0) {
+		picked.AddString("root", fRows[fSelected].directory);
+		picked.AddString("name", fRows[fSelected].name);
+	}
+	Window()->PostMessage(&picked);
 }
 
 
