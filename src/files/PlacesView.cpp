@@ -162,6 +162,17 @@ PlacesView::_AddPlaces()
 	if (find_directory(B_DESKTOP_DIRECTORY, &desktop) == B_OK)
 		_Add("Desktop", desktop.Path(), _FolderIcon(desktop.Path()), false);
 
+	// the applications, always there: the folders the launcher made when there are any, the
+	// folder of the system applications before that
+	BPath applications;
+	BPath settingsFolder;
+	if (Nocturne::SettingsFolder(settingsFolder) == B_OK
+		&& applications.SetTo(settingsFolder.Path(), "Nocturne/Applications") == B_OK
+		&& BEntry(applications.Path()).IsDirectory())
+		_Add("Applications", applications.Path(), _FolderIcon(applications.Path()), false);
+	else if (find_directory(B_SYSTEM_APPS_DIRECTORY, &applications) == B_OK)
+		_Add("Applications", applications.Path(), _FolderIcon(applications.Path()), false);
+
 	// the usual folders of a home folder, when they are there
 	static const char* const kUsual[] = {"Documents", "Downloads", "Pictures", "Music", "Videos",
 		"Code"};
