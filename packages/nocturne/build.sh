@@ -84,8 +84,6 @@ provides {
 }
 requires {
 	haiku
-	inter
-	jetbrains_mono
 }
 post-install-scripts {
 	"boot/post-install/nocturne.sh"
