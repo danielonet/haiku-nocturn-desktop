@@ -467,7 +467,8 @@ SettingsWindow::_ApplyColors()
 void
 SettingsWindow::_SaveComponentPages()
 {
-	static const char* kLauncherGroups[] = {"apps", "mail", "people", "files", "actions"};
+	static const char* kLauncherGroups[] = {"apps", "mail", "people", "files", "handbook",
+		"actions"};
 	for (int32 i = 0; i < kLauncherKinds; i++)
 		fLauncher.SetBool(kLauncherGroups[i], fLauncherChecks[i]->Value() == B_CONTROL_ON);
 	fLauncher.SetBool("footer", fLauncherFooter->Value() == B_CONTROL_ON);

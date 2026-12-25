@@ -13,12 +13,14 @@
 #include <GraphicsDefs.h>
 #include <InterfaceDefs.h>
 #include <ObjectList.h>
+#include <Path.h>
 #include <Roster.h>
 #include <SupportDefs.h>
 #include <View.h>
 #include <Window.h>
 
 #include "GlassPanel.h"
+#include "HandbookWindow.h"
 #include "LauncherActions.h"
 #include "LauncherWindow.h"
 #include "NocturneOpen.h"
@@ -90,6 +92,7 @@ ResultView::SetResults(const BObjectList<Result, true>& results, const char* que
 		fAll.AddItem(copy);
 	}
 	fFooter = "";
+	fQueryText = queryText;
 	if (queryText[0] != '\0')
 		fFooter << "BFS  (name==\"*" << queryText << "*\")";
 	Rebuild();
@@ -310,6 +313,11 @@ ResultView::OpenSelected()
 	if (r == NULL)
 		return;
 	fOwner->Close();
+	if (r->group == kHandbook) {
+		BPath path(&r->ref);
+		HandbookWindow::OpenPage(path.Path(), fQueryText.String());
+		return;
+	}
 	if (r->action >= 0) {
 		const Action& a = kActions[r->action];
 		if (a.signature != NULL)

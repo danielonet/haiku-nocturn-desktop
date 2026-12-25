@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+#include <vector>
+
 #include <Bitmap.h>
 #include <Entry.h>
 #include <Message.h>
@@ -19,6 +21,7 @@
 #include <Volume.h>
 #include <VolumeRoster.h>
 
+#include "HandbookIndex.h"
 #include "LauncherActions.h"
 #include "LauncherIcons.h"
 #include "LauncherSearch.h"
@@ -111,6 +114,31 @@ AddQueryResults(SearchJob* job, Group group, const char* predicate, int32 maxRes
 }
 
 
+// The pages of Haiku's User Guide that have the words in them. The text is the first lines
+// around the words, so that the person sees if this is the page.
+static void
+AddHandbookResults(SearchJob* job)
+{
+	if (!job->enabled[kHandbook])
+		return;
+	std::vector<HandbookHit> hits;
+	TheHandbookIndex().Search(job->text.String(), hits, kMaxPerGroup);
+	for (size_t i = 0; i < hits.size() && !job->IsCancelled(); i++) {
+		entry_ref ref;
+		if (get_ref_for_path(hits[i].path.String(), &ref) != B_OK)
+			continue;
+		Result* result = new Result;
+		result->group = kHandbook;
+		result->action = -1;
+		result->ref = ref;
+		result->title = hits[i].title;
+		result->subtitle = hits[i].snippet;
+		result->icon = IconFor(ref);
+		job->results.AddItem(result);
+	}
+}
+
+
 int32
 SearchThread(void* data)
 {
@@ -124,6 +152,9 @@ SearchThread(void* data)
 		BString predicate = GroupPredicate(kQueryGroups[i], escaped.String());
 		AddQueryResults(job, kQueryGroups[i], predicate.String(), kMaxPerGroup);
 	}
+
+	if (!job->IsCancelled())
+		AddHandbookResults(job);
 
 	// actions
 	if (job->actionsEnabled && !job->IsCancelled()) {

@@ -53,6 +53,7 @@ enum Group {
 	kMail,
 	kPeople,
 	kFiles,
+	kHandbook,
 	kActionGroup,
 	kGroupCount
 };
