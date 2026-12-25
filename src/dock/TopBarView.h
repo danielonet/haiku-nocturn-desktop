@@ -141,6 +141,7 @@ private:
 	BBitmap* fBackdrop;
 	int32 fTransparency;
 	bigtime_t fCaptureAt;
+	bool fSaverShown;
 	bigtime_t fCaptureAgainAt;
 	time_t fSettingsTime;
 };
