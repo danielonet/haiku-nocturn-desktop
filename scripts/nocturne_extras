@@ -1,0 +1,76 @@
+#!/bin/sh
+# Installs the extra programs that go well with Nocturne: Node.js (with npm), the Claude command
+# line tool and the Firefox web browser. Each one that is already there is skipped. What this
+# script installs is written to ~/config/settings/Nocturne/extras, one name per line, so that
+# nocturne_uninstall can offer to remove those and nothing else.
+#
+#   nocturne_extras
+PATH="/boot/system/bin:/boot/system/non-packaged/bin:$HOME/config/non-packaged/bin:$PATH"
+export PATH
+settings="$HOME/config/settings/Nocturne"
+record="$settings/extras"
+prefix="$HOME/config/non-packaged"
+nodejs=nodejs24
+# The newest version of the Claude command line tool that is plain JavaScript. Later versions
+# need a program built for the system, and there is none for Haiku ("native binary not
+# installed"), so this is the one that works here.
+claude=2.1.112
+
+mkdir -p "$settings"
+
+# the names of the packages that are installed: "firefox-155.0-1-x86_64.hpkg" gives "firefox"
+package_names() {
+	ls /boot/system/packages /boot/home/config/packages 2>/dev/null \
+		| sed -n 's/^\(.*\)-[0-9][^-]*-[0-9][0-9]*-[a-z0-9_]*\.hpkg$/\1/p'
+}
+
+has_package() {
+	package_names | grep -qx "$1"
+}
+
+# the extras that Nocturne installed stay in the record, also when the script runs again
+remember() {
+	grep -qx "$1" "$record" 2>/dev/null || echo "$1" >> "$record"
+}
+
+# 1. Node.js and npm
+if command -v node > /dev/null 2>&1 && command -v npm > /dev/null 2>&1; then
+	echo "Node.js and npm are installed: next"
+else
+	echo "Installing Node.js and npm"
+	if pkgman install -y "$nodejs" npm; then
+		# Node.js brings another version with it, which has to go with it
+		for name in $(package_names | grep '^nodejs[0-9]*$') npm; do
+			has_package "$name" && remember "$name"
+		done
+	else
+		echo "Node.js and npm were not installed" >&2
+	fi
+fi
+
+# 2. the Claude command line tool, with npm, for this user only
+if claude --version > /dev/null 2>&1; then
+	echo "Claude is installed: next"
+elif command -v npm > /dev/null 2>&1; then
+	echo "Installing the Claude command line tool"
+	if npm install -g --prefix "$prefix" "@anthropic-ai/claude-code@$claude"; then
+		remember claude
+	else
+		echo "The Claude command line tool was not installed" >&2
+	fi
+else
+	echo "The Claude command line tool needs npm, which is not installed" >&2
+fi
+
+# 3. Firefox
+if has_package firefox || [ -e /boot/system/apps/Firefox ]; then
+	echo "Firefox is installed: next"
+else
+	echo "Installing Firefox"
+	if pkgman install -y firefox; then
+		remember firefox
+	else
+		echo "Firefox was not installed" >&2
+	fi
+fi
+exit 0

@@ -5,7 +5,8 @@
 #   ./install.sh --keep-deskbar   same, but keep the Deskbar (no dock at login)
 #   ./install.sh --prebuilt DIR   install binaries already built into DIR (from ./install.sh --build-only DIR)
 #   ./install.sh --build-only DIR build into DIR, install nothing
-#   ./install.sh --extras         also install the 60-photo screen saver extension pack
+#   ./install.sh --extras         also install the 60-photo screen saver extension pack, and run
+#                                 nocturne_extras (Node.js, the Claude command line tool, Firefox)
 #   ./install.sh --no-activate    install, but do not switch the desktop to Nocturne yet
 #   ./install.sh --no-wallpaper   do not change the desktop background
 #
@@ -114,9 +115,9 @@ mkdir -p "$np/bin" "$np/apps/Nocturne" "$np/add-ons/decorators" "$np/add-ons/con
 	"$np/add-ons/Screen Savers"
 cp "$build_dir/nocturne_apply" "$build_dir/nocturne_look" "$build_dir/nocturne_wallpaper" "$build_dir/nocturne_icons" "$build_dir/nocturne_groups" "$build_dir/nocturne_sysicons" \
 	"$here/scripts/nocturne_start" "$here/scripts/nocturne_uninstall" \
-	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$here/scripts/nocturne_desktop" "$here/scripts/nocturne_tracker" "$np/bin/"
+	"$here/scripts/nocturne_purge" "$here/scripts/nocturne_logs" "$here/scripts/nocturne_desktop" "$here/scripts/nocturne_tracker" "$here/scripts/nocturne_extras" "$np/bin/"
 chmod +x "$np/bin/nocturne_start" "$np/bin/nocturne_uninstall" "$np/bin/nocturne_purge" \
-	"$np/bin/nocturne_logs" "$np/bin/nocturne_desktop" "$np/bin/nocturne_tracker"
+	"$np/bin/nocturne_logs" "$np/bin/nocturne_desktop" "$np/bin/nocturne_tracker" "$np/bin/nocturne_extras"
 for app in NocturneSettings NocturneLauncher NocturneDock Vitals NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer NocturneUninstall NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles NocturneFolderGuard; do
 	rm -f "$np/apps/Nocturne/$app"; cp "$build_dir/$app" "$np/apps/Nocturne/$app"
 done
@@ -152,6 +153,7 @@ sd="$np/data/artwork/screensaver/nocturne"
 mkdir -p "$sd"
 cp -R "$here/packages/nocturne_screensaver/images/." "$sd/"
 [ "$extras" = 1 ] && cp -R "$here/packages/nocturne_screensaver_extras/images/." "$sd/"
+[ "$extras" = 1 ] && "$np/bin/nocturne_extras"
 
 log "Installing wallpapers"
 mkdir -p "$np/data/artwork/nocturne"
