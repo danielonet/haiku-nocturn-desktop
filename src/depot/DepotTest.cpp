@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "IconArchive.h"
+#include "InstallProgress.h"
 #include "NocturneTest.h"
 #include "PackageCatalog.h"
 #include "PackageFilter.h"
@@ -267,6 +268,74 @@ TestIconArchive()
 }
 
 
+// The output pkgman printed when `tree` was installed on Haiku, line by line.
+static void
+TestInstallProgress()
+{
+	InstallProgress progress;
+	progress.Start("tree", false);
+	NOCTURNE_CHECK(progress.Phase() == kPhaseStarting);
+	NOCTURNE_CHECK(progress.Fraction() == 0);
+
+	progress.Feed("100% repochecksum-1 [65 bytes]");
+	NOCTURNE_CHECK(progress.Phase() == kPhaseStarting);
+	progress.Feed("Validating checksum for HaikuPorts...done.");
+	NOCTURNE_CHECK(progress.Phase() == kPhaseChecking);
+	progress.Feed("The following changes will be made:");
+	NOCTURNE_CHECK(progress.Phase() == kPhasePlan);
+	progress.Feed("  in system:");
+	progress.Feed("    install package tree-2.2.1-1 from repository HaikuPorts");
+	NOCTURNE_CHECK(progress.Changes().size() == 1);
+	NOCTURNE_CHECK_STRING(progress.Changes()[0].String(),
+		"install package tree-2.2.1-1 from repository HaikuPorts");
+
+	// the percentage of a download is redrawn: one line of the log for it
+	size_t before = progress.Lines().size();
+	progress.Feed("  40% tree-2.2.1-1-x86_64.hpkg [44.71 KiB]");
+	NOCTURNE_CHECK(progress.Phase() == kPhaseDownloading);
+	NOCTURNE_CHECK_STRING(progress.PhaseText().String(),
+		"Downloading tree-2.2.1-1-x86_64.hpkg 40%");
+	float middle = progress.Fraction();
+	progress.Feed("  100% tree-2.2.1-1-x86_64.hpkg [44.71 KiB]");
+	NOCTURNE_CHECK(progress.Lines().size() == before + 1);
+	NOCTURNE_CHECK(progress.Fraction() > middle);
+
+	// with several packages to download the bar goes on from one to the next
+	InstallProgress several;
+	several.Start("app", false);
+	several.Feed("The following changes will be made:");
+	several.Feed("    install package lib-1-1 from repository R");
+	several.Feed("    install package app-1-1 from repository R");
+	several.Feed("  100% lib-1-1-x86_64.hpkg [1 KiB]");
+	float afterFirst = several.Fraction();
+	several.Feed("  50% app-1-1-x86_64.hpkg [1 KiB]");
+	NOCTURNE_CHECK(several.Fraction() > afterFirst);
+	several.Feed("  100% app-1-1-x86_64.hpkg [1 KiB]");
+	NOCTURNE_CHECK(several.Fraction() < 0.81f && several.Fraction() > 0.79f);
+
+	progress.Feed("[system] Applying changes ...");
+	NOCTURNE_CHECK(progress.Phase() == kPhaseApplying);
+	NOCTURNE_CHECK(progress.Fraction() > 0.8f && progress.Fraction() < 1);
+	progress.Feed("[system] Cleaning up ...");
+	NOCTURNE_CHECK(progress.Phase() == kPhaseCleaning);
+	progress.Feed("   ");
+	progress.Finish(true);
+	NOCTURNE_CHECK(progress.Phase() == kPhaseDone);
+	NOCTURNE_CHECK(progress.Fraction() == 1);
+	NOCTURNE_CHECK_STRING(progress.PhaseText().String(), "Installed");
+	NOCTURNE_CHECK(!progress.Failed());
+
+	// a failure stays at the step it stopped at
+	progress.Start("nope", true);
+	progress.Feed("Validating checksum for HaikuPorts...done.");
+	progress.Finish(false);
+	NOCTURNE_CHECK(progress.Failed());
+	NOCTURNE_CHECK(progress.Phase() == kPhaseChecking);
+	NOCTURNE_CHECK_STRING(progress.PhaseText().String(), "Failed: Checking the package lists");
+	NOCTURNE_CHECK(progress.Lines().size() == 1);
+}
+
+
 int
 main()
 {
@@ -275,5 +344,6 @@ main()
 	TestKinds();
 	TestCategories();
 	TestIconArchive();
+	TestInstallProgress();
 	return NocturneTestResult();
 }
