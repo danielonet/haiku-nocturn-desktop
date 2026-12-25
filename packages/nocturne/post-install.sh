@@ -16,6 +16,8 @@ mkdir -p "$settings/logs"
 # The fonts are not required by the package, because not every Haiku release has them in its
 # repositories; they are fetched when the repositories have them, and the Appearance page of
 # Nocturne Settings offers them otherwise.
-nohup sh -c "\"/boot/system/bin/$script\"; pkgman install -y inter jetbrains_mono || true" \
+# Full paths: the package manager starts this script with a PATH that has no sh or pkgman.
+nohup /boot/system/bin/sh -c \
+	"\"/boot/system/bin/$script\"; /boot/system/bin/pkgman install -y inter jetbrains_mono || true" \
 	> "$settings/logs/$script.log" 2>&1 &
 exit 0
