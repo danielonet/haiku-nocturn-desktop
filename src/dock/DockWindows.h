@@ -20,12 +20,17 @@ struct WindowEntry {
 	BString name;
 	uint32 workspaces;
 	bool minimized;
+	bool zoomable;
 	BRect frame;
 };
 
 
 // The titled, normal windows of other apps, as the Deskbar's window list shows them.
 std::vector<WindowEntry> ListWindows(team_id ownTeam);
+
+// False for a dialog-like window (one that can not be zoomed) of an app that also has a window
+// that can: it shows on the tile of the app, not on a tile of its own.
+bool HasOwnTile(const std::vector<WindowEntry>& windows, size_t index);
 
 // True when one of the windows belongs to the app with the signature.
 bool HasWindowOf(const std::vector<WindowEntry>& windows, const BString& signature);

@@ -16,7 +16,7 @@ InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame)
 	:
 	BWindow(BRect(parentFrame.left + 40, parentFrame.top + 60, parentFrame.left + 659,
 			parentFrame.top + 599),
-		"Details", B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS),
+		"Details", B_TITLED_WINDOW, B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS),
 	fRemoving(false),
 	fFileCount(0)
 {

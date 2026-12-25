@@ -533,7 +533,7 @@ DockView::Rebuild()
 	// the other open windows come after the pinned items, then the running apps that have none
 	bool separated = false;
 	for (size_t i = 0; i < windows.size(); i++) {
-		if (onPinnedTile[i])
+		if (onPinnedTile[i] || !HasOwnTile(windows, i))
 			continue;
 		app_info info;
 		bool hasInfo = be_roster->GetRunningAppInfo(windows[i].team, &info) == B_OK;
