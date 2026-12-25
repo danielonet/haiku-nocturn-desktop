@@ -48,6 +48,7 @@ ListWindows(team_id ownTeam)
 			entry.name = info->name;
 			entry.workspaces = info->workspaces;
 			entry.minimized = info->is_mini;
+			entry.zoomable = (info->flags & B_NOT_ZOOMABLE) == 0;
 			float border = info->border_size;
 			entry.frame.Set(info->window_left - border, info->window_top - border,
 				info->window_right + border, info->window_bottom + border);
@@ -57,6 +58,19 @@ ListWindows(team_id ownTeam)
 	}
 	free(tokens);
 	return windows;
+}
+
+
+bool
+HasOwnTile(const std::vector<WindowEntry>& windows, size_t index)
+{
+	if (windows[index].zoomable)
+		return true;
+	for (size_t i = 0; i < windows.size(); i++) {
+		if (i != index && windows[i].team == windows[index].team && windows[i].zoomable)
+			return false;
+	}
+	return true;
 }
 
 

@@ -27,7 +27,28 @@ MakeWindow(int32 token, const char* name, uint32 workspaces, bool minimized)
 	entry.name = name;
 	entry.workspaces = workspaces;
 	entry.minimized = minimized;
+	entry.zoomable = true;
 	return entry;
+}
+
+
+static void
+TestHasOwnTile()
+{
+	std::vector<WindowEntry> windows;
+	windows.push_back(MakeWindow(1, "Depot", 1, false));
+	windows.push_back(MakeWindow(2, "Details", 1, false));
+	windows[1].zoomable = false;
+	NOCTURNE_CHECK(HasOwnTile(windows, 0));
+	NOCTURNE_CHECK(!HasOwnTile(windows, 1));
+
+	// a dialog of another app, or an app that has nothing else, keeps its tile
+	windows[1].team = 2;
+	NOCTURNE_CHECK(HasOwnTile(windows, 1));
+	windows[1].team = 1;
+	windows[0].zoomable = false;
+	NOCTURNE_CHECK(HasOwnTile(windows, 0));
+	NOCTURNE_CHECK(HasOwnTile(windows, 1));
 }
 
 
@@ -265,6 +286,7 @@ int
 main()
 {
 	TestWindowSignature();
+	TestHasOwnTile();
 	TestWindowsOnDesktop();
 	TestKeymapAbbreviation();
 	TestMagnifierWave();
