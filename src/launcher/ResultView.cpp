@@ -58,7 +58,8 @@ ResultView::ResultView(LauncherWindow* owner)
 	fRowCount(0),
 	fSelected(0),
 	fFilter(-1),
-	fSearching(false)
+	fSearching(false),
+	fMaxHeight(0)
 {
 	// the view paints the glass itself, see Draw()
 	SetViewColor(B_TRANSPARENT_COLOR);
@@ -128,6 +129,13 @@ ResultView::Rebuild()
 			count++;
 		}
 	}
+	// rows that would not fit are left out from the end, with a header that is left alone
+	while (fMaxHeight > 0 && PreferredHeight() > fMaxHeight && fShown.CountItems() > 1) {
+		fShown.RemoveItemAt(fShown.CountItems() - 1);
+		fRowCount--;
+		if (fRows[fRowCount - 1].header)
+			fRowCount--;
+	}
 	fSelected = 0;
 	while (fSelected < fRowCount && fRows[fSelected].header)
 		fSelected++;
@@ -145,6 +153,13 @@ ResultView::PreferredHeight() const
 	for (int32 i = 0; i < fRowCount; i++)
 		h += fRows[i].header ? kHeaderHeight : kRowHeight;
 	return h + 12;
+}
+
+
+void
+ResultView::SetMaxHeight(float height)
+{
+	fMaxHeight = height;
 }
 
 

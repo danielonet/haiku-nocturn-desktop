@@ -30,6 +30,7 @@ public:
 
 	void SetGroupFilter(int32 group);
 	float PreferredHeight() const;
+	void SetMaxHeight(float height);
 
 	bool IsEmpty() const;
 	bool IsSearching() const;
@@ -55,6 +56,7 @@ private:
 	// what was typed: the words to mark in a page of the User Guide
 	BString fQueryText;
 	bool fSearching;
+	float fMaxHeight; // 0 for no limit
 };
 
 
