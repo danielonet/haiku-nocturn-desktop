@@ -20,6 +20,17 @@ static const uint32 kMsgSearch = 'srch';
 static const uint32 kMsgQuitTeam = 'qtem';
 static const uint32 kMsgKillTeam = 'ktem';
 static const uint32 kMsgSort = 'sort';
+static const uint32 kMsgVolumeSelected = 'vsel';
+static const uint32 kMsgAppsScanned = 'asca';
+static const uint32 kMsgAppPicked = 'apck';
+static const uint32 kMsgUninstallApp = 'uapp';
+static const uint32 kMsgUninstallPlanned = 'upln';
+static const uint32 kMsgUninstallConfirmed = 'ucon';
+static const uint32 kMsgUninstallDone = 'udon';
+static const uint32 kMsgCleanup = 'clup';
+static const uint32 kMsgCleanupPlanned = 'cpln';
+static const uint32 kMsgCleanupChosen = 'cchs';
+static const uint32 kMsgCleanupDone = 'cdon';
 
 static const rgb_color kProcessorColor = {53, 132, 228, 255};
 static const rgb_color kMemoryColor = {200, 70, 150, 255};

@@ -7,7 +7,14 @@
 // Checks the numbers behind Vitals with known values: `make test`, then ./VitalsTest.
 
 
+#include <unistd.h>
+
+#include <Directory.h>
+#include <Entry.h>
+#include <File.h>
+
 #include "History.h"
+#include "InstalledApps.h"
 #include "ProcessRow.h"
 #include "VitalsFormat.h"
 #include "VitalsSampling.h"
@@ -174,6 +181,62 @@ TestTeamName()
 }
 
 
+static void
+TestInstalledApps()
+{
+	BString name;
+	BString version;
+	NOCTURNE_CHECK(ParsePackageFileName("ale_libs-0.9.2~git-1-x86_64.hpkg", &name, &version));
+	NOCTURNE_CHECK_STRING(name.String(), "ale_libs");
+	NOCTURNE_CHECK_STRING(version.String(), "0.9.2~git-1");
+	NOCTURNE_CHECK(ParsePackageFileName("haiku-r1~beta6_hrev59866-1-x86_64.hpkg", &name,
+		&version));
+	NOCTURNE_CHECK_STRING(name.String(), "haiku");
+	NOCTURNE_CHECK(!ParsePackageFileName("notes.txt", &name, &version));
+	NOCTURNE_CHECK(!ParsePackageFileName("x-1.hpkg", &name, &version));
+
+	std::vector<BString> names;
+	names.push_back("state_3");
+	names.push_back("state_1");
+	names.push_back("state_5");
+	names.push_back("state_2");
+	names.push_back("state_4");
+	std::vector<BString> old = OldStates(names, 3);
+	NOCTURNE_CHECK(old.size() == 2);
+	NOCTURNE_CHECK_STRING(old[0].String(), "state_1");
+	NOCTURNE_CHECK_STRING(old[1].String(), "state_2");
+	NOCTURNE_CHECK(OldStates(names, 5).empty());
+	NOCTURNE_CHECK(OldStates(names, 9).empty());
+}
+
+
+static void
+TestRemoveTree()
+{
+	BString folder("/tmp/vitals-test-");
+	folder << static_cast<int32>(getpid());
+	BString inner(folder);
+	inner << "/a/b";
+	create_directory(inner.String(), 0755);
+	BString file(inner);
+	file << "/data";
+	BFile data(file.String(), B_CREATE_FILE | B_WRITE_ONLY);
+	data.Write("12345", 5);
+	data.Unset();
+	// a link out of the tree must not be followed
+	BString link(folder);
+	link << "/a/out";
+	symlink("/tmp", link.String());
+
+	NOCTURNE_CHECK(TreeSize(folder.String()) >= 5);
+	NOCTURNE_CHECK(RemoveTree(folder.String()) == B_OK);
+	BEntry gone(folder.String());
+	NOCTURNE_CHECK(!gone.Exists());
+	BEntry tmp("/tmp");
+	NOCTURNE_CHECK(tmp.Exists());
+}
+
+
 int
 main()
 {
@@ -184,5 +247,7 @@ main()
 	TestCompareProcessRows();
 	TestSampling();
 	TestTeamName();
+	TestInstalledApps();
+	TestRemoveTree();
 	return NocturneTestResult();
 }

@@ -31,6 +31,7 @@
 #include <View.h>
 #include <Window.h>
 
+#include "AppsPanel.h"
 #include "NocturneFormat.h"
 #include "ProcessHeader.h"
 #include "VitalsDefs.h"
@@ -118,6 +119,15 @@ VitalsWindow::MessageReceived(BMessage* message)
 				kill_team(team);
 			break;
 		}
+		case kMsgVolumeSelected:
+		{
+			BString root;
+			BString name;
+			message->FindString("root", &root);
+			message->FindString("name", &name);
+			fAppsPanel->SetVolume(root.String(), name.String());
+			break;
+		}
 		default:
 			BWindow::MessageReceived(message);
 	}
@@ -201,6 +211,8 @@ VitalsWindow::_Build()
 	files->SetLayout(filesLayout);
 	fFileSystems = new FileSystemsView();
 	filesLayout->AddView(fFileSystems);
+	fAppsPanel = new AppsPanel();
+	filesLayout->AddView(fAppsPanel, 10);
 	fPages->AddView(files);
 
 	// processes

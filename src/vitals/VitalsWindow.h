@@ -16,6 +16,7 @@
 #include <TextControl.h>
 #include <Window.h>
 
+#include "AppsPanel.h"
 #include "FileSystemsView.h"
 #include "GraphView.h"
 #include "History.h"
@@ -73,6 +74,7 @@ private:
 	GraphView* fNetworkGraph;
 	StatsView* fNetworkStats;
 	FileSystemsView* fFileSystems;
+	AppsPanel* fAppsPanel;
 	BTextControl* fSearch;
 	BListView* fProcessList;
 };
