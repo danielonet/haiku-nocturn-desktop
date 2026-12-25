@@ -12,6 +12,7 @@
 
 #include <Application.h>
 #include <Alert.h>
+#include <AutoLocker.h>
 #include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <PopUpMenu.h>
@@ -24,6 +25,7 @@
 
 #include "DepotDefs.h"
 #include "DepotLoader.h"
+#include "InstallDetailsWindow.h"
 
 
 // The window frame: as large as the design, but never larger than the screen.
@@ -303,6 +305,27 @@ DepotWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgInstallLine:
+			_InstallLine(message);
+			break;
+
+		case kMsgInstallFiles:
+		{
+			BMessage files(kMsgDetailsState);
+			BString file;
+			for (int32 i = 0; message->FindString("file", i, &file) == B_OK; i++) {
+				fFiles.push_back(file);
+				files.AddString("file", file);
+			}
+			if (fDetailsWindow.IsValid())
+				fDetailsWindow.SendMessage(&files);
+			break;
+		}
+
+		case kMsgDetails:
+			_ShowDetails();
+			break;
+
 		case kMsgInstallDone:
 			_Installed(message);
 			break;
@@ -406,11 +429,65 @@ DepotWindow::_Change(const char* name, bool remove)
 	if (fInstalling)
 		return;
 	fInstalling = true;
+	fProgress.Start(name, remove);
+	fFiles.clear();
+	if (fDetailsWindow.IsValid()) {
+		BMessage reset(kMsgDetailsState);
+		reset.AddBool("reset", true);
+		InstallDetailsWindow::AddState(&reset, fProgress);
+		fDetailsWindow.SendMessage(&reset);
+	}
 	fDetail->SetBusy(true, remove);
 	BString text(remove ? "Removing " : "Installing ");
 	text << name << B_UTF8_ELLIPSIS;
 	fStatus->SetText(text.String());
 	DepotLoader::ChangePackage(BMessenger(this), name, remove);
+}
+
+
+// A line pkgman printed: the log and the step it is at, for the Details window.
+void
+DepotWindow::_InstallLine(BMessage* message)
+{
+	BString line;
+	if (message->FindString("line", &line) != B_OK)
+		return;
+	fProgress.Feed(line);
+	if (fDetailsWindow.IsValid()) {
+		BMessage state(kMsgDetailsState);
+		InstallDetailsWindow::AddState(&state, fProgress);
+		state.AddString("line", fProgress.Lines().back());
+		fDetailsWindow.SendMessage(&state);
+	}
+}
+
+
+// Opens the Details window, or brings it forward, and tells it everything so far.
+void
+DepotWindow::_ShowDetails()
+{
+	if (!fDetailsWindow.IsValid()) {
+		InstallDetailsWindow* window = new InstallDetailsWindow(Frame());
+		fDetailsWindow = BMessenger(window);
+		window->Show();
+		BMessage everything(kMsgDetailsState);
+		everything.AddBool("reset", true);
+		InstallDetailsWindow::AddState(&everything, fProgress);
+		for (size_t i = 0; i < fProgress.Lines().size(); i++)
+			everything.AddString("line", fProgress.Lines()[i]);
+		for (size_t i = 0; i < fFiles.size(); i++)
+			everything.AddString("file", fFiles[i]);
+		fDetailsWindow.SendMessage(&everything);
+		return;
+	}
+	BLooper* looper = NULL;
+	fDetailsWindow.Target(&looper);
+	if (looper != NULL) {
+		AutoLocker<BLooper> locker(looper);
+		BWindow* window = dynamic_cast<BWindow*>(looper);
+		if (locker.IsLocked() && window != NULL)
+			window->Activate();
+	}
 }
 
 
@@ -428,6 +505,13 @@ DepotWindow::_Installed(BMessage* message)
 	message->FindInt32("result", &result);
 	message->FindBool("remove", &remove);
 	message->FindString("output", &output);
+
+	fProgress.Finish(result == B_OK);
+	if (fDetailsWindow.IsValid()) {
+		BMessage state(kMsgDetailsState);
+		InstallDetailsWindow::AddState(&state, fProgress);
+		fDetailsWindow.SendMessage(&state);
+	}
 
 	BString text;
 	if (result != B_OK || fInstalled == NULL) {

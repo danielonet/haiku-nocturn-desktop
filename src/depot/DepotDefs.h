@@ -27,6 +27,10 @@ static const uint32 kMsgInstall = 'dpin';
 static const uint32 kMsgUninstall = 'dpun';
 static const uint32 kMsgUninstallConfirmed = 'dpuc';
 static const uint32 kMsgInstallDone = 'dpid';
+static const uint32 kMsgInstallLine = 'dpil';
+static const uint32 kMsgInstallFiles = 'dpif';
+static const uint32 kMsgDetails = 'dpde';
+static const uint32 kMsgDetailsState = 'dpds';
 
 // The lists are fetched again after a day.
 static const int32 kMaxAgeSeconds = 24 * 60 * 60;

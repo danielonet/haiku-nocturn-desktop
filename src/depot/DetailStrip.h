@@ -40,7 +40,8 @@ public:
 			// index into the catalog, or -1 for nothing
 			void				Show(int32 packageIndex);
 			int32				PackageIndex() const;
-			// the Install button is off while a package is being installed
+			// the Install button is off while a package is being installed, and the Details
+			// button is on
 			void				SetBusy(bool busy, bool removing = false);
 			void				UpdateInstallButton();
 			// the height of the strip as it is now, folded or open
@@ -56,6 +57,8 @@ public:
 private:
 			void				_PlaceChildren();
 			float				_TextRight() const;
+			// the left edge of the buttons
+			float				_ButtonsLeft() const;
 			void				_DrawFolded(const DepotPackage& package, rgb_color text,
 									rgb_color dim);
 			void				_DrawFact(BPoint at, const char* label, const char* value,
@@ -70,6 +73,7 @@ private:
 			bool				fBusy;
 			bool				fRemoving;
 			BButton*			fInstall;
+			BButton*			fDetails;
 			BTextView*			fDescription;
 			BScrollView*		fDescriptionScroll;
 };

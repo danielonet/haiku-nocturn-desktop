@@ -57,6 +57,7 @@ DetailStrip::DetailStrip(BRect frame)
 	fBusy(false),
 	fRemoving(false),
 	fInstall(NULL),
+	fDetails(NULL),
 	fDescription(NULL),
 	fDescriptionScroll(NULL)
 {
@@ -66,6 +67,9 @@ DetailStrip::DetailStrip(BRect frame)
 	fInstall = new BButton("install", "Install", new BMessage(kMsgInstall));
 	fInstall->SetEnabled(false);
 	AddChild(fInstall);
+	fDetails = new BButton("details", "Details", new BMessage(kMsgDetails));
+	fDetails->SetEnabled(false);
+	AddChild(fDetails);
 
 	// the description has a scroll bar of its own for when it is longer than the room
 	fDescription = new BTextView("description", B_WILL_DRAW | B_FRAME_EVENTS);
@@ -144,6 +148,7 @@ DetailStrip::UpdateInstallButton()
 	fInstall->SetLabel(label);
 	fInstall->SetMessage(new BMessage(installed ? kMsgUninstall : kMsgInstall));
 	fInstall->SetEnabled(fPackage >= 0 && !fBusy);
+	fDetails->SetEnabled(fBusy);
 	_PlaceChildren();
 	Invalidate();
 }
@@ -191,6 +196,7 @@ void
 DetailStrip::AttachedToWindow()
 {
 	fInstall->SetTarget(Window());
+	fDetails->SetTarget(Window());
 	rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
 	rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
 	BFont small(be_plain_font);
@@ -211,6 +217,13 @@ DetailStrip::FrameResized(float width, float height)
 }
 
 
+float
+DetailStrip::_ButtonsLeft() const
+{
+	return fDetails->Frame().left;
+}
+
+
 // The right edge of the name, the summary and the description: the facts and the rating take
 // the room on the right, unless the strip is narrow.
 float
@@ -227,13 +240,14 @@ void
 DetailStrip::_PlaceChildren()
 {
 	fInstall->ResizeToPreferred();
-	if (fFolded) {
-		fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
-			(Bounds().Height() - fInstall->Bounds().Height()) / 2);
+	fDetails->ResizeToPreferred();
+	// the Install button keeps its place at the right end; Details is next to it
+	float buttonTop = fFolded ? (Bounds().Height() - fInstall->Bounds().Height()) / 2
+		: Bounds().bottom - kPadding - fInstall->Bounds().Height();
+	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(), buttonTop);
+	fDetails->MoveTo(fInstall->Frame().left - 8 - fDetails->Bounds().Width(), buttonTop);
+	if (fFolded)
 		return;
-	}
-	fInstall->MoveTo(Bounds().right - kPadding - fInstall->Bounds().Width(),
-		Bounds().bottom - kPadding - fInstall->Bounds().Height());
 
 	float left = kPadding + kTileSize + 16;
 	float top = kPadding + kDescriptionTop;
@@ -271,7 +285,7 @@ DetailStrip::_DrawFolded(const DepotPackage& package, rgb_color text, rgb_color 
 	}
 
 	float left = kPadding + kFoldedIconSize + 12;
-	float right = fInstall->Frame().left - 44;
+	float right = _ButtonsLeft() - 44;
 	BFont title(be_bold_font);
 	title.SetSize(be_plain_font->Size() * 1.1f);
 	SetFont(&title);
@@ -296,7 +310,7 @@ DetailStrip::_DrawFolded(const DepotPackage& package, rgb_color text, rgb_color 
 
 	// the arrow that opens it again
 	SetHighColor(dim);
-	float arrowX = fInstall->Frame().left - 24;
+	float arrowX = _ButtonsLeft() - 24;
 	FillTriangle(BPoint(arrowX - 5, middle + 3), BPoint(arrowX + 5, middle + 3),
 		BPoint(arrowX, middle - 3));
 }

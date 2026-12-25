@@ -14,6 +14,7 @@
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <Message.h>
+#include <Messenger.h>
 #include <ScrollView.h>
 #include <String.h>
 #include <StringView.h>
@@ -23,6 +24,7 @@
 #include "DetailStrip.h"
 #include "HeaderView.h"
 #include "IconArchive.h"
+#include "InstallProgress.h"
 #include "NocturneLog.h"
 #include "PackageCatalog.h"
 #include "PackageFilter.h"
@@ -46,6 +48,8 @@ private:
 			void				_ToggleKind(int32 kind);
 			void				_Installed(BMessage* message);
 			void				_Change(const char* name, bool remove);
+			void				_InstallLine(BMessage* message);
+			void				_ShowDetails();
 			void				_BuildRepositoriesMenu();
 			void				_LaunchApplication(const char* signature, const char* fallback);
 
@@ -71,6 +75,10 @@ private:
 			bool				fLoading;
 			bool				fRefreshingRepositories;
 			bool				fInstalling;
+			// what the install that runs or ran last has done, for the Details window
+			InstallProgress		fProgress;
+			std::vector<BString> fFiles;
+			BMessenger			fDetailsWindow;
 };
 
 

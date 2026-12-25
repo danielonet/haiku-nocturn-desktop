@@ -3,12 +3,15 @@ include $(ROOT)/src/Makefile.common
 all: NocturneDepot
 SOURCES = Depot.cpp DepotApp.cpp DepotWindow.cpp HeaderView.cpp PackageGridView.cpp \
 	DetailStrip.cpp DepotLoader.cpp DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp \
-	IconArchive.cpp DepotDrawing.cpp
-LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp \
+	IconArchive.cpp DepotDrawing.cpp InstallProgress.cpp InstallDetailsWindow.cpp
+LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp InstallProgress.cpp \
+	$(ROOT)/src/settings/InstallOutput.cpp \
 	$(ROOT)/src/common/NocturneWeatherParse.cpp
+CXXFLAGS += -I$(ROOT)/src/settings
 LIBS = -lbe -lpackage -lz -L/boot/system/develop/lib -lshared
 
-NocturneDepot: $(SOURCES) $(ROOT)/src/common/NocturneWeatherParse.cpp \
+NocturneDepot: $(SOURCES) $(ROOT)/src/settings/InstallOutput.cpp \
+		$(ROOT)/src/common/NocturneWeatherParse.cpp \
 		$(ROOT)/src/common/NocturneDrawing.cpp $(ROOT)/src/common/NocturneOwnIcon.cpp \
 		$(ROOT)/src/common/NocturneSettings.cpp Depot.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)

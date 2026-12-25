@@ -20,6 +20,7 @@
 #include "DepotDefs.h"
 #include "DepotFetch.h"
 #include "IconArchive.h"
+#include "InstallOutput.h"
 #include "NocturneLog.h"
 #include "PackageCatalog.h"
 
@@ -155,6 +156,35 @@ struct InstallRequest {
 };
 
 
+// The files a package puts in the system, one path to a line, from the package file. Empty when
+// there is no such file. The name has been checked: it holds no more than letters, digits and
+// _ - + .
+void
+SendPackageFiles(const BMessenger& target, const char* name)
+{
+	BString command("package list -p /boot/system/packages/'");
+	command << name << "'-[0-9]*.hpkg 2>/dev/null";
+	FILE* pipe = popen(command.String(), "r");
+	if (pipe == NULL)
+		return;
+	BMessage files(kMsgInstallFiles);
+	BString line;
+	for (;;) {
+		int character = fgetc(pipe);
+		if (character == '\n' || character == EOF) {
+			if (line.Length() > 0)
+				files.AddString("file", line);
+			line = "";
+			if (character == EOF)
+				break;
+		} else
+			line << static_cast<char>(character);
+	}
+	pclose(pipe);
+	target.SendMessage(&files);
+}
+
+
 int32
 InstallThread(void* data)
 {
@@ -162,20 +192,31 @@ InstallThread(void* data)
 	BString command;
 	command << (request->remove ? "pkgman uninstall -y '" : "pkgman install -y '")
 		<< request->name << "' 2>&1";
+	// what a removal takes away is known only before it
+	if (request->remove)
+		SendPackageFiles(request->target, request->name);
 	BString output;
 	status_t result = B_ERROR;
 	FILE* pipe = popen(command.String(), "r");
 	if (pipe != NULL) {
-		char buffer[512];
+		BString line;
+		int32 escape = 0;
 		for (;;) {
-			size_t size = fread(buffer, 1, sizeof(buffer) - 1, pipe);
-			if (size == 0)
+			int character = fgetc(pipe);
+			if (FeedInstallOutput(character, escape, line)) {
+				if (line.Trim().Length() > 0) {
+					BMessage progress(kMsgInstallLine);
+					progress.AddString("line", line);
+					request->target.SendMessage(&progress);
+					// only the end is of use: it says what went wrong
+					output << line << '\n';
+					if (output.Length() > 2000)
+						output.Remove(0, output.Length() - 1000);
+				}
+				line = "";
+			}
+			if (character == EOF)
 				break;
-			buffer[size] = '\0';
-			output << buffer;
-			// only the end is of use: it says what went wrong
-			if (output.Length() > 2000)
-				output.Remove(0, output.Length() - 1000);
 		}
 		result = pclose(pipe) == 0 ? B_OK : B_ERROR;
 	}
@@ -183,9 +224,12 @@ InstallThread(void* data)
 		Nocturne::Log::Error("depot: %s %s failed", request->remove ? "removing" : "installing",
 			request->name.String());
 		Nocturne::Log::Error("depot: %s", output.String());
-	} else
+	} else {
 		Nocturne::Log::Info("depot: %s %s", request->remove ? "removed" : "installed",
 			request->name.String());
+		if (!request->remove)
+			SendPackageFiles(request->target, request->name);
+	}
 
 	// the last line that says something
 	output.Trim();

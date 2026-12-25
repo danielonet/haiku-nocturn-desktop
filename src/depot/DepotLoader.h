@@ -21,7 +21,9 @@ public:
 
 	// Runs "pkgman install -y" (or "pkgman uninstall -y" when remove is true) for the package in a
 	// thread, then sends target kMsgInstallDone with the "package", "remove", a "result" that is
-	// B_OK when it worked and the last "output" of pkgman.
+	// B_OK when it worked and the last "output" of pkgman. Each finished line pkgman prints goes
+	// to target as kMsgInstallLine ("line") while it runs, and the files of the package as
+	// kMsgInstallFiles (a "file" for each): before a removal, after an install that worked.
 	static	void				ChangePackage(const BMessenger& target, const char* name,
 									bool remove);
 };
