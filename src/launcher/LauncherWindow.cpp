@@ -287,14 +287,20 @@ void
 LauncherWindow::_ShowResults()
 {
 	BString text = fInput->Text();
-	fResults->SetResults(fResultList, text.String());
+	float footerHeight = fSettings.GetBool("footer", true) ? kFooterHeight : 0;
 
 	float top = 4 + kInputHeight;
 	float foldersHeight = 0;
-	if (_FoldersWanted() && fFolders->HasContent())
-		fFolders->SetMaxHeight(BScreen().Frame().Height() - 120 - top
-			- (fSettings.GetBool("footer", true) ? kFooterHeight : 0) - 80);
+	if (_FoldersWanted() && fFolders->HasContent()) {
+		fFolders->SetMaxHeight(BScreen().Frame().Height() - 120 - top - footerHeight - 80);
 		foldersHeight = fFolders->PreferredHeight();
+	}
+
+	// the window stays on the screen: results that do not fit are left out
+	fResults->SetMaxHeight(
+		BScreen().Frame().Height() - 120 - top - foldersHeight - footerHeight - 80);
+	fResults->SetResults(fResultList, text.String());
+
 	if (foldersHeight > 0) {
 		_SetVisible(fFolders, fFoldersShown, true);
 		fFolders->MoveTo(0, top);
@@ -321,9 +327,7 @@ LauncherWindow::_ShowResults()
 		_SetVisible(fResults, fResultsShown, false);
 		fFolders->Invalidate();
 	}
-	ResizeTo(kWidth - 1,
-		top + foldersHeight + resultsHeight
-			+ (fSettings.GetBool("footer", true) ? kFooterHeight : 0));
+	ResizeTo(kWidth - 1, top + foldersHeight + resultsHeight + footerHeight);
 }
 
 
