@@ -616,6 +616,29 @@ TestAppFolders()
 		NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
 		NOCTURNE_CHECK(BEntry(linkPath.String()).Exists());
 		NOCTURNE_CHECK(!BEntry(numbered.String()).Exists());
+
+		// also when the manifest does not know the numbered link
+		BString manifest3 = ReadFile(manifestPath);
+		BString recordedLine("link\t");
+		recordedLine << plain << '\t' << target << '\n';
+		manifest3.ReplaceAll(recordedLine.String(), "");
+		WriteFile(manifestPath, manifest3.String());
+		NOCTURNE_CHECK(rename(linkPath.String(), numbered.String()) == 0);
+		NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
+		NOCTURNE_CHECK(BEntry(linkPath.String()).Exists());
+		NOCTURNE_CHECK(!BEntry(numbered.String()).Exists());
+
+		// a name that is not a number is the user's own and stays
+		BString named(linkPath);
+		named << " copy";
+		NOCTURNE_CHECK(rename(linkPath.String(), named.String()) == 0);
+		NOCTURNE_CHECK(AppFolders::Sync(catalog) == B_OK);
+		NOCTURNE_CHECK(BEntry(named.String()).Exists());
+		NOCTURNE_CHECK(!BEntry(linkPath.String()).Exists());
+		NOCTURNE_CHECK(rename(named.String(), linkPath.String()) == 0);
+
+		// Remove deletes what the manifest lists, so a link it never knew is taken away here
+		unlink(linkPath.String());
 	}
 
 	NOCTURNE_CHECK(AppFolders::RenameFolder("Internet", "Net") == B_OK);
