@@ -20,6 +20,7 @@
 #include <SupportDefs.h>
 #include <Window.h>
 #include <WindowInfo.h>
+#include <WindowPrivate.h>
 
 #include "DockDefs.h"
 
@@ -70,6 +71,30 @@ HasWindowOf(const std::vector<WindowEntry>& windows, const BString& signature)
 			return true;
 	}
 	return false;
+}
+
+
+// True while the screen saver covers the screen. A copy of the screen taken then is a picture
+// of the saver, which stays on the bars after it has gone.
+bool
+ScreenSaverShown(team_id ownTeam)
+{
+	bool shown = false;
+	int32 count = 0;
+	int32* tokens = get_token_list(-1, &count);
+	if (tokens == NULL)
+		return false;
+
+	for (int32 i = 0; i < count && !shown; i++) {
+		client_window_info* info = get_window_info(tokens[i]);
+		if (info == NULL)
+			continue;
+		shown = info->team != ownTeam && info->feel == kWindowScreenFeel
+			&& info->show_hide_level <= 0;
+		free(info);
+	}
+	free(tokens);
+	return shown;
 }
 
 

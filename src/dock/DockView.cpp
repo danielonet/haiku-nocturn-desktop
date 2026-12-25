@@ -1250,9 +1250,9 @@ DockView::CaptureCorners()
 		return;
 	BWindow* window = Window();
 	BRect frame = window->Frame();
-	if (MouseInside(frame)) {
-		// the pointer would be in the copy: the next tick sees a signature that is out of date
-		// and asks again
+	if (MouseInside(frame) || ScreenSaverShown(be_app->Team())) {
+		// the pointer or the screen saver would be in the copy: the next tick sees a signature
+		// that is out of date and asks again
 		fBehindSignature = "deferred";
 		fCornersWanted = false;
 		return;

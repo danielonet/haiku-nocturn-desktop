@@ -85,6 +85,7 @@ TopBarView::TopBarView(BRect frame)
 	fBackdrop(NULL),
 	fTransparency(100),
 	fCaptureAt(0),
+	fSaverShown(false),
 	fCaptureAgainAt(0),
 	fSettingsTime(0)
 {
@@ -153,7 +154,14 @@ TopBarView::Pulse()
 		}
 		changed = true;
 	}
-	if (fCaptureAt != 0 && system_time() >= fCaptureAt) {
+	// what the screen saver shows must not be copied, and the copy is renewed once it has gone
+	bool saverShown = ScreenSaverShown(be_app->Team());
+	if (fSaverShown && !saverShown) {
+		_WantCapture();
+		fCaptureAgainAt = system_time() + 5000000;
+	}
+	fSaverShown = saverShown;
+	if (fCaptureAt != 0 && !fSaverShown && system_time() >= fCaptureAt) {
 		fCaptureAt = 0;
 		_Capture();
 		changed = true;

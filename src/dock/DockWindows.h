@@ -30,6 +30,10 @@ std::vector<WindowEntry> ListWindows(team_id ownTeam);
 // True when one of the windows belongs to the app with the signature.
 bool HasWindowOf(const std::vector<WindowEntry>& windows, const BString& signature);
 
+// True while the screen saver covers the screen. A copy of the screen taken then is a picture
+// of the saver, which stays on the bars after it has gone.
+bool ScreenSaverShown(team_id ownTeam);
+
 // True when the mouse pointer is inside the rectangle (in screen coordinates). A copy of the
 // screen taken then can have the pointer in it, which stays on the bar as a ghost.
 bool MouseInside(BRect frame);
