@@ -5,7 +5,7 @@
 # the settings) and uninstalls the Nocturne package.
 #
 #   nocturne_uninstall [--keep-settings] [--keep-package] [--remove-extras | --keep-extras]
-# Node.js, the Claude command line tool and Firefox are only removed when nocturne_extras
+# Node.js, the Claude command line tool, Firefox and Inkwell are only removed when nocturne_extras
 # installed them and the answer is yes: the script asks in the Terminal, one question for each.
 # Without a Terminal to ask in, and without an option, they stay.
 # Run from a copy: the script deletes the folder it may be running from.
@@ -30,7 +30,7 @@ done
 # the extras that nocturne_extras installed, asked about before anything is removed: the record
 # of them is in the settings, which are deleted further down
 extras_record="$conf/settings/Nocturne/extras"
-remove_node=0; remove_claude=0; remove_firefox=0
+remove_node=0; remove_claude=0; remove_firefox=0; remove_inkwell=0
 has_extra() { grep -q "$1" "$extras_record" 2>/dev/null; }
 ask_extra() {
 	# $1 is the question; the answer is in $?
@@ -50,6 +50,8 @@ has_extra '^claude$' && ask_extra "Also remove the Claude command line tool, whi
 	&& remove_claude=1
 has_extra '^firefox$' && ask_extra "Also remove Firefox, which Nocturne installed?" \
 	&& remove_firefox=1
+has_extra '^inkwell$' && ask_extra "Also remove Inkwell, which Nocturne installed?" \
+	&& remove_inkwell=1
 
 # the tools of a non-packaged install win, as nocturne_start does
 bin=""
@@ -141,6 +143,7 @@ fi
 extra_packages=""
 [ "$remove_node" = 1 ] && extra_packages="$(grep '^nodejs\|^npm$' "$extras_record" | tr '\n' ' ')"
 [ "$remove_firefox" = 1 ] && extra_packages="$extra_packages firefox"
+[ "$remove_inkwell" = 1 ] && extra_packages="$extra_packages inkwell"
 [ -n "$extra_packages" ] && pkgman uninstall -y $extra_packages
 
 # 5. the settings (the icon backup is in there, so this comes after the restore)

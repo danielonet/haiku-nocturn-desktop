@@ -36,6 +36,7 @@
 #include "NocturneSettings.h"
 #include "NocturneSystem.h"
 #include "NocturneWeather.h"
+#include "OptionalApps.h"
 #include "PlacePicker.h"
 #include "SettingsActions.h"
 
@@ -424,7 +425,7 @@ SettingsWindow::_AppsPage()
 		{"IBM Plex", "Another font family", "ibm_plex"},
 		{"DejaVu", "A font family with wide language coverage", "dejavu"},
 		{"Nocturne starter apps", "Mail, media and other everyday apps", "nocturne_desktop"},
-		{"Optional apps", "LibreOffice", "nocturne_desktop_extras"},
+		{"LibreOffice", "The office suite", "nocturne_desktop_extras"},
 	};
 
 	for (int32 i = 0; i < kInstallRows; i++) {
@@ -465,6 +466,8 @@ SettingsWindow::_AppsPage()
 		g->AddView(card);
 	}
 
+	g->AddView(_OptionalAppsCard());
+
 	g->AddItem(BSpaceLayoutItem::CreateGlue());
 	fInstallStatus = new BStringView(NULL, "");
 	g->AddView(fInstallStatus);
@@ -472,6 +475,44 @@ SettingsWindow::_AppsPage()
 	g->AddView(fInstallBar);
 	_UpdateInstallRows();
 	return v;
+}
+
+
+// The row of the optional apps: how many are installed, and the button that opens the list.
+BView*
+SettingsWindow::_OptionalAppsCard()
+{
+	BStringView* name = new BStringView(NULL, "Optional apps");
+	BFont bold(be_bold_font);
+	name->SetFont(&bold);
+	BStringView* note = new BStringView(NULL, "Claude CLI, Firefox and Inkwell");
+	note->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_1_TINT);
+	fOptionalState = new BStringView(NULL, "");
+	float stateWidth = be_plain_font->StringWidth("Not installed") + 24;
+	fOptionalState->SetExplicitMinSize(BSize(stateWidth, B_SIZE_UNSET));
+	fOptionalState->SetExplicitMaxSize(BSize(stateWidth, B_SIZE_UNSET));
+	fOptionalButton = new BButton("Install...", new BMessage(kMsgOptionalChoose));
+	float buttonWidth = be_plain_font->StringWidth("Reinstall") + 40;
+	fOptionalButton->SetExplicitMinSize(BSize(buttonWidth, B_SIZE_UNSET));
+	fOptionalButton->SetExplicitMaxSize(BSize(buttonWidth, B_SIZE_UNSET));
+
+	BGroupView* row = new BGroupView(B_HORIZONTAL, B_USE_DEFAULT_SPACING);
+	row->GroupLayout()->SetInsets(14, 8, 14, 8);
+	BGroupLayout* text = new BGroupLayout(B_VERTICAL, 0);
+	BView* textView = new BView(NULL, 0);
+	textView->SetLayout(text);
+	textView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+	text->AddView(name);
+	text->AddView(note);
+	row->GroupLayout()->AddView(textView, 100.0f);
+	row->GroupLayout()->AddView(fOptionalState, 0.0f);
+	row->GroupLayout()->AddView(fOptionalButton, 0.0f);
+	BGroupLayout* cardLayout;
+	BBox* card = _Panel(cardLayout);
+	// room for the border, which the row would cover
+	cardLayout->SetInsets(2);
+	cardLayout->AddView(row);
+	return card;
 }
 
 
@@ -484,6 +525,16 @@ SettingsWindow::_UpdateInstallRows()
 		fInstallButtons[i]->SetLabel(installed ? "Reinstall" : "Install");
 		fInstallButtons[i]->SetEnabled(!fInstalling);
 	}
+
+	int32 installed = 0;
+	for (int32 i = 0; i < kOptionalAppCount; i++) {
+		if (OptionalAppInstalled(kOptionalApps[i].key))
+			installed++;
+	}
+	BString state;
+	state << installed << " of " << kOptionalAppCount << " installed";
+	fOptionalState->SetText(state.String());
+	fOptionalButton->SetEnabled(!fInstalling && installed < kOptionalAppCount);
 }
 
 

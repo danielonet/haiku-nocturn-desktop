@@ -35,6 +35,9 @@
 #include "ThumbnailView.h"
 
 
+struct InstallJob;
+
+
 class SettingsWindow : public BWindow {
 public:
 	NOCTURNE_GUARDED_DISPATCH(BWindow, "SettingsWindow")
@@ -60,6 +63,7 @@ private:
 	// Chooses the first page whose name or one of its words has the typed text in it.
 	void _Search(const char* text);
 	BView* _Page(BGroupLayout*& g);
+	void _StartInstall(InstallJob* job);
 	// A row of settings: a name with a line under it at the left, the control at the right.
 	BBox* _SettingRow(const char* title, const char* subtitle, BView* control);
 	// A card with a bold heading; "layout" takes its rows.
@@ -97,6 +101,7 @@ private:
 	BBox* _SearchCard();
 	BView* _SaverPage();
 	BView* _AppsPage();
+	BView* _OptionalAppsCard();
 	// Shows which row is installed and keeps the buttons off while pkgman runs.
 	void _UpdateInstallRows();
 	// A panel of the Reset page: a rounded box with a layout inside.
@@ -146,6 +151,8 @@ private:
 	const char* fInstallPackages[kInstallRows];
 	BStringView* fInstallStates[kInstallRows];
 	BButton* fInstallButtons[kInstallRows];
+	BStringView* fOptionalState;
+	BButton* fOptionalButton;
 	BStringView* fInstallStatus;
 	ProgressBar* fInstallBar;
 	bool fInstalling;

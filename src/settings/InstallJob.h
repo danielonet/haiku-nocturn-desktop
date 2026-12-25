@@ -17,6 +17,8 @@
 struct InstallJob {
 	BMessenger	target;
 	BString		packages;
+	// when it is not empty, this shell command runs instead of pkgman
+	BString		command;
 };
 
 int32 InstallPackages(void* data);
