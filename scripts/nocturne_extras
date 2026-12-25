@@ -1,10 +1,12 @@
 #!/bin/sh
-# Installs the extra programs that go well with Nocturne: Node.js (with npm), the Claude command
-# line tool and the Firefox web browser. Each one that is already there is skipped. What this
-# script installs is written to ~/config/settings/Nocturne/extras, one name per line, so that
+# Installs the extra programs that go well with Nocturne: the Claude command line tool (with
+# Node.js and npm, which it needs), the Firefox web browser and the Inkwell text editor, from its
+# page of releases on GitHub. Each one that is already there is skipped. What this script
+# installs is written to ~/config/settings/Nocturne/extras, one name per line, so that
 # nocturne_uninstall can offer to remove those and nothing else.
 #
-#   nocturne_extras
+#   nocturne_extras [claude] [firefox] [inkwell]
+# Without a name it installs all three. Nocturne Settings passes the ones that were chosen.
 PATH="/boot/system/bin:/boot/system/non-packaged/bin:$HOME/config/non-packaged/bin:$PATH"
 export PATH
 settings="$HOME/config/settings/Nocturne"
@@ -16,7 +18,17 @@ nodejs=nodejs24
 # installed"), so this is the one that works here.
 claude=2.1.112
 
+inkwell_releases="https://api.github.com/repos/danielonet/Inkwell/releases/latest"
+
 mkdir -p "$settings"
+
+# the programs asked for; all of them when none was
+wanted="$*"
+[ -z "$wanted" ] && wanted="claude firefox inkwell"
+want() {
+	case " $wanted " in *" $1 "*) return 0 ;; esac
+	return 1
+}
 
 # the names of the packages that are installed: "firefox-155.0-1-x86_64.hpkg" gives "firefox"
 package_names() {
@@ -33,8 +45,10 @@ remember() {
 	grep -qx "$1" "$record" 2>/dev/null || echo "$1" >> "$record"
 }
 
-# 1. Node.js and npm
-if command -v node > /dev/null 2>&1 && command -v npm > /dev/null 2>&1; then
+# 1. Node.js and npm, for the Claude command line tool
+if ! want claude; then
+	:
+elif command -v node > /dev/null 2>&1 && command -v npm > /dev/null 2>&1; then
 	echo "Node.js and npm are installed: next"
 else
 	echo "Installing Node.js and npm"
@@ -49,7 +63,9 @@ else
 fi
 
 # 2. the Claude command line tool, with npm, for this user only
-if claude --version > /dev/null 2>&1; then
+if ! want claude; then
+	:
+elif claude --version > /dev/null 2>&1; then
 	echo "Claude is installed: next"
 elif command -v npm > /dev/null 2>&1; then
 	echo "Installing the Claude command line tool"
@@ -63,7 +79,9 @@ else
 fi
 
 # 3. Firefox
-if has_package firefox || [ -e /boot/system/apps/Firefox ]; then
+if ! want firefox; then
+	:
+elif has_package firefox || [ -e /boot/system/apps/Firefox ]; then
 	echo "Firefox is installed: next"
 else
 	echo "Installing Firefox"
@@ -72,5 +90,26 @@ else
 	else
 		echo "Firefox was not installed" >&2
 	fi
+fi
+
+# 4. Inkwell: the package of the newest release on GitHub, for this machine
+if ! want inkwell; then
+	:
+elif has_package inkwell; then
+	echo "Inkwell is installed: next"
+else
+	echo "Installing Inkwell"
+	architecture="$(getarch)"
+	url="$(curl -fsSL "$inkwell_releases" \
+		| sed -n 's/.*"browser_download_url": *"\([^"]*-'"$architecture"'\.hpkg\)".*/\1/p' \
+		| head -n 1)"
+	folder="$(mktemp -d /tmp/nocturne_inkwell.XXXXXX)"
+	if [ -n "$url" ] && curl -fsSL -o "$folder/inkwell.hpkg" "$url" \
+		&& pkgman install -y "$folder/inkwell.hpkg"; then
+		remember inkwell
+	else
+		echo "Inkwell was not installed" >&2
+	fi
+	rm -rf "$folder"
 fi
 exit 0

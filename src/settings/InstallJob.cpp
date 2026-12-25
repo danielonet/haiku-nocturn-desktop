@@ -22,8 +22,11 @@ InstallPackages(void* data)
 {
 	InstallJob* job = static_cast<InstallJob*>(data);
 
-	BString command("pkgman install -y ");
-	command << job->packages << " 2>&1";
+	BString command;
+	if (job->command.Length() > 0)
+		command = job->command;
+	else
+		command << "pkgman install -y " << job->packages << " 2>&1";
 	FILE* output = popen(command.String(), "r");
 	if (output == NULL) {
 		BMessage done(kMsgInstallDone);

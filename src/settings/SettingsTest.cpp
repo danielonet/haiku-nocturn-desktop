@@ -9,6 +9,7 @@
 
 
 #include "InstallOutput.h"
+#include "OptionalApps.h"
 #include "SettingsActions.h"
 #include "SettingsDefs.h"
 
@@ -118,6 +119,28 @@ TestDefs()
 }
 
 
+static void
+TestOptionalApps()
+{
+	std::vector<BString> keys;
+	NOCTURNE_CHECK_STRING(OptionalAppsCommand(keys).String(), "");
+
+	keys.push_back("inkwell");
+	keys.push_back("claude");
+	// the order of the list, not of the choice
+	NOCTURNE_CHECK_STRING(
+		OptionalAppsCommand(keys).String(), "nocturne_extras claude inkwell 2>&1");
+
+	// only the names of the list reach the shell
+	keys.clear();
+	keys.push_back("firefox; rm -rf /");
+	keys.push_back("nodejs");
+	NOCTURNE_CHECK_STRING(OptionalAppsCommand(keys).String(), "");
+	keys.push_back("firefox");
+	NOCTURNE_CHECK_STRING(OptionalAppsCommand(keys).String(), "nocturne_extras firefox 2>&1");
+}
+
+
 int
 main()
 {
@@ -125,5 +148,6 @@ main()
 	TestProgressPercent();
 	TestPictureName();
 	TestDefs();
+	TestOptionalApps();
 	return NocturneTestResult();
 }

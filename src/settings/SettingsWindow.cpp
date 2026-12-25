@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <string.h>
+#include <vector>
 
 #include <Alert.h>
 #include <Application.h>
@@ -47,6 +48,8 @@
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
+#include "OptionalApps.h"
+#include "OptionalAppsWindow.h"
 #include "PageItem.h"
 #include "PlacePicker.h"
 #include "SaverTestWindow.h"
@@ -84,6 +87,24 @@ SettingsWindow::SettingsWindow()
 	fLauncher.Load();
 	fSaver.Load();
 	_Build();
+}
+
+
+// Runs the job on a thread of its own; the window shows what it reports.
+void
+SettingsWindow::_StartInstall(InstallJob* job)
+{
+	thread_id thread = spawn_thread(InstallPackages, "install", B_NORMAL_PRIORITY, job);
+	if (thread < 0) {
+		delete job;
+		fInstallStatus->SetText("Could not start the installation.");
+		return;
+	}
+	fInstalling = true;
+	_UpdateInstallRows();
+	fInstallBar->SetTo(0);
+	fInstallStatus->SetText("Starting...");
+	resume_thread(thread);
 }
 
 
@@ -353,17 +374,25 @@ SettingsWindow::MessageReceived(BMessage* m)
 		InstallJob* job = new InstallJob;
 		job->target = BMessenger(this);
 		job->packages = packages;
-		thread_id thread = spawn_thread(InstallPackages, "install", B_NORMAL_PRIORITY, job);
-		if (thread < 0) {
-			delete job;
-			fInstallStatus->SetText("Could not start the installation.");
+		_StartInstall(job);
+		break;
+	}
+	case kMsgOptionalChoose:
+		if (!fInstalling)
+			(new OptionalAppsWindow(BMessenger(this)))->Show();
+		break;
+	case kMsgInstallOptional: {
+		std::vector<BString> keys;
+		const char* key;
+		for (int32 i = 0; m->FindString("app", i, &key) == B_OK; i++)
+			keys.push_back(key);
+		BString command = OptionalAppsCommand(keys);
+		if (fInstalling || command.Length() == 0)
 			break;
-		}
-		fInstalling = true;
-		_UpdateInstallRows();
-		fInstallBar->SetTo(0);
-		fInstallStatus->SetText("Starting...");
-		resume_thread(thread);
+		InstallJob* job = new InstallJob;
+		job->target = BMessenger(this);
+		job->command = command;
+		_StartInstall(job);
 		break;
 	}
 	case kMsgInstallProgress: {
