@@ -856,6 +856,22 @@ AppFolders::GetRoot(BString* path)
 }
 
 
+// Whether key is plainKey followed by a space and a number, the way Sync once numbered a link
+// whose name was taken.
+static bool
+IsNumberedName(const std::string& key, const std::string& plainKey)
+{
+	if (key.length() <= plainKey.length() + 1
+		|| key.compare(0, plainKey.length() + 1, plainKey + " ") != 0)
+		return false;
+	for (size_t i = plainKey.length() + 1; i < key.length(); i++) {
+		if (key[i] < '0' || key[i] > '9')
+			return false;
+	}
+	return true;
+}
+
+
 status_t
 AppFolders::Sync(const AppCatalog& catalog)
 {
@@ -909,21 +925,22 @@ AppFolders::Sync(const AppCatalog& catalog)
 		std::string folderName = catalog.GroupName(app->group);
 		std::string plainKey = folderName + "/" + app->name.String();
 
-		// a link that an earlier version numbered, because the name was taken by a link that
-		// is gone now, gets its plain name back
+		// a link that an earlier version numbered ("name 2"), because the name was taken by a
+		// link that is gone now, gets its plain name back. The manifest may not know such a
+		// link, so the number is what tells it apart from a link the user named.
 		std::map<std::string, std::string>::iterator numbered = placeOfTarget.find(targetPath);
 		if (numbered != placeOfTarget.end() && numbered->second != plainKey
-			&& numbered->second.compare(0, plainKey.length() + 1, plainKey + " ") == 0
-			&& found.count(plainKey) == 0 && state.links.count(numbered->second) > 0) {
+			&& IsNumberedName(numbered->second, plainKey) && found.count(plainKey) == 0) {
 			BString oldPath(root);
 			oldPath << '/' << numbered->second.c_str();
 			BString newPath(root);
 			newPath << '/' << plainKey.c_str();
 			if (rename(oldPath.String(), newPath.String()) == 0) {
+				bool recorded = state.links.erase(numbered->second) > 0;
 				found.erase(numbered->second);
-				state.links.erase(numbered->second);
 				found[plainKey] = targetPath;
-				state.links[plainKey] = targetPath;
+				if (recorded)
+					state.links[plainKey] = targetPath;
 				numbered->second = plainKey;
 			}
 		}
