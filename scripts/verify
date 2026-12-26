@@ -94,6 +94,32 @@ check() {
 	fi
 }
 
+# Kills a program and waits up to two minutes for the watchdog to have it running again, under
+# another team id (the last column but three of ps is the id).
+restarts_after_kill() {
+	program="$1"
+	find_id="ps | grep '[/ ]$program ' | head -1 | awk '{ print \$(NF - 3) }'"
+	old=$(on_vm "$find_id")
+	if [ -z "$old" ]; then
+		echo "FAIL $program was not running to be killed"
+		failed=$((failed + 1))
+		return
+	fi
+	on_vm "kill -KILL $old" > /dev/null 2>&1
+	waited=0
+	while [ "$waited" -lt 120 ]; do
+		sleep 5
+		waited=$((waited + 5))
+		new=$(on_vm "$find_id")
+		if [ -n "$new" ] && [ "$new" != "$old" ]; then
+			echo "ok   $program is running again after $waited seconds"
+			return
+		fi
+	done
+	echo "FAIL $program was not started again within two minutes"
+	failed=$((failed + 1))
+}
+
 full() {
 	quick
 	failed=0
@@ -144,6 +170,12 @@ full() {
 		failed=$((failed + 1))
 	fi
 	screenshot 3-after-smoke
+
+	step "The watchdog starts again what is killed"
+	check "the watchdog is running" 'ps | grep -q "[/ ]NocturneWatchdog "'
+	restarts_after_kill NocturneLauncher
+	restarts_after_kill NocturneDock
+	screenshot 3b-after-kills
 
 	step "Logs and crash reports"
 	on_vm 'sh /boot/system/bin/nocturne_logs --errors' > "$report/errors.log" 2>&1 || true
