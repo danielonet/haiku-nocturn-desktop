@@ -14,6 +14,7 @@
 #include "DockMagnifier.h"
 #include "DockWindows.h"
 #include "Keymaps.h"
+#include "LaunchTracker.h"
 
 #include "NocturneTest.h"
 
@@ -282,9 +283,54 @@ TestMagnifierRules()
 }
 
 
+static void
+TestLaunchTracker()
+{
+	LaunchTracker tracker;
+	BString terminal("application/x-vnd.Haiku-Terminal");
+	BString files("application/x-vnd.Nocturne-Files");
+	NOCTURNE_CHECK(!tracker.AnyLaunching(0));
+
+	// no second click starts anything while one app starts
+	tracker.Start(terminal, 1000);
+	NOCTURNE_CHECK(tracker.IsLaunching(terminal, 2000));
+	NOCTURNE_CHECK(!tracker.IsLaunching(files, 2000));
+	NOCTURNE_CHECK(tracker.AnyLaunching(2000));
+
+	// starting the same app again does not make it twice
+	tracker.Start(terminal, 3000);
+	NOCTURNE_CHECK(tracker.Keys().size() == 1);
+
+	// a window, a quit or a failed start ends the wait
+	tracker.Finish(terminal);
+	NOCTURNE_CHECK(!tracker.AnyLaunching(4000));
+	tracker.Finish(files);
+
+	// an app that never shows anything is given up after the timeout
+	tracker.Start(files, 0);
+	NOCTURNE_CHECK(tracker.AnyLaunching(kLaunchTimeout - 1));
+	NOCTURNE_CHECK(!tracker.AnyLaunching(kLaunchTimeout));
+	NOCTURNE_CHECK(!tracker.IsLaunching(files, kLaunchTimeout));
+	NOCTURNE_CHECK(!tracker.Expire(kLaunchTimeout));
+	NOCTURNE_CHECK(tracker.Keys().empty());
+
+	// the blink stays visible and does go down
+	float lowest = 1;
+	float highest = 0;
+	for (bigtime_t t = 0; t < kLaunchBlinkPeriod; t += 10000) {
+		float visibility = LaunchTracker::Visibility(t);
+		lowest = visibility < lowest ? visibility : lowest;
+		highest = visibility > highest ? visibility : highest;
+	}
+	NOCTURNE_CHECK(lowest >= 0.34f && lowest < 0.4f);
+	NOCTURNE_CHECK(highest > 0.99f && highest <= 1.0f);
+}
+
+
 int
 main()
 {
+	TestLaunchTracker();
 	TestWindowSignature();
 	TestHasOwnTile();
 	TestWindowsOnDesktop();

@@ -48,6 +48,7 @@ static const bigtime_t kMagnifyInterval = 16000;
 // the pointer at an end of the dock scrolls the tiles: how often that is looked at, how many looks
 // the pointer must rest there before the first step, and how many looks lie between steps
 static const bigtime_t kEdgeInterval = 100000;
+static const bigtime_t kLaunchTickInterval = 60000; // how often the tile of a starting app blinks
 static const int32 kEdgeFirstTicks = 4;
 static const int32 kEdgeStepTicks = 2;
 // how far in from the end of the tiles the scrolling zone reaches
@@ -75,7 +76,9 @@ enum {
 	kDockMsgToggleCoverHide = 'dkch',
 	kDockMsgToggleMagnify = 'dkmg',
 	kDockMsgMagnifyTick = 'dkmt',
-	kDockMsgEdgeTick = 'dked'
+	kDockMsgEdgeTick = 'dked',
+	kDockMsgLaunchTick = 'dklt',
+	kDockMsgLaunchDone = 'dkld'
 };
 static const bigtime_t kBatterySampleInterval = 60000000;
 static const bigtime_t kBatterySlowReading = 100000;

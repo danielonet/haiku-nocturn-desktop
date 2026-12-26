@@ -107,6 +107,7 @@ DockView::DockView()
 	fEdgeDirection(0),
 	fEdgeTicks(0),
 	fMagnifyRunner(NULL),
+	fLaunchRunner(NULL),
 	fMagnifyTime(0),
 	fHandleRect(kHandleLeft, 14, kHandleLeft + kHandleWidth - 1, 51),
 	fMovingHandle(false),
@@ -132,6 +133,7 @@ DockView::~DockView()
 {
 	_ClearIconSizes();
 	delete fMagnifyRunner;
+	delete fLaunchRunner;
 	delete fEdgeRunner;
 	for (size_t i = 0; i < fTiles.size(); i++)
 		delete fTiles[i].icon;
@@ -1377,12 +1379,17 @@ DockView::Draw(BRect)
 				// a minimized window shows a faded icon
 				SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
 				SetHighColor(0, 0, 0, 110);
+			} else if (_IsLaunching(t)) {
+				// an app that is starting blinks
+				SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+				SetHighColor(0, 0, 0,
+					static_cast<uint8>(255 * LaunchTracker::Visibility(system_time())));
 			} else
 				SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 			// at the size the tile has now, made again rather than stretched
 			const BBitmap* icon = _IconAt(static_cast<int32>(i),
 				static_cast<int32>(box) - 2 * kTileInset);
-			BBitmap* litCopy = lit && !t.minimized ? LitCopy(icon) : NULL;
+			BBitmap* litCopy = lit && !t.minimized && !_IsLaunching(t) ? LitCopy(icon) : NULL;
 			BPoint at(r.left + kTileInset, r.top + kTileInset);
 			if (litCopy == NULL && icon != NULL) {
 				// an icon that could not be made at the size sits in the middle
@@ -1503,6 +1510,79 @@ DockView::StartDrag(int32 tileIndex)
 }
 
 
+static int32
+LaunchApp(void* data)
+{
+	BMessage* message = static_cast<BMessage*>(data);
+	BString signature;
+	message->FindString("signature", &signature);
+	BMessenger target;
+	message->FindMessenger("target", &target);
+
+	// Launch() does not return before the app has registered, which takes long for a big app. It
+	// runs here so that the dock keeps blinking the tile and stays free to ignore more clicks.
+	status_t result = be_roster->Launch(signature.String());
+	BMessage done(kDockMsgLaunchDone);
+	done.AddString("signature", signature);
+	done.AddInt32("status", result);
+	target.SendMessage(&done);
+	delete message;
+	return 0;
+}
+
+
+// A click on an app that is not running starts it, once: more clicks wait until it has shown a
+// window, and its tile blinks until then.
+void
+DockView::_StartLaunch(const BString& signature)
+{
+	if (fLaunching.AnyLaunching(system_time()))
+		return;
+
+	BMessage* message = new BMessage;
+	message->AddString("signature", signature);
+	message->AddMessenger("target", BMessenger(this));
+	thread_id thread = spawn_thread(LaunchApp, "nocturne launch", B_NORMAL_PRIORITY, message);
+	if (thread < 0) {
+		delete message;
+		return;
+	}
+	fLaunching.Start(signature, system_time());
+	resume_thread(thread);
+	if (fLaunchRunner == NULL) {
+		BMessage tick(kDockMsgLaunchTick);
+		fLaunchRunner = new BMessageRunner(BMessenger(this), &tick, kLaunchTickInterval);
+	}
+	Invalidate();
+}
+
+
+bool
+DockView::_IsLaunching(const Tile& tile) const
+{
+	return tile.signature.Length() > 0 && fLaunching.IsLaunching(tile.signature, system_time());
+}
+
+
+void
+DockView::_LaunchTick()
+{
+	// the wait is over when the app shows a window, or after the timeout
+	std::vector<WindowEntry> windows = ListWindows(be_app->Team());
+	std::vector<BString> keys = fLaunching.Keys();
+	for (size_t i = 0; i < keys.size(); i++) {
+		if (HasWindowOf(windows, keys[i]))
+			fLaunching.Finish(keys[i]);
+	}
+	if (!fLaunching.Expire(system_time())) {
+		delete fLaunchRunner;
+		fLaunchRunner = NULL;
+		Rebuild();
+	}
+	Invalidate();
+}
+
+
 void
 DockView::Activate(const Tile& tile)
 {
@@ -1525,7 +1605,7 @@ DockView::Activate(const Tile& tile)
 			team_id team = be_roster->TeamFor(tile.signature.String());
 			be_roster->ActivateApp(team);
 		} else
-			be_roster->Launch(tile.signature.String());
+			_StartLaunch(tile.signature);
 		return;
 	}
 	if (tile.path.Length() > 0) {
@@ -1829,6 +1909,19 @@ DockView::MessageReceived(BMessage* m)
 	case kDockMsgEdgeTick:
 		_EdgeTick();
 		break;
+	case kDockMsgLaunchTick:
+		_LaunchTick();
+		break;
+	case kDockMsgLaunchDone: {
+		// an app that could not be started is not waited for
+		BString signature;
+		status_t result = B_ERROR;
+		if (m->FindString("signature", &signature) == B_OK
+			&& m->FindInt32("status", &result) == B_OK && result != B_OK
+			&& result != B_ALREADY_RUNNING)
+			fLaunching.Finish(signature);
+		break;
+	}
 	case B_MOUSE_WHEEL_CHANGED: {
 		float delta = 0;
 		if (m->FindFloat("be:wheel_delta_y", &delta) != B_OK || delta == 0)
