@@ -29,6 +29,7 @@
 #include <TextControl.h>
 #include <Window.h>
 
+#include "NocturneScreenFit.h"
 #include "NocturneUpdates.h"
 #include "UpdatesDefs.h"
 #include "UpdatesJobs.h"
@@ -125,6 +126,8 @@ UpdatesWindow::UpdatesWindow()
 	root->AddView(footer);
 
 	_StartCheck();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

@@ -29,6 +29,7 @@
 #include <VolumeRoster.h>
 
 #include "NocturneOpen.h"
+#include "NocturneScreenFit.h"
 
 
 static const uint32 kMsgRescan = 'Resc';
@@ -133,6 +134,8 @@ DiskUsageWindow::DiskUsageWindow()
 
 	_ReadDisks();
 	_Scan(dev_for_path("/boot"));
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

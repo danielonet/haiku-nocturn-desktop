@@ -5,6 +5,7 @@
 
 
 #include "InstallDetailsWindow.h"
+#include "NocturneScreenFit.h"
 
 #include <LayoutBuilder.h>
 #include <ScrollView.h>
@@ -54,6 +55,8 @@ InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame, bool withFiles)
 		fFilesTitle->Hide();
 		fFilesScroll->Hide();
 	}
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

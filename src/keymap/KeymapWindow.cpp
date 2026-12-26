@@ -21,6 +21,7 @@
 #include "KeymapBytes.h"
 #include "KeymapFiles.h"
 #include "Keymaps.h"
+#include "NocturneScreenFit.h"
 
 
 static const uint32 kMsgSystem = 'kmsy';
@@ -156,6 +157,8 @@ KeymapWindow::KeymapWindow()
 
 	BMessage poll(kMsgPoll);
 	fPoller = new BMessageRunner(BMessenger(this), &poll, kPollInterval);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

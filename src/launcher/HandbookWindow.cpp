@@ -25,6 +25,7 @@
 
 #include "HandbookIndex.h"
 #include "NocturneDrawing.h"
+#include "NocturneScreenFit.h"
 
 using Nocturne::CardColor;
 using Nocturne::MixColor;
@@ -85,6 +86,8 @@ HandbookWindow::HandbookWindow()
 
 	CenterOnScreen();
 	_UpdateButtons();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

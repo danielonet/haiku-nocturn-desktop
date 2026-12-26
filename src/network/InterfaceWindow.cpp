@@ -33,6 +33,7 @@
 #include "NetworkConfig.h"
 #include "NetworkDefs.h"
 #include "NetworkText.h"
+#include "NocturneScreenFit.h"
 
 
 InterfaceWindow::InterfaceWindow(const BMessenger& target)
@@ -90,6 +91,8 @@ InterfaceWindow::InterfaceWindow(const BMessenger& target)
 	root->AddView(buttons);
 
 	_Load();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

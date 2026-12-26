@@ -29,6 +29,7 @@
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
 #include "NocturneSystem.h"
+#include "NocturneScreenFit.h"
 #include "NocturneTest.h"
 #include "NocturneUpdates.h"
 #include "NocturneWeather.h"
@@ -793,6 +794,45 @@ TestWindowHeader()
 }
 
 
+static void
+TestScreenFit()
+{
+	// a small screen of 1024 by 600: the usable part is smaller than the screen
+	BRect screen(0, 0, 1023, 599);
+	BRect usable = Nocturne::UsableScreenFrame(screen);
+	NOCTURNE_CHECK(usable.top >= Nocturne::kScreenTopReserve + Nocturne::kWindowTabReserve);
+	NOCTURNE_CHECK(usable.bottom <= screen.bottom - Nocturne::kScreenBottomReserve);
+	NOCTURNE_CHECK(screen.Contains(usable));
+
+	// a window that fits stays where it is
+	BRect fits(100, 120, 500, 400);
+	NOCTURNE_CHECK(Nocturne::FitWindowFrame(fits, usable) == fits);
+
+	// a window made for a large screen shrinks to the usable part and lies inside it
+	BRect large(100, 100, 1099, 839);
+	BRect shrunk = Nocturne::FitWindowFrame(large, usable);
+	NOCTURNE_CHECK(usable.Contains(shrunk));
+	NOCTURNE_CHECK(shrunk.Width() == usable.Width());
+	NOCTURNE_CHECK(shrunk.Height() == usable.Height());
+
+	// a window that is only partly outside is moved, not resized
+	BRect low(300, 400, 700, 700);
+	BRect moved = Nocturne::FitWindowFrame(low, usable);
+	NOCTURNE_CHECK(usable.Contains(moved));
+	NOCTURNE_CHECK(moved.Width() == low.Width());
+	NOCTURNE_CHECK(moved.Height() == low.Height());
+	BRect left(-50, 50, 300, 300);
+	NOCTURNE_CHECK(Nocturne::FitWindowFrame(left, usable).left == usable.left);
+
+	// a large screen leaves a design size alone
+	BRect big = Nocturne::UsableScreenFrame(BRect(0, 0, 2559, 1439));
+	BRect design(20, 40, 1019, 779);
+	BRect kept = Nocturne::FitWindowFrame(design, big);
+	NOCTURNE_CHECK(kept.Width() == design.Width() && kept.Height() == design.Height());
+	NOCTURNE_CHECK(big.Contains(kept));
+}
+
+
 int
 main()
 {
@@ -815,6 +855,7 @@ main()
 	TestAppFolders();
 	TestSystemFlavor();
 	TestWindowHeader();
+	TestScreenFit();
 
 	BString command("rm -rf '");
 	command << pattern << "'";

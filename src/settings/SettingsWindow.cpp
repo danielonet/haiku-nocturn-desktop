@@ -49,6 +49,7 @@
 #include "NocturneLog.h"
 #include "NocturnePalette.h"
 #include "NocturnePaths.h"
+#include "NocturneScreenFit.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
 #include "OptionalApps.h"
@@ -90,6 +91,8 @@ SettingsWindow::SettingsWindow()
 	fLauncher.Load();
 	fSaver.Load();
 	_Build();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 
