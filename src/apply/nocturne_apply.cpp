@@ -35,6 +35,12 @@ Run(int argc, char** argv)
 	s.Load();
 
 	ApplyRequest request = ParseApplyArguments(argc, argv);
+	if (request.action == kApplyInvalid) {
+		fprintf(stderr, "nocturne_apply: %s\n", request.problem.String());
+		fprintf(stderr, "usage: nocturne_apply [dark|sepia|dracula [accent]] | stock | saver"
+			" | fonts N\n");
+		return 1;
+	}
 	if (request.action == kApplyStock) {
 		ApplyStockColors();
 		s.Set("palette", "stock");

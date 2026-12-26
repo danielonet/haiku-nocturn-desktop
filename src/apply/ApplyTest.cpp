@@ -70,6 +70,31 @@ TestApplyArguments()
 	NOCTURNE_CHECK_STRING(sepia.palette.String(), "sepia");
 	NOCTURNE_CHECK_STRING(sepia.accent.String(), "Blue");
 	NOCTURNE_CHECK(Apply("dracula").action == kApplyPalette);
+	NOCTURNE_CHECK(Apply("Dracula", "amber").action == kApplyPalette);
+}
+
+
+// A command line that is not understood must not change anything: it used to be taken for a
+// palette name and saved as the palette.
+static void
+TestApplyArgumentsRefused()
+{
+	// the font set needs a number
+	NOCTURNE_CHECK(Apply("fonts").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("fonts", "abc").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("fonts", "-1").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("fonts", "2x").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("fonts", "").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("fonts", "0").action == kApplyFonts);
+
+	// a palette and an accent that exist
+	NOCTURNE_CHECK(Apply("purple").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("--help").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("dark", "Chartreuse").action == kApplyInvalid);
+	NOCTURNE_CHECK(Apply("dark", "Amber").action == kApplyPalette);
+
+	// and it says what was wrong
+	NOCTURNE_CHECK(Apply("purple").problem.Length() > 0);
 }
 
 
@@ -196,6 +221,7 @@ TestBackupKey()
 	NOCTURNE_CHECK(!none);
 
 	NOCTURNE_CHECK(!ParseBackupKey("no newline here", &path, &attribute, &none));
+
 }
 
 
@@ -240,6 +266,7 @@ int
 main()
 {
 	TestApplyArguments();
+	TestApplyArgumentsRefused();
 	TestLookArguments();
 	TestIconPositions();
 	TestPoseInfo();
