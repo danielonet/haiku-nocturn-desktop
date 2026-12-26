@@ -9,6 +9,7 @@
 #include <Screen.h>
 #include <Window.h>
 
+#include "DockDefs.h"
 #include "TopBarView.h"
 
 
@@ -20,4 +21,14 @@ TopBarWindow::TopBarWindow()
 		B_ALL_WORKSPACES)
 {
 	AddChild(new TopBarView(Bounds()));
+}
+
+
+void
+TopBarWindow::WorkspaceActivated(int32 workspace, bool active)
+{
+	// the bar shows the wallpaper of the desktop now shown, so it does not wait for its next
+	// check
+	if (active && ChildAt(0) != NULL)
+		PostMessage(kTopBarMsgWorkspace, ChildAt(0));
 }

@@ -83,6 +83,7 @@ TopBarView::TopBarView(BRect frame)
 	fMuted(false),
 	fSettings("topbar"),
 	fBackdrop(NULL),
+	fBackdropWorkspace(-1),
 	fTransparency(100),
 	fCaptureAt(0),
 	fSaverShown(false),
@@ -98,7 +99,7 @@ TopBarView::TopBarView(BRect frame)
 
 TopBarView::~TopBarView()
 {
-	delete fBackdrop;
+	_ForgetBackdrops();
 }
 
 
@@ -150,6 +151,7 @@ TopBarView::Pulse()
 		int32 transparency = _ReadTransparency();
 		if (transparency != fTransparency) {
 			fTransparency = transparency;
+			_ForgetBackdrops();
 			_WantCapture();
 		}
 		changed = true;
@@ -175,13 +177,12 @@ TopBarView::Pulse()
 		fClockText = clock;
 		changed = true;
 	}
-	if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount) {
+	if (current_workspace() != fBackdropWorkspace) {
+		_WorkspaceChanged();
 		changed = true;
-		// each workspace has its own wallpaper, which a slow machine paints late: look
-		// again a few seconds later
-		_WantCapture();
-		fCaptureAgainAt = system_time() + 5000000;
 	}
+	if (current_workspace() != fLastWorkspace || count_workspaces() != fLastWorkspaceCount)
+		changed = true;
 	fPulses++;
 	if (fPulses % kNetworkPulseInterval == 0) {
 		changed = _UpdateNetwork() || changed;
@@ -226,7 +227,14 @@ TopBarView::MessageReceived(BMessage* message)
 	case B_SOME_APP_ACTIVATED:
 		Invalidate();
 		break;
+	case kTopBarMsgWorkspace:
+		if (current_workspace() != fBackdropWorkspace)
+			_WorkspaceChanged();
+		Invalidate();
+		break;
 	case B_NODE_MONITOR:
+		// a new wallpaper: the copies of the other desktops are out of date
+		_ForgetBackdrops();
 		_WantCapture();
 		break;
 	case B_NETWORK_MONITOR:
@@ -614,9 +622,38 @@ TopBarView::_SettingsTime() const
 
 
 void
-TopBarView::_WantCapture()
+TopBarView::_WantCapture(bigtime_t delay)
 {
-	fCaptureAt = system_time() + 1500000;
+	fCaptureAt = system_time() + delay;
+}
+
+
+void
+TopBarView::_WorkspaceChanged()
+{
+	fBackdropWorkspace = current_workspace();
+	std::map<int32, BBitmap*>::const_iterator found = fBackdrops.find(fBackdropWorkspace);
+	fBackdrop = NULL;
+	if (found != fBackdrops.end()
+		&& found->second->Bounds().Width() == Bounds().Width()
+		&& found->second->Bounds().Height() == Bounds().Height())
+		fBackdrop = found->second;
+
+	// each workspace has its own wallpaper, which a slow machine paints late: look again a few
+	// seconds later
+	_WantCapture(400000);
+	fCaptureAgainAt = system_time() + 5000000;
+}
+
+
+void
+TopBarView::_ForgetBackdrops()
+{
+	for (std::map<int32, BBitmap*>::iterator it = fBackdrops.begin(); it != fBackdrops.end();
+			++it)
+		delete it->second;
+	fBackdrops.clear();
+	fBackdrop = NULL;
 }
 
 
@@ -628,20 +665,24 @@ TopBarView::_Capture()
 	BWindow* window = Window();
 	BRect frame = window->Frame();
 	if (MouseInside(frame)) {
-		// the pointer would be in the copy and stay on the bar as a ghost: try again later
-		_WantCapture();
+		// the pointer would be in the copy and stay on the bar as a ghost: try again soon
+		_WantCapture(500000);
 		return;
 	}
-	delete fBackdrop;
-	fBackdrop = NULL;
-	if (fTransparency == 0)
+	if (fTransparency == 0) {
+		_ForgetBackdrops();
 		return;
+	}
 	window->Hide();
 	snooze(250000);
 	BBitmap* backdrop = new BBitmap(BRect(0, 0, frame.Width(), frame.Height()), B_RGB32);
-	if (BScreen().ReadBitmap(backdrop, false, &frame) == B_OK)
+	if (BScreen().ReadBitmap(backdrop, false, &frame) == B_OK) {
+		BBitmap*& kept = fBackdrops[current_workspace()];
+		delete kept;
+		kept = backdrop;
 		fBackdrop = backdrop;
-	else
+		fBackdropWorkspace = current_workspace();
+	} else
 		delete backdrop;
 	window->Show();
 }

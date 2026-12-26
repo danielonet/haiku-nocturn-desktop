@@ -95,6 +95,7 @@ static const int32 kWeatherPulseInterval = 20;
 static const uint32 kTopBarMsgWindow = 'twin';
 static const uint32 kTopBarMsgKeymap = 'tkmp';
 static const uint32 kTopBarMsgCapture = 'tacp';
+static const uint32 kTopBarMsgWorkspace = 'twsp';
 static const uint32 kTopBarMsgPowerStatus = 'tbps';
 static const int32 kExtrasPulseInterval = 3;
 static const uint32 kTopBarMsgClock24 = 'tc24';
