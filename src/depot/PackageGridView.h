@@ -32,9 +32,9 @@ public:
 			void				SetResults(const std::vector<int32>& results);
 			// Shown in the middle when there is nothing to list.
 			void				SetMessage(const char* text);
-			// A view that floats over the bottom of the cards, as wide as the grid. It is a child of
-			// the grid and not a sibling: the window server gives a click to the first of two views
-			// that overlap, which would be the grid.
+			// A view that floats over the bottom of the cards, as wide as the grid. It is a child
+			// of the grid and not a sibling: the window server gives a click to the first of two
+			// views that overlap, which would be the grid.
 			void				SetOverlay(BView* overlay);
 			// The index of the picked package in the catalog, or -1.
 			int32				Selected() const;
