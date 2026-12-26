@@ -36,6 +36,7 @@ ICONS = {
     "player": "src/player/Player.rdef",
     "diskusage": "src/diskusage/DiskUsage.rdef",
     "files": "src/files/Files.rdef",
+    "watchdog": "src/watchdog/Watchdog.rdef",
 }
 
 
