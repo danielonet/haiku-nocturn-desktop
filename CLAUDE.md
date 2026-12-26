@@ -66,6 +66,14 @@ When touching an existing file, match its style.
 - `make test` in an app folder runs its tests on Haiku (the Haiku headers do not exist elsewhere), with `src/common/NocturneTest.h`. `src/common` has its own `make test`. Tests never touch the real settings: set `NOCTURNE_SETTINGS_FOLDER` to a temporary folder (see `Nocturne::SettingsFolder()`).
 - A bug found while writing a test gets its own commit, with the check that shows it.
 
+## Releases and stability
+The method and its open items: `docs/stability-plan.md`.
+- When asked for a release, run `scripts/verify` first. Before a stable release, ask which level (`quick`, `full`, `stable`) and suggest `stable`. Say plainly which levels are not built yet: until phase 2 of the plan is done, only `quick` exists.
+- A release goes out only after the chosen level passes on the Haiku VM. Say when RenkuOS was not tested.
+- Only plain version tags are marked Latest. Tests never ship: `check-package` must pass.
+- A new `.cpp` gets a unit test, or an entry with the reason in `tests/untested.txt` (once that file exists).
+
+
 ## Commits and patches
 - Commit title is at most 50 characters and descriptive. Then a blank line, then what and why. `Fixes #<ticket>.` on its own last line when a ticket exists.
 - Commits must end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Do not push unless asked.
