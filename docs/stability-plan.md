@@ -56,12 +56,12 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Phase 2: verification on the VM after the build
 
-- [ ] A clean snapshot of the Haiku VM with the build tools and no Nocturne (`virsh snapshot-create-as`), restored at the start of every `full` run
-- [ ] `scripts/ci/vm-run`: copies the source or the package to a VM, runs a command, brings back the output (ssh, with the keys already in use)
+- [v] A clean snapshot of the Haiku VM, `clean-haiku` (December 26, 2026): Haiku R1~beta6 hrev59866+79, the build tools and the Haiku source in `~/haiku-src`, no Nocturne; an internal qcow2 snapshot made with the VM shut off. It also holds the old `media_addon_server` crash report on the Desktop, so a run counts only new reports. Make a new one the same way: `nocturne_uninstall --keep-extras`, `virsh shutdown`, `virsh snapshot-create-as haikur1beta4 clean-haiku "text"` (delete the old one first)
+- [v] `scripts/ci/vm-restore` (instead of the planned `vm-run`; `verify` already runs commands with ssh): puts the VM back to the snapshot and waits for ssh and Tracker; 17 seconds
 - [v] `scripts/ci/smoke` (runs on the VM on an installed Nocturne): starts each app, waits (`NOCTURNE_SMOKE_WAIT`, 5 s), fails when the app is not running, wrote no `started` line, logged an `ERROR` line, does not quit when asked, wrote no `closed` line (a crash) or when a new `.report` file shows up in `~/Desktop` or `cache/tmp`; the dock and the launcher are only looked at, the uninstaller is not started. Checked on the Haiku VM: 11 apps pass; a script that dies, one that logs nothing and one that ignores quit fail it. Not run on RenkuOS
-- [ ] Screenshots of the desktop, Settings, Vitals, Depot, Files and the launcher kept with the run (`virsh screenshot`)
-- [ ] The post-install and `nocturne_activate` run on the clean snapshot, the uninstall brings the stock look back, a second install on top of the first works
-- [ ] `scripts/verify full`
+- [v] Screenshots of the clean desktop, after the install, after the smoke test and after the uninstall, kept in `verify-report/` (ignored by git) with the logs. Settings, Vitals, Depot, Files and the launcher are not in them yet
+- [v] The post-install and `nocturne_activate` run on the clean snapshot, and the uninstall brings back the stock Deskbar and removes the package and the settings (`verify full`). Not yet: a second install on top of the first, and a check that the stock look is really on the screen (only the screenshot)
+- [v] `scripts/verify full`: `quick`, then restore, build the package with its tests (`build.sh --test 0.0-N`), install, 45 s wait, app_server, dock, look and package contents, smoke, errors in the logs, new crash reports, uninstall; 15 minutes. First run on December 26, 2026: everything passed except a check of mine that counted the old report of the snapshot (fixed). Not run on RenkuOS
 
 ## Phase 3: checks that Haiku and RenkuOS code has not moved under Nocturne
 
