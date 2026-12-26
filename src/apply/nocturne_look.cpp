@@ -66,9 +66,18 @@ Run(int argc, char** argv)
 	if (request.action == Nocturne::kLookNocturne || request.action == Nocturne::kLookStock) {
 		bool nocturne = request.action == Nocturne::kLookNocturne;
 		BPath path;
-		Nocturne::FindNocturneFile("add-ons/control_look/NocturneControlLook", path);
-		SetDecorator(nocturne ? "Nocturne" : "Default");
-		SetControlLook(nocturne ? path.Path() : "");
+		bool found = !nocturne
+			|| Nocturne::FindNocturneFile("add-ons/control_look/NocturneControlLook", path);
+		status_t decorator = SetDecorator(nocturne ? "Nocturne" : "Default");
+		status_t controlLook = found ? SetControlLook(nocturne ? path.Path() : "")
+			: B_ENTRY_NOT_FOUND;
+		if (!found)
+			fprintf(stderr, "control look: NocturneControlLook is not installed\n");
+
+		// The look is only saved when both parts were set, so the settings never claim
+		// a look that is not on the screen.
+		if (decorator != B_OK || controlLook != B_OK)
+			return 1;
 		s.Set("look", nocturne ? "nocturne" : "stock");
 		s.Save();
 		return 0;
