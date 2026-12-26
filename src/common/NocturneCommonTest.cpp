@@ -809,7 +809,7 @@ TestScreenFit()
 	NOCTURNE_CHECK(Nocturne::FitWindowFrame(fits, usable) == fits);
 
 	// a window made for a large screen shrinks to the usable part and lies inside it
-	BRect large(100, 100, 1099, 839);
+	BRect large(100, 100, 1299, 839);
 	BRect shrunk = Nocturne::FitWindowFrame(large, usable);
 	NOCTURNE_CHECK(usable.Contains(shrunk));
 	NOCTURNE_CHECK(shrunk.Width() == usable.Width());
