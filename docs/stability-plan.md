@@ -58,7 +58,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 - [ ] A clean snapshot of the Haiku VM with the build tools and no Nocturne (`virsh snapshot-create-as`), restored at the start of every `full` run
 - [ ] `scripts/ci/vm-run`: copies the source or the package to a VM, runs a command, brings back the output (ssh, with the keys already in use)
-- [ ] `scripts/ci/smoke` (runs on the VM after the install): starts each app and each add-on, waits, fails on a crash report in `~/Desktop` or `/boot/system/cache/tmp`, on an `Error` line in `~/config/settings/Nocturne/logs`, or on an app that is no longer running
+- [v] `scripts/ci/smoke` (runs on the VM on an installed Nocturne): starts each app, waits (`NOCTURNE_SMOKE_WAIT`, 5 s), fails when the app is not running, wrote no `started` line, logged an `ERROR` line, does not quit when asked, wrote no `closed` line (a crash) or when a new `.report` file shows up in `~/Desktop` or `cache/tmp`; the dock and the launcher are only looked at, the uninstaller is not started. Checked on the Haiku VM: 11 apps pass; a script that dies, one that logs nothing and one that ignores quit fail it. Not run on RenkuOS
 - [ ] Screenshots of the desktop, Settings, Vitals, Depot, Files and the launcher kept with the run (`virsh screenshot`)
 - [ ] The post-install and `nocturne_activate` run on the clean snapshot, the uninstall brings the stock look back, a second install on top of the first works
 - [ ] `scripts/verify full`

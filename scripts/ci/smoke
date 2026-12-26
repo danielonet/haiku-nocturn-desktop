@@ -1,0 +1,84 @@
+#!/bin/sh
+# Starts every Nocturne app, waits, checks that it logged a start, left no ERROR line and no crash
+# report, then quits it and checks that it logged the close. Runs on Haiku or RenkuOS, on an
+# installed Nocturne:  sh scripts/ci/smoke [folder-with-the-apps]   (default: where Nocturne is
+# installed). It starts and quits windows on the desktop of whoever runs it.
+#
+# Not started, only looked at: the dock and the launcher (they are the desktop itself), and the
+# uninstaller (it would offer to remove Nocturne).
+wait_seconds=${NOCTURNE_SMOKE_WAIT:-5}
+logs="$HOME/config/settings/Nocturne/logs"
+
+apps=${1:-}
+if [ -z "$apps" ]; then
+	for folder in /boot/system/apps/Nocturne "$HOME/config/non-packaged/apps/Nocturne"; do
+		[ -d "$folder" ] && { apps=$folder; break; }
+	done
+fi
+[ -d "$apps" ] || { echo "No Nocturne apps folder found"; exit 2; }
+
+reports() {
+	find "$HOME/Desktop" /boot/system/cache/tmp -maxdepth 1 -name '*.report' 2>/dev/null | wc -l
+}
+
+failures=0
+fail() {
+	echo "FAIL $1: $2"
+	failures=$((failures + 1))
+}
+
+reports_before=$(reports)
+
+for path in "$apps"/*; do
+	name=$(basename "$path")
+	[ -x "$path" ] && [ -f "$path" ] || continue
+	log="$logs/$name.log"
+	case "$name" in
+		NocturneDock|NocturneLauncher)
+			if ps | grep -q "$name" ; then
+				echo "ok   $name is running"
+			else
+				fail "$name" "is not running"
+			fi
+			continue ;;
+		NocturneUninstall) continue ;;
+	esac
+
+	lines=0
+	[ -f "$log" ] && lines=$(wc -l < "$log")
+	"$path" > /dev/null 2>&1 &
+	sleep "$wait_seconds"
+
+	if ! ps | grep -q "[/ ]$name "; then
+		fail "$name" "is not running $wait_seconds seconds after the start"
+		continue
+	fi
+	new=$(tail -n +$((lines + 1)) "$log" 2>/dev/null)
+	if ! printf '%s\n' "$new" | grep -q 'started'; then
+		fail "$name" "wrote no 'started' line to its log"
+	fi
+	if printf '%s\n' "$new" | grep -q ' ERROR '; then
+		fail "$name" "logged an error: $(printf '%s\n' "$new" | grep ' ERROR ' | head -1)"
+	fi
+
+	hey "$name" quit > /dev/null 2>&1
+	sleep 2
+	if ps | grep -q "[/ ]$name "; then
+		fail "$name" "did not quit when asked"
+		hey "$name" quit > /dev/null 2>&1
+		continue
+	fi
+	if ! tail -n +$((lines + 1)) "$log" 2>/dev/null | grep -q 'closed'; then
+		fail "$name" "wrote no 'closed' line: it may have crashed"
+		continue
+	fi
+	echo "ok   $name"
+done
+
+reports_after=$(reports)
+if [ "$reports_after" -gt "$reports_before" ]; then
+	fail "crash reports" "$((reports_after - reports_before)) new debug report(s) in Desktop or cache/tmp"
+fi
+
+echo "$failures failures"
+[ "$failures" -eq 0 ]
