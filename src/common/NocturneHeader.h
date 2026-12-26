@@ -58,9 +58,10 @@ struct HeaderLayout {
 
 // Lays the buttons out in a bar: close at the right end, then zoom, then minimize, each as tall
 // as the bar's inside and kHeaderButtonWidth wide. The bar's outline takes one pixel at the top,
-// the left, the right and the bottom, and a pixel of the bar's color keeps the buttons off it. A button the window does not have
-// gets an invalid rectangle, and the others move up to its place. The title runs from the left inset to the gap
-// before the leftmost button. The app's icon is at the left, the title follows it.
+// the left, the right and the bottom, and a pixel of the bar's color keeps the buttons off it.
+// A button the window does not have gets an invalid rectangle, and the others move up to its
+// place. The title runs from the left inset to the gap before the leftmost button. The app's
+// icon is at the left, the title follows it.
 inline HeaderLayout
 MakeHeaderLayout(BRect bar, float scale, bool closable, bool zoomable, bool minimizable)
 {
