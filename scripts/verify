@@ -1,0 +1,65 @@
+#!/bin/sh
+# Checks a Nocturne build at one of three levels, from the PC that hosts the VMs
+# (docs/stability-plan.md):
+#
+#   scripts/verify quick     style, icons, every unit test and a full compile on the Haiku VM
+#   scripts/verify full      not built yet
+#   scripts/verify stable    not built yet
+#
+# The Haiku VM is reached with ssh. Settings, with their defaults:
+#   NOCTURNE_VM_HOST   user@192.168.122.12
+# The source of the current commit (git archive, nothing uncommitted) goes to a fresh folder on
+# the VM, ~/verify, which is removed again at the end.
+set -e
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+host="${NOCTURNE_VM_HOST:-user@192.168.122.12}"
+level="${1:-quick}"
+
+step() {
+	printf '\n== %s\n' "$*"
+}
+
+on_vm() {
+	ssh -o BatchMode=yes "$host" "$@"
+}
+
+send_source() {
+	on_vm 'rm -rf ~/verify && mkdir ~/verify'
+	git archive HEAD | on_vm 'cd ~/verify && tar xmf -'
+}
+
+quick() {
+	step "Style"
+	sh scripts/ci/check-style
+	step "Icons"
+	python3 scripts/ci/check-icons
+
+	step "Source to the Haiku VM ($host)"
+	send_source
+	trap 'on_vm "rm -rf ~/verify" || true' EXIT
+
+	step "Unit tests"
+	on_vm 'cd ~/verify && sh scripts/ci/run-tests'
+
+	step "Compile everything"
+	on_vm 'cd ~/verify && sh install.sh --build-only /tmp/verify-build > /tmp/verify-build.log 2>&1 \
+		|| { tail -40 /tmp/verify-build.log; exit 1; }; rm -rf /tmp/verify-build'
+	echo "Compiled."
+}
+
+case "$level" in
+	quick)
+		quick
+		step "quick passed"
+		;;
+	full|stable)
+		echo "scripts/verify $level is not built yet (docs/stability-plan.md)." >&2
+		exit 2
+		;;
+	*)
+		echo "usage: scripts/verify quick|full|stable" >&2
+		exit 2
+		;;
+esac

@@ -2,7 +2,10 @@
 # Builds the Nocturne package, nocturne-VERSION-x86_64.hpkg, that installs the whole desktop
 # look into /boot/system. Run it on Haiku (x86_64), from any folder:
 #
-#   sh packages/nocturne/build.sh [VERSION-REVISION]      (default 0.5-41)
+#   sh packages/nocturne/build.sh [--test] [VERSION-REVISION]      (default 0.5-41)
+#
+# With --test every unit test runs first (scripts/ci/run-tests) and the build stops when one
+# fails. The tests are never part of the package.
 #
 # The package is written to packages/nocturne/build. Open it, or run
 # `pkgman install packages/nocturne/build/nocturne-VERSION-x86_64.hpkg`, then open Nocturne
@@ -12,7 +15,15 @@ set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
+run_tests=0
+if [ "$1" = "--test" ]; then
+	run_tests=1
+	shift
+fi
 version="${1:-0.5-41}"
+if [ $run_tests -eq 1 ]; then
+	sh scripts/ci/run-tests
+fi
 arch=$(getarch)
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
@@ -94,4 +105,8 @@ package="$out/nocturne-$version-$arch.hpkg"
 rm -f "$package"
 package create -C "$staging" "$package"
 package list "$package" > /dev/null
+# the release tarball has no scripts/ci
+if [ -f scripts/ci/check-package ]; then
+	sh scripts/ci/check-package "$package"
+fi
 echo "Built $package"

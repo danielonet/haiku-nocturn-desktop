@@ -1,0 +1,89 @@
+# Stability plan: how a Nocturne build is checked
+
+Status key: `[v]` done and checked, `[ ]` not done. Details of what was built go to [build-results.md](build-results.md).
+
+Last updated December 26, 2026 (phase 1 built, except the missing app tests; checked on the Haiku VM: 1,325 checks, a package built with `--test`).
+
+## Why
+
+Nocturne runs on Haiku and on RenkuOS (one package serves both). RenkuOS is a Haiku derivative that moves on its own, and Nocturne uses parts of Haiku that are not a promised interface: private headers (`BPrivate`), the window decorator and control look add-ons, the Deskbar's signature, `pkgman` output, `launch_roster`. A change on either side breaks Nocturne without a line of Nocturne code changing. Releases so far were checked by hand on one Haiku VM, so a break on RenkuOS showed up only after the release.
+
+The goal is a release that is called "Stable" only after a fixed list of checks has passed on both systems, and a way to build quickly the rest of the time.
+
+## Method
+
+These rules hold for every item below.
+
+- **One script per level, the same on a desk and in CI.** The checks live in `scripts/verify`. GitHub Actions only starts it. Nothing exists in a workflow file that cannot be run by hand.
+- **Three levels, chosen by the person who builds.** `quick` runs on every change, `full` before a release candidate, `stable` only for a build that will be tagged Stable.
+- **Tests never go into the package.** `packages/nocturne/build.sh` copies a fixed list of files. A check fails the build when the package holds anything that is not on that list.
+- **Haiku headers exist only on Haiku.** GitHub's hosted runners (Linux) cannot build or run Nocturne. They run only what needs no Haiku: style, shell script checks, icon parsing, release plumbing. Builds and tests run on the VMs.
+- **RenkuOS is a separate, opt-in stage.** Its VM has been unreliable. It runs only at `stable` and only when started on purpose. It restores a clean snapshot first and gets one retry.
+- **Self-hosted runners and a public repository do not mix.** A runner on the owner's PC runs only `workflow_dispatch`, pushes to `main` and tags, never a pull request from a fork.
+- **A check that fails says what to look at.** Reports and logs are kept as the output of the run, with screenshots at `full` and `stable`.
+
+## Levels
+
+| Level | Runs | Takes | When |
+|---|---|---|---|
+| `quick` | style checks, every unit test on the Haiku VM, a full compile | about 6 min | every change to `main` |
+| `full` | `quick`, the package, install on a restored clean Haiku snapshot, a start of every app, crash and error log check, screenshots | about 15 min | before a release candidate |
+| `stable` | `full`, then the same on RenkuOS, the platform checks of both, an upgrade from the last Stable package, the uninstall, the ISO | about 45 min | the build that is tagged Stable |
+
+## Phase 1: unit tests at every build, kept out of the package
+
+- [v] `scripts/ci/run-tests` (runs on Haiku): runs `make test` in every folder that has one, adds up the checks, fails on the first failure and lists the folders it ran, so a new app without a test shows up
+- [v] `build.sh --test`: runs `run-tests` before it builds the package
+- [v] `scripts/ci/check-package`: lists the files of the built package and fails when one is not on the expected list (no test binaries, no `.cpp`, no build folders)
+- [v] `scripts/ci/check-style` (runs anywhere): trailing spaces, newline at the end, license header, lines over 100 columns; skips `src/decorator` and `src/controllook`
+- [v] `scripts/ci/check-icons` (runs anywhere): every HVIF in `design/icons` parses, every SVG is well formed
+- [v] `scripts/verify quick`: runs the above on the host and the Haiku VM and prints one summary
+- [ ] A test for each app that has none yet (`run-tests` lists them: apply, controllook, decorator, uninstall)
+
+## Phase 2: verification on the VM after the build
+
+- [ ] A clean snapshot of the Haiku VM with the build tools and no Nocturne (`virsh snapshot-create-as`), restored at the start of every `full` run
+- [ ] `scripts/ci/vm-run`: copies the source or the package to a VM, runs a command, brings back the output (ssh, with the keys already in use)
+- [ ] `scripts/ci/smoke` (runs on the VM after the install): starts each app and each add-on, waits, fails on a crash report in `~/Desktop` or `/boot/system/cache/tmp`, on an `Error` line in `~/config/settings/Nocturne/logs`, or on an app that is no longer running
+- [ ] Screenshots of the desktop, Settings, Vitals, Depot, Files and the launcher kept with the run (`virsh screenshot`)
+- [ ] The post-install and `nocturne_activate` run on the clean snapshot, the uninstall brings the stock look back, a second install on top of the first works
+- [ ] `scripts/verify full`
+
+## Phase 3: checks that Haiku and RenkuOS code has not moved under Nocturne
+
+- [ ] `nocturne_probe` (a test-only tool, not in the package): prints as text the hrev, the flavor, the signatures that Nocturne needs (Deskbar, Tracker, Terminal, Haiku's own apps), the private functions it calls, the `pkgman` and `launch_roster` options it uses
+- [ ] A baseline of that output for each system, in `tests/platform/` (Haiku hrev59866 first), and a diff in `scripts/verify` that names what changed
+- [ ] A load test of the add-ons: switch to the Nocturne decorator and control look, check that `app_server` is still running a minute later, switch back
+- [ ] Unit tests for what depends on the flavor (flavor detection, the wallpapers, paths, names) run with both flavors faked, so they run at every level
+- [ ] The probe run on the RenkuOS VM, its baseline written down
+- [ ] A short note in this file for each RenkuOS break that happened, with the check that would have caught it
+
+## Phase 4: GitHub Actions
+
+- [ ] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `shellcheck` on `scripts/`, `install.sh`, `build.sh`; runs on pushes and pull requests
+- [ ] A self-hosted runner on the PC that hosts the VMs (libvirt access, the ssh agent), started only for the jobs below
+- [ ] `verify.yml`: `workflow_dispatch` with a `level` input (`quick`, `full`, `stable`) and a run on every push to `main` at `quick`; the self-hosted jobs never run for pull requests from forks
+- [ ] Reports, logs and screenshots attached to the run as artifacts
+- [ ] Branch protection on `main`: the hosted job must pass; `quick` must pass before a release
+
+## Phase 5: the Stable release
+
+- [ ] Versions: a build for testing is a pre-release (`v0.6.0-rc.1`), a Stable build is a plain tag (`v0.6.0`). Only a plain tag is marked "Latest", so the README link points at a tested build
+- [ ] `release.yml`: on a plain tag, runs `stable`, builds the package on the VM, checks its sha256 and attaches it to a release together with the reports. A failing check creates no release
+- [ ] A GitHub Environment named `stable` with the owner as required reviewer, so the run waits for a button press before the RenkuOS stage
+- [ ] `docs/release-checklist.md`: what the person who tags does before and after, including what stays manual (a look at the screenshots, a try of the installer on real hardware)
+- [ ] The README says which release is Stable and which are pre-releases
+
+## Phase 6: the install ISO
+
+- [ ] Find out how the RenkuOS image is made and what can be changed in it (open question)
+- [ ] A way to add `nocturne-VERSION-x86_64.hpkg` to a Haiku anyboot image: either Haiku's build with the package in `UserBuildConfig`, or a stock image booted in a VM, mounted, the package copied into `system/packages`, and the image written back
+- [ ] The same for RenkuOS
+- [ ] A VM boots the new image to the desktop with Nocturne installed (the ISO is checked, not only built)
+- [ ] `scripts/ci/make-iso`, called by `stable`; the images are attached to the release or kept as run artifacts, whichever size allows
+
+## Open questions
+
+- Which Haiku hrev does the RenkuOS base follow, and does it update itself?
+- Is a 4 GB image acceptable as a release asset, or does it live outside GitHub?
+- Should `quick` also run on a RenkuOS VM, if that VM can be made reliable?

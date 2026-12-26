@@ -1,0 +1,44 @@
+#!/bin/sh
+# Runs `make test` in every app folder that has a test target and adds up the checks. Runs on
+# Haiku or RenkuOS, from any folder:  sh scripts/ci/run-tests
+# The tests write their files into a temporary folder, never into the real settings.
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root" || exit 1
+
+NOCTURNE_SETTINGS_FOLDER=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-tests.XXXXXX")
+export NOCTURNE_SETTINGS_FOLDER
+trap 'rm -rf "$NOCTURNE_SETTINGS_FOLDER"' EXIT
+
+total=0
+failures=0
+ran=""
+missing=""
+for makefile in src/*/Makefile; do
+	folder=$(dirname "$makefile")
+	name=$(basename "$folder")
+	if ! grep -q '^test:' "$makefile"; then
+		missing="$missing $name"
+		continue
+	fi
+	output=$(make -C "$folder" test 2>&1)
+	status=$?
+	summary=$(printf '%s\n' "$output" | grep -E '^[0-9]+ checks, [0-9]+ failures' | tail -1)
+	if [ $status -ne 0 ] || [ -z "$summary" ]; then
+		printf '%s\n' "$output" | tail -30
+		echo "FAILED: $name (exit $status)"
+		failures=$((failures + 1))
+		continue
+	fi
+	checks=${summary%% checks*}
+	bad=${summary#*, }
+	bad=${bad%% failures*}
+	total=$((total + checks))
+	failures=$((failures + bad))
+	ran="$ran $name"
+	printf '%-14s %s\n' "$name" "$summary"
+done
+
+echo "Ran:$ran"
+[ -n "$missing" ] && echo "No tests (no test target):$missing"
+echo "$total checks, $failures failures"
+[ $failures -eq 0 ]

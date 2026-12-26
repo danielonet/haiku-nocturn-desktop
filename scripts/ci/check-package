@@ -1,0 +1,34 @@
+#!/bin/sh
+# Checks the contents of a built Nocturne package: the programs and add-ons that must be there,
+# and nothing that belongs to the tests or the build. Runs on Haiku or RenkuOS:
+#
+#   sh scripts/ci/check-package nocturne-VERSION-x86_64.hpkg
+package="$1"
+[ -f "$package" ] || { echo "usage: check-package PACKAGE.hpkg" >&2; exit 2; }
+
+listing=$(package list -p "$package") || exit 1
+failed=0
+
+for required in apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
+		apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles \
+		add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLook \
+		"add-ons/Screen Savers/Nocturne" bin/nocturne_apply bin/nocturne_start \
+		boot/post-install/nocturne.sh; do
+	if ! printf '%s\n' "$listing" | grep -q -F -x -e "$required"; then
+		echo "missing from the package: $required"
+		failed=1
+	fi
+done
+
+unwanted=$(printf '%s\n' "$listing" | grep -E -i '(Test$|Test\.|\.cpp$|\.h$|\.o$|\.rsrc$|\.rdef$|/build/|\.log$|\.git)' || true)
+if [ -n "$unwanted" ]; then
+	echo "files that do not belong in the package:"
+	printf '%s\n' "$unwanted"
+	failed=1
+fi
+
+if [ $failed -ne 0 ]; then
+	echo "Package check failed."
+	exit 1
+fi
+echo "Package check passed."
