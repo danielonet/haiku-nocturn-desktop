@@ -40,6 +40,18 @@ These rules hold for every item below.
 - [v] `scripts/verify quick`: runs the above on the host and the Haiku VM and prints one summary
 - [ ] A test for each app that has none yet (`run-tests` lists them: apply, controllook, decorator, uninstall)
 
+## Phase 1b: how much of the code the tests reach
+
+Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`make -n test` in each app folder). 153 are not: about 95 are windows, views and list items, and about 58 hold other code (the programs of `src/apply`, the jobs that run in threads, the add-ons, drawing code, the `main()` files). The 50 that are tested have 60 to 100 percent line coverage (gcov, earlier run). So there is no full coverage, and one test per `.cpp` is not possible for the windows and views: they need a display and the window server.
+
+- [ ] `scripts/ci/coverage` (runs on Haiku, gcov): line coverage per file for the files that are built into a test, written to a report that `verify` keeps
+- [ ] A list of the files that have no unit test, `tests/untested.txt`, one line each with the reason (window, view, `main()`, add-on, drawing). `check-style` fails for a `.cpp` that is neither built into a test nor on the list, so a new file cannot slip in without a test
+- [ ] Move the logic out of the non-window files that have some, and test it: the jobs (`ScanJob`, `SearchJob`, `InstallJob`, `WeatherJob`, `CoverJob`, `DepotLoader`), `FolderOperations`, `KeymapFiles`, `NetworkWifi`, `NetworkCards`, `BatterySampler`, `PlayerEngine`, `DockIcons`, `LauncherIcons`, `NocturneFileIcons`, `AppIconCache`
+- [ ] Tests for the programs of `src/apply` (`nocturne_look`, `nocturne_icons`, `nocturne_groups`, ...) against a temporary settings folder: they change the system and are where a RenkuOS break hurts most
+- [ ] A test of each window class that builds it with a `BApplication` on the VM (show it off screen, check that it did not crash, quit): this covers the layouts and constructors without a person
+- [ ] A line coverage floor for the tested files (start at what is measured, raise it as tests are added), checked by `verify full`
+- [ ] The rest of the windows are covered by the smoke test and the screenshots of phase 2, not by unit tests: say so in `tests/untested.txt`
+
 ## Phase 2: verification on the VM after the build
 
 - [ ] A clean snapshot of the Haiku VM with the build tools and no Nocturne (`virsh snapshot-create-as`), restored at the start of every `full` run
