@@ -71,3 +71,8 @@ Testing/
 
 # Python
 __pycache__/
+
+# Install images and packages are built on disk and never committed
+*.iso
+*.hpkg
+*.image
