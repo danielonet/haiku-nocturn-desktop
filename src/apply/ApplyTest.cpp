@@ -222,6 +222,12 @@ TestBackupKey()
 
 	NOCTURNE_CHECK(!ParseBackupKey("no newline here", &path, &attribute, &none));
 
+	// a file name can hold a newline: the attribute is what follows the last one
+	key = BackupKey("/boot/home/Desktop/two\nlines", "_trk/pinfo_le", true);
+	NOCTURNE_CHECK(ParseBackupKey(key.String(), &path, &attribute, &none));
+	NOCTURNE_CHECK_STRING(path.String(), "/boot/home/Desktop/two\nlines");
+	NOCTURNE_CHECK_STRING(attribute.String(), "_trk/pinfo_le");
+	NOCTURNE_CHECK(none);
 }
 
 

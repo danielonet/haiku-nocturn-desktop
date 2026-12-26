@@ -32,7 +32,8 @@ ParseBackupKey(const char* text, BString* path, BString* attribute, bool* none)
 	*none = key.IFindLast(kNoneSuffix) == key.Length() - kNoneSuffixLength;
 	if (*none)
 		key.Truncate(key.Length() - kNoneSuffixLength);
-	int32 split = key.FindFirst('\n');
+	// the path may hold a newline, the name of the attribute does not
+	int32 split = key.FindLast('\n');
 	if (split < 0)
 		return false;
 	key.CopyInto(*path, 0, split);
