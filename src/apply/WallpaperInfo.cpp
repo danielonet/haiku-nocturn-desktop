@@ -6,6 +6,8 @@
 
 #include "WallpaperInfo.h"
 
+#include <algorithm>
+
 #include <Path.h>
 #include <Point.h>
 
@@ -15,6 +17,8 @@
 namespace Nocturne {
 
 
+// the workspaces are the bits of a 32 bit mask
+static const int32 kWorkspaceLimit = 32;
 static const char* const kStockImage
 	= "/boot/system/data/artwork/HAIKU logo - white on blue - big.png";
 
@@ -33,7 +37,7 @@ WallpaperWorkspaces(int32 index, int32 count)
 void
 MakeBackgroundInfo(BMessage* info, const std::vector<BString>& images, bool stock)
 {
-	int32 count = stock ? 1 : static_cast<int32>(images.size());
+	int32 count = stock ? 1 : std::min(static_cast<int32>(images.size()), kWorkspaceLimit);
 	for (int32 i = 0; i < count; i++) {
 		BPath imagePath(stock ? kStockImage : images[i].String());
 		info->AddString(B_BACKGROUND_IMAGE, imagePath.Path());

@@ -254,6 +254,18 @@ TestWallpaperInfo()
 	NOCTURNE_CHECK(info.GetInt32(B_BACKGROUND_MODE, 0, -1) == B_BACKGROUND_MODE_SCALED);
 	NOCTURNE_CHECK(info.GetPoint(B_BACKGROUND_ORIGIN, 0, BPoint(9, 9)) == BPoint(0, 0));
 
+	// Haiku has at most 32 workspaces: more images do not shift the mask out of the number
+	std::vector<BString> many;
+	for (int i = 0; i < 40; i++)
+		many.push_back("/boot/home/a.jpg");
+	BMessage crowded;
+	MakeBackgroundInfo(&crowded, many, false);
+	crowded.GetInfo(B_BACKGROUND_IMAGE, NULL, &count);
+	NOCTURNE_CHECK(count == 32);
+	NOCTURNE_CHECK(crowded.GetInt32(B_BACKGROUND_WORKSPACES, 30, 0) == 1 << 30);
+	NOCTURNE_CHECK(crowded.GetInt32(B_BACKGROUND_WORKSPACES, 31, 0)
+		== static_cast<int32>(0x80000000));
+
 	BMessage stock;
 	MakeBackgroundInfo(&stock, images, true);
 	count = 0;
