@@ -35,6 +35,8 @@ quick() {
 	sh scripts/ci/check-style
 	step "Icons"
 	python3 scripts/ci/check-icons
+	step "Tests for every file"
+	python3 scripts/ci/check-tested
 
 	step "Source to the Haiku VM ($host)"
 	send_source

@@ -37,6 +37,7 @@ These rules hold for every item below.
 - [v] `scripts/ci/check-package`: lists the files of the built package and fails when one is not on the expected list (no test binaries, no `.cpp`, no build folders)
 - [v] `scripts/ci/check-style` (runs anywhere): trailing spaces, newline at the end, license header, lines over 100 columns; skips `src/decorator` and `src/controllook`
 - [v] `scripts/ci/check-icons` (runs anywhere): every HVIF in `design/icons` parses, every SVG is well formed
+- [v] `scripts/ci/check-tested` (runs anywhere): see phase 1b
 - [v] `scripts/verify quick`: runs the above on the host and the Haiku VM and prints one summary
 - [ ] A test for each app that has none yet (`run-tests` lists them: apply, controllook, decorator, uninstall)
 
@@ -45,7 +46,7 @@ These rules hold for every item below.
 Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`make -n test` in each app folder). 153 are not: about 95 are windows, views and list items, and about 58 hold other code (the programs of `src/apply`, the jobs that run in threads, the add-ons, drawing code, the `main()` files). The 50 that are tested have 60 to 100 percent line coverage (gcov, earlier run). So there is no full coverage, and one test per `.cpp` is not possible for the windows and views: they need a display and the window server.
 
 - [v] `scripts/ci/coverage` (runs on Haiku, gcov): line coverage per file for the files that are built into a test; `sh scripts/ci/coverage [folder...]`. Baseline on December 26, 2026: 3,631 of 5,321 lines, 68.2 percent. Files that are built into a test and have no line run: `NocturneFonts`, `NocturneSystemIcons`, `NocturneTerminal`, `DepotFetch`, `NetworkFiles`; under 30 percent: `SettingsActions` 2%, `NocturneUpdates` 10%, `DockWindows` 11%, `NocturneDrawing` 12%, `FolderListing` 24%, `NocturneWeather` 28%. Keeping the report with each `verify` run is still to do
-- [ ] A list of the files that have no unit test, `tests/untested.txt`, one line each with the reason (window, view, `main()`, add-on, drawing). `check-style` fails for a `.cpp` that is neither built into a test nor on the list, so a new file cannot slip in without a test
+- [v] A list of the files that have no unit test, `tests/untested.txt`, one line each with the reason (window, view, `main()`, add-on, drawing): 154 of 211 files on December 26, 2026, 29 of them marked "logic still to be moved out" (the next item). `scripts/ci/check-tested` (runs anywhere, part of `verify quick`) fails for a `.cpp` that is neither built into a test (read from `make -n test`) nor on the list, and for a listed file that is in a test now, so a new file cannot slip in without a test
 - [ ] Move the logic out of the non-window files that have some, and test it: the jobs (`ScanJob`, `SearchJob`, `InstallJob`, `WeatherJob`, `CoverJob`, `DepotLoader`), `FolderOperations`, `KeymapFiles`, `NetworkWifi`, `NetworkCards`, `BatterySampler`, `PlayerEngine`, `DockIcons`, `LauncherIcons`, `NocturneFileIcons`, `AppIconCache`
 - [v] Tests for the programs of `src/apply`: the command lines, the icon layout, the pose info bytes, the keys of the saved positions and the Backgrounds message are classes of their own now and `ApplyTest` checks them (164 checks, 94 to 100 percent of their lines). Found by it and fixed: a command line that is not understood was saved as a palette (`nocturne_apply fonts`, `nocturne_apply purple`), `fonts abc` applied font set 0, the saved icon positions of a name with a newline were restored to a wrong path, more than 32 wallpapers shifted a 32 bit mask. Not covered: the parts of the programs that talk to Tracker, the window server and `pkgman` (`main()`, `StopTracker`, `DockFrame`, `SetDecorator`), `nocturne_groups`, `nocturne_sysicons`
 - [v] `nocturne_look nocturne` says success (exit 0, look saved) when the decorator or the control look add-on is not installed; it should fail and change nothing. Not changed yet: it needs a safe check on a VM, and `nocturne_activate` and `install.sh` call it without a fallback (fixed: exits 1, saves nothing)
@@ -57,7 +58,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 - [ ] A clean snapshot of the Haiku VM with the build tools and no Nocturne (`virsh snapshot-create-as`), restored at the start of every `full` run
 - [ ] `scripts/ci/vm-run`: copies the source or the package to a VM, runs a command, brings back the output (ssh, with the keys already in use)
-- [ ] `scripts/ci/smoke` (runs on the VM after the install): starts each app and each add-on, waits, fails on a crash report in `~/Desktop` or `/boot/system/cache/tmp`, on an `Error` line in `~/config/settings/Nocturne/logs`, or on an app that is no longer running
+- [v] `scripts/ci/smoke` (runs on the VM on an installed Nocturne): starts each app, waits (`NOCTURNE_SMOKE_WAIT`, 5 s), fails when the app is not running, wrote no `started` line, logged an `ERROR` line, does not quit when asked, wrote no `closed` line (a crash) or when a new `.report` file shows up in `~/Desktop` or `cache/tmp`; the dock and the launcher are only looked at, the uninstaller is not started. Checked on the Haiku VM: 11 apps pass; a script that dies, one that logs nothing and one that ignores quit fail it. Not run on RenkuOS
 - [ ] Screenshots of the desktop, Settings, Vitals, Depot, Files and the launcher kept with the run (`virsh screenshot`)
 - [ ] The post-install and `nocturne_activate` run on the clean snapshot, the uninstall brings the stock look back, a second install on top of the first works
 - [ ] `scripts/verify full`
@@ -73,7 +74,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Phase 4: GitHub Actions
 
-- [ ] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `shellcheck` on `scripts/`, `install.sh`, `build.sh`; runs on pushes and pull requests
+- [v] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `check-tested`, `shellcheck` (warnings and worse) on `scripts/`, `install.sh`, `build.sh`; runs on pushes to `main` and pull requests. Checked by running each step by hand; the first run on GitHub is the pull request that adds it
 - [ ] A self-hosted runner on the PC that hosts the VMs (libvirt access, the ssh agent), started only for the jobs below
 - [ ] `verify.yml`: `workflow_dispatch` with a `level` input (`quick`, `full`, `stable`) and a run on every push to `main` at `quick`; the self-hosted jobs never run for pull requests from forks
 - [ ] Reports, logs and screenshots attached to the run as artifacts

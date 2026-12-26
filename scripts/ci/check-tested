@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Every .cpp under src is built into a unit test or is on tests/untested.txt with a reason.
+
+Runs anywhere that has make and python3 (`make -n` prints the commands and runs nothing, so no
+Haiku headers are needed):  python3 scripts/ci/check-tested
+
+A line of tests/untested.txt is "path: reason". The check fails for
+  - a .cpp that is in no test and not on the list (write a test, or list it with the reason),
+  - a listed file that is in a test now or does not exist any more (take it off the list).
+"""
+import os
+import re
+import subprocess
+import sys
+
+root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+os.chdir(root)
+
+
+def tested_files():
+	tested = set()
+	for name in sorted(os.listdir('src')):
+		folder = os.path.join('src', name)
+		makefile = os.path.join(folder, 'Makefile')
+		if not os.path.isfile(makefile):
+			continue
+		with open(makefile) as handle:
+			if not re.search(r'^test:', handle.read(), re.M):
+				continue
+		result = subprocess.run(['make', '-n', '-C', folder, 'test'], capture_output=True,
+			text=True)
+		for token in re.findall(r'[^\s]+\.cpp', result.stdout):
+			path = os.path.normpath(os.path.join(folder, token))
+			tested.add(path)
+	return tested
+
+
+def all_files():
+	files = subprocess.run(['git', 'ls-files', 'src'], capture_output=True, text=True).stdout
+	return {path for path in files.split('\n') if path.endswith('.cpp')
+		and not path.endswith('Test.cpp')}
+
+
+def listed_files():
+	listed = {}
+	with open('tests/untested.txt') as handle:
+		for number, line in enumerate(handle, 1):
+			line = line.rstrip('\n')
+			if line == '' or line.startswith('#'):
+				continue
+			path, separator, reason = line.partition(': ')
+			if separator == '' or reason.strip() == '':
+				print('tests/untested.txt:%d: "path: reason" expected' % number)
+				sys.exit(1)
+			listed[path] = reason
+	return listed
+
+
+tested = tested_files()
+files = all_files()
+listed = listed_files()
+problems = []
+for path in sorted(files):
+	if path not in tested and path not in listed:
+		problems.append('%s: in no test and not on tests/untested.txt' % path)
+for path in sorted(listed):
+	if path not in files:
+		problems.append('%s: on tests/untested.txt but does not exist' % path)
+	elif path in tested:
+		problems.append('%s: on tests/untested.txt but built into a test now' % path)
+for problem in problems:
+	print(problem)
+if problems:
+	print('%d problems' % len(problems))
+	sys.exit(1)
+print('Tested or listed: %d files (%d in tests, %d listed with a reason)'
+	% (len(files), len(files & tested), len(listed)))

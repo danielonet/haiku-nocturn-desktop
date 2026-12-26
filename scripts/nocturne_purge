@@ -254,6 +254,8 @@ sweep /boot/system/non-packaged
 # old installations: the folder of a downloaded release (install.sh and uninstall.sh or the
 # prebuilt programs next to each other, not a git checkout) left in the home folder, and
 # old copies of the one-line installer's source
+# the home folder of Haiku has no spaces in its path
+# shellcheck disable=SC2044
 for item in $(find "$HOME" -maxdepth 3 -type d -iname '*nocturne*' 2>/dev/null); do
 	case "$item" in
 		"$backup"*|"$HOME"/nocturne-purge-backup-*|"$conf"/*) continue ;;
