@@ -189,7 +189,7 @@ if [ "$activate" = 1 ]; then
 	log "Switching the desktop to Nocturne (dark)"
 	"$np/bin/nocturne_apply" dark
 	"$np/bin/nocturne_apply" fonts 0 || true
-	"$np/bin/nocturne_look" nocturne
+	"$np/bin/nocturne_look" nocturne || log "The Nocturne look could not be set completely"
 	if [ "$wallpaper" = 1 ]; then
 		dir="$np/data/artwork/wallpaper/nocturne"
 		# RenkuOS starts with the "(RenkuOS)" pictures, Haiku with the plain ones

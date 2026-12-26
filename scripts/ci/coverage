@@ -1,0 +1,70 @@
+#!/bin/sh
+# Line coverage of the unit tests, per source file (gcov). Runs on Haiku or RenkuOS, from any
+# folder. With folder names it measures only those, for example `sh scripts/ci/coverage apply`.
+#
+#   sh scripts/ci/coverage [folder...]
+#
+# A table of file, lines run and percent is printed for each folder (the files of the folder
+# itself; the ones of src/common are measured in their own run), then the totals, and the .cpp
+# files of the folder that are not in its tests at all. Nothing is written into the
+# source tree that stays: the tests are built again without coverage afterwards.
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root" || exit 1
+
+NOCTURNE_SETTINGS_FOLDER=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-coverage.XXXXXX")
+export NOCTURNE_SETTINGS_FOLDER
+trap 'rm -rf "$NOCTURNE_SETTINGS_FOLDER"' EXIT
+
+if [ $# -gt 0 ]; then
+	folders="$*"
+else
+	folders=$(ls src)
+fi
+
+all_lines=0
+all_run=0
+for name in $folders; do
+	folder="src/$name"
+	grep -q '^test:' "$folder/Makefile" 2>/dev/null || continue
+	make -C "$folder" clean > /dev/null 2>&1
+	rm -f "$folder"/*.gcda "$folder"/*.gcno
+	CXXFLAGS="--coverage -O0" make -C "$folder" test > "$NOCTURNE_SETTINGS_FOLDER/$name.log" 2>&1
+	if ! grep -q ' checks, 0 failures' "$NOCTURNE_SETTINGS_FOLDER/$name.log"; then
+		echo "$name: the tests did not pass, no coverage" >&2
+		tail -5 "$NOCTURNE_SETTINGS_FOLDER/$name.log" >&2
+		continue
+	fi
+	echo "== $name"
+	(cd "$folder" && gcov -n *.gcda 2>/dev/null) \
+		| awk '
+			/^File / { gsub(/\047/, "", $2); file = $2 }
+			/^Lines executed:/ {
+				split($2, parts, ":")
+				percent = substr(parts[2], 1, length(parts[2]) - 1) + 0
+				lines = $4 + 0
+				if (file ~ /\.cpp$/ && file !~ /^\// && file !~ /^\.\.\// && file !~ /Test\.cpp$/ && !(file in seen)) {
+					seen[file] = 1
+					printf "%-34s %5d lines %6.1f%%\n", file, lines, percent
+					print file, lines, percent > "/dev/stderr"
+				}
+			}' 2> "$NOCTURNE_SETTINGS_FOLDER/$name.numbers" | sort
+	while read -r file lines percent; do
+		all_lines=$((all_lines + lines))
+		all_run=$(awk -v run="$all_run" -v lines="$lines" -v percent="$percent" \
+			'BEGIN { printf "%d", run + lines * percent / 100 }')
+	done < "$NOCTURNE_SETTINGS_FOLDER/$name.numbers"
+	for source in "$folder"/*.cpp; do
+		base=$(basename "$source")
+		case "$base" in *Test.cpp) continue ;; esac
+		if ! grep -q "^$base " "$NOCTURNE_SETTINGS_FOLDER/$name.numbers"; then
+			echo "  not in the tests: $base"
+		fi
+	done
+	make -C "$folder" clean > /dev/null 2>&1
+	rm -f "$folder"/*.gcda "$folder"/*.gcno
+done
+
+if [ "$all_lines" -gt 0 ]; then
+	awk -v run="$all_run" -v lines="$all_lines" \
+		'BEGIN { printf "\nTotal: %d of %d lines, %.1f%%\n", run, lines, run * 100 / lines }'
+fi
