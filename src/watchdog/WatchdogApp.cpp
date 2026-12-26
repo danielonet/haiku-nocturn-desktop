@@ -77,8 +77,10 @@ RunStartJob(void* data)
 		StopTeam(job->team);
 
 	// The dock runs under the signature of the Deskbar, which the launch daemon keeps: it
-	// has to be stopped for the signature to be free. A plain quit would make it start again.
-	if (entry.sharesSignature && job->heldByOther) {
+	// has to be stopped for the signature to be free, even when the daemon has not started the
+	// Deskbar yet. A plain quit would make it start again.
+	bool isDock = entry.sharesSignature && entry.name.StartsWith("Nocturne");
+	if (isDock) {
 		BString command("launch_roster stop ");
 		command << DaemonName(entry.signature);
 		system(command.String());
@@ -97,7 +99,13 @@ RunStartJob(void* data)
 		Nocturne::FindNocturneFile(relative.String(), path);
 		entry_ref ref;
 		status_t status = get_ref_for_path(path.Path(), &ref);
-		if (status == B_OK) {
+		if (status == B_OK && isDock) {
+			// launching the dock through the roster did not bring it back on the Haiku VM, so
+			// it is started as nocturne_start does it
+			BString command;
+			command << "\"" << path.Path() << "\" &";
+			system(command.String());
+		} else if (status == B_OK) {
 			// the launcher lives hidden until it is called
 			const char* hidden[1] = {"--hidden"};
 			bool isLauncher = entry.name == "NocturneLauncher";
