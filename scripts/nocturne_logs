@@ -38,13 +38,17 @@ case "$1" in
 			uname -a
 			echo
 			echo "== Nocturne packages"
+			# the names are for a person to read, so ls and grep are fine here
+			# shellcheck disable=SC2010
 			ls /boot/system/packages "$HOME/config/packages" 2>/dev/null | grep -i nocturne
+			# shellcheck disable=SC2010
 			ls "$HOME/config/non-packaged/apps" 2>/dev/null | grep -i nocturne
 			echo
 			echo "== running Nocturne programs"
 			ps | grep -i -E 'nocturne|/Vitals( |$)' | grep -v -E 'grep|nocturne_logs'
 			echo
 			echo "== crash reports"
+			# shellcheck disable=SC2010
 			ls "$HOME/Desktop" 2>/dev/null | grep -i -E 'nocturne|vitals.*report' | grep -v nocturne-report
 			echo
 			for file in "$dir"/*.log.1 "$dir"/*.log; do
@@ -66,6 +70,8 @@ case "$1" in
 		echo "Report written to $out"
 		;;
 	*)
+		# newest first; the log names are Nocturne's own and have no spaces
+		# shellcheck disable=SC2045
 		for file in $(ls -t "$dir"/*.log 2>/dev/null); do
 			echo "== $(basename "$file")"
 			tail -n 20 "$file"

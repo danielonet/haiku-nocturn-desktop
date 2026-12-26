@@ -48,7 +48,7 @@ for name in $folders; do
 					print file, lines, percent > "/dev/stderr"
 				}
 			}' 2> "$NOCTURNE_SETTINGS_FOLDER/$name.numbers" | sort
-	while read -r file lines percent; do
+	while read -r _ lines percent; do
 		all_lines=$((all_lines + lines))
 		all_run=$(awk -v run="$all_run" -v lines="$lines" -v percent="$percent" \
 			'BEGIN { printf "%d", run + lines * percent / 100 }')

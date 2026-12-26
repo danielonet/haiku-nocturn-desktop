@@ -74,7 +74,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Phase 4: GitHub Actions
 
-- [ ] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `shellcheck` on `scripts/`, `install.sh`, `build.sh`; runs on pushes and pull requests
+- [v] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `check-tested`, `shellcheck` (warnings and worse) on `scripts/`, `install.sh`, `build.sh`; runs on pushes to `main` and pull requests. Checked by running each step by hand; the first run on GitHub is the pull request that adds it
 - [ ] A self-hosted runner on the PC that hosts the VMs (libvirt access, the ssh agent), started only for the jobs below
 - [ ] `verify.yml`: `workflow_dispatch` with a `level` input (`quick`, `full`, `stable`) and a run on every push to `main` at `quick`; the self-hosted jobs never run for pull requests from forks
 - [ ] Reports, logs and screenshots attached to the run as artifacts
