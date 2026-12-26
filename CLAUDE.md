@@ -71,7 +71,7 @@ The method and its open items: `docs/stability-plan.md`.
 - When asked for a release, run `scripts/verify` first. Before a stable release, ask which level (`quick`, `full`, `stable`) and suggest `stable`. Say plainly which levels are not built yet: until phase 2 of the plan is done, only `quick` exists.
 - A release goes out only after the chosen level passes on the Haiku VM. Say when RenkuOS was not tested.
 - Only plain version tags are marked Latest. Tests never ship: `check-package` must pass.
-- A new `.cpp` gets a unit test, or an entry with the reason in `tests/untested.txt` (once that file exists).
+- A new `.cpp` gets a unit test, or an entry with the reason in `tests/untested.txt`; `scripts/ci/check-tested` fails otherwise.
 
 
 ## Commits and patches
