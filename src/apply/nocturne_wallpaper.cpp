@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <vector>
 
 #include <Application.h>
 #include <Directory.h>
@@ -26,10 +27,10 @@
 #include <be_apps/Tracker/Background.h>
 
 #include "NocturneLog.h"
+#include "WallpaperInfo.h"
 
 
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
-static const char* kStockImage = "/boot/system/data/artwork/HAIKU logo - white on blue - big.png";
 
 
 static int
@@ -51,20 +52,11 @@ Run(int argc, char** argv)
 
 	// Backgrounds stores one entry per image: the image, the workspaces it covers (a bit mask),
 	// its mode and its origin. With one image it covers all workspaces.
+	std::vector<BString> images;
+	for (int32 i = 1; i < argc && !stock; i++)
+		images.push_back(argv[i]);
 	BMessage info;
-	int32 count = stock ? 1 : argc - 1;
-	for (int32 i = 0; i < count; i++) {
-		BPath imagePath(stock ? kStockImage : argv[i + 1]);
-		info.AddString(B_BACKGROUND_IMAGE, imagePath.Path());
-		int32 workspaces = count == 1 ? static_cast<int32>(0xffffffff) : (1 << i);
-		if (count > 1 && i == count - 1)
-			workspaces = static_cast<int32>(0xffffffffU << i);
-		info.AddInt32(B_BACKGROUND_WORKSPACES, workspaces);
-		info.AddInt32(B_BACKGROUND_MODE,
-			stock ? B_BACKGROUND_MODE_USE_ORIGIN : B_BACKGROUND_MODE_SCALED);
-		info.AddBool(B_BACKGROUND_ERASE_TEXT, false);
-		info.AddPoint(B_BACKGROUND_ORIGIN, stock ? BPoint(258, 519) : BPoint(0, 0));
-	}
+	Nocturne::MakeBackgroundInfo(&info, images, stock);
 
 	BPath desktopPath;
 	find_directory(B_DESKTOP_DIRECTORY, &desktopPath);

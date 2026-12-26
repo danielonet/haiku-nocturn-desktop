@@ -37,22 +37,17 @@
 #include <String.h>
 #include <VolumeRoster.h>
 
+#include "IconBackup.h"
+#include "IconLayout.h"
 #include "NocturneLog.h"
+#include "PoseInfo.h"
 
 
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
 static const char* kDockSignature = "application/x-vnd.Be-TSKB";
 
-static const float kMargin = 16;
-static const float kRowHeight = 76;
-static const float kColumnWidth = 136;
-static const float kIconWidth = 32;
-static const float kTopBarBottom = 30;
+using namespace Nocturne;
 
-// Tracker's pose info: the position is the last 8 bytes (two little endian floats)
-static const ssize_t kPoseInfoSize = 24;
-static const ssize_t kExtendedPoseInfoSize = 60;
-static const ssize_t kExtendedLocationOffset = 32;
 
 static void
 SetPosition(BNode& node, const char* attribute, ssize_t size, ssize_t offset, BPoint where)
@@ -66,8 +61,7 @@ SetPosition(BNode& node, const char* attribute, ssize_t size, ssize_t offset, BP
 			return;
 		memset(buffer, 0, size);
 	}
-	memcpy(buffer + offset, &where.x, sizeof(float));
-	memcpy(buffer + offset + sizeof(float), &where.y, sizeof(float));
+	StorePosition(buffer, offset, where);
 	node.WriteAttr(attribute, B_RAW_TYPE, 0, buffer, size);
 }
 
@@ -87,12 +81,11 @@ BackupPath()
 static void
 KeepOriginal(BMessage& backup, const char* path, const char* attribute)
 {
-	BString key(path);
-	key << "\n" << attribute;
+	BString key = BackupKey(path, attribute, false);
 	BNode node(path);
 	attr_info info;
 	if (node.GetAttrInfo(attribute, &info) != B_OK) {
-		backup.AddBool(BString(key) << "\nnone", true);
+		backup.AddBool(BackupKey(path, attribute, true).String(), true);
 		return;
 	}
 	char buffer[kExtendedPoseInfoSize];
@@ -115,16 +108,10 @@ RestoreOriginals()
 	char* name;
 	type_code type;
 	for (int32 i = 0; backup.GetInfo(B_ANY_TYPE, i, &name, &type) == B_OK; i++) {
-		BString key(name);
-		bool none = key.IFindLast("\nnone") == key.Length() - 5;
-		if (none)
-			key.Truncate(key.Length() - 5);
-		int32 split = key.FindFirst('\n');
-		if (split < 0)
-			continue;
 		BString path, attribute;
-		key.CopyInto(path, 0, split);
-		key.CopyInto(attribute, split + 1, key.Length() - split - 1);
+		bool none;
+		if (!ParseBackupKey(name, &path, &attribute, &none))
+			continue;
 		BNode node(path.String());
 		if (node.InitCheck() != B_OK)
 			continue;
@@ -177,15 +164,10 @@ PlaceInCorner(const char* path)
 	if (node.InitCheck() != B_OK || BNode(desktop.Path()).GetNodeRef(&desktopRef) != B_OK)
 		return 1;
 
-	BRect screen = BScreen().Frame();
 	// the dock is in the middle of the bottom edge, so the corner is free of it
-	BPoint where(kMargin + (kColumnWidth - kIconWidth) / 2, screen.bottom - kMargin - kRowHeight);
-	// Tracker's pose info: visible, then the folder the position is for, then the position
+	BPoint where = CornerPosition(BScreen().Frame());
 	char buffer[kPoseInfoSize];
-	memset(buffer, 0, sizeof(buffer));
-	memcpy(buffer + 8, &desktopRef.node, sizeof(ino_t));
-	memcpy(buffer + 16, &where.x, sizeof(float));
-	memcpy(buffer + 20, &where.y, sizeof(float));
+	MakePoseInfo(buffer, desktopRef.node, where);
 	ssize_t written = node.WriteAttr("_trk/pinfo_le", B_RAW_TYPE, 0, buffer, sizeof(buffer));
 	return written == kPoseInfoSize ? 0 : 1;
 }
@@ -211,9 +193,6 @@ Run(int argc, char** argv)
 	BRect dock = DockFrame();
 	if (restart)
 		StopTracker();
-
-	if (dock.IsValid())
-		dock.InsetBy(-kMargin, -kMargin);
 
 	BPath desktopPath;
 	find_directory(B_DESKTOP_DIRECTORY, &desktopPath);
@@ -262,36 +241,19 @@ Run(int argc, char** argv)
 			backup.Flatten(&file);
 	}
 
-	float x = kMargin;
-	float y = kTopBarBottom + kMargin;
+	std::vector<BPoint> positions = IconPositions(screen, dock, static_cast<int32>(items.size()));
 	int32 placed = 0;
-	for (size_t i = 0; i < items.size(); i++) {
-		// next free slot: down the column, then to the next column, never under the dock
-		for (;;) {
-			if (y + kRowHeight > screen.bottom - kMargin) {
-				y = kTopBarBottom + kMargin;
-				x += kColumnWidth;
-			}
-			BRect slot(x, y, x + kColumnWidth - 1, y + kRowHeight - 1);
-			if (!dock.IsValid() || !dock.Intersects(slot))
-				break;
-			y += kRowHeight;
-		}
-		if (x + kColumnWidth > screen.right)
-			break;
-
+	for (size_t i = 0; i < positions.size(); i++) {
 		BNode node(items[i].path.String());
-		if (node.InitCheck() == B_OK) {
-			// the icon is centered in the column
-			BPoint where(x + (kColumnWidth - kIconWidth) / 2, y);
-			SetPosition(node, items[i].attribute, kPoseInfoSize, kPoseInfoSize - 8, where);
-			if (items[i].extendedAttribute != NULL) {
-				SetPosition(node, items[i].extendedAttribute, kExtendedPoseInfoSize,
-					kExtendedLocationOffset, where);
-			}
-			placed++;
+		if (node.InitCheck() != B_OK)
+			continue;
+		BPoint where = positions[i];
+		SetPosition(node, items[i].attribute, kPoseInfoSize, kPoseInfoSize - 8, where);
+		if (items[i].extendedAttribute != NULL) {
+			SetPosition(node, items[i].extendedAttribute, kExtendedPoseInfoSize,
+				kExtendedLocationOffset, where);
 		}
-		y += kRowHeight;
+		placed++;
 	}
 
 	if (restart)

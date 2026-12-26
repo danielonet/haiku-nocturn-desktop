@@ -19,6 +19,7 @@
 #include <Path.h>
 #include <String.h>
 
+#include "LookArguments.h"
 #include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
@@ -61,20 +62,21 @@ Run(int argc, char** argv)
 	Nocturne::Settings s("appearance");
 	s.Load();
 
-	if (strcmp(argv[1], "nocturne") == 0 || strcmp(argv[1], "stock") == 0) {
-		bool nocturne = strcmp(argv[1], "nocturne") == 0;
+	Nocturne::LookRequest request = Nocturne::ParseLookArguments(argc, argv);
+	if (request.action == Nocturne::kLookNocturne || request.action == Nocturne::kLookStock) {
+		bool nocturne = request.action == Nocturne::kLookNocturne;
 		BPath path;
 		Nocturne::FindNocturneFile("add-ons/control_look/NocturneControlLook", path);
 		SetDecorator(nocturne ? "Nocturne" : "Default");
 		SetControlLook(nocturne ? path.Path() : "");
-		s.Set("look", argv[1]);
+		s.Set("look", nocturne ? "nocturne" : "stock");
 		s.Save();
 		return 0;
 	}
-	if (argc > 2 && strcmp(argv[1], "decorator") == 0)
-		return SetDecorator(argv[2]) == B_OK ? 0 : 1;
-	if (argc > 2 && strcmp(argv[1], "controllook") == 0)
-		return SetControlLook(argv[2]) == B_OK ? 0 : 1;
+	if (request.action == Nocturne::kLookDecorator)
+		return SetDecorator(request.value.String()) == B_OK ? 0 : 1;
+	if (request.action == Nocturne::kLookControlLook)
+		return SetControlLook(request.value.String()) == B_OK ? 0 : 1;
 	return 1;
 }
 

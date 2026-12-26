@@ -19,6 +19,7 @@
 #include <InterfaceDefs.h>
 #include <Message.h>
 
+#include "ApplyArguments.h"
 #include "NocturneFonts.h"
 #include "NocturneLog.h"
 #include "NocturnePalette.h"
@@ -33,34 +34,35 @@ Run(int argc, char** argv)
 	Settings s("appearance");
 	s.Load();
 
-	if (argc > 1 && strcmp(argv[1], "stock") == 0) {
+	ApplyRequest request = ParseApplyArguments(argc, argv);
+	if (request.action == kApplyStock) {
 		ApplyStockColors();
 		s.Set("palette", "stock");
 		s.Save();
 		puts("Stock Haiku colors restored.");
 		return 0;
 	}
-	if (argc > 1 && strcmp(argv[1], "saver") == 0) {
+	if (request.action == kApplySaver) {
 		if (EnableHaikuScreenSaver("Nocturne"))
 			puts("Haiku's screen saver is on.");
 		else
 			puts("Haiku's screen saver was on already.");
 		return 0;
 	}
-	if (argc > 2 && strcmp(argv[1], "fonts") == 0) {
-		int32 index = atoi(argv[2]);
+	if (request.action == kApplyFonts) {
+		int32 index = request.fontSet;
 		bool ok = ApplyFontSet(index, 12);
-		printf("font set %d: %s\n", index, ok ? "applied" : "not installed");
+		printf("font set %d: %s\n", static_cast<int>(index), ok ? "applied" : "not installed");
 		if (ok) {
 			s.SetInt("fontset", index);
 			s.Save();
 		}
 		return ok ? 0 : 1;
 	}
-	if (argc > 1) {
-		s.Set("palette", argv[1]);
-		if (argc > 2)
-			s.Set("accent", argv[2]);
+	if (request.action == kApplyPalette) {
+		s.Set("palette", request.palette.String());
+		if (request.accent.Length() > 0)
+			s.Set("accent", request.accent.String());
 		s.Save();
 	}
 	BString palette = s.Get("palette", "dark");
