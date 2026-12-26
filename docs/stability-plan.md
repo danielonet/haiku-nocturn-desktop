@@ -93,7 +93,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 - [ ] A way to add `nocturne-VERSION-x86_64.hpkg` to a Haiku anyboot image: either Haiku's build with the package in `UserBuildConfig`, or a stock image booted in a VM, mounted, the package copied into `system/packages`, and the image written back
 - [ ] The same for RenkuOS
 - [ ] A VM boots the new image to the desktop with Nocturne installed (the ISO is checked, not only built)
-- [ ] `scripts/ci/make-iso`, called by `stable`; the images are attached to the release or kept as run artifacts, whichever size allows
+- [ ] `scripts/ci/make-iso`, called by `stable`; the images stay on the disk of the machine that builds them (ignored by git), and are never pushed, attached to a release or uploaded
 
 ## Open questions
 
