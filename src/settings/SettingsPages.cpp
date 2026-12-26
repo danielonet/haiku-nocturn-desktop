@@ -443,7 +443,7 @@ SettingsWindow::_AppsPage()
 		BMessage* message = new BMessage(kMsgInstall);
 		message->AddString("packages", rows[i].packages);
 		fInstallButtons[i] = new BButton("Install", message);
-		float buttonWidth = be_plain_font->StringWidth("Reinstall") + 40;
+		float buttonWidth = be_plain_font->StringWidth(kInstallingLabel) + 40;
 		fInstallButtons[i]->SetExplicitMinSize(BSize(buttonWidth, B_SIZE_UNSET));
 		fInstallButtons[i]->SetExplicitMaxSize(BSize(buttonWidth, B_SIZE_UNSET));
 
@@ -492,7 +492,7 @@ SettingsWindow::_OptionalAppsCard()
 	fOptionalState->SetExplicitMinSize(BSize(stateWidth, B_SIZE_UNSET));
 	fOptionalState->SetExplicitMaxSize(BSize(stateWidth, B_SIZE_UNSET));
 	fOptionalButton = new BButton("Install...", new BMessage(kMsgOptionalChoose));
-	float buttonWidth = be_plain_font->StringWidth("Reinstall") + 40;
+	float buttonWidth = be_plain_font->StringWidth(kInstallingLabel) + 40;
 	fOptionalButton->SetExplicitMinSize(BSize(buttonWidth, B_SIZE_UNSET));
 	fOptionalButton->SetExplicitMaxSize(BSize(buttonWidth, B_SIZE_UNSET));
 
@@ -522,8 +522,11 @@ SettingsWindow::_UpdateInstallRows()
 	for (int32 i = 0; i < kInstallRows; i++) {
 		bool installed = PackagesInstalled(fInstallPackages[i]);
 		fInstallStates[i]->SetText(installed ? "Installed" : "Not installed");
-		fInstallButtons[i]->SetLabel(installed ? "Reinstall" : "Install");
-		fInstallButtons[i]->SetEnabled(!fInstalling);
+		// the row being installed has the button that shows what is going on
+		bool busy = fInstalling && fInstallingPackages == fInstallPackages[i];
+		fInstallButtons[i]->SetLabel(
+			busy ? kInstallingLabel : (installed ? "Reinstall" : "Install"));
+		fInstallButtons[i]->SetEnabled(!fInstalling || busy);
 	}
 
 	int32 installed = 0;
@@ -534,7 +537,10 @@ SettingsWindow::_UpdateInstallRows()
 	BString state;
 	state << installed << " of " << kOptionalAppCount << " installed";
 	fOptionalState->SetText(state.String());
-	fOptionalButton->SetEnabled(!fInstalling && installed < kOptionalAppCount);
+	bool optionalBusy = fInstalling && fInstallingPackages.Length() == 0;
+	fOptionalButton->SetLabel(optionalBusy ? kInstallingLabel : "Install...");
+	fOptionalButton->SetEnabled(
+		optionalBusy || (!fInstalling && installed < kOptionalAppCount));
 }
 
 

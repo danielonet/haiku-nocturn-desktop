@@ -16,6 +16,10 @@ extern const char* const kSignature;
 static const int32 kInstallRows = 5;
 static const int32 kDesktops = 4;
 
+// What the button of the row being installed says; it opens the Details window.
+static const char* const kInstallingLabel = "Installing - more details";
+
+
 enum {
 	kMsgPage = 'page',
 	kMsgSearch = 'srch',
