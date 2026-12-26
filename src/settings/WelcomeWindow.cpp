@@ -18,6 +18,7 @@
 #include <Window.h>
 
 #include "NocturnePaths.h"
+#include "NocturneScreenFit.h"
 #include "NocturneSettings.h"
 #include "NocturneSystem.h"
 #include "SettingsDefs.h"
@@ -58,6 +59,8 @@ WelcomeWindow::WelcomeWindow(BMessenger target)
 			.End()
 		.End();
 	CenterOnScreen();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

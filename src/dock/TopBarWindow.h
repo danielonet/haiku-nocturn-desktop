@@ -15,6 +15,8 @@ class TopBarWindow : public BWindow {
 public:
 	NOCTURNE_GUARDED_DISPATCH(BWindow, "TopBarWindow")
 	TopBarWindow();
+
+	virtual void WorkspaceActivated(int32 workspace, bool active);
 };
 
 

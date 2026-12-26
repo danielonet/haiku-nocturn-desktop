@@ -87,7 +87,6 @@ UnlockDialog::Arrange(BWindow* window)
 	metrics.scale = fScale;
 	metrics.tabTextWidth
 		= UnlockFont(kUnlockTabSize * fScale, true).StringWidth(fTexts.title.String());
-	metrics.labelWidth = UnlockFont(kUnlockLabelSize * fScale).StringWidth(fTexts.label.String());
 	metrics.keymapWidth
 		= UnlockFont(kUnlockSmallSize * fScale).StringWidth(fTexts.keymap.String());
 	metrics.buttonTextWidth
@@ -354,6 +353,8 @@ UnlockDialog::_ShowPassword(bool show)
 	textView->HideTyping(!show);
 	textView->SetText(text.String());
 	textView->Select(start, end);
+	// SetText() went back to the start of a long password: show the end, where the typing is
+	textView->ScrollToSelection();
 }
 
 

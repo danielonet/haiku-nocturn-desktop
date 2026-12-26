@@ -5,14 +5,13 @@
 
 
 #include "InstallDetailsWindow.h"
+#include "NocturneScreenFit.h"
 
 #include <LayoutBuilder.h>
 #include <ScrollView.h>
 
-#include "DepotDefs.h"
 
-
-InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame)
+InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame, bool withFiles)
 	:
 	BWindow(BRect(parentFrame.left + 40, parentFrame.top + 60, parentFrame.left + 659,
 			parentFrame.top + 599),
@@ -35,7 +34,7 @@ InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame)
 
 	fFilesTitle = new BStringView("filesTitle", "Files");
 	fFiles = new BListView("files");
-	BScrollView* filesScroll = new BScrollView("filesScroll", fFiles, 0, false, true);
+	fFilesScroll = new BScrollView("filesScroll", fFiles, 0, false, true);
 
 	BStringView* outputTitle = new BStringView("outputTitle", "What pkgman says");
 	BFont bold(be_bold_font);
@@ -49,7 +48,15 @@ InstallDetailsWindow::InstallDetailsWindow(BRect parentFrame)
 		.Add(outputTitle)
 		.Add(outputScroll, 3.0f)
 		.Add(fFilesTitle)
-		.Add(filesScroll, 2.0f);
+		.Add(fFilesScroll, 2.0f);
+
+	// a job that gives no list of files, such as several packages at once, has no room for it
+	if (!withFiles) {
+		fFilesTitle->Hide();
+		fFilesScroll->Hide();
+	}
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

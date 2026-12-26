@@ -33,6 +33,7 @@
 
 #include "AppsPanel.h"
 #include "NocturneFormat.h"
+#include "NocturneScreenFit.h"
 #include "ProcessHeader.h"
 #include "VitalsDefs.h"
 #include "VitalsDrawing.h"
@@ -65,6 +66,8 @@ VitalsWindow::VitalsWindow(int32 page)
 	fSidebar->Select(std::max<int32>(0, std::min<int32>(page, fSidebar->CountItems() - 1)));
 	fSidebar->MakeFocus();
 	fRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgTick), kInterval);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

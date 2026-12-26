@@ -1,7 +1,7 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 SOURCES = Dock.cpp DockApp.cpp DockWindow.cpp DockView.cpp DockIcons.cpp DockMenu.cpp \
-	DockMagnifier.cpp \
+	DockMagnifier.cpp LaunchTracker.cpp \
 	DockWindows.cpp PopupMenuBuilder.cpp NetworkStatus.cpp BatterySampler.cpp MixerVolume.cpp \
 	LoadMeter.cpp WeatherJob.cpp TopBarGlyphs.cpp TopBarView.cpp TopBarMenus.cpp \
 	TopBarWeather.cpp TopBarWindow.cpp \
@@ -15,8 +15,8 @@ NocturneDock: $(SOURCES) $(HEADERS) NocturneDock.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(SOURCES) -lbe -lbluetooth -lbnetapi -lmedia -lpackage -ltracker
 	rc -o NocturneDock.rsrc NocturneDock.rdef && xres -o $@ NocturneDock.rsrc
 	xres -o NocturneDockIcon.rsrc -x VICN NocturneDock.rsrc && resattr -o $@ NocturneDockIcon.rsrc
-DockTest: DockTest.cpp DockWindows.cpp DockMagnifier.cpp $(ROOT)/src/common/Keymaps.cpp
-	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp DockMagnifier.cpp \
+DockTest: DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp $(ROOT)/src/common/Keymaps.cpp
+	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp \
 		$(ROOT)/src/common/Keymaps.cpp -lbe
 test: DockTest
 	./DockTest

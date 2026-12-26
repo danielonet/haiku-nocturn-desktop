@@ -16,7 +16,6 @@ DesignMetrics(float scale)
 	UnlockMetrics metrics;
 	metrics.scale = scale;
 	metrics.tabTextWidth = 148 * scale;
-	metrics.labelWidth = 138 * scale;
 	metrics.keymapWidth = 111 * scale;
 	metrics.buttonTextWidth = 57 * scale;
 	return metrics;
@@ -34,7 +33,8 @@ CheckFits(const UnlockLayout& layout)
 	NOCTURNE_CHECK(layout.panel.Contains(layout.eye));
 	NOCTURNE_CHECK(layout.panel.Contains(layout.keymap));
 	NOCTURNE_CHECK(layout.panel.Contains(layout.unlock));
-	NOCTURNE_CHECK(layout.label.x < layout.field.left);
+	NOCTURNE_CHECK(layout.label.y < layout.field.top);
+	NOCTURNE_CHECK(layout.title.y < layout.label.y);
 	NOCTURNE_CHECK(layout.field.IsValid());
 	NOCTURNE_CHECK(layout.field.right < layout.eye.left);
 	NOCTURNE_CHECK(!layout.capsLock.Intersects(layout.keymap));
@@ -61,20 +61,20 @@ main()
 		CheckFits(LayOutUnlockDialog(DesignMetrics(kScales[i])));
 
 	UnlockLayout design = LayOutUnlockDialog(DesignMetrics(1));
-	NOCTURNE_CHECK(design.window == BRect(0, 0, 703, 383));
-	NOCTURNE_CHECK(design.field == BRect(231, 127, 452, 168));
-	NOCTURNE_CHECK(design.unlock == BRect(505, 235, 621, 276));
+	NOCTURNE_CHECK(design.window == BRect(0, 0, 559, 299));
+	NOCTURNE_CHECK(design.field == BRect(48, 112, 455, 149));
+	NOCTURNE_CHECK(design.unlock == BRect(389, 192, 505, 229));
+	NOCTURNE_CHECK(design.eye.right == design.unlock.right);
 	NOCTURNE_CHECK(design.keymap.right == design.unlock.right);
 
 	// long translations and names push things, but nothing overlaps
 	UnlockMetrics wide = DesignMetrics(1);
 	wide.tabTextWidth = 900;
-	wide.labelWidth = 200;
 	wide.keymapWidth = 900;
 	wide.buttonTextWidth = 150;
 	UnlockLayout pushed = LayOutUnlockDialog(wide);
 	CheckFits(pushed);
-	NOCTURNE_CHECK(pushed.field.left >= pushed.label.x + wide.labelWidth);
+	NOCTURNE_CHECK(pushed.field.Width() >= 400);
 	NOCTURNE_CHECK(pushed.unlock.Width() >= wide.buttonTextWidth);
 
 	return NocturneTestResult();

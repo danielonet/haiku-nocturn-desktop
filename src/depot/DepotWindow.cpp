@@ -26,6 +26,7 @@
 #include "DepotDefs.h"
 #include "DepotLoader.h"
 #include "InstallDetailsWindow.h"
+#include "NocturneScreenFit.h"
 
 
 // The window frame: as large as the design, but never larger than the screen.
@@ -131,6 +132,8 @@ DepotWindow::DepotWindow()
 
 	fGrid->MakeFocus(true);
 	_Load(false);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

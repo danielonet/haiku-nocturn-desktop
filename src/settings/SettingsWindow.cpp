@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <Alert.h>
+#include <AutoLocker.h>
 #include <Application.h>
 #include <Box.h>
 #include <CardLayout.h>
@@ -22,6 +23,7 @@
 #include <InterfaceDefs.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <Looper.h>
 #include <MenuItem.h>
 #include <Message.h>
 #include <Messenger.h>
@@ -40,12 +42,14 @@
 #include <Window.h>
 
 #include "IconView.h"
+#include "InstallDetailsWindow.h"
 #include "InstallJob.h"
 #include "NocturneApps.h"
 #include "NocturneFonts.h"
 #include "NocturneLog.h"
 #include "NocturnePalette.h"
 #include "NocturnePaths.h"
+#include "NocturneScreenFit.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
 #include "OptionalApps.h"
@@ -87,6 +91,8 @@ SettingsWindow::SettingsWindow()
 	fLauncher.Load();
 	fSaver.Load();
 	_Build();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 
@@ -101,10 +107,56 @@ SettingsWindow::_StartInstall(InstallJob* job)
 		return;
 	}
 	fInstalling = true;
+	fInstallingPackages = job->packages;
+	fProgress.Start(job->packages.Length() > 0 ? job->packages.String() : "optional apps", false);
 	_UpdateInstallRows();
 	fInstallBar->SetTo(0);
 	fInstallStatus->SetText("Starting...");
+	_SendInstallState(true, NULL);
 	resume_thread(thread);
+}
+
+
+// The Details window of the install: the same window as in the Depot, without a list of files.
+void
+SettingsWindow::_ShowInstallDetails()
+{
+	if (!fDetailsWindow.IsValid()) {
+		InstallDetailsWindow* window = new InstallDetailsWindow(Frame(), false);
+		fDetailsWindow = BMessenger(window);
+		window->Show();
+		BMessage everything(kMsgDetailsState);
+		everything.AddBool("reset", true);
+		InstallDetailsWindow::AddState(&everything, fProgress);
+		for (size_t i = 0; i < fProgress.Lines().size(); i++)
+			everything.AddString("line", fProgress.Lines()[i]);
+		fDetailsWindow.SendMessage(&everything);
+		return;
+	}
+	BLooper* looper = NULL;
+	fDetailsWindow.Target(&looper);
+	if (looper != NULL) {
+		AutoLocker<BLooper> locker(looper);
+		BWindow* window = dynamic_cast<BWindow*>(looper);
+		if (locker.IsLocked() && window != NULL)
+			window->Activate();
+	}
+}
+
+
+// Tells the Details window, when it is open, how the install stands and the line pkgman printed.
+void
+SettingsWindow::_SendInstallState(bool reset, const char* line)
+{
+	if (!fDetailsWindow.IsValid())
+		return;
+	BMessage state(kMsgDetailsState);
+	if (reset)
+		state.AddBool("reset", true);
+	InstallDetailsWindow::AddState(&state, fProgress);
+	if (line != NULL)
+		state.AddString("line", line);
+	fDetailsWindow.SendMessage(&state);
 }
 
 
@@ -369,7 +421,11 @@ SettingsWindow::MessageReceived(BMessage* m)
 		break;
 	case kMsgInstall: {
 		const char* packages;
-		if (fInstalling || m->FindString("packages", &packages) != B_OK)
+		if (fInstalling) {
+			_ShowInstallDetails();
+			break;
+		}
+		if (m->FindString("packages", &packages) != B_OK)
 			break;
 		InstallJob* job = new InstallJob;
 		job->target = BMessenger(this);
@@ -378,7 +434,9 @@ SettingsWindow::MessageReceived(BMessage* m)
 		break;
 	}
 	case kMsgOptionalChoose:
-		if (!fInstalling)
+		if (fInstalling)
+			_ShowInstallDetails();
+		else
 			(new OptionalAppsWindow(BMessenger(this)))->Show();
 		break;
 	case kMsgInstallOptional: {
@@ -397,8 +455,11 @@ SettingsWindow::MessageReceived(BMessage* m)
 	}
 	case kMsgInstallProgress: {
 		const char* text;
-		if (m->FindString("text", &text) == B_OK)
+		if (m->FindString("text", &text) == B_OK) {
 			fInstallStatus->SetText(text);
+			fProgress.Feed(text);
+			_SendInstallState(false, text);
+		}
 		float percent;
 		if (m->FindFloat("percent", &percent) == B_OK)
 			fInstallBar->SetTo(percent);
@@ -407,6 +468,8 @@ SettingsWindow::MessageReceived(BMessage* m)
 	case kMsgInstallDone: {
 		int32 status = m->GetInt32("status", -1);
 		fInstalling = false;
+		fProgress.Finish(status == 0);
+		_SendInstallState(false, NULL);
 		_UpdateInstallRows();
 		if (status == 0) {
 			fInstallBar->SetTo(100);

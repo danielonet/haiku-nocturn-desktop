@@ -35,6 +35,7 @@
 #include "DividerView.h"
 #include "GroupItem.h"
 #include "NocturneDrawing.h"
+#include "NocturneScreenFit.h"
 #include "ScanJob.h"
 #include "SongItem.h"
 
@@ -189,6 +190,8 @@ PlayerWindow::PlayerWindow()
 	fMeterRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgMeter),
 		kMeterInterval);
 	CenterOnScreen();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

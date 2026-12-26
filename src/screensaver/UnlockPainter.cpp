@@ -339,7 +339,7 @@ ClearBase(const BBitmap& drawing, rgb_color base)
 BBitmap*
 MakeEyeIcon(float scale, rgb_color base, rgb_color color)
 {
-	float size = roundf(22 * scale);
+	float size = roundf(18 * scale);
 	BRect bounds(0, 0, size - 1, size - 1);
 	BBitmap drawing(bounds, B_RGB32, true);
 	BView* view = StartDrawing(&drawing);
@@ -395,7 +395,7 @@ MakeUnlockButtonFace(const char* text, float scale, int32 width, int32 height, r
 	BFont font = UnlockFont(kUnlockButtonSize * scale, true);
 	font_height metrics;
 	font.GetHeight(&metrics);
-	float iconSize = roundf(18 * scale);
+	float iconSize = roundf(15 * scale);
 	float gap = roundf(8 * scale);
 	float ascent = ceilf(metrics.ascent);
 	float textHeight = ascent + ceilf(metrics.descent);

@@ -27,6 +27,7 @@
 
 #include "NetworkDefs.h"
 #include "NetworkWifi.h"
+#include "NocturneScreenFit.h"
 #include "WifiItem.h"
 
 
@@ -81,6 +82,8 @@ WifiWindow::WifiWindow(const BMessenger& target)
 	if (!FindWirelessDevice(fDevice))
 		fStatus->SetText("Haiku found no Wi-Fi adapter.");
 	_Fill(BString());
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

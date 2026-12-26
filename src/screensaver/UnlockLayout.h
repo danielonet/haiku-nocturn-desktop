@@ -15,15 +15,15 @@
 
 
 // The sizes of the design, for a plain font of 12 points.
-static const float kUnlockWidth = 704;
-static const float kUnlockHeight = 384;
-static const float kUnlockLabelSize = 18;
-static const float kUnlockFieldSize = 26;
-static const float kUnlockTitleSize = 19;
-static const float kUnlockTabSize = 15;
-static const float kUnlockSmallSize = 14.5f;
-static const float kUnlockButtonSize = 17;
-static const float kUnlockPoemSize = 13;
+static const float kUnlockWidth = 560;
+static const float kUnlockHeight = 300;
+static const float kUnlockLabelSize = 14;
+static const float kUnlockFieldSize = 20;
+static const float kUnlockTitleSize = 17;
+static const float kUnlockTabSize = 14;
+static const float kUnlockSmallSize = 13;
+static const float kUnlockButtonSize = 15;
+static const float kUnlockPoemSize = 12;
 
 static const int32 kUnlockPoemLines = 3;
 
@@ -33,7 +33,6 @@ static const int32 kUnlockPoemLines = 3;
 struct UnlockMetrics {
 	float scale;
 	float tabTextWidth;
-	float labelWidth;
 	float keymapWidth;
 	float buttonTextWidth;
 };
@@ -53,6 +52,7 @@ struct UnlockLayout {
 
 	BPoint title;
 	BPoint label;
+		// above the field, so that the field has the whole width
 	BRect field;
 	BRect eye;
 

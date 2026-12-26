@@ -22,6 +22,7 @@
 #include "DockMagnifier.h"
 #include "DockTile.h"
 #include "DockWindows.h"
+#include "LaunchTracker.h"
 #include "NocturneSettings.h"
 
 
@@ -64,6 +65,9 @@ private:
 	int32 _MagnetAt(BPoint where) const;
 	void _SetMagnet(int32 index);
 	void _MagnifyTick();
+	void _StartLaunch(const BString& signature);
+	void _LaunchTick();
+	bool _IsLaunching(const Tile& tile) const;
 	BBitmap* _RenderIcon(const Tile& tile, int32 size) const;
 	const BBitmap* _IconAt(int32 index, int32 size);
 	void _ClearIconSizes();
@@ -121,6 +125,9 @@ private:
 	int32 fEdgeTicks;
 	// the end of the dock the pointer rests at, and how long it has been there
 	BMessageRunner* fMagnifyRunner;
+	LaunchTracker fLaunching;
+	BMessageRunner* fLaunchRunner;
+		// ticks while an app starts, to blink its tile
 	bigtime_t fMagnifyTime;
 	std::vector<std::map<int32, BBitmap*> > fIconSizes;
 	// the icons of each tile at the other sizes the fisheye draws, made when they are first needed

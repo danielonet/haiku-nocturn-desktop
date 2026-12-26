@@ -16,17 +16,20 @@
 #include <Menu.h>
 #include <MenuField.h>
 #include <Message.h>
+#include <Messenger.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <RadioButton.h>
 #include <Slider.h>
 #include <StringView.h>
+#include <String.h>
 #include <SupportDefs.h>
 #include <TextControl.h>
 #include <View.h>
 #include <Window.h>
 
 #include "FlagView.h"
+#include "InstallProgress.h"
 #include "NocturneLog.h"
 #include "NocturneSettings.h"
 #include "ProgressBar.h"
@@ -64,6 +67,8 @@ private:
 	void _Search(const char* text);
 	BView* _Page(BGroupLayout*& g);
 	void _StartInstall(InstallJob* job);
+	void _ShowInstallDetails();
+	void _SendInstallState(bool reset, const char* line);
 	// A row of settings: a name with a line under it at the left, the control at the right.
 	BBox* _SettingRow(const char* title, const char* subtitle, BView* control);
 	// A card with a bold heading; "layout" takes its rows.
@@ -156,6 +161,10 @@ private:
 	BStringView* fInstallStatus;
 	ProgressBar* fInstallBar;
 	bool fInstalling;
+	BString fInstallingPackages;
+		// the row being installed: its packages, or empty for the optional apps
+	InstallProgress fProgress;
+	BMessenger fDetailsWindow;
 };
 
 

@@ -5,7 +5,9 @@ SOURCES = Settings.cpp SettingsApp.cpp SettingsWindow.cpp SettingsPages.cpp \
 	SettingsDrawing.cpp InstallJob.cpp InstallOutput.cpp PageItem.cpp IconView.cpp FlagView.cpp \
 	ProgressBar.cpp SaverTestView.cpp SaverTestWindow.cpp SplashView.cpp WelcomeWindow.cpp \
 	ToggleSwitch.cpp ThumbnailView.cpp ThemeRow.cpp PlacePicker.cpp \
-	OptionalApps.cpp OptionalAppsWindow.cpp
+	OptionalApps.cpp OptionalAppsWindow.cpp \
+	$(ROOT)/src/depot/InstallProgress.cpp $(ROOT)/src/depot/InstallDetailsWindow.cpp
+CXXFLAGS += -I$(ROOT)/src/depot -I$(ROOT)/src/settings
 all: NocturneSettings
 NocturneSettings: $(SOURCES) $(COMMON) $(ROOT)/src/common/NocturneApps.cpp NocturneSettings.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -ltracker -ltranslation -lscreensaver

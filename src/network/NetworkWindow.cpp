@@ -37,6 +37,7 @@
 #include "NetworkServices.h"
 #include "NetworkText.h"
 #include "NetworkWifi.h"
+#include "NocturneScreenFit.h"
 
 
 NetworkWindow::NetworkWindow(int32 page)
@@ -53,6 +54,8 @@ NetworkWindow::NetworkWindow(int32 page)
 	fSidebar->Select(std::max<int32>(0, std::min<int32>(page, 3)));
 	_Refresh();
 	fRunner = new BMessageRunner(BMessenger(this), new BMessage(kMsgTick), kInterval);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

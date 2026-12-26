@@ -6,6 +6,8 @@
 #define TOP_BAR_VIEW_H
 
 
+#include <map>
+
 #include <Bitmap.h>
 #include <GraphicsDefs.h>
 #include <Menu.h>
@@ -46,10 +48,14 @@ private:
 	time_t _SettingsTime() const;
 	// The copy of the desktop is taken a moment after the reason for it, so the wallpaper has
 	// been painted again by then.
-	void _WantCapture();
+	void _WantCapture(bigtime_t delay = 1500000);
 	// app_server has no transparency between windows, so the bar copies the pixels behind it:
 	// it hides for an instant, reads the screen and shows again.
 	void _Capture();
+	// The copies are kept for each desktop, so that moving to one the bar has seen shows its
+	// wallpaper at once. The new desktop is looked at again for the case that it has changed.
+	void _WorkspaceChanged();
+	void _ForgetBackdrops();
 	// The text color that reads on what is behind the bar: the average brightness of the copy,
 	// mixed with the panel color by the part of the bar that is not transparent.
 	rgb_color _TextOnDesktop(rgb_color panel) const;
@@ -139,6 +145,9 @@ private:
 	bool fMuted;
 	Nocturne::Settings fSettings;
 	BBitmap* fBackdrop;
+		// one of fBackdrops, not owned
+	std::map<int32, BBitmap*> fBackdrops;
+	int32 fBackdropWorkspace;
 	int32 fTransparency;
 	bigtime_t fCaptureAt;
 	bool fSaverShown;

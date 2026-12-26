@@ -26,6 +26,7 @@
 #include "FolderOperations.h"
 #include "NameDialog.h"
 #include "NocturneFormat.h"
+#include "NocturneScreenFit.h"
 #include "PreviewView.h"
 #include "RecentList.h"
 
@@ -81,6 +82,8 @@ FilesWindow::FilesWindow(const char* path, const char* select)
 	}
 	if (select != NULL)
 		fFolderView->SelectName(select);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

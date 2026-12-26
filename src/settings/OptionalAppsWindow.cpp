@@ -10,6 +10,7 @@
 #include <String.h>
 #include <StringView.h>
 
+#include "NocturneScreenFit.h"
 #include "SettingsDefs.h"
 
 
@@ -53,6 +54,8 @@ OptionalAppsWindow::OptionalAppsWindow(BMessenger target)
 	.End();
 	_UpdateInstallButton();
 	CenterOnScreen();
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 

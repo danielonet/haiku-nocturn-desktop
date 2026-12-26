@@ -14,6 +14,7 @@
 #include <Message.h>
 
 #include "CalculatorColors.h"
+#include "NocturneScreenFit.h"
 
 
 using namespace Nocturne;
@@ -59,6 +60,8 @@ CalculatorWindow::CalculatorWindow()
 	if (left >= 0 && top >= 0)
 		MoveTo(left, top);
 	fDisplay->MakeFocus(true);
+
+	Nocturne::FitWindowToScreen(this);
 }
 
 
