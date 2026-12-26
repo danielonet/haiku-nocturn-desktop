@@ -22,8 +22,9 @@ struct DepotPackage;
 class PackageCatalog;
 
 
-// The strip over the bottom of the cards (it floats over the grid, it takes no room of its own): the picked package with its icon, summary and description, and a list
-// of what is known of it: package name, version, size, date, category, type and whether it is
+// The strip over the bottom of the cards (it floats over the grid, it takes no room of its
+// own): the picked package with its icon, summary and description, and a list of what is known
+// of it: package name, version, size, date, category, type and whether it is
 // installed, with its rating.
 // What the strip takes of the bottom of the grid when it is open or folded.
 static const float kDetailOpenHeight = 156;

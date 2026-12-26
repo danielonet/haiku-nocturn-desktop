@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Checks that every icon in design/icons can be read: the HVIF files parse and the SVG files
+are well formed. Runs on any system with Python 3:  python3 scripts/ci/check-icons"""
+
+import glob
+import os
+import sys
+import xml.etree.ElementTree as ElementTree
+
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+sys.path.insert(0, os.path.join(root, "design", "tools"))
+import make_icons  # noqa: E402
+
+failures = []
+count = 0
+for path in sorted(glob.glob(os.path.join(root, "design", "icons", "*", "*"))):
+	try:
+		if path.endswith(".hvif"):
+			with open(path, "rb") as handle:
+				make_icons.parse_hvif(handle.read())
+		elif path.endswith(".svg"):
+			ElementTree.parse(path)
+		else:
+			continue
+		count += 1
+	except Exception as error:
+		failures.append("%s: %s" % (os.path.relpath(path, root), error))
+
+for line in failures:
+	print(line)
+if failures:
+	print("Icon check failed.")
+	sys.exit(1)
+print("Icon check passed (%d files)." % count)

@@ -8,5 +8,7 @@
 
 
 const char* const kSignature = "application/x-vnd.Nocturne-Launcher";
-const char* const kGroupTitles[kGroupCount] = {"APPS", "MAIL", "PEOPLE", "FILES", "HANDBOOK", "ACTIONS"};
-const char* const kGroupKeys[kGroupCount] = {"apps", "mail", "people", "files", "handbook", "actions"};
+const char* const kGroupTitles[kGroupCount] = {"APPS", "MAIL", "PEOPLE", "FILES", "HANDBOOK",
+	"ACTIONS"};
+const char* const kGroupKeys[kGroupCount] = {"apps", "mail", "people", "files", "handbook",
+	"actions"};

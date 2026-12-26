@@ -1,0 +1,37 @@
+#!/bin/sh
+# Checks the source files against the rules of CLAUDE.md that a machine can check: no trailing
+# spaces, a newline at the end, the MIT license header, no line over 100 columns (a tab counts
+# as 4). The decorator and the control look stay close to Haiku's own files and are skipped.
+# Runs on any system, from any folder:  sh scripts/ci/check-style
+cd "$(dirname "$0")/../.." || exit 1
+
+files=$(git ls-files 'src/*.cpp' 'src/*.h' | grep -v -e '^src/decorator/' -e '^src/controllook/')
+failed=0
+
+report() {
+	failed=1
+	printf '%s\n' "$1"
+}
+
+for file in $files; do
+	if grep -q '[[:space:]]$' "$file"; then
+		report "$file: trailing space"
+	fi
+	if [ -n "$(tail -c 1 "$file")" ]; then
+		report "$file: no newline at the end"
+	fi
+	if ! head -5 "$file" | grep -q 'Distributed under the terms of the MIT License'; then
+		report "$file: no license header"
+	fi
+	long=$(awk '{ line = $0; gsub(/\t/, "    ", line); if (length(line) > 100) print NR }' "$file" \
+		| head -3 | tr '\n' ' ')
+	if [ -n "$long" ]; then
+		report "$file: line over 100 columns: $long"
+	fi
+done
+
+if [ $failed -ne 0 ]; then
+	echo "Style check failed."
+	exit 1
+fi
+echo "Style check passed ($(echo "$files" | wc -l | tr -d ' ') files)."
