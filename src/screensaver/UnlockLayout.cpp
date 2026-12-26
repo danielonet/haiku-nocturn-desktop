@@ -12,8 +12,8 @@
 
 
 static const float kScreenMargin = 8;
-static const float kContentLeft = 82;
-static const float kContentRight = 622;
+static const float kContentLeft = 48;
+static const float kContentRight = 506;
 
 
 // A rectangle of the design, given by its left, top, width and height, on whole pixels.
@@ -51,49 +51,46 @@ LayOutUnlockDialog(const UnlockMetrics& metrics)
 	float scale = metrics.scale;
 	UnlockLayout layout;
 	layout.window = ScaledRect(scale, 0, 0, kUnlockWidth, kUnlockHeight);
-	layout.panel = ScaledRect(scale, 46, 40, 612, 272);
+	layout.panel = ScaledRect(scale, 20, 30, 520, 212);
 
-	layout.leaf = ScaledPoint(scale, 10, 11);
-	layout.leafSize = roundf(28 * scale);
-	layout.tab = ScaledRect(scale, 46, 18, 34, 28);
+	layout.leaf = ScaledPoint(scale, 2, 6);
+	layout.leafSize = roundf(18 * scale);
+	layout.tab = ScaledRect(scale, 20, 6, 34, 27);
 	layout.tab.right = std::min(layout.tab.right + ceilf(metrics.tabTextWidth + 15 * scale),
 		layout.panel.right);
-	layout.tabIcon = ScaledRect(scale, 57, 24, 15, 15);
-	layout.tabText = ScaledPoint(scale, 80, 37);
+	layout.tabIcon = ScaledRect(scale, 31, 13, 13, 13);
+	layout.tabText = ScaledPoint(scale, 52, 25);
 
-	layout.title = ScaledPoint(scale, kContentLeft, 95);
-	layout.label = ScaledPoint(scale, kContentLeft, 154);
+	layout.title = ScaledPoint(scale, kContentLeft, 74);
+	layout.label = ScaledPoint(scale, kContentLeft, 103);
 
-	// a long translation of the label pushes the field, which keeps a usable width
-	layout.field = ScaledRect(scale, 231, 127, 222, 42);
-	layout.field.left = std::max(layout.field.left,
-		std::min(layout.label.x + ceilf(metrics.labelWidth + 11 * scale),
-			layout.field.right - roundf(140 * scale)));
-	layout.eye = ScaledRect(scale, 466, 127, 42, 42);
+	// the field takes the width of the panel, so that a long password has room
+	layout.field = ScaledRect(scale, kContentLeft, 112, 408, 38);
+	layout.eye = ScaledRect(scale, 468, 112, 38, 38);
 
-	layout.capsLockIcon = ScaledRect(scale, kContentLeft, 186, 18, 18);
-	layout.capsLockText = ScaledPoint(scale, 110, 200);
-	layout.capsLock = ScaledRect(scale, kContentLeft, 180, 300, 32);
+	layout.capsLockIcon = ScaledRect(scale, kContentLeft, 162, 16, 16);
+	layout.capsLockText = ScaledPoint(scale, 70, 175);
+	layout.capsLock = ScaledRect(scale, kContentLeft, 158, 300, 26);
 
 	float right = roundf(kContentRight * scale) - 1;
-	layout.keymap = ScaledRect(scale, 0, 182, 46, 27);
+	layout.keymap = ScaledRect(scale, 0, 158, 46, 24);
 	layout.keymap.OffsetBy(right - layout.keymap.right, 0);
 	layout.keymap.left = std::max(layout.keymap.left - ceilf(metrics.keymapWidth),
 		layout.capsLock.right + 1);
-	layout.keymapIcon = ScaledRect(scale, 0, 186, 18, 18);
+	layout.keymapIcon = ScaledRect(scale, 0, 162, 16, 16);
 	layout.keymapIcon.OffsetBy(layout.keymap.left + roundf(10 * scale), 0);
-	layout.keymapText = ScaledPoint(scale, 0, 200);
+	layout.keymapText = ScaledPoint(scale, 0, 175);
 	layout.keymapText.x = layout.keymapIcon.right + 1 + roundf(8 * scale);
 
-	layout.unlock = ScaledRect(scale, 505, 235, 117, 42);
+	layout.unlock = ScaledRect(scale, 389, 192, 117, 38);
 	layout.unlock.left = std::min(layout.unlock.left,
-		layout.unlock.right + 1 - ceilf(metrics.buttonTextWidth + 60 * scale));
+		layout.unlock.right + 1 - ceilf(metrics.buttonTextWidth + 56 * scale));
 
-	layout.ownerIcon = ScaledRect(scale, kContentLeft, 248, 16, 16);
-	layout.ownerText = ScaledPoint(scale, 105, 261);
+	layout.ownerIcon = ScaledRect(scale, kContentLeft, 203, 14, 14);
+	layout.ownerText = ScaledPoint(scale, 68, 215);
 	layout.ownerWidth = layout.unlock.left - roundf(14 * scale) - layout.ownerText.x;
 
 	for (int32 i = 0; i < kUnlockPoemLines; i++)
-		layout.poem[i] = ScaledPoint(scale, kUnlockWidth / 2, 334 + 17 * i);
+		layout.poem[i] = ScaledPoint(scale, kUnlockWidth / 2, 262 + 14 * i);
 	return layout;
 }
