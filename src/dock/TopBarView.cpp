@@ -639,8 +639,14 @@ TopBarView::_WorkspaceChanged()
 		&& found->second->Bounds().Height() == Bounds().Height())
 		fBackdrop = found->second;
 
-	// each workspace has its own wallpaper, which a slow machine paints late: look again a few
-	// seconds later
+	// A copy of this desktop is right until the wallpaper changes, which forgets all copies. The
+	// first look at a desktop is taken again a few seconds later, because a slow machine paints
+	// its wallpaper late.
+	if (fBackdrop != NULL) {
+		fCaptureAt = 0;
+		fCaptureAgainAt = 0;
+		return;
+	}
 	_WantCapture(400000);
 	fCaptureAgainAt = system_time() + 5000000;
 }
