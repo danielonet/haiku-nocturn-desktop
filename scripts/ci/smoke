@@ -4,7 +4,7 @@
 # installed Nocturne:  sh scripts/ci/smoke [folder-with-the-apps]   (default: where Nocturne is
 # installed). It starts and quits windows on the desktop of whoever runs it.
 #
-# Not started, only looked at: the dock and the launcher (they are the desktop itself), and the
+# Not started, only looked at: the dock, the launcher and the watchdog (they are the desktop itself), and the
 # uninstaller (it would offer to remove Nocturne).
 wait_seconds=${NOCTURNE_SMOKE_WAIT:-5}
 logs="$HOME/config/settings/Nocturne/logs"
@@ -34,7 +34,7 @@ for path in "$apps"/*; do
 	[ -x "$path" ] && [ -f "$path" ] || continue
 	log="$logs/$name.log"
 	case "$name" in
-		NocturneDock|NocturneLauncher)
+		NocturneDock|NocturneLauncher|NocturneWatchdog)
 			if ps | grep -q "$name" ; then
 				echo "ok   $name is running"
 			else
