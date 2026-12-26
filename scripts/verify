@@ -188,6 +188,8 @@ full() {
 	fi
 	check "no new crash report" "test \$(find ~/Desktop /boot/system/cache/tmp -maxdepth 1 -name '*.report' 2> /dev/null | wc -l) -le $reports_before"
 
+	on_vm 'cat ~/config/settings/Nocturne/logs/*.log' > "$report/nocturne-logs.txt" 2>&1 || true
+
 	step "Uninstall"
 	on_vm "nohup sh -c 'sh /boot/system/bin/nocturne_uninstall --keep-extras > ~/uninstall.log 2>&1; echo \$? > ~/uninstall.status' > /dev/null 2>&1 &"
 	status=$(wait_for_status 'uninstall.status' 300)

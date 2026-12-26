@@ -177,8 +177,13 @@ WatchdogApp::_Check()
 		bool heldByOther = false;
 		WatchSample sample = _Look(entry, team, heldByOther);
 		WatchAction action = found->second.Check(sample, now);
-		if (action != kWatchNothing)
+		if (action != kWatchNothing) {
+			// what was seen, so a restart that does not help can be understood from the log
+			Nocturne::Log::Info("%s: running %d, answers %d, windows %d", entry.name.String(),
+				sample.running ? 1 : 0, sample.responding ? 1 : 0,
+				static_cast<int>(sample.windows));
 			_Act(entry, action, team, heldByOther);
+		}
 	}
 }
 
@@ -229,9 +234,10 @@ WatchdogApp::_Act(const WatchEntry& entry, WatchAction action, team_id team, boo
 		return;
 	}
 
-	Nocturne::Log::Info("%s %s", entry.name.String(),
+	Nocturne::Log::Info("%s %s (held by another program: %s)", entry.name.String(),
 		action == kWatchStart ? "is not running: started again" : "does not answer or is "
-			"incomplete: stopped and started again");
+			"incomplete: stopped and started again",
+		heldByOther ? "yes" : "no");
 	StartJob* job = new StartJob;
 	job->entry = entry;
 	job->action = action;
