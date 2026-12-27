@@ -26,6 +26,7 @@ These rules hold for every item below.
 
 | Level | Runs | Takes | When |
 |---|---|---|---|
+| `app NAME` | style checks, then a compile and the unit tests of one folder of `src/`, from the working tree (uncommitted files too) | under 1 min | while working on one app |
 | `quick` | style checks, every unit test on the Haiku VM, a full compile | about 6 min | every change to `main` |
 | `full` | `quick`, the package, install on a restored clean Haiku snapshot, a start of every app, crash and error log check, screenshots | about 15 min | before a release candidate |
 | `stable` | `full`, then the same on RenkuOS, the platform checks of both, an upgrade from the last Stable package, the uninstall, the ISO | about 45 min | the build that is tagged Stable |
