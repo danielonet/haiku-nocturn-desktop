@@ -17,9 +17,10 @@ NocturneFiles: $(SOURCES) Files.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
 	rc -o Files.rsrc Files.rdef && xres -o $@ Files.rsrc && mimeset -f $@
 
-test: FilesTest FilesWindowsTest
+test: FilesTest FilesWindowsTest FolderOperationsTest
 	./FilesTest
 	./FilesWindowsTest
+	./FolderOperationsTest
 
 FilesTest: FilesTest.cpp $(LOGIC)
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
@@ -27,5 +28,8 @@ FilesTest: FilesTest.cpp $(LOGIC)
 FilesWindowsTest: FilesWindowsTest.cpp $(filter-out Files.cpp,$(SOURCES))
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
 
+FolderOperationsTest: FolderOperationsTest.cpp FolderOperations.cpp $(LOGIC)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
 clean:
-	rm -f NocturneFiles Files.rsrc FilesTest FilesWindowsTest
+	rm -f NocturneFiles Files.rsrc FilesTest FilesWindowsTest FolderOperationsTest

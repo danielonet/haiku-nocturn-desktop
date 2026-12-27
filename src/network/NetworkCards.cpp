@@ -23,6 +23,7 @@
 #include "NetworkServices.h"
 #include "NetworkText.h"
 #include "NetworkWifi.h"
+#include "WifiNetworks.h"
 #include "NocturneFormat.h"
 
 
