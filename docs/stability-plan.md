@@ -87,11 +87,11 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Phase 5: the Stable release
 
-- [ ] Versions: a build for testing is a pre-release (`v0.6.0-rc.1`), a Stable build is a plain tag (`v0.6.0`). Only a plain tag is marked "Latest", so the README link points at a tested build
+- [v] Versions (written down in `docs/release-checklist.md`, not enforced by a workflow yet): a build for testing is a pre-release (`v0.6.0-rc.1`), a Stable build is a plain tag (`v0.6.0`). Only a plain tag is marked "Latest", so the README link points at a tested build
 - [ ] `release.yml`: on a plain tag, runs `stable`, builds the package on the VM, checks its sha256 and attaches it to a release together with the reports. A failing check creates no release
 - [ ] A GitHub Environment named `stable` with the owner as required reviewer, so the run waits for a button press before the RenkuOS stage
-- [ ] `docs/release-checklist.md`: what the person who tags does before and after, including what stays manual (a look at the screenshots, a try of the installer on real hardware)
-- [ ] The README says which release is Stable and which are pre-releases
+- [v] `docs/release-checklist.md` (written December 27, 2026, for releases made by hand; `release.yml` will replace the steps it can): what the person who tags does before and after, including what stays manual (a look at the screenshots, a try of the installer on real hardware)
+- [v] The README (section Releases) says which tags are releases and which are pre-releases, and that no release has passed `stable` yet. It does not name one release as Stable until the `stable` level exists
 
 ## Phase 6: the install ISO
 
