@@ -183,6 +183,16 @@ full() {
 		echo "FAIL the platform changed"
 		failed=$((failed + 1))
 	fi
+	# line coverage of the unit tests: it must not fall under the floor in tests/coverage-floor
+	floor=$(cat tests/coverage-floor)
+	if on_vm "cd ~/verify && sh scripts/ci/coverage --floor $floor" > "$report/coverage.txt" 2>&1; then
+		echo "ok   $(tail -2 "$report/coverage.txt" | tr '\n' ' ')"
+	else
+		tail -5 "$report/coverage.txt"
+		echo "FAIL the line coverage is under the floor"
+		failed=$((failed + 1))
+	fi
+
 	version="0.0-$(git rev-list --count HEAD)"
 	on_vm "cd ~/verify && NOCTURNE_HAIKU_SRC=/boot/home/haiku-src nohup sh -c 'bash packages/nocturne/build.sh --test $version > ~/build.log 2>&1; echo \$? > ~/build.status' > /dev/null 2>&1 &"
 	status=$(wait_for_status 'build.status' 1500)
