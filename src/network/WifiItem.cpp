@@ -17,6 +17,7 @@
 
 #include "NetworkDefs.h"
 #include "NetworkWifi.h"
+#include "WifiNetworks.h"
 
 
 WifiItem::WifiItem(const wireless_network& network, bool connected)

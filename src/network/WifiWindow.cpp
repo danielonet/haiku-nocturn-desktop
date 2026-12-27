@@ -27,6 +27,7 @@
 
 #include "NetworkDefs.h"
 #include "NetworkWifi.h"
+#include "WifiNetworks.h"
 #include "NocturneScreenFit.h"
 #include "WifiItem.h"
 
