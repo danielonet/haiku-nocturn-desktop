@@ -111,9 +111,10 @@ ParseHostsFile(const BString& content, size_t limit, std::vector<HostEntry>& hos
 		start = end + 1;
 		if (line.Length() == 0 || line.ByteAt(0) == '#')
 			continue;
-		int32 split = line.FindFirst(' ');
-		if (split < 0)
-			split = line.FindFirst('\t');
+		// the first space or tab, whichever comes first: hosts files are often written with tabs
+		int32 space = line.FindFirst(' ');
+		int32 tab = line.FindFirst('\t');
+		int32 split = (space < 0 || (tab >= 0 && tab < space)) ? tab : space;
 		if (split < 0)
 			continue;
 		HostEntry entry;

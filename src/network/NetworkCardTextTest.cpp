@@ -90,7 +90,7 @@ static void
 TestHosts()
 {
 	std::vector<HostEntry> hosts;
-	ParseHostsFile("# the hosts\n127.0.0.1 localhost\n\n  ::1 localhost ip6-localhost  \n"
+	ParseHostsFile("# the hosts\n127.0.0.1 localhost\n\n  ::1\tlocalhost ip6-localhost  \n"
 		"nonsense\n10.0.0.5   server   alias\n", 12, hosts);
 	NOCTURNE_CHECK(hosts.size() == 3);
 	NOCTURNE_CHECK_STRING(hosts[0].address.String(), "127.0.0.1");
