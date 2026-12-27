@@ -25,6 +25,10 @@ The first install turns Nocturne on by itself (a post-install script of the pack
 
 Build it yourself on Haiku with `sh packages/nocturne/build.sh`.
 
+### Releases
+
+A tag with a plain version (`v0.5.69`) is a release and is marked Latest; the download links on this page point at it. A tag with `-rc` (`v0.6.0-rc.1`) is a pre-release, a build to try that is not marked Latest. Every release is checked on a Haiku VM with `scripts/verify` before it goes out (the levels are in [docs/stability-plan.md](docs/stability-plan.md), the steps in [docs/release-checklist.md](docs/release-checklist.md)); each release says which level passed and what was not tested. No release has passed the `stable` level yet, because that level is not built.
+
 ### From a release (no compiler needed)
 
 Download `nocturne-0.3-x86_64.tar.gz` from the [latest release](https://github.com/danielonet/haiku-nocturn-desktop/releases/latest), then in Terminal:
