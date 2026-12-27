@@ -177,6 +177,19 @@ full() {
 	restarts_after_kill NocturneDock
 	screenshot 3b-after-kills
 
+	step "The add-ons: switch the look and back"
+	on_vm '/boot/system/bin/nocturne_look stock' > /dev/null 2>&1
+	sleep 20
+	check "app_server runs with the stock look" 'ps | grep -q "[/ ]app_server "'
+	check "the look is saved as stock" 'grep -q "^look=stock" ~/config/settings/Nocturne/appearance'
+	on_vm '/boot/system/bin/nocturne_look nocturne' > /dev/null 2>&1
+	# app_server crashes from a bad add-on show up within a minute of the switch
+	sleep 60
+	check "app_server runs a minute after the Nocturne look is back" 'ps | grep -q "[/ ]app_server "'
+	check "the look is saved as Nocturne" 'grep -q "^look=nocturne" ~/config/settings/Nocturne/appearance'
+	check "the dock still runs" 'ps | grep -q "[/ ]NocturneDock "'
+	screenshot 3c-after-look-switch
+
 	step "Logs and crash reports"
 	on_vm 'sh /boot/system/bin/nocturne_logs --errors' > "$report/errors.log" 2>&1 || true
 	if grep -q ' ERROR ' "$report/errors.log"; then

@@ -67,7 +67,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 - [ ] `nocturne_probe` (a test-only tool, not in the package): prints as text the hrev, the flavor, the signatures that Nocturne needs (Deskbar, Tracker, Terminal, Haiku's own apps), the private functions it calls, the `pkgman` and `launch_roster` options it uses
 - [ ] A baseline of that output for each system, in `tests/platform/` (Haiku hrev59866 first), and a diff in `scripts/verify` that names what changed
-- [ ] A load test of the add-ons: switch to the Nocturne decorator and control look, check that `app_server` is still running a minute later, switch back
+- [v] A load test of the add-ons, in `verify full` after the kill test: `nocturne_look stock`, 20 s, `app_server` and the saved look checked; `nocturne_look nocturne`, 60 s, `app_server`, the saved look and the dock checked. Not run on RenkuOS
 - [ ] Unit tests for what depends on the flavor (flavor detection, the wallpapers, paths, names) run with both flavors faked, so they run at every level
 - [ ] The probe run on the RenkuOS VM, its baseline written down
 - [ ] A short note in this file for each RenkuOS break that happened, with the check that would have caught it
