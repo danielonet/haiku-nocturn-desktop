@@ -9,7 +9,9 @@
 #   scripts/verify app NAME  while working on one app: NAME is a folder in src/ (dock, settings, ...).
 #                            Sends the working tree (uncommitted files too), then builds and tests
 #                            only that folder on the VM; about 1 to 2 minutes
-#   scripts/verify stable    not built yet
+#   scripts/verify stable    `full` on Haiku, then on RenkuOS (its VM is started by vm-restore and shut
+#                            down at the end), each with an upgrade from the last release package
+#                            (gh release download, kept in verify-cache/); the ISO is not checked yet
 #
 # The Haiku VM is reached with ssh. Settings, with their defaults:
 #   NOCTURNE_VM_HOST   user@192.168.122.12
@@ -162,7 +164,7 @@ restarts_after_kill() {
 }
 
 full() {
-	quick
+	[ -n "${NOCTURNE_VERIFY_SKIP_QUICK:-}" ] || quick
 	failed=0
 	report="verify-report/full-$(date +%Y%m%d-%H%M%S)"
 	mkdir -p "$report"
@@ -196,6 +198,8 @@ full() {
 	fi
 
 	version="0.0-$(git rev-list --count HEAD)"
+	# an upgrade test needs a package that is newer than the old release
+	[ -n "${NOCTURNE_UPGRADE_FROM:-}" ] && version="0.9-$(git rev-list --count HEAD)"
 	# the Haiku VM keeps the source of app_server in ~/haiku-src; on RenkuOS the build uses its own
 	# cache (NOCTURNE_VM_HAIKU_SRC set to nothing)
 	source_env=""
@@ -211,6 +215,19 @@ full() {
 	fi
 	package=$(on_vm 'ls ~/verify/packages/nocturne/build/nocturne-*-x86_64.hpkg | head -1')
 
+	if [ -n "${NOCTURNE_UPGRADE_FROM:-}" ]; then
+		step "The old release first: $(basename "$NOCTURNE_UPGRADE_FROM")"
+		scp -q -o BatchMode=yes "$NOCTURNE_UPGRADE_FROM" "$host:old.hpkg"
+		on_vm "nohup sh -c 'pkgman install -y ~/old.hpkg > ~/old-install.log 2>&1; echo \$? > ~/old-install.status' > /dev/null 2>&1 &"
+		status=$(wait_for_status 'old-install.status' 600)
+		on_vm 'cat ~/old-install.log' > "$report/old-install.log"
+		[ "$status" = "0" ] || { echo "The old release was not installed (status $status)" >&2; exit 1; }
+		sleep 45
+		screenshot 1b-old-release
+		check "the old release runs: the dock is up" 'ps | grep -q "[/ ]NocturneDock "'
+		settings_before=$(on_vm 'cat ~/config/settings/Nocturne/appearance ~/config/settings/Nocturne/layout 2> /dev/null | md5sum')
+	fi
+
 	step "Install"
 	on_vm "nohup sh -c 'pkgman install -y $package > ~/install.log 2>&1; echo \$? > ~/install.status' > /dev/null 2>&1 &"
 	status=$(wait_for_status 'install.status' 600)
@@ -222,6 +239,17 @@ full() {
 	screenshot 2-after-install
 
 	step "The desktop after the install"
+	if [ -n "${NOCTURNE_UPGRADE_FROM:-}" ]; then
+		check "the new version replaced the old one" "ls /boot/system/packages | grep -q 'nocturne-$version'"
+		check "the old version is gone" "test \$(ls /boot/system/packages | grep -c '^nocturne-') = 1"
+		settings_after=$(on_vm 'cat ~/config/settings/Nocturne/appearance ~/config/settings/Nocturne/layout 2> /dev/null | md5sum')
+		if [ "$settings_before" = "$settings_after" ]; then
+			echo "ok   the settings are the same after the upgrade"
+		else
+			echo "FAIL the upgrade changed the settings"
+			failed=$((failed + 1))
+		fi
+	fi
 	check "app_server is running" 'ps | grep -q "[/ ]app_server "'
 	check "the dock is running" 'ps | grep -q "[/ ]NocturneDock "'
 	check "the look is Nocturne" 'grep -q "^look=nocturne" ~/config/settings/Nocturne/appearance'
@@ -285,6 +313,39 @@ full() {
 	[ "$failed" -eq 0 ]
 }
 
+# Both systems, each with an upgrade from the last release. The ISO checks are not built yet.
+stable() {
+	cache=verify-cache
+	mkdir -p "$cache"
+	tag=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+	[ -n "$tag" ] || { echo "No release found to upgrade from" >&2; exit 1; }
+	rm -f "$cache"/*.hpkg
+	gh release download "$tag" --pattern '*.hpkg' --dir "$cache"
+	old=$(ls "$cache"/*.hpkg | head -1)
+	[ -n "$old" ] || { echo "$tag has no package" >&2; exit 1; }
+	NOCTURNE_UPGRADE_FROM="$PWD/$old"
+	export NOCTURNE_UPGRADE_FROM
+
+	step "stable 1 of 2: Haiku (upgrade from $tag)"
+	# no `|| ...` after a subshell: it would switch set -e off inside it
+	( full )
+
+	step "stable 2 of 2: RenkuOS (upgrade from $tag)"
+	(
+		export NOCTURNE_VERIFY_SKIP_QUICK=1
+		export NOCTURNE_VM_HOST="${NOCTURNE_RENKU_HOST:-user@192.168.122.78}"
+		export NOCTURNE_VM_DOMAIN="${NOCTURNE_RENKU_DOMAIN:-renkuos}"
+		export NOCTURNE_VM_SNAPSHOT="${NOCTURNE_RENKU_SNAPSHOT:-clean-renkuos}"
+		export NOCTURNE_VM_HAIKU_SRC=
+		host="$NOCTURNE_VM_HOST"
+		# the VM was started by vm-restore: shut it down whatever the result
+		trap 'virsh -c "${NOCTURNE_VM_URI:-qemu:///system}" shutdown "$NOCTURNE_VM_DOMAIN" > /dev/null 2>&1 || true' EXIT
+		full
+	)
+	echo
+	echo "Not checked yet: the install ISO of each system (docs/stability-plan.md, phase 6)."
+}
+
 case "$level" in
 	quick)
 		quick
@@ -299,8 +360,8 @@ case "$level" in
 		step "app $2 passed"
 		;;
 	stable)
-		echo "scripts/verify stable is not built yet (docs/stability-plan.md)." >&2
-		exit 2
+		stable
+		step "stable passed (without the ISO checks)"
 		;;
 	*)
 		echo "usage: scripts/verify quick|full|stable|app NAME" >&2
