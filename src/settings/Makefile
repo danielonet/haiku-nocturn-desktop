@@ -14,7 +14,11 @@ NocturneSettings: $(SOURCES) $(COMMON) $(ROOT)/src/common/NocturneApps.cpp Noctu
 	rc -o NocturneSettings.rsrc NocturneSettings.rdef && xres -o $@ NocturneSettings.rsrc && mimeset -f $@
 SettingsTest: SettingsTest.cpp InstallOutput.cpp SettingsActions.cpp SettingsDefs.cpp OptionalApps.cpp
 	$(CXX) $(CXXFLAGS) -o $@ SettingsTest.cpp InstallOutput.cpp SettingsActions.cpp SettingsDefs.cpp OptionalApps.cpp $(COMMON) $(ROOT)/src/common/NocturneApps.cpp -lbe -ltracker
-test: SettingsTest
+test: SettingsTest SettingsWindowsTest
 	./SettingsTest
+	./SettingsWindowsTest
+SettingsWindowsTest: SettingsWindowsTest.cpp $(filter-out Settings.cpp,$(SOURCES)) $(COMMON) $(ROOT)/src/common/NocturneApps.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -ltracker -ltranslation -lscreensaver
+
 clean:
-	rm -f NocturneSettings NocturneSettings.rsrc SettingsTest
+	rm -f NocturneSettings NocturneSettings.rsrc SettingsTest SettingsWindowsTest

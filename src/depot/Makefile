@@ -16,11 +16,17 @@ NocturneDepot: $(SOURCES) $(ROOT)/src/settings/InstallOutput.cpp \
 		$(ROOT)/src/common/NocturneSettings.cpp Depot.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
 	rc -o Depot.rsrc Depot.rdef && xres -o $@ Depot.rsrc && mimeset -f $@
-test: DepotTest
+test: DepotTest DepotWindowsTest
 	./DepotTest
+	./DepotWindowsTest
 
 DepotTest: DepotTest.cpp $(LOGIC)
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
 
+DepotWindowsTest: DepotWindowsTest.cpp $(filter-out Depot.cpp,$(SOURCES)) $(ROOT)/src/settings/InstallOutput.cpp \
+		$(ROOT)/src/common/NocturneWeatherParse.cpp $(ROOT)/src/common/NocturneDrawing.cpp \
+		$(ROOT)/src/common/NocturneOwnIcon.cpp $(ROOT)/src/common/NocturneSettings.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
 clean:
-	rm -f NocturneDepot Depot.rsrc DepotTest
+	rm -f NocturneDepot Depot.rsrc DepotTest DepotWindowsTest

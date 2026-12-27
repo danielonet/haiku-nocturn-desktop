@@ -11,7 +11,11 @@ NocturnePlayer: $(SOURCES) Player.rdef
 	rc -o Player.rsrc Player.rdef && xres -o $@ Player.rsrc && mimeset -f $@
 PlayerTest: PlayerTest.cpp PlayerLibrary.cpp
 	$(CXX) $(CXXFLAGS) -o $@ PlayerTest.cpp PlayerLibrary.cpp -lbe
-test: PlayerTest
+test: PlayerTest PlayerWindowsTest
 	./PlayerTest
+	./PlayerWindowsTest
+PlayerWindowsTest: PlayerWindowsTest.cpp $(filter-out Player.cpp,$(SOURCES))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -lmedia -ltranslation
+
 clean:
-	rm -f NocturnePlayer PlayerTest Player.rsrc
+	rm -f NocturnePlayer PlayerTest Player.rsrc PlayerWindowsTest

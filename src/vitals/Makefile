@@ -9,12 +9,16 @@ SOURCES = Vitals.cpp VitalsApp.cpp VitalsWindow.cpp VitalsFormat.cpp VitalsDrawi
 Vitals: $(SOURCES) Vitals.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -lbnetapi -ltracker
 	rc -o Vitals.rsrc Vitals.rdef && xres -o $@ Vitals.rsrc && mimeset -f $@
-test: VitalsTest
+test: VitalsTest VitalsWindowsTest
 	./VitalsTest
+	./VitalsWindowsTest
 
 VitalsTest: VitalsTest.cpp History.cpp ProcessRow.cpp VitalsFormat.cpp VitalsSampling.cpp InstalledApps.cpp \
 		$(ROOT)/src/common/NocturneFormat.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
 
+VitalsWindowsTest: VitalsWindowsTest.cpp $(filter-out Vitals.cpp,$(SOURCES))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -lbnetapi -ltracker
+
 clean:
-	rm -f Vitals Vitals.rsrc VitalsTest
+	rm -f Vitals Vitals.rsrc VitalsTest VitalsWindowsTest
