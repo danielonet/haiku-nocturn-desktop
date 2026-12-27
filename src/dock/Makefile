@@ -18,7 +18,11 @@ NocturneDock: $(SOURCES) $(HEADERS) NocturneDock.rdef
 DockTest: DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp $(ROOT)/src/common/Keymaps.cpp
 	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp \
 		$(ROOT)/src/common/Keymaps.cpp -lbe
-test: DockTest
+test: DockTest DockWindowsTest
 	./DockTest
+	./DockWindowsTest
+DockWindowsTest: DockWindowsTest.cpp $(filter-out Dock.cpp,$(SOURCES)) $(HEADERS)
+	$(CXX) $(CXXFLAGS) -o $@ DockWindowsTest.cpp $(filter-out Dock.cpp,$(SOURCES)) -lbe -lbluetooth -lbnetapi -lmedia -lpackage -ltracker
+
 clean:
-	rm -f NocturneDock NocturneDock.rsrc NocturneDockIcon.rsrc DockTest
+	rm -f NocturneDock NocturneDock.rsrc NocturneDockIcon.rsrc DockTest DockWindowsTest

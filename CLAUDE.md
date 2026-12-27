@@ -69,7 +69,7 @@ When touching an existing file, match its style.
 ## Checking a change before it goes to main
 Run `scripts/verify` on the Haiku VM before a change is merged into `main` (it checks the last commit, so commit first):
 - While working on one app: `scripts/verify app NAME` (`NAME` is the folder in `src/`, for example `dock`). It checks the working tree, not only the commit, and builds and tests only that app.
-- A change that touches `src/common`, a script, the install or the package: `scripts/verify quick` (about 6 minutes: every unit test and a full compile).
+- A change that touches `src/common`, a script, the install or the package: `scripts/verify quick` (over 10 minutes: every unit test and a full compile).
 - A change to what happens on a real desktop (install, start, dock, Watchdog, look): also `scripts/verify full` (about 15 minutes).
 - Say which level was run, and which not, when asking to merge. A level that failed is reported with its output, never skipped.
 - `stable` is only for the build that is tagged Stable. Test builds are pre-releases, checked with `full`.

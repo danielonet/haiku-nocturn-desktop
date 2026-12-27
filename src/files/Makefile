@@ -17,11 +17,15 @@ NocturneFiles: $(SOURCES) Files.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
 	rc -o Files.rsrc Files.rdef && xres -o $@ Files.rsrc && mimeset -f $@
 
-test: FilesTest
+test: FilesTest FilesWindowsTest
 	./FilesTest
+	./FilesWindowsTest
 
 FilesTest: FilesTest.cpp $(LOGIC)
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
 
+FilesWindowsTest: FilesWindowsTest.cpp $(filter-out Files.cpp,$(SOURCES))
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
 clean:
-	rm -f NocturneFiles Files.rsrc FilesTest
+	rm -f NocturneFiles Files.rsrc FilesTest FilesWindowsTest

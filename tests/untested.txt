@@ -8,152 +8,27 @@ src/apply/nocturne_look.cpp: program that talks to Tracker, app_server or pkgman
 src/apply/nocturne_sysicons.cpp: program that talks to Tracker, app_server or pkgman; its logic is in classes that ApplyTest checks
 src/apply/nocturne_wallpaper.cpp: program that talks to Tracker, app_server or pkgman; its logic is in classes that ApplyTest checks
 src/calculator/Calculator.cpp: main(): started by the smoke test
-src/calculator/CalculatorApp.cpp: BApplication subclass: started by the smoke test
-src/calculator/CalculatorColors.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/calculator/CalculatorWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/calculator/DisplayView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/calculator/KeyView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/common/NocturneCovers.cpp: logic still to be moved out and tested (phase 1b of the plan)
 src/common/NocturneFileIcons.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/common/NocturneOwnIcon.cpp: drawing code: needs a view; the screenshots of phase 2
 src/controllook/NocturneControlLook.cpp: add-on of app_server: the load test of phase 3 of the plan
 src/decorator/AppIconCache.cpp: add-on of app_server: the load test of phase 3 of the plan
 src/decorator/NocturneDecorator.cpp: add-on of app_server: the load test of phase 3 of the plan
 src/depot/Depot.cpp: main(): started by the smoke test
-src/depot/DepotApp.cpp: BApplication subclass: started by the smoke test
-src/depot/DepotDrawing.cpp: drawing code: needs a view; the screenshots of phase 2
-src/depot/DepotLoader.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/depot/DepotWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/depot/DetailStrip.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/depot/HeaderView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/depot/InstallDetailsWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/depot/PackageGridView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/diskusage/DiskUsage.cpp: main(): started by the smoke test
-src/diskusage/DiskUsageApp.cpp: BApplication subclass: started by the smoke test
-src/diskusage/DiskUsageWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/diskusage/IconView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/diskusage/InfoView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/diskusage/Views.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/BatterySampler.cpp: logic still to be moved out and tested (phase 1b of the plan)
 src/dock/Dock.cpp: main(): started by the smoke test
-src/dock/DockApp.cpp: BApplication subclass: started by the smoke test
-src/dock/DockIcons.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/DockMenu.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/DockView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/dock/DockWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/dock/LoadMeter.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/MixerVolume.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/NetworkStatus.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/PopupMenuBuilder.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/dock/TopBarGlyphs.cpp: drawing code: needs a view; the screenshots of phase 2
-src/dock/TopBarMenus.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/dock/TopBarView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/dock/TopBarWeather.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/dock/TopBarWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/dock/WeatherJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/files/AudioPreviewView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/files/Files.cpp: main(): started by the smoke test
-src/files/FilesApp.cpp: BApplication subclass: started by the smoke test
-src/files/FilesWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/files/FolderOperations.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/files/FolderView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/ImagePreviewView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/NameDialog.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/PathBarView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/PlacesView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/PreviewView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/files/RecentList.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/files/StatusBarView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/folderguard/FolderGuard.cpp: main(): started by the smoke test
 src/folderguard/FolderGuardApp.cpp: BApplication subclass: started by the smoke test
-src/keymap/KeyboardView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/keymap/Keymap.cpp: main(): started by the smoke test
-src/keymap/KeymapApp.cpp: BApplication subclass: started by the smoke test
-src/keymap/KeymapFiles.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/keymap/KeymapWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/launcher/BackView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/launcher/FolderView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/launcher/HandbookTextView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/launcher/HandbookWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/launcher/InputView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/launcher/Launcher.cpp: main(): started by the smoke test
-src/launcher/LauncherApp.cpp: BApplication subclass: started by the smoke test
-src/launcher/LauncherColors.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/launcher/LauncherIcons.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/launcher/LauncherWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/launcher/ResultView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/launcher/ScanJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/launcher/SearchJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/network/CardListView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/network/InterfaceWindow.cpp: window: needs the window server; the smoke test and the screenshots
 src/network/Network.cpp: main(): started by the smoke test
-src/network/NetworkApp.cpp: BApplication subclass: started by the smoke test
-src/network/NetworkCards.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/network/NetworkWifi.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/network/NetworkWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/network/WifiItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/network/WifiWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/player/CoverJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/player/CoverView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/DividerView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/GroupItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/player/Player.cpp: main(): started by the smoke test
-src/player/PlayerApp.cpp: BApplication subclass: started by the smoke test
-src/player/PlayerEngine.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/player/PlayerWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/player/ScanJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/player/SliderView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/SongItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/SongListView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/TabStrip.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/TransportButton.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/player/VuMeterView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/screensaver/NocturneSaver.cpp: add-on of the screen blanker (UnlockLayout is tested): the smoke test and a look at the unlock dialog
 src/screensaver/UnlockDialog.cpp: add-on of the screen blanker (UnlockLayout is tested): the smoke test and a look at the unlock dialog
 src/screensaver/UnlockPainter.cpp: add-on of the screen blanker (UnlockLayout is tested): the smoke test and a look at the unlock dialog
 src/screensaver/saver_test.cpp: add-on of the screen blanker (UnlockLayout is tested): the smoke test and a look at the unlock dialog
-src/settings/FlagView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/IconView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/InstallJob.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/settings/OptionalAppsWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/settings/PageItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/PlacePicker.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/ProgressBar.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/SaverTestView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/SaverTestWindow.cpp: window: needs the window server; the smoke test and the screenshots
 src/settings/Settings.cpp: main(): started by the smoke test
-src/settings/SettingsApp.cpp: BApplication subclass: started by the smoke test
-src/settings/SettingsBackgrounds.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/settings/SettingsDrawing.cpp: drawing code: needs a view; the screenshots of phase 2
-src/settings/SettingsPages.cpp: page or card of a window: needs the window server; the smoke test and the screenshots
-src/settings/SettingsWeatherPage.cpp: page or card of a window: needs the window server; the smoke test and the screenshots
-src/settings/SettingsWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/settings/SplashView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/ThemeRow.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/ThumbnailView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/ToggleSwitch.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/settings/WelcomeWindow.cpp: window: needs the window server; the smoke test and the screenshots
 src/uninstall/Uninstall.cpp: main(): started by the smoke test
-src/updates/CardsView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/updates/ChipsView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/updates/HeaderView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/updates/Updates.cpp: main(): started by the smoke test
-src/updates/UpdatesApp.cpp: BApplication subclass: started by the smoke test
-src/updates/UpdatesDrawing.cpp: drawing code: needs a view; the screenshots of phase 2
-src/updates/UpdatesIcons.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/updates/UpdatesJobs.cpp: logic still to be moved out and tested (phase 1b of the plan)
-src/updates/UpdatesWindow.cpp: window: needs the window server; the smoke test and the screenshots
-src/vitals/AppItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/AppsPanel.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/FileSystemsView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/GraphView.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/ProcessHeader.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/ProcessItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/SidebarItem.cpp: view or list item: needs the window server; the smoke test and the screenshots
-src/vitals/StatsView.cpp: view or list item: needs the window server; the smoke test and the screenshots
 src/vitals/Vitals.cpp: main(): started by the smoke test
-src/vitals/VitalsApp.cpp: BApplication subclass: started by the smoke test
-src/vitals/VitalsDrawing.cpp: drawing code: needs a view; the screenshots of phase 2
-src/vitals/VitalsWindow.cpp: window: needs the window server; the smoke test and the screenshots
 src/watchdog/Watchdog.cpp: main(): started by the smoke test
 src/watchdog/WatchdogApp.cpp: BApplication subclass that asks the roster and starts programs: the smoke test and the crash test on the VM; its rules are in WatchPolicy, which WatchdogTest checks

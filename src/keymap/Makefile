@@ -10,11 +10,15 @@ LIBS = -lbe -ltracker -L/boot/system/develop/lib -lshared
 NocturneKeymap: $(SOURCES) Keymap.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)
 	rc -o Keymap.rsrc Keymap.rdef && xres -o $@ Keymap.rsrc && mimeset -f $@
-test: KeymapTest
+test: KeymapTest KeymapWindowsTest
 	./KeymapTest
+	./KeymapWindowsTest
 
 KeymapTest: KeymapTest.cpp $(LOGIC)
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
 
+KeymapWindowsTest: KeymapWindowsTest.cpp $(filter-out Keymap.cpp,$(SOURCES))
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
 clean:
-	rm -f NocturneKeymap Keymap.rsrc KeymapTest
+	rm -f NocturneKeymap Keymap.rsrc KeymapTest KeymapWindowsTest
