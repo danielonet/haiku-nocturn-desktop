@@ -22,7 +22,10 @@ for makefile in src/*/Makefile; do
 	fi
 	output=$(make -C "$folder" test 2>&1)
 	status=$?
-	summary=$(printf '%s\n' "$output" | grep -E '^[0-9]+ checks, [0-9]+ failures' | tail -1)
+	# an app can have several test programs: every summary line is added up
+	summary=$(printf '%s\n' "$output" | awk '
+		/^[0-9]+ checks, [0-9]+ failures/ { checks += $1; failures += $3; found = 1 }
+		END { if (found) printf "%d checks, %d failures", checks, failures }')
 	if [ $status -ne 0 ] || [ -z "$summary" ]; then
 		printf '%s\n' "$output" | tail -30
 		echo "FAILED: $name (exit $status)"
