@@ -3,11 +3,14 @@
 # (docs/stability-plan.md):
 #
 #   scripts/verify quick     style, icons, every unit test and a full compile on the Haiku VM
-#   scripts/verify full      not built yet
+#   scripts/verify full      quick, then on the clean snapshot of the Haiku VM: the package is built
+#                            with its tests, installed, every app is started (smoke), the logs and
+#                            screenshots are kept in verify-report/, and the uninstall is checked
 #   scripts/verify stable    not built yet
 #
 # The Haiku VM is reached with ssh. Settings, with their defaults:
 #   NOCTURNE_VM_HOST   user@192.168.122.12
+# `full` also uses NOCTURNE_VM_DOMAIN, NOCTURNE_VM_SNAPSHOT and NOCTURNE_VM_URI (scripts/ci/vm-restore).
 # The source of the current commit (git archive, nothing uncommitted) goes to a fresh folder on
 # the VM, ~/verify, which is removed again at the end.
 set -e
@@ -51,13 +54,170 @@ quick() {
 	echo "Compiled."
 }
 
+# Waits for a job started with nohup on the VM: it writes its exit status to the file.
+wait_for_status() {
+	file="$1"
+	limit="$2"
+	waited=0
+	while [ "$waited" -lt "$limit" ]; do
+		if on_vm "test -f $file" 2> /dev/null; then
+			on_vm "cat $file"
+			return 0
+		fi
+		waited=$((waited + 10))
+		sleep 10
+	done
+	echo "timeout"
+	return 1
+}
+
+screenshot() {
+	domain="${NOCTURNE_VM_DOMAIN:-haikur1beta4}"
+	uri="${NOCTURNE_VM_URI:-qemu:///system}"
+	virsh -c "$uri" screenshot "$domain" "$report/$1.ppm" > /dev/null 2>&1 || return 0
+	python3 -c "
+import sys
+try:
+    from PIL import Image
+    Image.open(sys.argv[1]).save(sys.argv[2])
+except Exception:
+    sys.exit(1)" "$report/$1.ppm" "$report/$1.png" 2> /dev/null && rm -f "$report/$1.ppm"
+}
+
+check() {
+	# check DESCRIPTION COMMAND-ON-THE-VM: the command must succeed
+	if on_vm "$2" > /dev/null 2>&1; then
+		echo "ok   $1"
+	else
+		echo "FAIL $1"
+		failed=$((failed + 1))
+	fi
+}
+
+# Kills a program and waits up to two minutes for the watchdog to have it running again, under
+# another team id (the last column but three of ps is the id).
+restarts_after_kill() {
+	program="$1"
+	find_id="ps | grep '[/ ]$program ' | head -1 | awk '{ print \$(NF - 3) }'"
+	old=$(on_vm "$find_id")
+	if [ -z "$old" ]; then
+		echo "FAIL $program was not running to be killed"
+		failed=$((failed + 1))
+		return
+	fi
+	on_vm "kill -KILL $old" > /dev/null 2>&1
+	waited=0
+	while [ "$waited" -lt 120 ]; do
+		sleep 5
+		waited=$((waited + 5))
+		new=$(on_vm "$find_id")
+		if [ -n "$new" ] && [ "$new" != "$old" ]; then
+			echo "ok   $program is running again after $waited seconds"
+			return
+		fi
+	done
+	echo "FAIL $program was not started again within two minutes"
+	failed=$((failed + 1))
+}
+
+full() {
+	quick
+	failed=0
+	report="verify-report/full-$(date +%Y%m%d-%H%M%S)"
+	mkdir -p "$report"
+
+	step "Clean Haiku VM"
+	sh scripts/ci/vm-restore
+	screenshot 1-clean-desktop
+	# the snapshot may hold crash reports of its own: only new ones count
+	reports_before=$(on_vm 'find ~/Desktop /boot/system/cache/tmp -maxdepth 1 -name "*.report" 2> /dev/null | wc -l')
+
+	step "Build the package, with its tests"
+	on_vm 'rm -rf ~/verify && mkdir ~/verify'
+	git archive HEAD | on_vm 'cd ~/verify && tar xmf -'
+	version="0.0-$(git rev-list --count HEAD)"
+	on_vm "cd ~/verify && NOCTURNE_HAIKU_SRC=/boot/home/haiku-src nohup sh -c 'bash packages/nocturne/build.sh --test $version > ~/build.log 2>&1; echo \$? > ~/build.status' > /dev/null 2>&1 &"
+	status=$(wait_for_status 'build.status' 1500)
+	on_vm 'cat ~/build.log' > "$report/build.log"
+	tail -5 "$report/build.log"
+	if [ "$status" != "0" ]; then
+		echo "The package was not built (status $status), see $report/build.log" >&2
+		exit 1
+	fi
+	package=$(on_vm 'ls ~/verify/packages/nocturne/build/nocturne-*-x86_64.hpkg | head -1')
+
+	step "Install"
+	on_vm "nohup sh -c 'pkgman install -y $package > ~/install.log 2>&1; echo \$? > ~/install.status' > /dev/null 2>&1 &"
+	status=$(wait_for_status 'install.status' 600)
+	on_vm 'cat ~/install.log' > "$report/install.log"
+	tail -3 "$report/install.log"
+	[ "$status" = "0" ] || { echo "The install failed (status $status)" >&2; exit 1; }
+	# the post-install script turns Nocturne on and restarts the dock and the window look
+	sleep 45
+	screenshot 2-after-install
+
+	step "The desktop after the install"
+	check "app_server is running" 'ps | grep -q "[/ ]app_server "'
+	check "the dock is running" 'ps | grep -q "[/ ]NocturneDock "'
+	check "the look is Nocturne" 'grep -q "^look=nocturne" ~/config/settings/Nocturne/appearance'
+	check "the tests are not in the package" 'test -z "$(package list -p '"$package"' | grep -i -E "Test|\\.cpp")"'
+
+	step "Smoke: every app starts and quits"
+	if on_vm 'sh ~/verify/scripts/ci/smoke' > "$report/smoke.log" 2>&1; then
+		tail -1 "$report/smoke.log"
+	else
+		cat "$report/smoke.log"
+		failed=$((failed + 1))
+	fi
+	screenshot 3-after-smoke
+
+	step "The watchdog starts again what is killed"
+	check "the watchdog is running" 'ps | grep -q "[/ ]NocturneWatchdog "'
+	restarts_after_kill NocturneLauncher
+	restarts_after_kill NocturneDock
+	screenshot 3b-after-kills
+
+	step "Logs and crash reports"
+	on_vm 'sh /boot/system/bin/nocturne_logs --errors' > "$report/errors.log" 2>&1 || true
+	if grep -q ' ERROR ' "$report/errors.log"; then
+		cat "$report/errors.log"
+		echo "FAIL the logs hold errors"
+		failed=$((failed + 1))
+	else
+		echo "ok   no errors in the logs"
+	fi
+	check "no new crash report" "test \$(find ~/Desktop /boot/system/cache/tmp -maxdepth 1 -name '*.report' 2> /dev/null | wc -l) -le $reports_before"
+
+	on_vm 'cat ~/config/settings/Nocturne/logs/*.log' > "$report/nocturne-logs.txt" 2>&1 || true
+
+	step "Uninstall"
+	on_vm "nohup sh -c 'sh /boot/system/bin/nocturne_uninstall --keep-extras > ~/uninstall.log 2>&1; echo \$? > ~/uninstall.status' > /dev/null 2>&1 &"
+	status=$(wait_for_status 'uninstall.status' 300)
+	on_vm 'cat ~/uninstall.log' > "$report/uninstall.log"
+	sleep 10
+	screenshot 4-after-uninstall
+	check "the uninstall ended well" "test '$status' = 0"
+	check "the package is gone" '! pkgman search -i nocturne 2>&1 | grep -q "^s *nocturne"'
+	check "the settings are gone" '! test -d ~/config/settings/Nocturne'
+	check "app_server is still running" 'ps | grep -q "[/ ]app_server "'
+	check "the Deskbar is back" 'ps | grep -q "[/ ]Deskbar "'
+
+	echo
+	echo "Report: $report"
+	[ "$failed" -eq 0 ]
+}
+
 case "$level" in
 	quick)
 		quick
 		step "quick passed"
 		;;
-	full|stable)
-		echo "scripts/verify $level is not built yet (docs/stability-plan.md)." >&2
+	full)
+		full
+		step "full passed"
+		;;
+	stable)
+		echo "scripts/verify stable is not built yet (docs/stability-plan.md)." >&2
 		exit 2
 		;;
 	*)

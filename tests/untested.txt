@@ -155,3 +155,5 @@ src/vitals/Vitals.cpp: main(): started by the smoke test
 src/vitals/VitalsApp.cpp: BApplication subclass: started by the smoke test
 src/vitals/VitalsDrawing.cpp: drawing code: needs a view; the screenshots of phase 2
 src/vitals/VitalsWindow.cpp: window: needs the window server; the smoke test and the screenshots
+src/watchdog/Watchdog.cpp: main(): started by the smoke test
+src/watchdog/WatchdogApp.cpp: BApplication subclass that asks the roster and starts programs: the smoke test and the crash test on the VM; its rules are in WatchPolicy, which WatchdogTest checks

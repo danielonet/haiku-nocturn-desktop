@@ -59,6 +59,9 @@ for folder in "$np/bin" /boot/system/bin; do
 	[ -x "$folder/nocturne_apply" ] && { bin="$folder"; break; }
 done
 
+# 0. the watchdog first: it would start the dock and the other programs again
+hey application/x-vnd.Nocturne-Watchdog quit >/dev/null 2>&1
+
 # 1. stock Haiku, while the tools and the icon backup still exist
 if [ -n "$bin" ]; then
 	"$bin/nocturne_apply" stock 2>/dev/null

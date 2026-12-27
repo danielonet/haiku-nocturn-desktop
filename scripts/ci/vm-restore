@@ -1,0 +1,43 @@
+#!/bin/sh
+# Puts the Haiku VM back to its clean snapshot (Haiku and the build tools, no Nocturne) and waits
+# until it answers on ssh and has a desktop. Runs on the PC that hosts the VM.
+#
+#   scripts/ci/vm-restore
+#
+# Settings, with their defaults:
+#   NOCTURNE_VM_HOST       user@192.168.122.12
+#   NOCTURNE_VM_DOMAIN     haikur1beta4
+#   NOCTURNE_VM_SNAPSHOT   clean-haiku
+#   NOCTURNE_VM_URI        qemu:///system
+# Everything on the VM since the snapshot is gone. The snapshot is made with the VM shut off:
+#   virsh snapshot-create-as DOMAIN clean-haiku "text"
+host="${NOCTURNE_VM_HOST:-user@192.168.122.12}"
+domain="${NOCTURNE_VM_DOMAIN:-haikur1beta4}"
+snapshot="${NOCTURNE_VM_SNAPSHOT:-clean-haiku}"
+uri="${NOCTURNE_VM_URI:-qemu:///system}"
+
+virsh_() { virsh -c "$uri" "$@"; }
+
+if ! virsh_ snapshot-info "$domain" "$snapshot" > /dev/null 2>&1; then
+	echo "The VM $domain has no snapshot named $snapshot" >&2
+	exit 1
+fi
+
+echo "Restoring $domain to $snapshot"
+# the disk goes back to the snapshot, so nothing is lost by powering off
+virsh_ destroy "$domain" > /dev/null 2>&1
+virsh_ snapshot-revert "$domain" "$snapshot" --force || exit 1
+virsh_ start "$domain" > /dev/null 2>&1
+
+# up when ssh answers and Tracker runs: the desktop is there
+tries=0
+while [ "$tries" -lt 60 ]; do
+	if ssh -o ConnectTimeout=3 -o BatchMode=yes "$host" 'ps | grep -q "[/ ]Tracker "' 2> /dev/null; then
+		echo "The VM is up"
+		exit 0
+	fi
+	tries=$((tries + 1))
+	sleep 4
+done
+echo "The VM did not come up in four minutes" >&2
+exit 1

@@ -72,3 +72,6 @@ if [ "$mode" != "deskbar" ]; then
 		running $deskbar || /boot/system/Deskbar &
 	fi
 fi
+
+# the watchdog starts last, when everything above is up: it starts again what crashes later
+[ -x "$apps/NocturneWatchdog" ] && "$apps/NocturneWatchdog" &
