@@ -18,6 +18,7 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+#include "NetworkCardText.h"
 #include "NetworkDefs.h"
 #include "NetworkFiles.h"
 #include "NetworkServices.h"
@@ -37,12 +38,7 @@ BuildInterfaceCards()
 	std::vector<BString> servers;
 	BString searchDomain;
 	ReadDnsServers(servers, searchDomain);
-	BString dns;
-	for (size_t i = 0; i < servers.size(); i++) {
-		if (i > 0)
-			dns << ", ";
-		dns << servers[i];
-	}
+	BString dns = JoinList(servers, ", ");
 
 	BNetworkRoster& roster = BNetworkRoster::Default();
 	uint32 cookie = 0;
@@ -55,28 +51,19 @@ BuildInterfaceCards()
 		BNetworkDevice device(interface.Name());
 		bool wireless = device.IsWireless();
 
-		card.title = interface.Name();
-		int32 slash = card.title.FindLast('/');
-		if (slash >= 0 && !loopback) {
-			// "/dev/net/ipro1000/0" reads better as "ipro1000/0"
-			BString shortName;
-			card.title.CopyInto(shortName, 9, card.title.Length() - 9);
-			if (card.title.StartsWith("/dev/net/"))
-				card.title = shortName;
-		}
-		card.subtitle = loopback ? "Loopback" : (wireless ? "Wi-Fi" : "Ethernet");
-		card.status = !up ? kIdleColor : ((link || loopback) ? kUpColor : kDownColor);
-
-		BString state = !up ? "Down" : ((link || loopback) ? "Up" : "No link");
-		card.Add("State", state);
+		card.title = InterfaceTitle(interface.Name(), loopback);
+		card.subtitle = InterfaceKindText(loopback, wireless);
+		InterfaceState state = InterfaceStateOf(up, link, loopback);
+		card.status = state == kInterfaceDown ? kIdleColor
+			: (state == kInterfaceUp ? kUpColor : kDownColor);
+		card.Add("State", BString(InterfaceStateText(state)));
 
 		if (wireless) {
 			uint32 networkCookie = 0;
 			wireless_network network;
 			if (device.GetNextAssociatedNetwork(networkCookie, network) == B_OK) {
-				BString line = network.name;
-				line << ", signal " << static_cast<int32>(network.signal_strength) << " %";
-				card.Add("Wi-Fi network", line);
+				card.Add("Wi-Fi network", WifiConnectionText(network.name,
+					static_cast<int32>(network.signal_strength)));
 			}
 		}
 
@@ -85,12 +72,10 @@ BuildInterfaceCards()
 			BNetworkInterfaceAddress address;
 			if (interface.GetAddressAt(i, address) != B_OK)
 				continue;
-			BString text = address.Address().ToString(false);
-			if (text.Length() == 0 || text == "0.0.0.0" || text == "::")
+			BString text;
+			if (!InterfaceAddressText(address.Address().ToString(false),
+					static_cast<int32>(address.Mask().PrefixLength()), text))
 				continue;
-			ssize_t prefix = address.Mask().PrefixLength();
-			if (prefix > 0)
-				text << "/" << static_cast<int32>(prefix);
 			if (addresses.Length() > 0)
 				addresses << ", ";
 			addresses << text;
@@ -116,10 +101,8 @@ BuildInterfaceCards()
 
 		ifreq_stats stats;
 		if (interface.GetStats(stats) == B_OK) {
-			BString traffic;
-			traffic << FormatBytes(static_cast<double>(stats.receive.bytes)) << " received, "
-				<< FormatBytes(static_cast<double>(stats.send.bytes)) << " sent";
-			card.Add("Traffic", traffic);
+			card.Add("Traffic", TrafficText(static_cast<double>(stats.receive.bytes),
+				static_cast<double>(stats.send.bytes)));
 			if (stats.receive.errors > 0 || stats.send.errors > 0) {
 				BString errors;
 				errors << stats.receive.errors << " receive, " << stats.send.errors << " send";
@@ -161,29 +144,10 @@ BuildNameCards()
 	hosts.subtitle = "/boot/system/settings/network/hosts";
 	hosts.status = kIdleColor;
 	BString content = ReadWholeFile("/boot/system/settings/network/hosts");
-	int32 start = 0;
-	while (start < content.Length() && hosts.labels.size() < 12) {
-		int32 end = content.FindFirst('\n', start);
-		if (end < 0)
-			end = content.Length();
-		BString line;
-		content.CopyInto(line, start, end - start);
-		line.Trim();
-		start = end + 1;
-		if (line.Length() == 0 || line.ByteAt(0) == '#')
-			continue;
-		int32 split = line.FindFirst(' ');
-		if (split < 0)
-			split = line.FindFirst('\t');
-		if (split < 0)
-			continue;
-		BString address;
-		BString name;
-		line.CopyInto(address, 0, split);
-		line.CopyInto(name, split, line.Length() - split);
-		name.Trim();
-		hosts.Add(address.String(), name);
-	}
+	std::vector<HostEntry> entries;
+	ParseHostsFile(content, 12, entries);
+	for (size_t i = 0; i < entries.size(); i++)
+		hosts.Add(entries[i].address.String(), entries[i].names);
 	if (hosts.labels.empty())
 		hosts.Add("Entries", BString("none"));
 	cards.push_back(hosts);
