@@ -2,7 +2,7 @@ ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
 SOURCES = Dock.cpp DockApp.cpp DockWindow.cpp DockView.cpp DockIcons.cpp DockMenu.cpp \
 	DockMagnifier.cpp LaunchTracker.cpp \
-	DockWindows.cpp PopupMenuBuilder.cpp NetworkStatus.cpp BatterySampler.cpp MixerVolume.cpp \
+	DockWindows.cpp PopupMenuBuilder.cpp NetworkStatus.cpp BatterySampler.cpp BatteryLevel.cpp MixerVolume.cpp \
 	LoadMeter.cpp WeatherJob.cpp TopBarGlyphs.cpp TopBarView.cpp TopBarMenus.cpp \
 	TopBarWeather.cpp TopBarWindow.cpp \
 	$(ROOT)/src/common/NocturneSettings.cpp $(ROOT)/src/common/NocturneWeather.cpp $(ROOT)/src/common/NocturneWeatherParse.cpp \
@@ -18,11 +18,15 @@ NocturneDock: $(SOURCES) $(HEADERS) NocturneDock.rdef
 DockTest: DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp $(ROOT)/src/common/Keymaps.cpp
 	$(CXX) $(CXXFLAGS) -o $@ DockTest.cpp DockWindows.cpp DockMagnifier.cpp LaunchTracker.cpp \
 		$(ROOT)/src/common/Keymaps.cpp -lbe
-test: DockTest DockWindowsTest
+test: DockTest DockWindowsTest BatteryLevelTest
 	./DockTest
+	./BatteryLevelTest
 	./DockWindowsTest
 DockWindowsTest: DockWindowsTest.cpp $(filter-out Dock.cpp,$(SOURCES)) $(HEADERS)
 	$(CXX) $(CXXFLAGS) -o $@ DockWindowsTest.cpp $(filter-out Dock.cpp,$(SOURCES)) -lbe -lbluetooth -lbnetapi -lmedia -lpackage -ltracker
 
+BatteryLevelTest: BatteryLevelTest.cpp BatteryLevel.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe
+
 clean:
-	rm -f NocturneDock NocturneDock.rsrc NocturneDockIcon.rsrc DockTest DockWindowsTest
+	rm -f NocturneDock NocturneDock.rsrc NocturneDockIcon.rsrc DockTest DockWindowsTest BatteryLevelTest
