@@ -2,7 +2,10 @@
 # Line coverage of the unit tests, per source file (gcov). Runs on Haiku or RenkuOS, from any
 # folder. With folder names it measures only those, for example `sh scripts/ci/coverage apply`.
 #
-#   sh scripts/ci/coverage [folder...]
+#   sh scripts/ci/coverage [--floor PERCENT] [folder...]
+#
+# With --floor the exit status is 1 when the total is under PERCENT (`verify full` uses the
+# value in tests/coverage-floor; raise it when tests are added, never lower it to pass).
 #
 # A table of file, lines run and percent is printed for each folder (the files of the folder
 # itself; the ones of src/common are measured in their own run), then the totals, and the .cpp
@@ -14,6 +17,12 @@ cd "$root" || exit 1
 NOCTURNE_SETTINGS_FOLDER=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-coverage.XXXXXX")
 export NOCTURNE_SETTINGS_FOLDER
 trap 'rm -rf "$NOCTURNE_SETTINGS_FOLDER"' EXIT
+
+floor=""
+if [ "$1" = "--floor" ]; then
+	floor="$2"
+	shift 2
+fi
 
 if [ $# -gt 0 ]; then
 	folders="$*"
@@ -67,4 +76,12 @@ done
 if [ "$all_lines" -gt 0 ]; then
 	awk -v run="$all_run" -v lines="$all_lines" \
 		'BEGIN { printf "\nTotal: %d of %d lines, %.1f%%\n", run, lines, run * 100 / lines }'
+fi
+if [ -n "$floor" ]; then
+	if [ "$all_lines" -eq 0 ] || ! awk -v run="$all_run" -v lines="$all_lines" -v floor="$floor" \
+			'BEGIN { exit (run * 100 / lines >= floor) ? 0 : 1 }'; then
+		echo "FAIL the coverage is under the floor of $floor percent" >&2
+		exit 1
+	fi
+	echo "The coverage is at or over the floor of $floor percent."
 fi
