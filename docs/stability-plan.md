@@ -64,13 +64,17 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 - [v] The post-install and `nocturne_activate` run on the clean snapshot, and the uninstall brings back the stock Deskbar and removes the package and the settings (`verify full`). Not yet: a second install on top of the first, and a check that the stock look is really on the screen (only the screenshot)
 - [v] `scripts/verify full`: `quick`, then restore, build the package with its tests (`build.sh --test 0.0-N`), install, 45 s wait, app_server, dock, look and package contents, smoke, errors in the logs, new crash reports, uninstall; 15 minutes. First run on December 26, 2026: everything passed except a check of mine that counted the old report of the snapshot (fixed). Not run on RenkuOS
 
+## Run on RenkuOS
+
+`verify full` passed on the RenkuOS VM on December 27, 2026 (hrev60072+1180, snapshot `clean-renkuos`, no Nocturne): the same steps as on Haiku, 1,677 unit checks, coverage 68.8 percent, the platform as in `tests/platform/renkuos.txt`, install, smoke, kill test, look switch, uninstall. It took 89 minutes against 16 on Haiku (the VM is slow to compile). Use `NOCTURNE_VM_HOST=user@192.168.122.78 NOCTURNE_VM_DOMAIN=renkuos NOCTURNE_VM_SNAPSHOT=clean-renkuos NOCTURNE_VM_HAIKU_SRC= scripts/verify full`. The snapshot `before-test-20261227` holds the VM as it was before, with Nocturne 0.5-117 installed.
+
 ## Phase 3: checks that Haiku and RenkuOS code has not moved under Nocturne
 
 - [v] `scripts/ci/probe` (a test-only tool, instead of the planned `nocturne_probe`; not in the package): prints as text the hrev, the machine, the flavor, where each signature in the source is found (Deskbar, Tracker, Terminal, Haiku's own apps; `MISSING` when no program has it), the private `libbe` functions the source calls (`set_decorator`, `GetSystemColor`, ...), the launch daemon services, the `pkgman` commands and options, the tools and folders the scripts need. The signatures and functions are read from the source with grep, so new code is probed without a change to the tool. Two runs on the same system print the same text
 - [v] A baseline of that output for each system in `tests/platform/` (`haiku.txt`, made on the clean snapshot, hrev59866+79; `renkuos.txt` is still to be made), and `scripts/ci/probe-diff`, which `verify full` runs on the clean VM before the install and which names each changed line (`-` the baseline, `+` the system). A new Haiku means a new baseline in the same commit
 - [v] A load test of the add-ons, in `verify full` after the kill test: `nocturne_look stock`, 20 s, `app_server` and the saved look checked; `nocturne_look nocturne`, 60 s, `app_server`, the saved look and the dock checked. Not run on RenkuOS
 - [v] Unit tests for what depends on the flavor, with both flavors faked through `NOCTURNE_SYSTEM_DATA_FOLDER` (`TestSystemFlavor`, the wallpapers, `RunningSystemFlavor` in `NocturneCommonTest`): they run in `quick`
-- [ ] The probe run on the RenkuOS VM, its baseline written down
+- [v] The probe run on the RenkuOS VM (hrev60072+1180, December 27, 2026), its baseline in `tests/platform/renkuos.txt`: it differs from Haiku's only in the hrev and flavor lines. One `catattr` call stalled once, so the probe gives each call 10 seconds
 - [ ] A short note in this file for each RenkuOS break that happened, with the check that would have caught it
 
 ## Phase 4: GitHub Actions

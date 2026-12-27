@@ -13,6 +13,8 @@
 #
 # The Haiku VM is reached with ssh. Settings, with their defaults:
 #   NOCTURNE_VM_HOST   user@192.168.122.12
+# On RenkuOS: NOCTURNE_VM_HOST=user@192.168.122.78 NOCTURNE_VM_DOMAIN=renkuos
+# NOCTURNE_VM_SNAPSHOT=clean-renkuos NOCTURNE_VM_HAIKU_SRC= scripts/verify full
 # `full` also uses NOCTURNE_VM_DOMAIN, NOCTURNE_VM_SNAPSHOT and NOCTURNE_VM_URI (scripts/ci/vm-restore).
 # The source of the current commit (git archive, nothing uncommitted) goes to a fresh folder on
 # the VM, ~/verify, which is removed again at the end.
@@ -194,7 +196,12 @@ full() {
 	fi
 
 	version="0.0-$(git rev-list --count HEAD)"
-	on_vm "cd ~/verify && NOCTURNE_HAIKU_SRC=/boot/home/haiku-src nohup sh -c 'bash packages/nocturne/build.sh --test $version > ~/build.log 2>&1; echo \$? > ~/build.status' > /dev/null 2>&1 &"
+	# the Haiku VM keeps the source of app_server in ~/haiku-src; on RenkuOS the build uses its own
+	# cache (NOCTURNE_VM_HAIKU_SRC set to nothing)
+	source_env=""
+	[ -n "${NOCTURNE_VM_HAIKU_SRC-/boot/home/haiku-src}" ] \
+		&& source_env="NOCTURNE_HAIKU_SRC=${NOCTURNE_VM_HAIKU_SRC-/boot/home/haiku-src}"
+	on_vm "cd ~/verify && $source_env nohup sh -c 'bash packages/nocturne/build.sh --test $version > ~/build.log 2>&1; echo \$? > ~/build.status' > /dev/null 2>&1 &"
 	status=$(wait_for_status 'build.status' 1500)
 	on_vm 'cat ~/build.log' > "$report/build.log"
 	tail -5 "$report/build.log"

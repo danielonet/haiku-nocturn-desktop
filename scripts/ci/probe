@@ -22,6 +22,7 @@ else
 fi
 
 # The signatures in the source that are not Nocturne's own. The mime types are not programs.
+# catattr stalled once on RenkuOS, so each call has a time limit.
 section signatures
 signatures=$(grep -rhoE 'application/x-vnd\.[A-Za-z0-9_.-]+' src scripts install.sh \
 	| grep -v -e 'x-vnd\.Nocturne' -e 'x-vnd\.Be-directory' -e 'x-vnd\.Be-elfexecutable' \
@@ -32,7 +33,7 @@ for folder in /boot/system /boot/system/apps /boot/system/preferences /boot/syst
 		/boot/system/demos; do
 	for program in "$folder"/*; do
 		[ -f "$program" ] || continue
-		signature=$(catattr -d BEOS:APP_SIG "$program" 2> /dev/null | head -1)
+		signature=$(timeout 10 catattr -d BEOS:APP_SIG "$program" 2> /dev/null | head -1)
 		[ -n "$signature" ] && printf '%s %s\n' "$signature" "$program" >> "$found"
 	done
 done

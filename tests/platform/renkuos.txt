@@ -1,0 +1,86 @@
+
+[system]
+hrev hrev60072+1180
+machine x86_64
+flavor RenkuOS
+
+[signatures]
+application/x-vnd.Be-TRAK /boot/system/Tracker
+application/x-vnd.Be-TSKB /boot/system/Deskbar
+application/x-vnd.Be.media-server /boot/system/servers/media_server
+application/x-vnd.Haiku-About /boot/system/apps/AboutSystem
+application/x-vnd.Haiku-Appearance /boot/system/preferences/Appearance
+application/x-vnd.Haiku-HaikuDepot /boot/system/apps/HaikuDepot
+application/x-vnd.Haiku-Mail /boot/system/preferences/E-mail
+application/x-vnd.Haiku-Media /boot/system/preferences/Media
+application/x-vnd.Haiku-MediaPlayer /boot/system/apps/MediaPlayer
+application/x-vnd.Haiku-Repositories /boot/system/preferences/Repositories
+application/x-vnd.Haiku-Shortcuts /boot/system/preferences/Shortcuts
+application/x-vnd.Haiku-Terminal /boot/system/apps/Terminal
+application/x-vnd.Haiku-WebPositive /boot/system/apps/WebPositive
+application/x-vnd.Mozilla-Firefox MISSING
+application/x-vnd.haiku-net_server MISSING
+application/x-vnd.haiku-softwareupdater /boot/system/apps/SoftwareUpdater
+application/x-vnd.przemub.Weather MISSING
+
+[private functions]
+BPrivate::GetSystemColor present
+BPrivate::get_control_look present
+BPrivate::get_decorator present
+BPrivate::set_control_look present
+BPrivate::set_decorator present
+
+[launch daemon]
+check-daylight-saving-time job
+first-login job
+update-time job
+user-bootscript job
+x-vnd.be-post service
+x-vnd.be-psrv service
+x-vnd.be-trak service
+x-vnd.be-tskb service
+x-vnd.haiku-app_server service
+x-vnd.haiku-autologin job
+x-vnd.haiku-cddb_lookup job
+x-vnd.haiku-debug_server service
+x-vnd.haiku-firstbootprompt job
+x-vnd.haiku-installer job
+x-vnd.haiku-launchbox job
+x-vnd.haiku-media_server service
+x-vnd.haiku-midi_server service
+x-vnd.haiku-mount_server service
+x-vnd.haiku-net_server service
+x-vnd.haiku-notification_server service
+x-vnd.haiku-package_daemon service
+x-vnd.haiku-power_daemon service
+x-vnd.haiku-registrar service
+x-vnd.haiku-systemlogger service
+stop of an unknown name: launch_roster: Stopping job "nocturne-probe-none" failed: Name not found
+
+[pkgman]
+command install present
+command uninstall present
+command update present
+command search present
+command refresh present
+option install -y present
+option uninstall -y present
+option update -y present
+option search -i present
+option search -a present
+
+[tools]
+tool hey present
+tool mimeset present
+tool catattr present
+tool addattr present
+tool rc present
+tool xres present
+tool package present
+tool query present
+tool launch_roster present
+tool nm present
+folder /boot/system/add-ons present
+folder /boot/system/non-packaged present
+folder /boot/system/settings present
+folder /boot/home/config/settings present
