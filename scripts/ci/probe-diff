@@ -1,0 +1,33 @@
+#!/bin/sh
+# Compares the output of scripts/ci/probe with the baseline of the same system and names what
+# changed. Runs on any system, from any folder:
+#   sh scripts/ci/probe-diff probe-output.txt
+# The baselines are tests/platform/haiku.txt and tests/platform/renkuos.txt, picked by the
+# "flavor" line of the output. After a change that is meant (a new Haiku, a new RenkuOS), the
+# probe output replaces the baseline in the same commit as a note in docs/stability-plan.md.
+cd "$(dirname "$0")/../.." || exit 1
+
+output="$1"
+if [ -z "$output" ] || [ ! -f "$output" ]; then
+	echo "usage: sh scripts/ci/probe-diff PROBE-OUTPUT" >&2
+	exit 2
+fi
+
+flavor=$(sed -n 's/^flavor //p' "$output" | head -1 | tr 'A-Z' 'a-z')
+baseline="tests/platform/$flavor.txt"
+if [ -z "$flavor" ] || [ ! -f "$baseline" ]; then
+	echo "No baseline for the system '$flavor' (looked for $baseline)." >&2
+	exit 1
+fi
+
+if diff -u "$baseline" "$output" > /tmp/probe-diff.$$; then
+	echo "The platform is as in $baseline."
+	rm -f /tmp/probe-diff.$$
+	exit 0
+fi
+
+echo "The platform differs from $baseline:"
+# '-' is what the baseline had, '+' is what the system has now
+grep '^[-+][^-+]' /tmp/probe-diff.$$
+rm -f /tmp/probe-diff.$$
+exit 1

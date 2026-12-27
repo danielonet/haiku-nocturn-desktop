@@ -1,0 +1,95 @@
+#!/bin/sh
+# Prints, as text, what Nocturne needs from the system it runs on, so a change in Haiku or in a
+# fork (RenkuOS) shows up as a changed line (docs/stability-plan.md, phase 3). A test-only tool,
+# it is not in the package. Runs on Haiku, from any folder:  sh scripts/ci/probe
+#
+# The same output on the same system is the same text. The baselines are in tests/platform/;
+# scripts/ci/probe-diff compares a run with one.
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root" || exit 1
+
+section() {
+	printf '\n[%s]\n' "$1"
+}
+
+section system
+echo "hrev $(uname -v | sed 's/^\(hrev[0-9]*\(+[0-9]*\)\?\).*/\1/')"
+echo "machine $(uname -m)"
+if [ -d /boot/system/data/renkuos ]; then
+	echo "flavor RenkuOS"
+else
+	echo "flavor Haiku"
+fi
+
+# The signatures in the source that are not Nocturne's own. The mime types are not programs.
+section signatures
+signatures=$(grep -rhoE 'application/x-vnd\.[A-Za-z0-9_.-]+' src scripts install.sh \
+	| grep -v -e 'x-vnd\.Nocturne' -e 'x-vnd\.Be-directory' -e 'x-vnd\.Be-elfexecutable' \
+		-e 'x-vnd\.Be-volume' -e 'x-vnd\.haiku-package' | sort -u)
+found=$(mktemp "${TMPDIR:-/tmp}/probe.XXXXXX")
+trap 'rm -f "$found"' EXIT
+for folder in /boot/system /boot/system/apps /boot/system/preferences /boot/system/servers \
+		/boot/system/demos; do
+	for program in "$folder"/*; do
+		[ -f "$program" ] || continue
+		signature=$(catattr -d BEOS:APP_SIG "$program" 2> /dev/null | head -1)
+		[ -n "$signature" ] && printf '%s %s\n' "$signature" "$program" >> "$found"
+	done
+done
+for signature in $signatures; do
+	path=$(grep -F "$signature " "$found" | head -1 | cut -d' ' -f2)
+	echo "$signature ${path:-MISSING}"
+done
+
+# The functions Nocturne takes from libbe that are not part of the public API.
+section "private functions"
+functions=$(grep -rhoE 'BPrivate::(set_|get_)[a-z_]+|BPrivate::GetSystemColor' src | sort -u)
+symbols=$(mktemp "${TMPDIR:-/tmp}/probe.XXXXXX")
+nm -D --demangle /boot/system/lib/libbe.so 2> /dev/null | sed 's/^[0-9a-f]* [A-Za-z] //' > "$symbols"
+for function in $functions; do
+	if grep -qF "$function(" "$symbols"; then
+		echo "$function present"
+	else
+		echo "$function MISSING"
+	fi
+done
+rm -f "$symbols"
+
+# The services of the launch daemon that Nocturne stops and starts (launch_roster stop|start)
+section "launch daemon"
+launch_roster list 2> /dev/null | sed 's/\x1b\[[0-9;]*m//g' \
+	| awk 'NR > 2 && ($2 == "service" || $2 == "job") { print $1, $2 }' | sort
+echo "stop of an unknown name: $(launch_roster stop nocturne-probe-none 2>&1 | head -1)"
+
+# The package manager commands and options that the scripts and the programs use
+section pkgman
+for command in install uninstall update search refresh; do
+	echo "command $command $(pkgman $command --help > /dev/null 2>&1 && echo present || echo MISSING)"
+done
+for option in "install -y" "uninstall -y" "update -y" "search -i" "search -a"; do
+	command=${option% *}
+	flag=${option#* }
+	if pkgman "$command" --help 2>&1 | grep -q -e "$flag"; then
+		echo "option $option present"
+	else
+		echo "option $option MISSING"
+	fi
+done
+
+# The programs and folders of the system that the scripts call or write to
+section tools
+for tool in hey mimeset catattr addattr rc xres package query launch_roster nm; do
+	if command -v "$tool" > /dev/null 2>&1; then
+		echo "tool $tool present"
+	else
+		echo "tool $tool MISSING"
+	fi
+done
+for folder in /boot/system/add-ons /boot/system/non-packaged /boot/system/settings \
+		/boot/home/config/settings; do
+	if [ -d "$folder" ]; then
+		echo "folder $folder present"
+	else
+		echo "folder $folder MISSING"
+	fi
+done

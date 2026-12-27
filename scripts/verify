@@ -174,6 +174,15 @@ full() {
 	step "Build the package, with its tests"
 	on_vm 'rm -rf ~/verify && mkdir ~/verify'
 	git archive HEAD | on_vm 'cd ~/verify && tar xmf -'
+
+	# on the clean system, before Nocturne is installed: what Nocturne needs from Haiku
+	on_vm 'sh ~/verify/scripts/ci/probe' > "$report/platform.txt" 2> "$report/platform.err" || true
+	if sh scripts/ci/probe-diff "$report/platform.txt"; then
+		echo "ok   the platform is as in the baseline"
+	else
+		echo "FAIL the platform changed"
+		failed=$((failed + 1))
+	fi
 	version="0.0-$(git rev-list --count HEAD)"
 	on_vm "cd ~/verify && NOCTURNE_HAIKU_SRC=/boot/home/haiku-src nohup sh -c 'bash packages/nocturne/build.sh --test $version > ~/build.log 2>&1; echo \$? > ~/build.status' > /dev/null 2>&1 &"
 	status=$(wait_for_status 'build.status' 1500)
