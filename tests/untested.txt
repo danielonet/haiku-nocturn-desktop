@@ -8,7 +8,7 @@ src/apply/nocturne_look.cpp: program that talks to Tracker, app_server or pkgman
 src/apply/nocturne_sysicons.cpp: program that talks to Tracker, app_server or pkgman; its logic is in classes that ApplyTest checks
 src/apply/nocturne_wallpaper.cpp: program that talks to Tracker, app_server or pkgman; its logic is in classes that ApplyTest checks
 src/calculator/Calculator.cpp: main(): started by the smoke test
-src/common/NocturneFileIcons.cpp: logic still to be moved out and tested (phase 1b of the plan)
+src/common/NocturneFileIcons.cpp: writes the file type database of the user and starts nothing else; its text parts are in NocturneFileIconTable, which NocturneFileIconTableTest checks; the `verify full` run of `nocturne_sysicons` is the rest
 src/controllook/NocturneControlLook.cpp: add-on of app_server: the load test of phase 3 of the plan
 src/decorator/AppIconCache.cpp: add-on of app_server: the load test of phase 3 of the plan
 src/decorator/NocturneDecorator.cpp: add-on of app_server: the load test of phase 3 of the plan

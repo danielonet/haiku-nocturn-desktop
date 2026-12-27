@@ -22,6 +22,7 @@
 #include <String.h>
 #include <TypeConstants.h>
 
+#include "NocturneFileIconTable.h"
 #include "NocturneLog.h"
 #include "NocturnePaths.h"
 #include "NocturneSettings.h"
@@ -38,28 +39,23 @@ const char* const kFolderType = "application/x-vnd.Be-directory";
 const char* const kFilesSignature = "application/x-vnd.Nocturne-Files";
 
 
-struct Entry {
-	BString	type;
-	BString	name;
-};
-
-
-// "text/x-source-code" as a name for a file: "text_x-source-code"
+// The whole text of a file, empty when it cannot be read.
 BString
-FileNameFor(const BString& type)
+ReadText(const char* path)
 {
-	BString name(type);
-	name.ReplaceAll('/', '_');
-	return name;
-}
-
-
-BString
-HvifName(const BString& base)
-{
-	BString name(base);
-	name << ".hvif";
-	return name;
+	BString text;
+	FILE* file = fopen(path, "r");
+	if (file == NULL)
+		return text;
+	char buffer[512];
+	for (;;) {
+		size_t count = fread(buffer, 1, sizeof(buffer), file);
+		if (count == 0)
+			break;
+		text.Append(buffer, count);
+	}
+	fclose(file);
+	return text;
 }
 
 
@@ -85,29 +81,15 @@ WriteBytes(const char* path, const std::vector<uint8>& bytes)
 
 
 bool
-ReadTable(std::vector<Entry>& entries, BPath& folder)
+ReadTable(std::vector<FileIconEntry>& entries, BPath& folder)
 {
 	if (!FindNocturneFile("data/Nocturne/file-icons", folder))
 		return false;
 	BPath table(folder.Path(), "file-icons.tsv");
-	FILE* file = fopen(table.Path(), "r");
-	if (file == NULL)
+	BString text = ReadText(table.Path());
+	if (text.Length() == 0)
 		return false;
-	char line[512];
-	for (;;) {
-		if (fgets(line, sizeof(line), file) == NULL)
-			break;
-		BString text(line);
-		text.RemoveAll("\n");
-		int32 tab = text.FindFirst('\t');
-		if (tab <= 0)
-			continue;
-		Entry entry;
-		text.CopyInto(entry.type, 0, tab);
-		text.CopyInto(entry.name, tab + 1, text.Length() - tab - 1);
-		entries.push_back(entry);
-	}
-	fclose(file);
+	ParseFileIconTable(text.String(), entries);
 	return true;
 }
 
@@ -152,19 +134,7 @@ void
 ReadApplied(const BPath& settings, std::vector<BString>& types)
 {
 	BPath path(settings.Path(), kAppliedFile);
-	FILE* file = fopen(path.Path(), "r");
-	if (file == NULL)
-		return;
-	char line[512];
-	for (;;) {
-		if (fgets(line, sizeof(line), file) == NULL)
-			break;
-		BString type(line);
-		type.RemoveAll("\n");
-		if (type.Length() > 0)
-			types.push_back(type);
-	}
-	fclose(file);
+	ParseTypeList(ReadText(path.Path()).String(), types);
 }
 
 }	// namespace
@@ -173,7 +143,7 @@ ReadApplied(const BPath& settings, std::vector<BString>& types)
 int32
 ApplyFileIcons()
 {
-	std::vector<Entry> entries;
+	std::vector<FileIconEntry> entries;
 	BPath folder;
 	if (!ReadTable(entries, folder)) {
 		Log::Error("no file icons in data/Nocturne/file-icons");
@@ -191,7 +161,7 @@ ApplyFileIcons()
 
 	int32 changed = 0;
 	for (size_t i = 0; i < entries.size(); i++) {
-		BPath icon(folder.Path(), HvifName(entries[i].name).String());
+		BPath icon(folder.Path(), HvifFileName(entries[i].name).String());
 		std::vector<uint8> bytes;
 		if (!ReadBytes(icon.Path(), bytes)) {
 			Log::Error("cannot read %s", icon.Path());
@@ -207,7 +177,7 @@ ApplyFileIcons()
 			// an icon the person chose is kept aside, to be put back
 			std::vector<uint8> own;
 			if (UserIcon(entries[i].type, own)) {
-				BPath saved(backup.Path(), HvifName(FileNameFor(entries[i].type)).String());
+				BPath saved(backup.Path(), HvifFileName(FileNameForType(entries[i].type)).String());
 				WriteBytes(saved.Path(), own);
 			}
 			applied.push_back(entries[i].type);
@@ -261,7 +231,7 @@ RestoreFileIcons()
 	int32 changed = 0;
 	for (size_t i = 0; i < applied.size(); i++) {
 		std::vector<uint8> own;
-		BPath saved(backup.Path(), HvifName(FileNameFor(applied[i])).String());
+		BPath saved(backup.Path(), HvifFileName(FileNameForType(applied[i])).String());
 		if (!ReadBytes(saved.Path(), own))
 			own.clear();
 		if (SetIcon(applied[i], own))

@@ -17,6 +17,7 @@
 #include <SupportDefs.h>
 #include <device/power_managment.h>
 
+#include "BatteryLevel.h"
 #include "DockDefs.h"
 #include "NocturneLog.h"
 
@@ -142,8 +143,7 @@ BatterySampler::_ReadFullCharge()
 	if (ioctl(fDevice, GET_EXTENDED_BATTERY_INFO, &extended, sizeof(extended)) != B_OK)
 		return false;
 
-	fFullCharge = extended.last_full_charge > 0 ? extended.last_full_charge
-		: extended.design_capacity;
+	fFullCharge = BatteryFullCharge(extended.last_full_charge, extended.design_capacity);
 	return fFullCharge > 0;
 }
 
@@ -166,19 +166,20 @@ BatterySampler::_Read(BatteryStatus& status, bigtime_t& duration)
 		fDevice = -1;
 		return false;
 	}
+	int32 percent;
 	// a charge that is more than the battery holds is a bad reading
-	if (info.capacity < 0 || info.capacity > fFullCharge)
+	if (!BatteryPercent(info.capacity, fFullCharge, percent))
 		return false;
 
-	if (fLastCapacity >= 0 && (fLastCapacity == 0) != (info.capacity == 0)) {
+	if (BatterySwapped(fLastCapacity, info.capacity)) {
 		// a battery was put in or taken out: its size may have changed
-		if (!_ReadFullCharge() || info.capacity > fFullCharge)
+		if (!_ReadFullCharge() || !BatteryPercent(info.capacity, fFullCharge, percent))
 			return false;
 	}
 	fLastCapacity = info.capacity;
 
 	status.present = true;
-	status.percent = std::min(100, static_cast<int32>(info.capacity * 100 / fFullCharge));
+	status.percent = percent;
 	status.charging = (info.state & BATTERY_CHARGING) != 0;
 	return true;
 }
