@@ -99,8 +99,9 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Phase 6: the install ISO
 
-- [ ] Find out how the RenkuOS image is made and what can be changed in it (open question)
+- [v] How the RenkuOS image is made (read from the files, December 27, 2026, nothing booted): `RenkuOS-x86_64-20261221-build00030.iso` (659 MiB) has the same layout as Haiku's `haiku-r1beta6-x86_64-anyboot.iso` (1.4 GiB): an ISO 9660 header of about 6 MB (README, boot catalog, `esp.image`, the floppy boot image) and an MBR with two partitions, a BFS partition of type `eb` (650 MiB on RenkuOS, 1.4 GiB on Haiku) that holds the system and its `system/packages`, and a 2.8 MB EFI partition. The volume name of the RenkuOS one is `haiku-nightly-x86_64`, so it is made by Haiku's own build (`anyboot` image) with RenkuOS's tree. Both can therefore be handled the same way. Linux cannot write BFS, so the package has to be added from a running Haiku (next item)
 - [ ] A way to add `nocturne-VERSION-x86_64.hpkg` to a Haiku anyboot image: either Haiku's build with the package in `UserBuildConfig`, or a stock image booted in a VM, mounted, the package copied into `system/packages`, and the image written back
+  - Plan found from the layout (not tried yet): copy the image, attach the copy to the Haiku VM as a second disk, let Haiku mount its BFS partition, copy `nocturne-VERSION-x86_64.hpkg` into the volume's `system/packages`, unmount, detach. The ISO 9660 header and the EFI partition are not touched, so the image stays bootable. Needs: libvirt allowed to read the image (it is outside `/var/lib/libvirt/images`), and a check that the Installer copies the package to the target and activates it
 - [ ] The same for RenkuOS
 - [ ] A VM boots the new image to the desktop with Nocturne installed (the ISO is checked, not only built)
 - [ ] `scripts/ci/make-iso`, called by `stable`; the images stay on the disk of the machine that builds them (ignored by git), and are never pushed, attached to a release or uploaded
@@ -108,5 +109,4 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 ## Open questions
 
 - Which Haiku hrev does the RenkuOS base follow, and does it update itself?
-- Is a 4 GB image acceptable as a release asset, or does it live outside GitHub?
 - Should `quick` also run on a RenkuOS VM, if that VM can be made reliable?
