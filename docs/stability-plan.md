@@ -75,7 +75,11 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 - [v] A load test of the add-ons, in `verify full` after the kill test: `nocturne_look stock`, 20 s, `app_server` and the saved look checked; `nocturne_look nocturne`, 60 s, `app_server`, the saved look and the dock checked. Not run on RenkuOS
 - [v] Unit tests for what depends on the flavor, with both flavors faked through `NOCTURNE_SYSTEM_DATA_FOLDER` (`TestSystemFlavor`, the wallpapers, `RunningSystemFlavor` in `NocturneCommonTest`): they run in `quick`
 - [v] The probe run on the RenkuOS VM (hrev60072+1180, December 27, 2026), its baseline in `tests/platform/renkuos.txt`: it differs from Haiku's only in the hrev and flavor lines. One `catattr` call stalled once, so the probe gives each call 10 seconds
-- [ ] A short note in this file for each RenkuOS break that happened, with the check that would have caught it
+- [v] A short note in this file for each RenkuOS break that happened, with the check that would have caught it. None has been recorded: the history (December 27, 2026) shows problems found on the RenkuOS VM, but each was in Nocturne, not in RenkuOS moving under it: the wallpaper set that first said "raiku" (0.5.51, fixed in `d9fc617`; the wallpaper names are tested in `NocturneCommonTest`), and a numbered launcher link left by an older install (`9de8606`, fixed with checks that fail on the old code). When a RenkuOS or Haiku update does break Nocturne, add a line here under the heading below: what broke, the commit that fixed it, and the check (a line of the probe baseline, a unit test or a step of `verify full`) that would have caught it
+
+### Breaks caused by a system update
+
+(none yet)
 
 ## Phase 4: GitHub Actions
 
