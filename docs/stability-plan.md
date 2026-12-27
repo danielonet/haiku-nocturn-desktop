@@ -29,7 +29,7 @@ These rules hold for every item below.
 | `app NAME` | style checks, then a compile and the unit tests of one folder of `src/`, from the working tree (uncommitted files too) | under 1 min | while working on one app |
 | `quick` | style checks, every unit test on the Haiku VM, a full compile | about 6 min | every change to `main` |
 | `full` | `quick`, the package, install on a restored clean Haiku snapshot, a start of every app, crash and error log check, screenshots | about 15 min | before a release candidate |
-| `stable` | `full`, then the same on RenkuOS, the platform checks of both, an upgrade from the last Stable package, the uninstall, the ISO | about 45 min | the build that is tagged Stable |
+| `stable` | `full` on Haiku, then on RenkuOS (the VM is started and shut down by the script), each with an upgrade from the last release package (`gh release download`, kept in `verify-cache/`). Not yet: the ISO | about 1 h 50 min (17 + 89) | the build that is tagged Stable |
 
 ## Phase 1: unit tests at every build, kept out of the package
 
@@ -61,7 +61,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 - [v] `scripts/ci/vm-restore` (instead of the planned `vm-run`; `verify` already runs commands with ssh): puts the VM back to the snapshot and waits for ssh and Tracker; 17 seconds
 - [v] `scripts/ci/smoke` (runs on the VM on an installed Nocturne): starts each app, waits (`NOCTURNE_SMOKE_WAIT`, 5 s), fails when the app is not running, wrote no `started` line, logged an `ERROR` line, does not quit when asked, wrote no `closed` line (a crash) or when a new `.report` file shows up in `~/Desktop` or `cache/tmp`; the dock and the launcher are only looked at, the uninstaller is not started. Checked on the Haiku VM: 11 apps pass; a script that dies, one that logs nothing and one that ignores quit fail it. Not run on RenkuOS
 - [v] Screenshots of the clean desktop, after the install, after the smoke test and after the uninstall, kept in `verify-report/` (ignored by git) with the logs. Settings, Vitals, Depot, Files and the launcher are not in them yet
-- [v] The post-install and `nocturne_activate` run on the clean snapshot, and the uninstall brings back the stock Deskbar and removes the package and the settings (`verify full`). Not yet: a second install on top of the first, and a check that the stock look is really on the screen (only the screenshot)
+- [v] The post-install and `nocturne_activate` run on the clean snapshot, and the uninstall brings back the stock Deskbar and removes the package and the settings (`verify full`). The upgrade from the last release is checked now (`NOCTURNE_UPGRADE_FROM`, used by `stable`; on Haiku with v0.5.69, December 27, 2026: the new version replaces the old, one package is left, the settings are the same). Not yet: a check that the stock look is really on the screen (only the screenshot)
 - [v] `scripts/verify full`: `quick`, then restore, build the package with its tests (`build.sh --test 0.0-N`), install, 45 s wait, app_server, dock, look and package contents, smoke, errors in the logs, new crash reports, uninstall; 15 minutes. First run on December 26, 2026: everything passed except a check of mine that counted the old report of the snapshot (fixed). Not run on RenkuOS
 
 ## Run on RenkuOS
