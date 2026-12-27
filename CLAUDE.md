@@ -66,6 +66,14 @@ When touching an existing file, match its style.
 - `make test` in an app folder runs its tests on Haiku (the Haiku headers do not exist elsewhere), with `src/common/NocturneTest.h`. `src/common` has its own `make test`. Tests never touch the real settings: set `NOCTURNE_SETTINGS_FOLDER` to a temporary folder (see `Nocturne::SettingsFolder()`).
 - A bug found while writing a test gets its own commit, with the check that shows it.
 
+## Checking a change before it goes to main
+Run `scripts/verify` on the Haiku VM before a change is merged into `main` (it checks the last commit, so commit first):
+- While working on one app: `scripts/verify app NAME` (`NAME` is the folder in `src/`, for example `dock`). It checks the working tree, not only the commit, and builds and tests only that app.
+- A change that touches `src/common`, a script, the install or the package: `scripts/verify quick` (about 6 minutes: every unit test and a full compile).
+- A change to what happens on a real desktop (install, start, dock, Watchdog, look): also `scripts/verify full` (about 15 minutes).
+- Say which level was run, and which not, when asking to merge. A level that failed is reported with its output, never skipped.
+- `stable` is only for the build that is tagged Stable. Test builds are pre-releases, checked with `full`.
+
 ## Releases and stability
 The method and its open items: `docs/stability-plan.md`.
 - When asked for a release, run `scripts/verify` first. Before a stable release, ask which level (`quick`, `full`, `stable`) and suggest `stable`. Say plainly which levels are not built yet: until phase 2 of the plan is done, only `quick` exists.

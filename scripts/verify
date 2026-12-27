@@ -6,6 +6,9 @@
 #   scripts/verify full      quick, then on the clean snapshot of the Haiku VM: the package is built
 #                            with its tests, installed, every app is started (smoke), the logs and
 #                            screenshots are kept in verify-report/, and the uninstall is checked
+#   scripts/verify app NAME  while working on one app: NAME is a folder in src/ (dock, settings, ...).
+#                            Sends the working tree (uncommitted files too), then builds and tests
+#                            only that folder on the VM; about 1 to 2 minutes
 #   scripts/verify stable    not built yet
 #
 # The Haiku VM is reached with ssh. Settings, with their defaults:
@@ -31,6 +34,42 @@ on_vm() {
 send_source() {
 	on_vm 'rm -rf ~/verify && mkdir ~/verify'
 	git archive HEAD | on_vm 'cd ~/verify && tar xmf -'
+}
+
+# One app, from the working tree: the style and test-list checks run on the PC, the compile and the
+# unit tests of the folder run on the VM. Files that git ignores are not sent.
+app() {
+	name="$1"
+	if [ -z "$name" ] || [ ! -f "src/$name/Makefile" ]; then
+		echo "usage: scripts/verify app NAME   (NAME is a folder of src/ with a Makefile: $(ls src/*/Makefile | cut -d/ -f2 | tr '\n' ' '))" >&2
+		exit 2
+	fi
+	step "Style"
+	sh scripts/ci/check-style
+	step "Tests for every file"
+	python3 scripts/ci/check-tested
+
+	step "Working tree to the Haiku VM ($host)"
+	on_vm 'rm -rf ~/verify && mkdir ~/verify'
+	trap 'on_vm "rm -rf ~/verify" || true' EXIT
+	git ls-files -co --exclude-standard | while read -r file; do
+		[ -e "$file" ] && printf '%s\n' "$file"
+	done | tar cf - -T - | on_vm 'cd ~/verify && tar xmf -'
+
+	step "Compile $name"
+	on_vm "cd ~/verify/src/$name && make > /tmp/verify-app.log 2>&1 \\
+		|| { tail -40 /tmp/verify-app.log; exit 1; }"
+	echo "Compiled."
+
+	if grep -q '^test:' "src/$name/Makefile"; then
+		step "Unit tests of $name"
+		on_vm "cd ~/verify && export NOCTURNE_SETTINGS_FOLDER=\$(mktemp -d /tmp/nocturne-app.XXXXXX) \\
+			&& make -C src/$name test > /tmp/verify-app-test.log 2>&1; status=\$?; \\
+			tail -15 /tmp/verify-app-test.log; rm -rf \$NOCTURNE_SETTINGS_FOLDER; \\
+			[ \$status -eq 0 ] && grep -Eq '^[0-9]+ checks, 0 failures' /tmp/verify-app-test.log"
+	else
+		echo "No tests in src/$name (see tests/untested.txt)."
+	fi
 }
 
 quick() {
@@ -177,6 +216,19 @@ full() {
 	restarts_after_kill NocturneDock
 	screenshot 3b-after-kills
 
+	step "The add-ons: switch the look and back"
+	on_vm '/boot/system/bin/nocturne_look stock' > /dev/null 2>&1
+	sleep 20
+	check "app_server runs with the stock look" 'ps | grep -q "[/ ]app_server "'
+	check "the look is saved as stock" 'grep -q "^look=stock" ~/config/settings/Nocturne/appearance'
+	on_vm '/boot/system/bin/nocturne_look nocturne' > /dev/null 2>&1
+	# app_server crashes from a bad add-on show up within a minute of the switch
+	sleep 60
+	check "app_server runs a minute after the Nocturne look is back" 'ps | grep -q "[/ ]app_server "'
+	check "the look is saved as Nocturne" 'grep -q "^look=nocturne" ~/config/settings/Nocturne/appearance'
+	check "the dock still runs" 'ps | grep -q "[/ ]NocturneDock "'
+	screenshot 3c-after-look-switch
+
 	step "Logs and crash reports"
 	on_vm 'sh /boot/system/bin/nocturne_logs --errors' > "$report/errors.log" 2>&1 || true
 	if grep -q ' ERROR ' "$report/errors.log"; then
@@ -216,12 +268,16 @@ case "$level" in
 		full
 		step "full passed"
 		;;
+	app)
+		app "$2"
+		step "app $2 passed"
+		;;
 	stable)
 		echo "scripts/verify stable is not built yet (docs/stability-plan.md)." >&2
 		exit 2
 		;;
 	*)
-		echo "usage: scripts/verify quick|full|stable" >&2
+		echo "usage: scripts/verify quick|full|stable|app NAME" >&2
 		exit 2
 		;;
 esac
