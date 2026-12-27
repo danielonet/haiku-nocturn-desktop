@@ -79,3 +79,4 @@ __pycache__/
 
 # the reports of scripts/verify full: logs and screenshots of a run
 verify-report/
+verify-cache/
