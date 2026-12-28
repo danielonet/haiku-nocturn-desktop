@@ -238,7 +238,8 @@ RestoreFileIcons()
 			changed++;
 		BEntry(saved.Path()).Remove();
 	}
-	BEntry(BPath(settings.Path(), kAppliedFile).Path()).Remove();
+	BPath appliedPath(settings.Path(), kAppliedFile);
+	BEntry(appliedPath.Path()).Remove();
 
 	// folders open in the program they opened in before
 	BPath handlerPath(settings.Path(), kHandlerFile);
