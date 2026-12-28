@@ -85,6 +85,12 @@ RunStartJob(void* data)
 		command << DaemonName(entry.signature);
 		system(command.String());
 		snooze(2000000);
+		// a Deskbar that the daemon did not start (the fallback of nocturne_start) is still
+		// there and holds the signature
+		BString quit("hey ");
+		quit << entry.signature << " quit";
+		system(quit.String());
+		snooze(1000000);
 	}
 
 	if (entry.path.ByteAt(0) == '/' && !entry.name.StartsWith("Nocturne")) {

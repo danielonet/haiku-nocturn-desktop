@@ -62,6 +62,10 @@ if [ "$mode" != "deskbar" ]; then
 	tries=0
 	while [ $tries -lt 4 ]; do
 		sleep 2
+		# a Deskbar started by hand (an earlier fallback) is not the launch daemon's, so stopping
+		# the daemon service leaves it running and it holds the signature the dock needs
+		running $deskbar && hey $deskbar quit
+		sleep 1
 		"$apps/NocturneDock" &
 		sleep 4
 		ps | grep -q '[N]octurneDock' && break
