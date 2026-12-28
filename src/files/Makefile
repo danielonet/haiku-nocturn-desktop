@@ -4,7 +4,8 @@ all: NocturneFiles
 SOURCES = Files.cpp FilesApp.cpp FilesWindow.cpp FolderView.cpp FolderListing.cpp FilesLogic.cpp \
 	FolderOperations.cpp NameDialog.cpp PathBarView.cpp PlacesView.cpp RecentList.cpp StatusBarView.cpp \
 	PreviewView.cpp ImagePreviewView.cpp AudioPreviewView.cpp \
-	$(ROOT)/src/player/PlayerEngine.cpp $(ROOT)/src/player/PlayerLibrary.cpp \
+	$(ROOT)/src/player/PlayerEngine.cpp $(ROOT)/src/player/PlayerAudio.cpp \
+	$(ROOT)/src/player/PlayerLibrary.cpp \
 	$(ROOT)/src/player/SliderView.cpp $(ROOT)/src/player/TransportButton.cpp \
 	$(ROOT)/src/player/VuMeterView.cpp \
 	$(ROOT)/src/common/NocturneDrawing.cpp $(ROOT)/src/common/NocturneFormat.cpp \
