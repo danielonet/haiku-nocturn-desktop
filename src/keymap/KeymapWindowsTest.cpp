@@ -17,5 +17,5 @@ main()
 {
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new KeymapWindow(), "KeymapWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

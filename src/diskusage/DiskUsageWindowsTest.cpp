@@ -17,5 +17,5 @@ main()
 {
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new DiskUsageWindow(), "DiskUsageWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

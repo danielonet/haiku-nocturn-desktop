@@ -17,5 +17,5 @@ main()
 {
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new UpdatesWindow(), "UpdatesWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

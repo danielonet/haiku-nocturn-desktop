@@ -21,5 +21,5 @@ main()
 	NocturneWindowTest::ShowAndQuit(new SettingsWindow(), "SettingsWindow");
 	NocturneWindowTest::ShowAndQuit(new WelcomeWindow(BMessenger()), "WelcomeWindow");
 	NocturneWindowTest::ShowAndQuit(new OptionalAppsWindow(BMessenger()), "OptionalAppsWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

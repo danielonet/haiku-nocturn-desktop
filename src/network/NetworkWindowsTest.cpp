@@ -23,5 +23,5 @@ main()
 	NocturneWindowTest::ShowAndQuit(new NetworkWindow(2), "NetworkWindow page 2");
 	NocturneWindowTest::ShowAndQuit(new InterfaceWindow(BMessenger()), "InterfaceWindow");
 	NocturneWindowTest::ShowAndQuit(new WifiWindow(BMessenger()), "WifiWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }
