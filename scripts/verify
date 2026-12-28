@@ -228,7 +228,14 @@ full() {
 		[ "$status" = "0" ] || { echo "The old release was not installed (status $status)" >&2; exit 1; }
 		sleep 45
 		screenshot 1b-old-release
-		check "the old release runs: the dock is up" 'ps | grep -q "[/ ]NocturneDock "'
+		# a release built on Haiku before the libstdc++ rule cannot start its dock on RenkuOS;
+		# that is known (docs/stability-plan.md), so it is not counted as a failure of this build
+		if on_vm 'test -d /boot/system/data/renkuos' \
+			&& ! on_vm 'sh ~/verify/scripts/ci/check-package --portable ~/old.hpkg' > /dev/null 2>&1; then
+			echo "skip the old release is not portable to RenkuOS (it needs a newer libstdc++): its dock is not checked"
+		else
+			check "the old release runs: the dock is up" 'ps | grep -q "[/ ]NocturneDock "'
+		fi
 		settings_before=$(on_vm 'cat ~/config/settings/Nocturne/appearance ~/config/settings/Nocturne/layout 2> /dev/null | md5sum')
 	fi
 
