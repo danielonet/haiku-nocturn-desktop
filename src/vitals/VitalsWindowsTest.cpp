@@ -19,5 +19,5 @@ main()
 	NocturneWindowTest::ShowAndQuit(new VitalsWindow(0), "VitalsWindow page 0");
 	NocturneWindowTest::ShowAndQuit(new VitalsWindow(1), "VitalsWindow page 1");
 	NocturneWindowTest::ShowAndQuit(new VitalsWindow(2), "VitalsWindow page 2");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

@@ -19,5 +19,5 @@ main()
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new DockWindow(), "DockWindow");
 	NocturneWindowTest::ShowAndQuit(new TopBarWindow(), "TopBarWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

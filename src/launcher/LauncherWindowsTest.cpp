@@ -27,5 +27,5 @@ main()
 		be_app->Unlock();
 	}
 	NocturneWindowTest::ShowAndQuit(handbook, "HandbookWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

@@ -20,5 +20,5 @@ main()
 	NocturneWindowTest::ShowAndQuit(new DepotWindow(), "DepotWindow");
 	NocturneWindowTest::ShowAndQuit(new InstallDetailsWindow(BRect(100, 100, 560, 420)),
 		"InstallDetailsWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }

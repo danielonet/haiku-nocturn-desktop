@@ -9,8 +9,11 @@
 // Builds a window of an app the way the app does, shows it off screen, lets it draw and quits
 // it. It finds crashes in constructors, layouts and the first draw without a person, and checks
 // that the window has a size. A test program makes one BApplication (WindowTestApplication) and
-// calls ShowAndQuit() for each window, then ends with "return NocturneTestResult();". It needs
-// the window server, so it runs on Haiku, on the desktop of the VM.
+// calls ShowAndQuit() for each window, then ends with "return NocturneWindowTest::Finish();". It
+// needs the window server, so it runs on Haiku, on the desktop of the VM.
+
+#include <stdio.h>
+#include <string.h>
 
 #include <Application.h>
 #include <Screen.h>
@@ -23,6 +26,27 @@
 
 
 namespace NocturneWindowTest {
+
+
+// The threads of the program that are neither its main thread nor the thread of a window (a
+// window thread is named "w>" and the title). What is left are the jobs the windows started.
+static inline int32
+JobThreadCount()
+{
+	team_info team;
+	if (get_team_info(B_CURRENT_TEAM, &team) != B_OK)
+		return 0;
+
+	int32 count = 0;
+	thread_info info;
+	int32 cookie = 0;
+	while (get_next_thread_info(B_CURRENT_TEAM, &cookie, &info) == B_OK) {
+		if (info.thread == team.team || strncmp(info.name, "w>", 2) == 0)
+			continue;
+		count++;
+	}
+	return count;
+}
 
 
 class WindowTestApplication : public BApplication {
@@ -70,6 +94,24 @@ ShowAndQuit(BWindow* window, const char* name)
 		snprintf(what, sizeof(what), "%s could be locked", name);
 		NocturneTestReport(false, __FILE__, __LINE__, what);
 	}
+}
+
+
+// Ends the test. A window starts jobs (the launcher scans the applications in a thread of its
+// own), and a program that returns from main() while one still runs can hang in its exit, with
+// the main thread and the job both waiting (seen on RenkuOS in 14 of 40 runs of
+// LauncherWindowsTest). So this waits, up to 30 seconds, until the jobs are gone, and notes it
+// when one is not.
+static inline int
+Finish()
+{
+	bigtime_t end = system_time() + 30000000;
+	while (JobThreadCount() > 0 && system_time() < end)
+		snooze(100000);
+	// a job that waits for the network can outlast this and is not an error of the window
+	if (JobThreadCount() > 0)
+		printf("note: %d job thread(s) still run after 30 seconds\n", (int)JobThreadCount());
+	return NocturneTestResult();
 }
 
 

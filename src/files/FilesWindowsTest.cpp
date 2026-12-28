@@ -17,5 +17,5 @@ main()
 {
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new FilesWindow("/boot/home"), "FilesWindow");
-	return NocturneTestResult();
+	return NocturneWindowTest::Finish();
 }
