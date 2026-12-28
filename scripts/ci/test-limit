@@ -1,0 +1,18 @@
+# Sourced by run-tests and coverage: `run_limited SECONDS COMMAND...` runs a command and stops it,
+# with the test programs it started, when it takes longer than SECONDS (exit status 124). A window
+# test that hangs (LauncherWindowsTest did once on RenkuOS) would otherwise hold a run for hours.
+# `timeout` on Haiku ends only the command it started, so the test programs are ended by name.
+
+run_limited() {
+	limit=$1
+	shift
+	timeout -k 10 "$limit" "$@"
+	status=$?
+	if [ $status -eq 124 ] || [ $status -eq 137 ]; then
+		for team in $(ps | awk '$1 ~ /^\.\/[A-Za-z]*Test$/ { print $(NF - 3) }'); do
+			kill -9 "$team" 2> /dev/null
+		done
+		echo "STOPPED: the tests ran for more than $limit seconds" >&2
+	fi
+	return $status
+}
