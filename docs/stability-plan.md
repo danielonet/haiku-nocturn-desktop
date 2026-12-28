@@ -6,7 +6,7 @@ Last updated December 26, 2026 (phase 1 built, except the missing app tests; che
 
 ## Why
 
-Nocturne runs on Haiku and on RenkuOS (one package serves both). RenkuOS is a Haiku derivative that moves on its own, and Nocturne uses parts of Haiku that are not a promised interface: private headers (`BPrivate`), the window decorator and control look add-ons, the Deskbar's signature, `pkgman` output, `launch_roster`. A change on either side breaks Nocturne without a line of Nocturne code changing. Releases so far were checked by hand on one Haiku VM, so a break on RenkuOS showed up only after the release.
+Nocturne runs on Haiku and on RenkuOS (one package serves both, built on RenkuOS: see the first break below). RenkuOS is a Haiku derivative that moves on its own, and Nocturne uses parts of Haiku that are not a promised interface: private headers (`BPrivate`), the window decorator and control look add-ons, the Deskbar's signature, `pkgman` output, `launch_roster`. A change on either side breaks Nocturne without a line of Nocturne code changing. Releases so far were checked by hand on one Haiku VM, so a break on RenkuOS showed up only after the release.
 
 The goal is a release that is called "Stable" only after a fixed list of checks has passed on both systems, and a way to build quickly the rest of the time.
 
@@ -67,7 +67,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ## Run on RenkuOS
 
-`verify full` passed on the RenkuOS VM on December 27, 2026 (hrev60072+1180, snapshot `clean-renkuos`, no Nocturne): the same steps as on Haiku, 1,677 unit checks, coverage 68.8 percent, the platform as in `tests/platform/renkuos.txt`, install, smoke, kill test, look switch, uninstall. It took 89 minutes against 16 on Haiku (the VM is slow to compile). Use `NOCTURNE_VM_HOST=user@192.168.122.78 NOCTURNE_VM_DOMAIN=renkuos NOCTURNE_VM_SNAPSHOT=clean-renkuos NOCTURNE_VM_HAIKU_SRC= scripts/verify full`. The snapshot `before-test-20261227` holds the VM as it was before, with Nocturne 0.5-117 installed.
+`verify full` passed on the RenkuOS VM on December 27, 2026 (hrev60072+1180, snapshot `clean-renkuos`, no Nocturne): the same steps as on Haiku, 1,677 unit checks, coverage 68.8 percent (before the window tests; 41.9 percent after them, so RenkuOS has its own floor in `tests/coverage-floor-renkuos`: it executes about 500 fewer lines than Haiku), the platform as in `tests/platform/renkuos.txt`, install, smoke, kill test, look switch, uninstall. It took 89 minutes against 16 on Haiku (the VM is slow to compile). Use `NOCTURNE_VM_HOST=user@192.168.122.78 NOCTURNE_VM_DOMAIN=renkuos NOCTURNE_VM_SNAPSHOT=clean-renkuos NOCTURNE_VM_HAIKU_SRC= scripts/verify full`. The snapshot `before-test-20261227` holds the VM as it was before, with Nocturne 0.5-117 installed.
 
 ## Phase 3: checks that Haiku and RenkuOS code has not moved under Nocturne
 
@@ -80,7 +80,7 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 ### Breaks caused by a system update
 
-(none yet)
+- Toolchain difference, found by `verify stable` on December 28, 2026: Haiku (gcc 15.3, libstdc++ 6.0.34) is newer than RenkuOS (gcc 13.3, libstdc++ 6.0.32). `NocturneDock` of release 0.5-123, built on Haiku, needs `CXXABI_1.3.15` and did not start on RenkuOS, so the upgrade step ended with the fallback Deskbar and the Watchdog giving up. Fixes: releases are built on RenkuOS; `scripts/ci/check-package --portable` fails a package that needs newer symbol versions than RenkuOS has (checked on the 0.5-123 package: it names the dock); `nocturne_start` and the Watchdog quit a Deskbar that the launch daemon does not own, so the dock can take the signature. Caught by: the upgrade-from-release step of `stable` (the one that built the old package on the other system)
 
 ## Phase 4: GitHub Actions
 

@@ -23,7 +23,7 @@ Only a plain tag is marked Latest, so the download link of the README always poi
 ## The tag
 
 1. Commit the README change to `main`.
-2. Build the package on the VM from that commit: `git archive HEAD` to the VM, then `bash packages/nocturne/build.sh VERSION`. The tests are never in the package (`scripts/ci/check-package` must pass).
+2. Build the package on the **RenkuOS** VM from that commit: `git archive HEAD` to the VM, then `bash packages/nocturne/build.sh VERSION`. RenkuOS has the older libstdc++, so the package then runs on both systems; one built on Haiku can need symbols RenkuOS lacks (the dock of 0.5-123 did). The tests are never in the package, and `sh scripts/ci/check-package --portable PACKAGE` must pass (it fails on a package that asks for a newer CXXABI/GLIBCXX than RenkuOS has).
 3. Copy the `.hpkg` back and compare the sha256 on both sides.
 4. Push `main`, then create the release:
    - release: `gh release create vX.Y.Z nocturne-VERSION-x86_64.hpkg --title "..." --notes "..."`
