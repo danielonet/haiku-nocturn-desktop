@@ -2,9 +2,17 @@
 # Checks the contents of a built Nocturne package: the programs and add-ons that must be there,
 # and nothing that belongs to the tests or the build. Runs on Haiku or RenkuOS:
 #
-#   sh scripts/ci/check-package nocturne-VERSION-x86_64.hpkg
+#   sh scripts/ci/check-package [--portable] nocturne-VERSION-x86_64.hpkg
+#
+# --portable also checks that the programs start on RenkuOS (see below). A release package
+# must pass it; a test build made on Haiku need not.
+portable=0
+if [ "$1" = "--portable" ]; then
+	portable=1
+	shift
+fi
 package="$1"
-[ -f "$package" ] || { echo "usage: check-package PACKAGE.hpkg" >&2; exit 2; }
+[ -f "$package" ] || { echo "usage: check-package [--portable] PACKAGE.hpkg" >&2; exit 2; }
 
 listing=$(package list -p "$package") || exit 1
 failed=0
@@ -25,6 +33,37 @@ if [ -n "$unwanted" ]; then
 	echo "files that do not belong in the package:"
 	printf '%s\n' "$unwanted"
 	failed=1
+fi
+
+# RenkuOS has an older libstdc++ (6.0.32) than Haiku (6.0.34): a program built with the newer
+# one asks for symbol versions that RenkuOS lacks and does not start there (the dock did, in
+# release 0.5-123). So a release is built on RenkuOS, or stays under these versions.
+maxCxxabi=1.3.13
+maxGlibcxx=3.4.32
+if [ $portable -eq 1 ]; then
+	folder=$(mktemp -d) || exit 1
+	trap 'rm -rf "$folder"' EXIT
+	if package extract -C "$folder" "$package" > /dev/null 2>&1; then
+		find "$folder" -type f \( -path '*/apps/*' -o -path '*/add-ons/*' \) > "$folder.list"
+		while read -r file; do
+			for pair in "CXXABI_ $maxCxxabi" "GLIBCXX_ $maxGlibcxx"; do
+				prefix=${pair% *}
+				ceiling=${pair#* }
+				newest=$(objdump -T "$file" 2> /dev/null | grep -o "(${prefix}[0-9.]*)" \
+					| tr -d '()' | sed "s/^${prefix}//" | sort -V | tail -1)
+				[ -n "$newest" ] || continue
+				highest=$(printf '%s\n%s\n' "$newest" "$ceiling" | sort -V | tail -1)
+				if [ "$highest" != "$ceiling" ]; then
+					echo "needs ${prefix}${newest}, but RenkuOS has ${prefix}${ceiling}: ${file#$folder/}"
+					failed=1
+				fi
+			done
+		done < "$folder.list"
+		rm -f "$folder.list"
+	else
+		echo "could not unpack the package to check its libraries"
+		failed=1
+	fi
 fi
 
 if [ $failed -ne 0 ]; then
