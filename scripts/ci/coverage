@@ -30,6 +30,8 @@ else
 	folders=$(ls src)
 fi
 
+. "$root/scripts/ci/test-limit"
+limit=${NOCTURNE_TEST_LIMIT:-1500}
 all_lines=0
 all_run=0
 for name in $folders; do
@@ -37,7 +39,7 @@ for name in $folders; do
 	grep -q '^test:' "$folder/Makefile" 2>/dev/null || continue
 	make -C "$folder" clean > /dev/null 2>&1
 	rm -f "$folder"/*.gcda "$folder"/*.gcno
-	CXXFLAGS="--coverage -O0" make -C "$folder" test > "$NOCTURNE_SETTINGS_FOLDER/$name.log" 2>&1
+	CXXFLAGS="--coverage -O0" run_limited "$limit" make -C "$folder" test > "$NOCTURNE_SETTINGS_FOLDER/$name.log" 2>&1
 	if ! grep -q ' checks, 0 failures' "$NOCTURNE_SETTINGS_FOLDER/$name.log"; then
 		echo "$name: the tests did not pass, no coverage" >&2
 		tail -5 "$NOCTURNE_SETTINGS_FOLDER/$name.log" >&2

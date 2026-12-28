@@ -7,6 +7,9 @@ cd "$root" || exit 1
 
 NOCTURNE_SETTINGS_FOLDER=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-tests.XXXXXX")
 export NOCTURNE_SETTINGS_FOLDER
+. "$root/scripts/ci/test-limit"
+# one app: its compile and all its tests (the slowest is a few minutes on RenkuOS)
+limit=${NOCTURNE_TEST_LIMIT:-1500}
 trap 'rm -rf "$NOCTURNE_SETTINGS_FOLDER"' EXIT
 
 total=0
@@ -20,7 +23,7 @@ for makefile in src/*/Makefile; do
 		missing="$missing $name"
 		continue
 	fi
-	output=$(make -C "$folder" test 2>&1)
+	output=$(run_limited "$limit" make -C "$folder" test 2>&1)
 	status=$?
 	# an app can have several test programs: every summary line is added up
 	summary=$(printf '%s\n' "$output" | awk '
