@@ -21,6 +21,7 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+#include "PlayerAudio.h"
 #include "PlayerDefs.h"
 
 
@@ -237,21 +238,7 @@ BString
 PlayerEngine::FormatText()
 {
 	AutoLocker<BLocker> locker(fLock);
-	char rate[32];
-	float kilohertz = fFrameRate / 1000;
-	if (fabsf(kilohertz - roundf(kilohertz)) < 0.05f)
-		snprintf(rate, sizeof(rate), "%.0f kHz", kilohertz);
-	else
-		snprintf(rate, sizeof(rate), "%.1f kHz", kilohertz);
-	BString text(rate);
-	text << "  -  ";
-	if (fChannels == 1)
-		text << "Mono";
-	else if (fChannels == 2)
-		text << "Stereo";
-	else
-		text << fChannels << " channels";
-	return text;
+	return FormatAudioText(fFrameRate, fChannels);
 }
 
 
@@ -295,14 +282,5 @@ PlayerEngine::_Fill(void* buffer, size_t size)
 void
 PlayerEngine::_Measure(const float* samples, int64 frames)
 {
-	double left = 0;
-	double right = 0;
-	for (int64 i = 0; i < frames; i++) {
-		float first = samples[i * fChannels];
-		float second = fChannels > 1 ? samples[i * fChannels + 1] : first;
-		left += first * first;
-		right += second * second;
-	}
-	fLevelLeft = static_cast<float>(sqrt(left / frames));
-	fLevelRight = static_cast<float>(sqrt(right / frames));
+	MeasureLevels(samples, frames, fChannels, fLevelLeft, fLevelRight);
 }
