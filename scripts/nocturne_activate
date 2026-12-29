@@ -17,8 +17,13 @@ for option in "$@"; do
 	esac
 done
 
-# the 32-bit core package has no dock: the stock Deskbar stays
-[ -x "$root/apps/Nocturne/NocturneDock" ] || keep_deskbar=1
+# the 32-bit core package has no dock: the stock Deskbar stays, and the layout file says so, so
+# that the programs package, installed later, can switch to the dock
+core_only=0
+if [ ! -x "$root/apps/Nocturne/NocturneDock" ]; then
+	keep_deskbar=1
+	core_only=1
+fi
 
 mkdir -p "$conf/settings/boot" "$conf/settings/Nocturne"
 ub="$conf/settings/boot/UserBootscript"
@@ -31,6 +36,7 @@ fi
 layout="$conf/settings/Nocturne/layout"
 if [ "$keep_deskbar" = 1 ]; then
 	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=deskbar\n' > "$layout"
+	[ "$core_only" = 1 ] && echo '# core-only' >> "$layout"
 elif [ ! -f "$layout" ]; then
 	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=dock\n' > "$layout"
 fi

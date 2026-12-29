@@ -184,6 +184,9 @@ for file in $app_files; do
 	cp "$file" "$staging_apps/apps/Nocturne/"
 done
 chmod +x "$staging_apps/apps/Nocturne/"*
+mkdir -p "$staging_apps/boot/post-install"
+cp packages/nocturne/post-install-programs.sh "$staging_apps/boot/post-install/nocturne_x86.sh"
+chmod +x "$staging_apps/boot/post-install/nocturne_x86.sh"
 menu="$staging_apps/data/deskbar/menu/Applications"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$menu/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$menu/Nocturne Network"
@@ -223,6 +226,9 @@ requires {
 	haiku_x86
 	nocturne == $version
 }
+post-install-scripts {
+	"boot/post-install/nocturne_x86.sh"
+}
 INFO
 
 core="$out/nocturne-$version-x86_gcc2.hpkg"
@@ -255,7 +261,8 @@ check "$core" add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLo
 	"add-ons/Screen Savers/Nocturne" bin/nocturne_apply bin/nocturne_look bin/nocturne_start \
 	boot/post-install/nocturne.sh
 check "$programs" apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
-	apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles
+	apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles \
+	boot/post-install/nocturne_x86.sh
 
 echo "Built $core"
 echo "Built $programs"
