@@ -33,7 +33,7 @@ mkdir -p "$out"
 # system library for the functions it was compiled against, and a newer header can name a
 # function an older release does not have (BMenuItem's shortcut is a char in R1/beta6 hrev59866
 # and a uint32 later). Programs built against older headers run on newer Haiku, not the other
-# way round. NOCTURNE_TARGET_HEADERS is the develop/headers folder of the haiku_devel package of
+# way round. The programs are built this way; the add-ons are not. NOCTURNE_TARGET_HEADERS is the develop/headers folder of the haiku_devel package of
 # the release to build for, extracted with `package extract -C FOLDER haiku_devel.hpkg develop`.
 if [ -n "${NOCTURNE_TARGET_HEADERS:-}" ]; then
 	include_path="$NOCTURNE_TARGET_HEADERS/os"
@@ -43,10 +43,6 @@ if [ -n "${NOCTURNE_TARGET_HEADERS:-}" ]; then
 	for folder in posix bsd glibc gnu config private; do
 		include_path="$include_path:$NOCTURNE_TARGET_HEADERS/$folder"
 	done
-	CPATH="$include_path"
-	C_INCLUDE_PATH="$include_path"
-	CPLUS_INCLUDE_PATH="$include_path"
-	export CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
 fi
 
 for tool in gcc make package pkgman git; do
@@ -128,7 +124,10 @@ cd "$root"
 apps="settings launcher dock vitals network updates calculator player diskusage depot keymap files folderguard watchdog uninstall"
 for app in $apps; do
 	log "Programs: $app"
-	( cd "$root/src/$app" && ROOT="$root" DEVLIB=/boot/system/develop/lib/x86 setarch x86 make -s )
+	# only the programs: the add-ons call nothing that changed, and gcc 2.95 does not take the
+	# newer headers' folders in this order
+	( cd "$root/src/$app" && CPATH="${include_path:-}" ROOT="$root" \
+		DEVLIB=/boot/system/develop/lib/x86 setarch x86 make -s )
 done
 cd "$root"
 app_files="src/settings/NocturneSettings src/launcher/NocturneLauncher src/dock/NocturneDock \
