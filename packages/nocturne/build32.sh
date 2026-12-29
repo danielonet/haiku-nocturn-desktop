@@ -109,7 +109,7 @@ cd "$root"
 apps="settings launcher dock vitals network updates calculator player diskusage depot keymap files folderguard watchdog uninstall"
 for app in $apps; do
 	log "Programs: $app"
-	( cd "$root/src/$app" && ROOT="$root" setarch x86 make -s )
+	( cd "$root/src/$app" && ROOT="$root" DEVLIB=/boot/system/develop/lib/x86 setarch x86 make -s )
 done
 cd "$root"
 app_files="src/settings/NocturneSettings src/launcher/NocturneLauncher src/dock/NocturneDock \

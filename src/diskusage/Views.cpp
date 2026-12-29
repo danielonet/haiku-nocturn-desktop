@@ -363,7 +363,7 @@ RingView::_Sector(const Part& part, float grow, rgb_color color, bool outline)
 	float inner = part.inner * fRadius - grow;
 	float outer = part.outer * fRadius + grow;
 	float span = part.to - part.from;
-	int32 steps = std::max(2, int32(span * 180));
+	int32 steps = std::max<int32>(2, int32(span * 180));
 	std::vector<BPoint> points;
 	for (int32 i = 0; i <= steps; i++)
 		points.push_back(_Point(part.from + span * i / steps, outer));

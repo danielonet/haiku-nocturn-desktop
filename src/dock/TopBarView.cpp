@@ -607,7 +607,8 @@ TopBarView::_WorkspaceAt(BPoint where) const
 int32
 TopBarView::_ReadTransparency() const
 {
-	return std::max(0, std::min(100, fSettings.GetInt("transparency", 100)));
+	return std::max<int32>(0,
+		std::min<int32>(100, fSettings.GetInt("transparency", 100)));
 }
 
 
