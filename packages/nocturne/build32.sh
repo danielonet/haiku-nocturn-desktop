@@ -29,6 +29,26 @@ fi
 out="$root/packages/nocturne/build"
 mkdir -p "$out"
 
+# Headers of an older Haiku, so that the package runs on that release too. A program asks the
+# system library for the functions it was compiled against, and a newer header can name a
+# function an older release does not have (BMenuItem's shortcut is a char in R1/beta6 hrev59866
+# and a uint32 later). Programs built against older headers run on newer Haiku, not the other
+# way round. NOCTURNE_TARGET_HEADERS is the develop/headers folder of the haiku_devel package of
+# the release to build for, extracted with `package extract -C FOLDER haiku_devel.hpkg develop`.
+if [ -n "${NOCTURNE_TARGET_HEADERS:-}" ]; then
+	include_path="$NOCTURNE_TARGET_HEADERS/os"
+	for folder in $(find "$NOCTURNE_TARGET_HEADERS/os" -type d); do
+		include_path="$include_path:$folder"
+	done
+	for folder in posix bsd glibc gnu config private; do
+		include_path="$include_path:$NOCTURNE_TARGET_HEADERS/$folder"
+	done
+	CPATH="$include_path"
+	C_INCLUDE_PATH="$include_path"
+	CPLUS_INCLUDE_PATH="$include_path"
+	export CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+fi
+
 for tool in gcc make package pkgman git; do
 	command -v "$tool" > /dev/null || { echo "missing: $tool (install the development packages)" >&2; exit 1; }
 done
@@ -170,7 +190,7 @@ provides {
 	app:NocturneSettings = $version
 }
 requires {
-	haiku
+	haiku >= r1~beta6_hrev59866
 	haiku_x86
 }
 post-install-scripts {
