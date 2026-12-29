@@ -1,0 +1,79 @@
+#!/bin/sh
+# Builds the package of a release on the RenkuOS VM, because RenkuOS has the older libstdc++: a
+# package built there runs on Haiku and on RenkuOS (one built on Haiku can need symbols that
+# RenkuOS lacks, as the dock of 0.5-123 did). Runs on the PC that hosts the VMs.
+#
+#   scripts/ci/release-package VERSION OUTPUT-FOLDER
+#
+# VERSION is the package version, for example 0.6-570. The source is the last commit (git
+# archive, nothing uncommitted). The package is checked with `check-package --portable` on the VM,
+# copied to OUTPUT-FOLDER, and its sha256 is compared on both sides; OUTPUT-FOLDER also gets
+# build.log and the sha256 of the package. Settings, with their defaults:
+#   NOCTURNE_RENKU_HOST       user@192.168.122.78
+#   NOCTURNE_RENKU_DOMAIN     renkuos
+#   NOCTURNE_RENKU_SNAPSHOT   clean-renkuos
+# The VM is shut down at the end, whatever the result.
+set -e
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root"
+version="$1"
+out="$2"
+if [ -z "$version" ] || [ -z "$out" ]; then
+	echo "usage: release-package VERSION OUTPUT-FOLDER" >&2
+	exit 2
+fi
+host="${NOCTURNE_RENKU_HOST:-user@192.168.122.78}"
+domain="${NOCTURNE_RENKU_DOMAIN:-renkuos}"
+snapshot="${NOCTURNE_RENKU_SNAPSHOT:-clean-renkuos}"
+uri="${NOCTURNE_VM_URI:-qemu:///system}"
+mkdir -p "$out"
+
+on_vm() {
+	ssh -o BatchMode=yes "$host" "$@"
+}
+
+trap 'virsh -c "$uri" shutdown "$domain" > /dev/null 2>&1 || true' EXIT
+
+echo "== Clean RenkuOS VM"
+NOCTURNE_VM_HOST="$host" NOCTURNE_VM_DOMAIN="$domain" NOCTURNE_VM_SNAPSHOT="$snapshot" \
+	sh scripts/ci/vm-restore
+
+echo "== Source of $(git rev-parse --short HEAD) to the VM"
+on_vm 'rm -rf ~/release && mkdir ~/release'
+git archive HEAD | on_vm 'cd ~/release && tar xmf -'
+
+echo "== Build $version"
+# the build takes a while and ssh may drop: it runs on its own and writes its status to a file
+on_vm "cd ~/release && nohup sh -c 'bash packages/nocturne/build.sh $version > ~/release-build.log 2>&1; echo \$? > ~/release-build.status' > /dev/null 2>&1 &"
+waited=0
+status='timeout'
+while [ "$waited" -lt 1800 ]; do
+	if on_vm 'test -f ~/release-build.status' 2> /dev/null; then
+		status=$(on_vm 'cat ~/release-build.status')
+		break
+	fi
+	waited=$((waited + 10))
+	sleep 10
+done
+on_vm 'cat ~/release-build.log' > "$out/build.log" 2> /dev/null || true
+tail -3 "$out/build.log"
+if [ "$status" != "0" ]; then
+	echo "The package was not built (status $status), see $out/build.log" >&2
+	exit 1
+fi
+
+package="nocturne-$version-x86_64.hpkg"
+echo "== Check that $package runs on RenkuOS too"
+on_vm "cd ~/release && sh scripts/ci/check-package --portable packages/nocturne/build/$package"
+
+echo "== Copy it back and compare the sha256"
+scp -q -o BatchMode=yes "$host:release/packages/nocturne/build/$package" "$out/$package"
+remote=$(on_vm "sha256sum ~/release/packages/nocturne/build/$package" | cut -d' ' -f1)
+local=$(sha256sum "$out/$package" | cut -d' ' -f1)
+if [ "$remote" != "$local" ]; then
+	echo "The sha256 differs: VM $remote, here $local" >&2
+	exit 1
+fi
+printf '%s  %s\n' "$local" "$package" > "$out/$package.sha256"
+echo "ok   $package $local"
