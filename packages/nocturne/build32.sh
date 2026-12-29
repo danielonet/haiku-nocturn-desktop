@@ -11,7 +11,7 @@
 #
 #   nocturne-VERSION-x86_gcc2.hpkg       the core: window look, control look, screen saver, the
 #                                        tools and scripts that turn them on, artwork
-#   nocturne_x86-VERSION-x86.hpkg        the programs: dock and top bar, launcher, Settings, ...
+#   nocturne_x86-VERSION-x86_gcc2.hpkg        the programs: dock and top bar, launcher, Settings, ...
 #
 # The core works alone (the stock Deskbar stays). The programs need the core. Both packages are
 # written to packages/nocturne/build. The 64-bit package is made by build.sh, which this script
@@ -199,7 +199,7 @@ ln -s ../../../../apps/Nocturne/NocturneFiles "$menu/Nocturne Files"
 cat > "$staging_apps/.PackageInfo" <<INFO
 name			nocturne_x86
 version			$version
-architecture		x86
+architecture		x86_gcc2
 summary			"The programs of Nocturne for 32-bit Haiku"
 description		"The dock and top bar, the launcher, Nocturne Settings and the other programs of \
 Nocturne, built for the secondary 32-bit architecture of Haiku. They need the package nocturne \
@@ -226,7 +226,7 @@ requires {
 INFO
 
 core="$out/nocturne-$version-x86_gcc2.hpkg"
-programs="$out/nocturne_x86-$version-x86.hpkg"
+programs="$out/nocturne_x86-$version-x86_gcc2.hpkg"
 rm -f "$core" "$programs"
 package create -C "$staging" "$core"
 package create -C "$staging_apps" "$programs"
