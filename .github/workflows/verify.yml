@@ -1,0 +1,57 @@
+# Builds and checks Nocturne on the VMs of the PC that hosts them (docs/stability-plan.md). It
+# needs Haiku's headers and a Haiku, so it runs on a self-hosted runner on that PC, never on
+# GitHub's own machines. The runner is started only for these jobs.
+#
+# Who can start it: a push to main (level quick) and the owner by hand (Actions > Verify > Run
+# workflow, with a level). There is no pull_request trigger, so a pull request from a fork never
+# runs code on the PC.
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "How much to check (quick, full or stable)"
+        type: choice
+        options: [quick, full, stable]
+        default: quick
+
+permissions:
+  contents: read
+
+# one run at a time: the VMs are shared
+concurrency:
+  group: nocturne-vms
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: [self-hosted, nocturne-vms]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run scripts/verify
+        env:
+          # `stable` downloads the last release to upgrade from
+          GH_TOKEN: ${{ github.token }}
+          LEVEL: ${{ inputs.level || 'quick' }}
+        run: scripts/verify "$LEVEL"
+
+      - name: Reports, logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report-${{ inputs.level || 'quick' }}-${{ github.run_number }}
+          # packages and disk images are never uploaded
+          path: |
+            verify-report/
+            !verify-report/**/*.hpkg
+            !verify-report/**/*.img
+            !verify-report/**/*.iso
+          if-no-files-found: ignore
+          retention-days: 30
