@@ -1,21 +1,21 @@
 #!/bin/sh
-# Builds the two 32-bit Nocturne packages on a 32-bit Haiku (x86_gcc2h, the "hybrid"). Run it
-# there, from any folder:
+# Builds the 32-bit Nocturne package on a 32-bit Haiku (x86_gcc2h, the "hybrid"). Run it there,
+# from any folder:
 #
 #   sh packages/nocturne/build32.sh [VERSION-REVISION]      (default 0.5-41)
 #
 # 32-bit Haiku runs two kinds of programs. app_server and the other system programs are built
 # with the old gcc 2.95, and what app_server loads (the window look, the control look, the screen
 # saver) has to be built with it too. The programs of Nocturne need a modern C++ compiler: they
-# are built with the secondary architecture's gcc 13 (`setarch x86`). So there are two packages:
+# are built with the secondary architecture's gcc 13 (`setarch x86`). Both go into one package,
+# which therefore needs the secondary architecture (haiku_x86), as the hybrid images have:
 #
-#   nocturne-VERSION-x86_gcc2.hpkg       the core: window look, control look, screen saver, the
-#                                        tools and scripts that turn them on, artwork
-#   nocturne_x86-VERSION-x86_gcc2.hpkg        the programs: dock and top bar, launcher, Settings, ...
+#   nocturne-VERSION-x86_gcc2.hpkg       window look, control look, screen saver, the tools and
+#                                        scripts, artwork, and the programs (dock and top bar,
+#                                        launcher, Settings, ...)
 #
-# The core works alone (the stock Deskbar stays). The programs need the core. Both packages are
-# written to packages/nocturne/build. The 64-bit package is made by build.sh, which this script
-# does not touch.
+# The package is written to packages/nocturne/build. The 64-bit package is made by build.sh,
+# which this script does not touch.
 set -e
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -36,8 +36,7 @@ done
 
 built=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-built.XXXXXX")
 staging=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-package.XXXXXX")
-staging_apps=$(mktemp -d "${TMPDIR:-/tmp}/nocturne-apps.XXXXXX")
-trap 'rm -rf "$built" "$staging" "$staging_apps"' EXIT
+trap 'rm -rf "$built" "$staging"' EXIT
 
 log() { echo "== $*"; }
 
@@ -118,7 +117,7 @@ src/calculator/NocturneCalculator src/player/NocturnePlayer src/uninstall/Noctur
 src/diskusage/NocturneDiskUsage src/depot/NocturneDepot src/keymap/NocturneKeymap \
 src/files/NocturneFiles src/folderguard/NocturneFolderGuard src/watchdog/NocturneWatchdog"
 
-# --- the core package ---------------------------------------------------------------------
+# --- the package ---------------------------------------------------------------------
 log "Packages"
 mkdir -p "$staging/boot/post-install" "$staging/bin" "$staging/add-ons/decorators" \
 	"$staging/add-ons/control_look" "$staging/add-ons/Screen Savers" \
@@ -151,11 +150,10 @@ cat > "$staging/.PackageInfo" <<INFO
 name			nocturne
 version			$version
 architecture		x86_gcc2
-summary			"A night look for 32-bit Haiku: window look, controls, palettes, screen saver"
-description		"The core of Nocturne for 32-bit Haiku (the gcc 2 hybrid): flat window tabs and \
-controls, the Dark, Sepia and Dracula palettes and the weather screen saver. The stock Deskbar \
-stays. The dock and top bar, the launcher and Nocturne Settings are in the package \
-nocturne_x86."
+summary			"A night desktop look for 32-bit Haiku: windows, controls, dock, launcher"
+description		"Nocturne for 32-bit Haiku (the gcc 2 hybrid): flat window tabs and controls, the \
+Dark, Sepia and Dracula palettes, the weather screen saver, the dock and top bar, the launcher, \
+Nocturne Settings and the other programs. The programs are built for the secondary architecture."
 packager		"Daniel Dreichlinger"
 vendor			"Nocturne"
 copyrights {
@@ -169,25 +167,24 @@ urls {
 }
 provides {
 	nocturne = $version
+	app:NocturneSettings = $version
 }
 requires {
 	haiku
+	haiku_x86
 }
 post-install-scripts {
 	"boot/post-install/nocturne.sh"
 }
 INFO
 
-# --- the programs package -----------------------------------------------------------------
-mkdir -p "$staging_apps/apps/Nocturne" "$staging_apps/data/deskbar/menu/Applications"
+# --- the programs -----------------------------------------------------------------
+mkdir -p "$staging/apps/Nocturne" "$staging/data/deskbar/menu/Applications"
 for file in $app_files; do
-	cp "$file" "$staging_apps/apps/Nocturne/"
+	cp "$file" "$staging/apps/Nocturne/"
 done
-chmod +x "$staging_apps/apps/Nocturne/"*
-mkdir -p "$staging_apps/boot/post-install"
-cp packages/nocturne/post-install-programs.sh "$staging_apps/boot/post-install/nocturne_x86.sh"
-chmod +x "$staging_apps/boot/post-install/nocturne_x86.sh"
-menu="$staging_apps/data/deskbar/menu/Applications"
+chmod +x "$staging/apps/Nocturne/"*
+menu="$staging/data/deskbar/menu/Applications"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$menu/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$menu/Nocturne Network"
 ln -s ../../../../apps/Nocturne/NocturneUpdates "$menu/Nocturne Updates"
@@ -199,43 +196,10 @@ ln -s ../../../../apps/Nocturne/NocturneDepot "$menu/Nocturne Depot"
 ln -s ../../../../apps/Nocturne/NocturneKeymap "$menu/Nocturne Keymap"
 ln -s ../../../../apps/Nocturne/NocturneFiles "$menu/Nocturne Files"
 
-cat > "$staging_apps/.PackageInfo" <<INFO
-name			nocturne_x86
-version			$version
-architecture		x86_gcc2
-summary			"The programs of Nocturne for 32-bit Haiku"
-description		"The dock and top bar, the launcher, Nocturne Settings and the other programs of \
-Nocturne, built for the secondary 32-bit architecture of Haiku. They need the package nocturne \
-(the core) of the same version."
-packager		"Daniel Dreichlinger"
-vendor			"Nocturne"
-copyrights {
-	"2026 Nocturne contributors"
-}
-licenses {
-	"MIT"
-}
-urls {
-	"https://github.com/danielonet/haiku-nocturn-desktop"
-}
-provides {
-	nocturne_x86 = $version
-	app:NocturneSettings = $version
-}
-requires {
-	haiku_x86
-	nocturne == $version
-}
-post-install-scripts {
-	"boot/post-install/nocturne_x86.sh"
-}
-INFO
 
-core="$out/nocturne-$version-x86_gcc2.hpkg"
-programs="$out/nocturne_x86-$version-x86_gcc2.hpkg"
-rm -f "$core" "$programs"
-package create -C "$staging" "$core"
-package create -C "$staging_apps" "$programs"
+package_file="$out/nocturne-$version-x86_gcc2.hpkg"
+rm -f "$package_file"
+package create -C "$staging" "$package_file"
 
 # what must be in each package, and nothing that belongs to the tests or the build
 check() {
@@ -257,12 +221,9 @@ check() {
 	fi
 	[ $failed -eq 0 ] || { echo "Package check failed." >&2; exit 1; }
 }
-check "$core" add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLook \
+check "$package_file" add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLook \
 	"add-ons/Screen Savers/Nocturne" bin/nocturne_apply bin/nocturne_look bin/nocturne_start \
-	boot/post-install/nocturne.sh
-check "$programs" apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
-	apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles \
-	boot/post-install/nocturne_x86.sh
+	boot/post-install/nocturne.sh apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
+	apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles
 
-echo "Built $core"
-echo "Built $programs"
+echo "Built $package_file"
