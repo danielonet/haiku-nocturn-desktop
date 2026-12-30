@@ -21,6 +21,9 @@ jobs:
       - name: Style (tabs, header, 100 columns)
         run: sh scripts/ci/check-style
 
+      - name: The install finds its files, for the system and for the home folder
+        run: sh scripts/ci/test-install-paths
+
       - name: Icons parse
         run: python3 scripts/ci/check-icons
 
@@ -30,5 +33,5 @@ jobs:
       - name: Shell scripts
         run: >
           shellcheck -S warning scripts/nocturne_* scripts/verify scripts/ci/check-style
-          scripts/ci/run-tests scripts/ci/check-package scripts/ci/coverage install.sh
+          scripts/ci/run-tests scripts/ci/test-install-paths scripts/ci/check-package scripts/ci/coverage install.sh
           packages/nocturne/build.sh

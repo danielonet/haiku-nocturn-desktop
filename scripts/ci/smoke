@@ -11,7 +11,8 @@ logs="$HOME/config/settings/Nocturne/logs"
 
 apps=${1:-}
 if [ -z "$apps" ]; then
-	for folder in /boot/system/apps/Nocturne "$HOME/config/non-packaged/apps/Nocturne"; do
+	for folder in /boot/system/apps/Nocturne "$HOME/config/non-packaged/apps/Nocturne" \
+			"$HOME/config/apps/Nocturne"; do
 		[ -d "$folder" ] && { apps=$folder; break; }
 	done
 fi

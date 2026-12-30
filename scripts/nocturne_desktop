@@ -14,7 +14,10 @@
 desktop="$HOME/Desktop"
 backup="$HOME/config/settings/Nocturne/desktop-backup"
 np="$HOME/config/non-packaged"
-[ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
+root=/boot/system
+for folder in "$np" /boot/system "$HOME/config"; do
+	[ -x "$folder/bin/nocturne_apply" ] && { root="$folder"; break; }
+done
 apps="${2:-$root/apps/Nocturne}"
 
 # copies the icon of each app onto its link on the desktop

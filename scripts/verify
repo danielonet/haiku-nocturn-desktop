@@ -50,6 +50,7 @@ app() {
 	fi
 	step "Style"
 	sh scripts/ci/check-style
+	sh scripts/ci/test-install-paths
 	step "Tests for every file"
 	python3 scripts/ci/check-tested
 
@@ -79,6 +80,7 @@ app() {
 quick() {
 	step "Style"
 	sh scripts/ci/check-style
+	sh scripts/ci/test-install-paths
 	step "Icons"
 	python3 scripts/ci/check-icons
 	step "Tests for every file"

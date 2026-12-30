@@ -76,7 +76,7 @@ fi
 # ---------------------------------------------------------------------------------------------
 # tools: Nocturne's own tools undo the live changes best, so they are used while they exist
 tools=""
-for folder in "$np/bin" /boot/system/bin; do
+for folder in "$np/bin" /boot/system/bin "$conf/bin"; do
 	[ -x "$folder/nocturne_look" ] && { tools="$folder"; break; }
 done
 # a tool that hangs must not hang the purge
@@ -128,7 +128,7 @@ stop_programs() {
 step "1. Stopping Nocturne's programs"
 stop_programs
 # Tracker shows its folder windows again, as before
-for tool in /boot/system/bin/nocturne_tracker "$HOME/config/non-packaged/bin/nocturne_tracker"; do
+for tool in /boot/system/bin/nocturne_tracker "$conf/bin/nocturne_tracker" "$np/bin/nocturne_tracker"; do
 	[ -x "$tool" ] && run "$tool" off
 done
 left="$(nocturne_pids | wc -l | tr -d ' ')"

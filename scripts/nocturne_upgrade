@@ -6,7 +6,10 @@
 conf="$HOME/config"
 np="$conf/non-packaged"
 settings="$conf/settings/Nocturne"
-bin=/boot/system/bin
+# the package is in /boot/system, or in ~/config when it was installed for the home folder
+root=/boot/system
+[ -x "$root/bin/nocturne_apply" ] || root="$conf"
+bin="$root/bin"
 date
 
 pids() { ps | grep "/$1" | grep -v grep | awk '{ print $(NF - 3) }'; }
@@ -37,8 +40,8 @@ if [ -e "$np/bin/nocturne_apply" ]; then
 		"$np/add-ons/control_look/NocturneControlLook" "$np/add-ons/Screen Savers/Nocturne"
 fi
 ub="$conf/settings/boot/UserBootscript"
-if [ -f "$ub" ] && grep -q 'non-packaged/bin/nocturne_start' "$ub"; then
-	sed "s|^.*non-packaged/bin/nocturne_start.*\$|\"$bin/nocturne_start\" \&|" "$ub" > "$ub.new" \
+if [ -f "$ub" ] && grep -q '/bin/nocturne_start' "$ub"; then
+	sed "s|^.*/bin/nocturne_start.*\$|\"$bin/nocturne_start\" \&|" "$ub" > "$ub.new" \
 		&& mv "$ub.new" "$ub"
 fi
 
@@ -47,7 +50,7 @@ link="$HOME/Desktop/Uninstall Nocturne"
 if [ ! -L "$link" ]; then
 	# made and placed out of sight, then moved in: Tracker is not restarted
 	new="$conf/cache/Uninstall Nocturne"
-	ln -sf /boot/system/apps/Nocturne/NocturneUninstall "$new"
+	ln -sf "$root/apps/Nocturne/NocturneUninstall" "$new"
 	"$bin/nocturne_icons" --corner "$new"
 	mv "$new" "$link"
 fi
@@ -62,9 +65,9 @@ sleep 2
 # the folder handler. Only with the Nocturne look, a person who went back to stock keeps stock.
 if [ "$look" != "stock" ]; then
 	if [ -L "$HOME/Desktop/Nocturne Files" ]; then
-		"$bin/nocturne_desktop" icons /boot/system/apps/Nocturne
+		"$bin/nocturne_desktop" icons "$root/apps/Nocturne"
 	else
-		"$bin/nocturne_desktop" apply /boot/system/apps/Nocturne
+		"$bin/nocturne_desktop" apply "$root/apps/Nocturne"
 	fi
 	"$bin/nocturne_sysicons" || true
 fi

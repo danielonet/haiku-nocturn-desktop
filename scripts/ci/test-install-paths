@@ -1,0 +1,116 @@
+#!/bin/sh
+# Checks that the install scripts find Nocturne wherever its package was put: for the system
+# (/boot/system) or for the home folder (~/config). The programs are stand-ins that write down
+# how they were called, so this needs no Haiku and changes nothing outside a temporary folder:
+#
+#   sh scripts/ci/test-install-paths
+root=$(cd "$(dirname "$0")/../.." && pwd)
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "$work"' EXIT
+failed=0
+
+check() {
+	name="$1"
+	shift
+	if "$@"; then
+		echo "ok   $name"
+	else
+		echo "FAIL $name"
+		failed=1
+	fi
+}
+
+# put_package FOLDER: the scripts, pointed at the temporary folder, and the stand-ins
+put_package() {
+	mkdir -p "$1/bin" "$1/apps/Nocturne" "$1/data/artwork/wallpaper/nocturne" "$1/packages"
+	for name in nocturne_activate nocturne_upgrade nocturne_desktop; do
+		sed "s|/boot/system|$work/system|g" "$root/scripts/$name" > "$1/bin/$name"
+	done
+	for name in nocturne_apply nocturne_look nocturne_wallpaper nocturne_icons \
+			nocturne_sysicons nocturne_start; do
+		printf '#!/bin/sh\necho "$0 $*" >> "%s/calls"\n' "$work" > "$1/bin/$name"
+	done
+	touch "$1/data/artwork/wallpaper/nocturne/Nocturne Desktop 1 - Relief.jpg"
+	chmod +x "$1"/bin/*
+}
+
+# run_post_install: runs it and waits for the script it leaves in the background
+run_post_install() {
+	rm -f "$work/calls" "$work/finished"
+	HOME="$work/home" sh "$work/post-install.sh"
+	waited=0
+	while [ ! -f "$work/finished" ] && [ $waited -lt 200 ]; do
+		sleep 0.1
+		waited=$((waited + 1))
+	done
+	[ -f "$work/finished" ]
+}
+
+# new_system: an empty system folder and home folder
+new_system() {
+	rm -rf "${work:?}/system" "${work:?}/home"
+	mkdir -p "$work/system/bin" "$work/system/packages" "$work/home/Desktop" \
+		"$work/home/config/packages" "$work/home/config/cache"
+	ln -s "$(command -v sh)" "$work/system/bin/sh"
+	# post-install runs pkgman last, so it marks the end
+	printf '#!/bin/sh\ntouch "%s/finished"\n' "$work" > "$work/system/bin/pkgman"
+	printf '#!/bin/sh\n' > "$work/system/bin/launch_roster"
+	# the waits of the install scripts are for real programs, not for stand-ins
+	printf '#!/bin/sh\n' > "$work/system/bin/sleep"
+	chmod +x "$work"/system/bin/pkgman "$work"/system/bin/launch_roster "$work"/system/bin/sleep
+}
+
+called() { grep -q -F -x -e "$1 " -e "$1" "$work/calls"; }
+hook_is() { [ "$(grep nocturne_start "$hook")" = "\"$1/bin/nocturne_start\" &" ]; }
+
+sed "s|/boot/system|$work/system|g" "$root/packages/nocturne/post-install.sh" \
+	> "$work/post-install.sh"
+home="$work/home/config"
+hook="$home/settings/boot/UserBootscript"
+
+echo "== The package in the home folder"
+new_system
+put_package "$home"
+check "the first install finishes" run_post_install
+check "the look is set" called "$home/bin/nocturne_look nocturne"
+check "the wallpaper is set" grep -q "$home/bin/nocturne_wallpaper $home/data" "$work/calls"
+check "Nocturne is started" called "$home/bin/nocturne_start"
+check "it starts at login" hook_is "$home"
+check "the desktop links work" \
+	[ "$(readlink "$work/home/Desktop/Nocturne Files")" = "$home/apps/Nocturne/NocturneFiles" ]
+
+echo "== The package for the system, after a home install that was never turned on"
+new_system
+mkdir -p "$home/settings/Nocturne" "$home/settings/boot"
+echo "mode=dock" > "$home/settings/Nocturne/layout"
+printf '# mine\n# >>> nocturne\n"/old/bin/nocturne_start" &\n# <<< nocturne\n' > "$hook"
+put_package "$home"
+put_package "$work/system"
+touch "$home/packages/nocturne-0.5-123-x86_64.hpkg" \
+	"$work/system/packages/nocturne-0.5-134-x86_64.hpkg"
+check "the install finishes" run_post_install
+check "Nocturne is turned on, not only upgraded" called "$work/system/bin/nocturne_apply dark"
+check "the look comes from the system" called "$work/system/bin/nocturne_look nocturne"
+check "the start at login is the new one" hook_is "$work/system"
+check "other lines of the login script stay" grep -q '^# mine$' "$hook"
+check "the older home package is gone" [ ! -e "$home/packages/nocturne-0.5-123-x86_64.hpkg" ]
+
+echo "== An upgrade of a Nocturne that is on"
+echo "look=nocturne" > "$home/settings/Nocturne/appearance"
+touch "$home/packages/nocturne-0.5-200-x86_64.hpkg"
+check "the upgrade finishes" run_post_install
+check "the window look is loaded again" called "$work/system/bin/nocturne_look decorator Default"
+check "the palette is left alone" [ "$(grep -c 'nocturne_apply dark' "$work/calls")" = 0 ]
+check "Nocturne is started" called "$work/system/bin/nocturne_start"
+check "a newer home package is kept" [ -e "$home/packages/nocturne-0.5-200-x86_64.hpkg" ]
+
+echo "== An upgrade in the home folder"
+new_system
+put_package "$home"
+mkdir -p "$home/settings/Nocturne"
+echo "look=nocturne" > "$home/settings/Nocturne/appearance"
+check "the upgrade finishes" run_post_install
+check "Nocturne is started" called "$home/bin/nocturne_start"
+
+[ $failed -eq 0 ] || { echo "Install paths check failed."; exit 1; }
+echo "Install paths check passed."

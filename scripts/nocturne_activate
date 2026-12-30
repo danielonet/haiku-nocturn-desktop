@@ -5,7 +5,10 @@
 #
 #   nocturne_activate [--keep-deskbar] [--no-wallpaper]
 np="$HOME/config/non-packaged"
-[ -x "$np/bin/nocturne_apply" ] && root="$np" || root=/boot/system
+root=/boot/system
+for folder in "$np" /boot/system "$HOME/config"; do
+	[ -x "$folder/bin/nocturne_apply" ] && { root="$folder"; break; }
+done
 bin="$root/bin"
 conf="$HOME/config"
 
@@ -20,11 +23,11 @@ done
 mkdir -p "$conf/settings/boot" "$conf/settings/Nocturne"
 ub="$conf/settings/boot/UserBootscript"
 touch "$ub"
-if ! grep -q '# >>> nocturne' "$ub"; then
-	{ echo; echo '# >>> nocturne (added by nocturne_activate)'
-	  echo "\"$bin/nocturne_start\" &"
-	  echo '# <<< nocturne'; } >> "$ub"
-fi
+# written again each time: an earlier install may have been in another folder
+sed '/# >>> nocturne/,/# <<< nocturne/d' "$ub" > "$ub.new" && mv "$ub.new" "$ub"
+{ echo '# >>> nocturne (added by nocturne_activate)'
+  echo "\"$bin/nocturne_start\" &"
+  echo '# <<< nocturne'; } >> "$ub"
 layout="$conf/settings/Nocturne/layout"
 if [ "$keep_deskbar" = 1 ]; then
 	printf '# Nocturne settings. Edit with Nocturne Settings.\nmode=deskbar\n' > "$layout"
@@ -43,7 +46,7 @@ if [ "$wallpaper" = 1 ]; then
 	# RenkuOS starts with the "(RenkuOS)" pictures, Haiku with the plain ones
 	system_suffix=""
 	[ -d /boot/system/data/renkuos ] && system_suffix=" (RenkuOS)"
-	for folder in "$np" /boot/system; do
+	for folder in "$np" /boot/system "$conf"; do
 		dir="$folder/data/artwork/wallpaper/nocturne"
 		suffix="$system_suffix"
 		[ -f "$dir/Nocturne Desktop 1 - Relief$suffix.jpg" ] || suffix=""

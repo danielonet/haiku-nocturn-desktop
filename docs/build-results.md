@@ -640,3 +640,9 @@ Leftovers:
 - **Unlock dialog: smaller.** 560 by 300 instead of 704 by 384, the label above a field of the whole panel width, and the field scrolls to the end when the eye is clicked (`ScrollToSelection()`); a 41-character password stays in the box hidden and shown. `design/screens/screensaver-unlock.html` has the new sizes. Checked on the Haiku VM with a real lock and password.
 - **Small screens.** `FitWindowToScreen()` (`NocturneScreenFit.h`) is called by every app window: the frame is no larger than the part of the screen between the bars and the smallest size is lowered to what the screen has. A layout that needs more than the screen is cut, not scrolled. Checked: the arithmetic (`FitWindowFrame()`), not a window on a small screen.
 - **Not done.** Items 1 (title bars of new windows) needs the windows and what was seen; there were no items 2 and 5 in the list.
+
+## The package in the home folder
+
+- Found on real hardware (RenkuOS on a laptop, December 30, 2026): release 0.5-123 was in `~/config/packages`. The programs ran, but the scripts, `FindNocturneFile()` and the post-install script only knew `~/config/non-packaged` and `/boot/system`, so the look, the launcher and the start at login were never set, and the post-install script left without a word.
+- They now look in `~/config/non-packaged`, `/boot/system` and `~/config`, in that order. The post-install script writes to its log when it finds nothing, turns Nocturne on when the look was never saved (a first install that stopped halfway), and removes an older package from the home folder when the one for the system is installed.
+- `scripts/ci/test-install-paths` checks this with stand-in programs in a temporary folder; it runs on any system. Not checked: a real install into the home folder on Haiku or RenkuOS, and the C++ changes (`NocturnePaths.h`, `NocturneApps.cpp`, `NocturneSaver.cpp`) were not compiled yet.

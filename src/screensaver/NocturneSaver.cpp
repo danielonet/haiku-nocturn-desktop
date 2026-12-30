@@ -341,8 +341,9 @@ private:
 	_ScanGroups(const char* only)
 	{
 		fImages.clear();
-		directory_which roots[2] = {B_USER_NONPACKAGED_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY};
-		for (int32 r = 0; r < 2; r++) {
+		directory_which roots[3] = {B_USER_NONPACKAGED_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY,
+			B_USER_DATA_DIRECTORY};
+		for (int32 r = 0; r < 3; r++) {
 			BPath base;
 			if (find_directory(roots[r], &base) != B_OK)
 				continue;

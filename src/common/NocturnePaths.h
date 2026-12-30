@@ -7,8 +7,9 @@
 
 
 // Where Nocturne's files are. install.sh puts them in the user's non-packaged folder, the
-// Nocturne package puts the same tree in /boot/system. A file found in the non-packaged folder
-// wins, so a build made by hand overrides the package.
+// Nocturne package puts the same tree in /boot/system, or in ~/config when it is installed for
+// the home folder. A file found in the non-packaged folder wins, so a build made by hand
+// overrides the package. The scripts look in the same order.
 
 #include <Entry.h>
 #include <FindDirectory.h>
@@ -18,12 +19,13 @@ namespace Nocturne {
 
 
 // relative is a path such as "bin/nocturne_look" or "add-ons/decorators/Nocturne". When the
-// file is in neither place, path is the non-packaged one and the result is false.
+// file is in none of them, path is the non-packaged one and the result is false.
 inline bool
 FindNocturneFile(const char* relative, BPath& path)
 {
-	const directory_which roots[2] = {B_USER_NONPACKAGED_DIRECTORY, B_SYSTEM_DIRECTORY};
-	for (int32 i = 0; i < 2; i++) {
+	const directory_which roots[3] = {B_USER_NONPACKAGED_DIRECTORY, B_SYSTEM_DIRECTORY,
+		B_USER_CONFIG_DIRECTORY};
+	for (int32 i = 0; i < 3; i++) {
 		if (find_directory(roots[i], &path) != B_OK || path.Append(relative) != B_OK)
 			continue;
 		if (BEntry(path.Path()).Exists())

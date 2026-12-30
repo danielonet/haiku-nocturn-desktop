@@ -170,7 +170,7 @@ AppCatalog::GroupName(int32 group) const
 }
 
 
-static void _TablePaths(BString paths[3]);
+static void _TablePaths(BString paths[4]);
 
 
 bool
@@ -428,7 +428,7 @@ AppCatalog::RemoveGroup(int32 group)
 status_t
 AppCatalog::_SaveTable()
 {
-	BString paths[3];
+	BString paths[4];
 	_TablePaths(paths);
 	if (paths[0].Length() == 0)
 		return B_ERROR;
@@ -505,7 +505,7 @@ AppCatalog::_AddGroup(const char* name)
 
 // The table files, the one the user keeps first.
 static void
-_TablePaths(BString paths[3])
+_TablePaths(BString paths[4])
 {
 	BPath path;
 	if (SettingsFolder(path) == B_OK)
@@ -514,6 +514,8 @@ _TablePaths(BString paths[3])
 		paths[1] << path.Path() << "/Nocturne/app-groups";
 	if (find_directory(B_SYSTEM_DATA_DIRECTORY, &path) == B_OK)
 		paths[2] << path.Path() << "/Nocturne/app-groups";
+	if (find_directory(B_USER_DATA_DIRECTORY, &path) == B_OK)
+		paths[3] << path.Path() << "/Nocturne/app-groups";
 }
 
 
@@ -529,9 +531,9 @@ AppCatalog::_LoadTable()
 	for (int32 i = 0; i < kRoleCount; i++)
 		fRoles[i] = -1;
 
-	BString paths[3];
+	BString paths[4];
 	_TablePaths(paths);
-	for (int32 i = 0; i < 3; i++) {
+	for (int32 i = 0; i < 4; i++) {
 		FILE* file = paths[i].Length() > 0 ? fopen(paths[i].String(), "r") : NULL;
 		if (file == NULL)
 			continue;
@@ -605,11 +607,11 @@ AppCatalog::RenameGroup(int32 group, const char* name)
 status_t
 AppCatalog::_SaveName(const BString& oldName, const BString& newName)
 {
-	BString paths[3];
+	BString paths[4];
 	_TablePaths(paths);
 
 	BString text;
-	for (int32 i = 0; i < 3 && text.Length() == 0; i++) {
+	for (int32 i = 0; i < 4 && text.Length() == 0; i++) {
 		FILE* file = paths[i].Length() > 0 ? fopen(paths[i].String(), "r") : NULL;
 		if (file == NULL)
 			continue;

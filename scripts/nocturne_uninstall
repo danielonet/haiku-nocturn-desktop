@@ -55,7 +55,7 @@ has_extra '^inkwell$' && ask_extra "Also remove Inkwell, which Nocturne installe
 
 # the tools of a non-packaged install win, as nocturne_start does
 bin=""
-for folder in "$np/bin" /boot/system/bin; do
+for folder in "$np/bin" /boot/system/bin "$conf/bin"; do
 	[ -x "$folder/nocturne_apply" ] && { bin="$folder"; break; }
 done
 
@@ -87,11 +87,7 @@ hey application/x-vnd.Nocturne-Keymap quit >/dev/null 2>&1
 hey application/x-vnd.Nocturne-Files quit >/dev/null 2>&1
 hey application/x-vnd.Nocturne-FolderGuard quit >/dev/null 2>&1
 # Tracker shows its folder windows again, as before
-if [ -x "$HOME/config/non-packaged/bin/nocturne_tracker" ]; then
-	"$HOME/config/non-packaged/bin/nocturne_tracker" off
-elif [ -x /boot/system/bin/nocturne_tracker ]; then
-	/boot/system/bin/nocturne_tracker off
-fi
+[ -n "$bin" ] && [ -x "$bin/nocturne_tracker" ] && "$bin/nocturne_tracker" off
 
 # the folders of application shortcuts the launcher made: only the links and folders Nocturne
 # made are deleted, never an application, and anything else found in there stays
@@ -115,10 +111,8 @@ if [ -f "$ub" ]; then
 	sed '/# >>> nocturne/,/# <<< nocturne/d' "$ub" > "$ub.new" && mv "$ub.new" "$ub"
 fi
 
-if [ -x "$HOME/config/non-packaged/bin/nocturne_desktop" ]; then
-	"$HOME/config/non-packaged/bin/nocturne_desktop" restore
-elif [ -x /boot/system/bin/nocturne_desktop ]; then
-	/boot/system/bin/nocturne_desktop restore
+if [ -n "$bin" ] && [ -x "$bin/nocturne_desktop" ]; then
+	"$bin/nocturne_desktop" restore
 else
 	rm -f "$HOME/Desktop/Uninstall Nocturne"
 fi
@@ -128,7 +122,7 @@ fi
 if [ -d "$np" ]; then
 	find "$np" -iname '*nocturne*' -prune -exec rm -rf {} + 2>/dev/null
 fi
-rm -f "$conf"/packages/nocturne*.hpkg
+[ "$keep_package" = 0 ] && rm -f "$conf"/packages/nocturne*.hpkg
 # what the one-line installer left: its download and the source folder it built from
 rm -rf /boot/system/cache/tmp/nocturne-* 2>/dev/null
 rm -rf "$HOME/.cache/nocturne" 2>/dev/null
@@ -157,7 +151,7 @@ rm -rf "$conf/cache/Nocturne"
 echo "Nocturne removed from the home folder; Haiku is back to its stock look."
 [ -n "$NOCTURNE_UNINSTALL_COPY" ] && rm -f "$0"
 
-# 6. the package, last: it removes this script too
-if [ "$keep_package" = 0 ]; then
+# 6. the package, last: it removes this script too. One in the home folder went in step 4.
+if [ "$keep_package" = 0 ] && ls /boot/system/packages/nocturne-[0-9]*.hpkg > /dev/null 2>&1; then
 	exec pkgman uninstall -y nocturne
 fi
