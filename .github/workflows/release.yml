@@ -1,0 +1,61 @@
+# The Stable release (docs/release-checklist.md): a plain tag such as v0.6.0 runs `scripts/verify
+# stable`, builds the package on the RenkuOS VM, checks it and makes the GitHub release with the
+# package, its sha256 and the reports. A check that fails creates no release. A pre-release
+# (v0.6.0-rc.1) is not matched by the tag filter and stays a manual `gh release create --prerelease`.
+#
+# It runs on the self-hosted runner of the PC that hosts the VMs. The job waits for the owner's
+# button press first (the Environment "stable" has the owner as required reviewer), because it
+# takes the VMs for over half an hour. The package never leaves that PC except as the release
+# asset: it is not a workflow artifact.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nocturne-vms
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: [self-hosted, nocturne-vms]
+    environment: stable
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The tag is on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: scripts/verify stable
+        run: scripts/verify stable
+
+      - name: The package, built on RenkuOS
+        run: |
+          minor="${TAG#v}"
+          minor="${minor%.*}"
+          version="$minor-$(git rev-list --count HEAD)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          scripts/ci/release-package "$version" release-out
+
+      - name: The release
+        run: |
+          tar czf release-out/verify-report.tar.gz verify-report
+          gh release create "$TAG" \
+            "release-out/nocturne-$VERSION-x86_64.hpkg" \
+            "release-out/nocturne-$VERSION-x86_64.hpkg.sha256" \
+            release-out/verify-report.tar.gz \
+            --verify-tag --title "Nocturne $TAG" \
+            --notes "Package $VERSION, built on RenkuOS (check-package --portable). Checked with scripts/verify stable on Haiku and RenkuOS, with an upgrade from the last release. Not checked: the install ISO, real hardware. Reports are in verify-report.tar.gz."

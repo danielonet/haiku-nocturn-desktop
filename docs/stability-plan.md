@@ -86,15 +86,15 @@ Measured on December 26, 2026: of 203 `.cpp` files, 50 are built into a test (`m
 
 - [v] A hosted job (`.github/workflows/style.yml`): `check-style`, `check-icons`, `check-tested`, `shellcheck` (warnings and worse) on `scripts/`, `install.sh`, `build.sh`; runs on pushes to `main` and pull requests. Checked by running each step by hand; the first run on GitHub is the pull request that adds it
 - [ ] A self-hosted runner on the PC that hosts the VMs (libvirt access, the ssh agent), started only for the jobs below
-- [ ] `verify.yml`: `workflow_dispatch` with a `level` input (`quick`, `full`, `stable`) and a run on every push to `main` at `quick`; the self-hosted jobs never run for pull requests from forks
-- [ ] Reports, logs and screenshots attached to the run as artifacts
+- [v] (written and linted with actionlint, December 29, 2026; the first run on GitHub needs the runner) `verify.yml`: `workflow_dispatch` with a `level` input (`quick`, `full`, `stable`) and a run on every push to `main` at `quick`; the self-hosted jobs never run for pull requests from forks
+- [v] (in `verify.yml`; packages, images and ISOs are excluded) Reports, logs and screenshots attached to the run as artifacts
 - [ ] Branch protection on `main`: the hosted job must pass; `quick` must pass before a release
 
 ## Phase 5: the Stable release
 
 - [v] Versions (written down in `docs/release-checklist.md`, not enforced by a workflow yet): a build for testing is a pre-release (`v0.6.0-rc.1`), a Stable build is a plain tag (`v0.6.0`). Only a plain tag is marked "Latest", so the README link points at a tested build
-- [ ] `release.yml`: on a plain tag, runs `stable`, builds the package on the VM, checks its sha256 and attaches it to a release together with the reports. A failing check creates no release
-- [ ] A GitHub Environment named `stable` with the owner as required reviewer, so the run waits for a button press before the RenkuOS stage
+- [v] (written and linted, December 29, 2026; its package step, `scripts/ci/release-package`, was run on the RenkuOS VM: built, `check-package --portable` passed, sha256 equal on both sides; the workflow itself has not run on GitHub) `release.yml`: on a plain tag, runs `stable`, builds the package on the VM, checks its sha256 and attaches it to a release together with the reports. A failing check creates no release
+- [ ] A GitHub Environment named `stable` with the owner as required reviewer, so the run waits for a button press. `release.yml` uses it before the whole job (`verify stable` runs Haiku and RenkuOS in one go), not between the two stages. Needs the owner in the GitHub settings
 - [v] `docs/release-checklist.md` (written December 27, 2026, for releases made by hand; `release.yml` will replace the steps it can): what the person who tags does before and after, including what stays manual (a look at the screenshots, a try of the installer on real hardware)
 - [v] The README (section Releases) says which tags are releases and which are pre-releases, and that no release has passed `stable` yet. It does not name one release as Stable until the `stable` level exists
 
