@@ -79,7 +79,7 @@ private:
 	void _ShowWindowMenu();
 	void _ShowKeymapMenu();
 	void _ShowCaptureMenu();
-	// The load meter opens Vitals, Nocturne's resource monitor, in place of the stock
+	// The load meter opens Nocturne Vitals, Nocturne's resource monitor, in place of the stock
 	// ActivityMonitor (which stays installed).
 	void _OpenVitals();
 	// Load, key map and now playing change without notifications, so they are polled.

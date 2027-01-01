@@ -47,11 +47,12 @@ if [ "$old_install" = 1 ]; then
 		pids() { ps | grep "/$1" | grep -v grep | awk '{ print $(NF - 3) }'; }
 
 		# 1. stop what runs, the watchdog first: it would start the dock again. The dock goes
-		# before the Deskbar comes back, because they share a signature
+		# before the Deskbar comes back, because they share a signature. Vitals is the older name
+		# of NocturneVitals
 		for name in NocturneWatchdog NocturneDock NocturneLauncher NocturneSettings \
 				NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer \
 				NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles \
-				NocturneFolderGuard Vitals; do
+				NocturneFolderGuard NocturneVitals Vitals; do
 			for pid in $(pids $name); do
 				kill "$pid"
 			done
@@ -78,6 +79,15 @@ if [ "$old_install" = 1 ]; then
 		if [ -f "$ub" ] && grep -q 'non-packaged/bin/nocturne_start' "$ub"; then
 			sed "s|^.*non-packaged/bin/nocturne_start.*\$|\"$bin/nocturne_start\" \&|" "$ub" \
 				> "$ub.new" && mv "$ub.new" "$ub"
+		fi
+
+		# 4. what still has the old name of NocturneVitals: its log, and its line in the
+		# launcher folders the user sorted
+		rm -f "$settings/logs/Vitals.log" "$settings/logs/Vitals.log.1"
+		groups="$settings/app-groups"
+		if [ -f "$groups" ] && grep -q '^Vitals$' "$groups"; then
+			sed 's/^Vitals$/NocturneVitals/' "$groups" > "$groups.new" \
+				&& mv "$groups.new" "$groups"
 		fi
 	fi
 	[ -n "$NOCTURNE_UNINSTALL_COPY" ] && rm -f "$0"

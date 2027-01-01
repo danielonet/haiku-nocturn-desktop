@@ -46,7 +46,7 @@ using namespace Nocturne;
 
 VitalsWindow::VitalsWindow(int32 page)
 	:
-	BWindow(BRect(100, 100, 1000, 640), "Vitals", B_TITLED_WINDOW,
+	BWindow(BRect(100, 100, 1000, 640), "Nocturne Vitals", B_TITLED_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 	fRunner(NULL),
 	fCpuCount(1),

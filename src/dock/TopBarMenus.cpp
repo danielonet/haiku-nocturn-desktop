@@ -247,7 +247,7 @@ void
 TopBarView::_OpenVitals()
 {
 	BPath path;
-	Nocturne::FindNocturneFile("apps/Nocturne/Vitals", path);
+	Nocturne::FindNocturneFile("apps/Nocturne/NocturneVitals", path);
 	entry_ref ref;
 	if (get_ref_for_path(path.Path(), &ref) == B_OK && be_roster->Launch(&ref) == B_OK)
 		return;

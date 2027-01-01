@@ -40,7 +40,7 @@ mkdir -p "$staging/boot/post-install" "$staging/apps/Nocturne" "$staging/bin" "$
 	"$staging/data/artwork/screensaver/nocturne" "$staging/data/artwork/wallpaper/nocturne" \
 	"$staging/data/deskbar/menu/Applications"
 
-cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/Vitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$built/NocturneDiskUsage" "$built/NocturneDepot" "$built/NocturneKeymap" "$built/NocturneFiles" "$built/NocturneFolderGuard" "$built/NocturneWatchdog" "$staging/apps/Nocturne/"
+cp "$built/NocturneSettings" "$built/NocturneLauncher" "$built/NocturneDock" "$built/NocturneVitals" "$built/NocturneNetwork" "$built/NocturneUpdates" "$built/NocturneCalculator" "$built/NocturnePlayer" "$built/NocturneUninstall" "$built/NocturneDiskUsage" "$built/NocturneDepot" "$built/NocturneKeymap" "$built/NocturneFiles" "$built/NocturneFolderGuard" "$built/NocturneWatchdog" "$staging/apps/Nocturne/"
 cp "$built/nocturne_apply" "$built/nocturne_look" "$built/nocturne_wallpaper" \
 	"$built/nocturne_icons" "$built/nocturne_groups" "$built/nocturne_sysicons" scripts/nocturne_start scripts/nocturne_activate scripts/nocturne_upgrade scripts/nocturne_uninstall scripts/nocturne_purge scripts/nocturne_logs scripts/nocturne_desktop scripts/nocturne_tracker scripts/nocturne_extras "$staging/bin/"
 cp "$built/NocturneDecorator" "$staging/add-ons/decorators/Nocturne"
@@ -59,7 +59,7 @@ cp packages/nocturne_desktop/desktops-renkuos/*.jpg "$staging/data/artwork/wallp
 ln -s ../../../../apps/Nocturne/NocturneSettings "$staging/data/deskbar/menu/Applications/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$staging/data/deskbar/menu/Applications/Nocturne Network"
 ln -s ../../../../apps/Nocturne/NocturneUpdates "$staging/data/deskbar/menu/Applications/Nocturne Updates"
-ln -s ../../../../apps/Nocturne/Vitals "$staging/data/deskbar/menu/Applications/Vitals"
+ln -s ../../../../apps/Nocturne/NocturneVitals "$staging/data/deskbar/menu/Applications/Nocturne Vitals"
 ln -s ../../../../apps/Nocturne/NocturneCalculator "$staging/data/deskbar/menu/Applications/Nocturne Calculator"
 ln -s ../../../../apps/Nocturne/NocturnePlayer "$staging/data/deskbar/menu/Applications/Nocturne Player"
 ln -s ../../../../apps/Nocturne/NocturneDiskUsage "$staging/data/deskbar/menu/Applications/Nocturne Disk Usage"

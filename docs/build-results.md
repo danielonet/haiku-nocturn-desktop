@@ -326,7 +326,7 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
 
 - `src/common/NocturneLog.h` (header only) is the one log for the suite: every program writes
   `~/config/settings/Nocturne/logs/NAME.log` (NocturneDock, NocturneLauncher, NocturneSettings,
-  Vitals, NocturneNetwork, NocturneUpdates, NocturneCalculator, NocturnePlayer, and the tools
+  NocturneVitals, NocturneNetwork, NocturneUpdates, NocturneCalculator, NocturnePlayer, and the tools
   nocturne_apply, _look, _wallpaper, _icons and _groups).
 - It logs: started (with the Haiku revision), ready, closed, `Log::Error` calls, exceptions with
   a stack trace, and crashes (a signal, or an uncaught exception) with the stack at the fault. A
@@ -666,3 +666,8 @@ Leftovers:
 - Checked without Haiku: the decorator and Haiku's own `Decorator.cpp` and `TabDecorator.cpp` were compiled on Linux against a stand-in for the drawing engine. After thousands of random resizes, title changes, tab slides, focus changes, stackings and flag changes, what was drawn piece by piece was compared with a full redraw. The new look matches, except for a stray row of pixels when a window is narrower than the icons of its stacked tabs. All boxes answer in their middle, also for stacks. That run found three faults, now fixed: old corner pixels after a tab moved, a knob that left part of its square empty at larger fonts, and old button pictures after a window with a header bar joined a stack.
 - Found and left alone: with a font of 15 px or more the header bar and floating windows leave one row of their wider border undrawn. The old tab look had this too.
 - Not done: nothing of this has run on Haiku. `scripts/verify full` is needed, with a look at clicks on the boxes, a drag of a tab onto another window, a resize at the right edge and the icons of stacked tabs.
+
+## Vitals is now Nocturne Vitals
+
+- The program is `NocturneVitals` and its window, its entry in the Applications menu and its log say Nocturne Vitals, like the other apps. The signature stays `application/x-vnd.Nocturne-Vitals`, so a dock pin keeps working, and the source files keep their names, as in Keymap.
+- An update over an older version: `nocturne_uninstall --old-install` stops a running `Vitals`, deletes its log and renames its line in the launcher folders the user sorted (`app-groups`). The launcher replaces its own shortcut when it finds the old program gone.

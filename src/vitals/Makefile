@@ -1,12 +1,12 @@
 ROOT ?= ../..
 include $(ROOT)/src/Makefile.common
-all: Vitals
+all: NocturneVitals
 SOURCES = Vitals.cpp VitalsApp.cpp VitalsWindow.cpp VitalsFormat.cpp VitalsDrawing.cpp History.cpp \
 	GraphView.cpp StatsView.cpp SidebarItem.cpp ProcessItem.cpp ProcessRow.cpp ProcessHeader.cpp \
 	FileSystemsView.cpp VitalsSampling.cpp AppItem.cpp AppsPanel.cpp InstalledApps.cpp $(ROOT)/src/common/NocturneDrawing.cpp \
 	$(ROOT)/src/common/NocturneFormat.cpp
 
-Vitals: $(SOURCES) Vitals.rdef
+NocturneVitals: $(SOURCES) Vitals.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) -lbe -lbnetapi -ltracker
 	rc -o Vitals.rsrc Vitals.rdef && xres -o $@ Vitals.rsrc && mimeset -f $@
 test: VitalsTest VitalsWindowsTest
@@ -21,4 +21,4 @@ VitalsWindowsTest: VitalsWindowsTest.cpp $(filter-out Vitals.cpp,$(SOURCES))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lbe -lbnetapi -ltracker
 
 clean:
-	rm -f Vitals Vitals.rsrc VitalsTest VitalsWindowsTest
+	rm -f NocturneVitals Vitals.rsrc VitalsTest VitalsWindowsTest
