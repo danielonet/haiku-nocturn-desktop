@@ -19,6 +19,7 @@
 #include "TabDecorator.h"
 #include "DecorManager.h"
 #include "NocturneHeader.h"
+#include "NocturneTab.h"
 
 
 class Desktop;
@@ -47,6 +48,10 @@ public:
 
 	virtual	Region				RegionAt(BPoint where, int32& tab) const;
 
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				Draw();
+	virtual	void				DrawMinimize(int32 tabIndex);
+
 protected:
 	virtual	void				_GetButtonSizeAndOffset(const BRect& tabRect,
 									float* offset, float* size,
@@ -59,6 +64,9 @@ protected:
 									BRegion* updateRegion = NULL);
 	virtual	void				_MoveBy(BPoint offset);
 	virtual	void				_ResizeBy(BPoint offset, BRegion* dirty);
+	virtual	bool				_AddTab(DesktopSettings& settings, int32 index,
+									BRegion* updateRegion = NULL);
+	virtual	bool				_RemoveTab(int32 index, BRegion* updateRegion = NULL);
 	virtual	bool				_MoveTab(int32 from, int32 to, bool isMoving,
 									BRegion* updateRegion = NULL);
 
@@ -84,6 +92,12 @@ private:
 				GLYPH_MINIMIZE
 			};
 
+			enum ButtonStyle {
+				BUTTON_IN_TAB,
+				BUTTON_IN_BAR,
+				BUTTON_APART
+			};
+
 			rgb_color			fBodyColor;
 			rgb_color			fPrimaryTextColor;
 			bool				fHeaderBar;
@@ -94,26 +108,50 @@ private:
 			bool				_InResizeTriangle(BPoint where) const;
 			rgb_color			_ResizeWedgeColor(bool focus) const;
 			bool				_IsHeader(const Decorator::Tab* tab) const;
-			int32				_HeaderExtra(const Decorator::Tab* tab) const;
+			int32				_ButtonExtra(const Decorator::Tab* tab) const;
+			ButtonStyle			_GetButtonStyle(const Decorator::Tab* tab) const;
 			rgb_color			_HeaderBarColor(bool focus) const;
 			void				_GetHeaderColors(Component component, uint8 highlight,
 									ComponentColors _colors, bool focus) const;
 			void				_PlaceButtonsInBar(Decorator::Tab* tab);
 			void				_DrawHeaderBar(Decorator::Tab* tab, BRect invalid);
 			void				_DrawHeaderIcon(Decorator::Tab* tab);
+			void				_DrawAppIcon(team_id team, const BRect& target,
+									const ComponentColors& colors);
 			void				_FindClientTeam();
+			team_id				_ClientTeam(const Decorator::Tab* tab) const;
 			void				_DrawHeaderGlyph(DrawingEngine* engine, const BRect rect,
 									bool down, const ComponentColors& colors, Glyph glyph);
 
-			void				_PlaceButtonsLeft();
-			void				_PlaceButtonsLeft(Decorator::Tab* tab);
+			bool				_HasButtonsApart(const Decorator::Tab* tab) const;
+			bool				_HasWideFrame() const;
+			bool				_TabCoversCorner(bool right) const;
+			void				_GetWideFrameColors(Component component, uint8 highlight,
+									ComponentColors _colors, bool focus) const;
+			Nocturne::TabButtons	_MakeTabButtons() const;
+			BRect				_ButtonsApartRect() const;
+			void				_FitTabs();
+			void				_PlaceButtonsApart(Decorator::Tab* tab);
+			void				_DrawTabWithIcon(Decorator::Tab* tab);
+			void				_DrawWideFrame(const BRect& invalid);
+			void				_DrawKnobInFrame();
+			void				_DrawButtonsApart(const BRect& invalid);
+			void				_DrawUnusedButton(Decorator::Tab* tab, const BRect& rect,
+									Glyph glyph);
+			void				_DrawApartGlyph(DrawingEngine* engine, const BRect& rect,
+									bool down, const ComponentColors& colors, Glyph glyph);
+			void				_IncludeButtonsStrip(BRegion* updateRegion) const;
+			void				_IncludeFrameCorners(BRegion* updateRegion) const;
+
+			void				_PlaceButtons();
+			void				_PlaceButtons(Decorator::Tab* tab);
 
  			void				_DrawButtonBitmap(ServerBitmap* bitmap,
  									bool direct, BRect rect);
 			void				_DrawBlendedRect(DrawingEngine *engine,
 									const BRect rect, bool down,
 									const ComponentColors& colors,
-									Glyph glyph, bool header);
+									Glyph glyph, ButtonStyle style);
 			ServerBitmap*		_GetBitmapForButton(Decorator::Tab* tab,
 									Glyph glyph, bool down, int32 width,
 									int32 height);

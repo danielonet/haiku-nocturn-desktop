@@ -30,6 +30,7 @@
 #include "NocturneSettings.h"
 #include "NocturneSystem.h"
 #include "NocturneScreenFit.h"
+#include "NocturneTab.h"
 #include "NocturneTest.h"
 #include "NocturneUpdates.h"
 #include "NocturneWeather.h"
@@ -795,6 +796,57 @@ TestWindowHeader()
 
 
 static void
+TestWindowTab()
+{
+	// a window 400 px wide, with a tab 23 px high
+	TabButtons buttons = MakeTabButtons(100, 499, 50, 72, 1.0f, true, true, true);
+	NOCTURNE_CHECK(buttons.close == BRect(474, 52, 497, 69));
+	NOCTURNE_CHECK(buttons.zoom == BRect(446, 52, 469, 69));
+	NOCTURNE_CHECK(buttons.minimize == BRect(418, 52, 441, 69));
+	NOCTURNE_CHECK(buttons.left == 418);
+	NOCTURNE_CHECK(TabRoom(100, 499, buttons.left, 1.0f) == 307);
+
+	// a button the window lacks leaves its place to the next one
+	buttons = MakeTabButtons(100, 499, 50, 72, 1.0f, true, false, true);
+	NOCTURNE_CHECK(!buttons.zoom.IsValid());
+	NOCTURNE_CHECK(buttons.minimize == BRect(446, 52, 469, 69));
+
+	// without buttons the tab may use the whole width
+	buttons = MakeTabButtons(100, 499, 50, 72, 1.0f, false, false, false);
+	NOCTURNE_CHECK(!buttons.close.IsValid());
+	NOCTURNE_CHECK(!buttons.minimize.IsValid());
+	NOCTURNE_CHECK(TabRoom(100, 499, buttons.left, 1.0f) == 399);
+
+	// the boxes stay inside the rows of a low tab, and a tiny window has no room under zero
+	buttons = MakeTabButtons(0, 50, 10, 22, 1.0f, true, true, true);
+	NOCTURNE_CHECK(buttons.close.top > 10 && buttons.close.bottom < 22);
+	NOCTURNE_CHECK(TabRoom(0, 50, buttons.left, 1.0f) == 0);
+
+	// the wanted width leaves the title exactly its own width
+	NOCTURNE_CHECK(TabTitleLeft(0, 1.0f) == 31);
+	float wanted = WantedTabWidth(80.3f, 1.0f);
+	NOCTURNE_CHECK(TabTitleRight(wanted, 1.0f) - TabTitleLeft(0, 1.0f) == 81);
+	NOCTURNE_CHECK(LeastTabWidth(1.0f) == 32);
+
+	// the widest tab gives way first
+	float widths[3] = {60, 200, 90};
+	FitTabWidths(widths, 3, 250, 32);
+	NOCTURNE_CHECK(widths[0] == 60 && widths[1] == 100 && widths[2] == 90);
+
+	// tabs that fit stay as they are
+	FitTabWidths(widths, 3, 250, 32);
+	NOCTURNE_CHECK(widths[0] == 60 && widths[1] == 100 && widths[2] == 90);
+
+	// equal tabs share the room, down to the least width
+	float equal[3] = {100, 100, 100};
+	FitTabWidths(equal, 3, 200, 32);
+	NOCTURNE_CHECK(equal[0] == 66 && equal[1] == 66 && equal[2] == 66);
+	FitTabWidths(equal, 3, 30, 32);
+	NOCTURNE_CHECK(equal[0] == 32 && equal[1] == 32 && equal[2] == 32);
+}
+
+
+static void
 TestScreenFit()
 {
 	// a small screen of 1024 by 600: the usable part is smaller than the screen
@@ -855,6 +907,7 @@ main()
 	TestAppFolders();
 	TestSystemFlavor();
 	TestWindowHeader();
+	TestWindowTab();
 	TestScreenFit();
 
 	BString command("rm -rf '");

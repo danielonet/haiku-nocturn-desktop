@@ -13,8 +13,8 @@
 class ServerBitmap;
 
 
-// The icons of the apps whose windows have a header bar. The decorator runs inside app_server, which
-// must not ask the registrar or the mime database anything, so the icon is read straight from the
+// The icons of the apps, for the tab or header bar of their windows. The decorator runs inside
+// app_server, which must not ask the registrar or the mime database anything, so the icon is read straight from the
 // attributes of the app's file. An icon is read once and kept for the life of app_server.
 class AppIconCache {
 public:
