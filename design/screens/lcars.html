@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Trek LCARS Work Stream — Haiku OS Laptop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0b0b12;
+      --panel-2: #14141f;
+      --c-lavender: #cc99cc;
+      --c-purple: #9966cc;
+      --c-amber: #ff9900;
+      --c-gold: #ffcc66;
+      --c-blue: #9999ff;
+      --c-peach: #ff9966;
+      --c-rose: #cc6699;
+      --text: #ffe5cc;
+      --muted: #9b95b8;
+      --active-glow: #ffcc66;
+    }
+
+    body[data-theme="voyager"] {
+      --c-lavender: #99ccff;
+      --c-purple: #6666cc;
+      --c-amber: #ff9966;
+      --c-gold: #66cccc;
+      --c-blue: #9999ff;
+      --c-peach: #ffcc99;
+      --c-rose: #cc99cc;
+      --text: #dff6ff;
+      --muted: #8fb3cc;
+      --active-glow: #66cccc;
+    }
+
+    body[data-theme="haiku"] {
+      --c-lavender: #6699cc;
+      --c-purple: #336699;
+      --c-amber: #ff9900;
+      --c-gold: #ffdd00;
+      --c-blue: #88aacc;
+      --c-peach: #ffaa44;
+      --c-rose: #cc6633;
+      --text: #fff3e0;
+      --muted: #a8b5c2;
+      --active-glow: #ffdd00;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Antonio', system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .font-mono-ui { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .lcars-pill {
+      border-radius: 9999px;
+      text-transform: uppercase;
+      font-weight: 700;
+      transition: filter 0.14s ease, transform 0.08s ease;
+    }
+    .lcars-pill:hover { filter: brightness(1.16); }
+    .lcars-pill:active { transform: scale(0.97); }
+
+    .lcars-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .lcars-scroll::-webkit-scrollbar-track { background: #09090f; }
+    .lcars-scroll::-webkit-scrollbar-thumb { background: var(--c-purple); border-radius: 9999px; }
+
+    .stage-enter {
+      animation: stageIn 0.2s ease-out;
+    }
+    @keyframes stageIn {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .bg-grid {
+      background-color: #000;
+      background-image:
+        linear-gradient(rgba(153,153,255,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(153,153,255,0.045) 1px, transparent 1px);
+      background-size: 38px 38px;
+    }
+
+    .eq-bar {
+      width: 10px;
+      border-radius: 4px;
+      transition: height 0.16s ease;
+    }
+    .spark-bar {
+      width: 5px;
+      border-radius: 2px;
+      transition: height 0.24s ease;
+    }
+
+    .toggle-btn {
+      width: 44px;
+      height: 24px;
+      border-radius: 9999px;
+      padding: 2px;
+      background: rgba(255,255,255,0.14);
+      transition: background 0.15s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .toggle-btn.on { background: var(--c-gold); }
+    .toggle-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #000;
+      transition: transform 0.15s ease;
+    }
+    .toggle-btn.on .toggle-dot { transform: translateX(20px); }
+  </style>
+  <!-- Utility classes, generated once with Tailwind CSS 3.4.17 (MIT) so the page needs no CDN. -->
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.relative{position:relative}.inset-0{inset:0}.right-5{right:1.25rem}.top-\[82px\]{top:82px}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\[999\]{z-index:999}.col-span-4{grid-column:span 4/span 4}.mx-auto{margin-left:auto;margin-right:auto}.my-0\.5{margin-top:.125rem;margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-24{height:6rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-\[36px\]{height:36px}.h-\[54px\]{height:54px}.h-full{height:100%}.h-screen{height:100vh}.min-h-0{min-height:0}.min-h-\[64px\]{min-height:64px}.w-11{width:2.75rem}.w-12{width:3rem}.w-16{width:4rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-4{width:1rem}.w-6{width:1.5rem}.w-\[74px\]{width:74px}.w-full{width:100%}.w-screen{width:100vw}.min-w-0{min-width:0}.min-w-\[126px\]{min-width:126px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.rotate-180{--tw-rotate:180deg}.rotate-180,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.select-text{-webkit-user-select:text;-moz-user-select:text;user-select:text}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.content-start{align-content:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-\[2px\]{gap:2px}.gap-\[3px\]{gap:3px}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-\[2px\]{border-radius:2px}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:.75rem}.rounded-b-\[20px\]{border-bottom-right-radius:20px;border-bottom-left-radius:20px}.rounded-l-full{border-top-left-radius:9999px;border-bottom-left-radius:9999px}.rounded-r-\[6px\]{border-top-right-radius:6px;border-bottom-right-radius:6px}.rounded-r-full{border-top-right-radius:9999px;border-bottom-right-radius:9999px}.rounded-r-lg{border-top-right-radius:.5rem;border-bottom-right-radius:.5rem}.rounded-t-\[6px\]{border-top-left-radius:6px;border-top-right-radius:6px}.rounded-bl-\[8px\]{border-bottom-left-radius:8px}.rounded-bl-full{border-bottom-left-radius:9999px}.rounded-tl-\[26px\]{border-top-left-radius:26px}.border{border-width:1px}.border-2{border-width:2px}.border-b-2{border-bottom-width:2px}.border-t{border-top-width:1px}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-\[\#040407\]{--tw-bg-opacity:1;background-color:rgb(4 4 7/var(--tw-bg-opacity,1))}.bg-\[\#06060b\]{--tw-bg-opacity:1;background-color:rgb(6 6 11/var(--tw-bg-opacity,1))}.bg-\[\#08080e\]{--tw-bg-opacity:1;background-color:rgb(8 8 14/var(--tw-bg-opacity,1))}.bg-\[\#0f0f18\]{--tw-bg-opacity:1;background-color:rgb(15 15 24/var(--tw-bg-opacity,1))}.bg-\[\#101018\]{--tw-bg-opacity:1;background-color:rgb(16 16 24/var(--tw-bg-opacity,1))}.bg-\[\#10101a\]{--tw-bg-opacity:1;background-color:rgb(16 16 26/var(--tw-bg-opacity,1))}.bg-\[\#12121d\]{--tw-bg-opacity:1;background-color:rgb(18 18 29/var(--tw-bg-opacity,1))}.bg-\[\#14141f\]{--tw-bg-opacity:1;background-color:rgb(20 20 31/var(--tw-bg-opacity,1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/25{background-color:rgba(0,0,0,.25)}.bg-black\/95{background-color:rgba(0,0,0,.95)}.bg-transparent{background-color:transparent}.bg-white\/10{background-color:hsla(0,0%,100%,.1)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-\[2px\]{padding-top:2px;padding-bottom:2px}.pb-1{padding-bottom:.25rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pl-1{padding-left:.25rem}.pr-2\.5{padding-right:.625rem}.pr-4{padding-right:1rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-\[14px\]{font-size:14px}.text-\[17px\]{font-size:17px}.text-\[19px\]{font-size:19px}.text-\[20px\]{font-size:20px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.05em\]{letter-spacing:.05em}.tracking-\[0\.06em\]{letter-spacing:.06em}.tracking-\[0\.16em\]{letter-spacing:.16em}.tracking-\[0\.2em\]{letter-spacing:.2em}.tracking-wider{letter-spacing:.05em}.text-\[\#ff9966\]{--tw-text-opacity:1;color:rgb(255 153 102/var(--tw-text-opacity,1))}.text-\[\#ffcc66\]{--tw-text-opacity:1;color:rgb(255 204 102/var(--tw-text-opacity,1))}.text-\[\#ffe5cc\]{--tw-text-opacity:1;color:rgb(255 229 204/var(--tw-text-opacity,1))}.text-\[var\(--muted\)\]{color:var(--muted)}.text-black{--tw-text-opacity:1;color:rgb(0 0 0/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.accent-\[\#ff9900\]{accent-color:#f90}.opacity-0{opacity:0}.opacity-55{opacity:.55}.opacity-60{opacity:.6}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.hover\:bg-\[\#1a1a29\]:hover{--tw-bg-opacity:1;background-color:rgb(26 26 41/var(--tw-bg-opacity,1))}.hover\:bg-\[\#1c1c2c\]:hover{--tw-bg-opacity:1;background-color:rgb(28 28 44/var(--tw-bg-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:brightness-110:hover{--tw-brightness:brightness(1.1);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.group:hover .group-hover\:text-\[\#ffcc66\]{--tw-text-opacity:1;color:rgb(255 204 102/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:inline-flex{display:inline-flex}.sm\:w-64{width:16rem}.sm\:flex-initial{flex:0 1 auto}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:p-5{padding:1.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (min-width:1280px){.xl\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}</style>
+</head>
+<body class="bg-grid flex flex-col w-screen h-screen overflow-hidden select-none" data-theme="tng">
+
+  <!-- ===================== 1. TOP GENERAL PC STATUS BAR ===================== -->
+  <header class="shrink-0 px-2 pt-2 pb-1 z-30">
+    <div class="flex items-stretch gap-1.5 min-h-[64px]">
+      <!-- Top-Left Elbow (also opens START • ALL APPS) -->
+      <button onclick="toggleLauncher()" class="rounded-tl-[26px] rounded-bl-[8px] rounded-r-[6px] flex items-center gap-2.5 px-4 py-1.5 text-black shrink-0 hover:brightness-110 transition" style="background: var(--c-lavender);">
+        <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="#000">
+          <path d="M17.5 3C11 3 5.5 7.5 4 14.5c-.5 2.3.2 4.7 1.7 6.5 1.1-2.5 3.2-4.8 6-6.2-1.8 1.9-3.1 4.1-3.8 6.4 3.5.3 7.2-1.1 9.6-4.1C20 13.9 20.6 8.6 19.5 3.4c-.6-.3-1.3-.4-2-.4z"/>
+        </svg>
+        <div class="text-left leading-none">
+          <div class="text-[10px] font-bold tracking-[0.16em] opacity-80">HAIKU OS R1/β5</div>
+          <div class="text-[19px] font-bold tracking-[0.05em]">LCARS STREAM</div>
+        </div>
+      </button>
+
+      <!-- Telemetry Cards: CPU, RAM, DISK, NETWORK -->
+      <div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-1.5 min-w-0">
+        <button onclick="openApp('ActivityMonitor')" class="text-left bg-[#0f0f18] border rounded-xl px-3 py-1.5 flex flex-col justify-between hover:brightness-110 transition" style="border-color: var(--c-gold);">
+          <div class="flex justify-between items-center text-[11px] font-bold">
+            <span style="color: var(--c-gold);">CPU • 8-CORE</span>
+            <span id="stat-cpu-pct" class="font-mono-ui text-[11px]" style="color: var(--c-gold);">31%</span>
+          </div>
+          <div id="stat-cpu-bars" class="grid gap-[3px] h-2.5 my-0.5" style="grid-template-columns: repeat(12, 1fr);"></div>
+          <div class="text-[9px] font-mono-ui text-[var(--muted)] truncate">41°C • 3.2 GHz • x86_64</div>
+        </button>
+
+        <button onclick="openApp('ActivityMonitor')" class="text-left bg-[#0f0f18] border rounded-xl px-3 py-1.5 flex flex-col justify-between hover:brightness-110 transition" style="border-color: var(--c-lavender);">
+          <div class="flex justify-between items-center text-[11px] font-bold">
+            <span style="color: var(--c-lavender);">MEMORY • RAM</span>
+            <span id="stat-ram-pct" class="font-mono-ui text-[11px]" style="color: var(--c-lavender);">30%</span>
+          </div>
+          <div id="stat-ram-bars" class="grid gap-[3px] h-2.5 my-0.5" style="grid-template-columns: repeat(12, 1fr);"></div>
+          <div id="stat-ram-detail" class="text-[9px] font-mono-ui text-[var(--muted)] truncate">2.4 / 8.0 GiB ACTIVE</div>
+        </button>
+
+        <button onclick="openApp('DiskUsage')" class="text-left bg-[#0f0f18] border rounded-xl px-3 py-1.5 flex flex-col justify-between hover:brightness-110 transition" style="border-color: var(--c-amber);">
+          <div class="flex justify-between items-center text-[11px] font-bold">
+            <span style="color: var(--c-amber);">DISK • /boot BFS</span>
+            <span class="font-mono-ui text-[11px]" style="color: var(--c-amber);">61%</span>
+          </div>
+          <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden my-0.5">
+            <div class="h-full rounded-full" style="width: 61%; background: linear-gradient(90deg, var(--c-gold), var(--c-amber));"></div>
+          </div>
+          <div class="text-[9px] font-mono-ui text-[var(--muted)] truncate">78.2 / 128 GB (49.8 FREE)</div>
+        </button>
+
+        <button onclick="openApp('NetworkStatus')" class="text-left bg-[#0f0f18] border rounded-xl px-3 py-1.5 flex flex-col justify-between hover:brightness-110 transition" style="border-color: var(--c-blue);">
+          <div class="flex justify-between items-center text-[11px] font-bold">
+            <span style="color: var(--c-blue);">NET • wlan0</span>
+            <span class="px-1.5 rounded-full text-[9px] text-black" style="background: var(--c-blue);">96%</span>
+          </div>
+          <div class="flex items-end justify-between gap-2 h-4 my-0.5">
+            <div id="stat-net-spark" class="flex items-end gap-[2px] h-full"></div>
+            <div id="stat-net-rate" class="text-[9px] font-mono-ui text-right leading-tight" style="color: var(--c-peach);">RX 420 KB/s<br/>TX 118 KB/s</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Stardate & Clock -->
+      <div class="flex flex-col justify-center items-end px-4 rounded-r-full text-black shrink-0 min-w-[126px]" style="background: var(--c-amber);">
+        <span id="stat-stardate" class="text-[11px] font-bold tracking-wider">SD 80002.7</span>
+        <span id="stat-clock" class="text-[20px] font-bold leading-none tracking-wider">21:49:00</span>
+      </div>
+    </div>
+
+    <!-- LCARS Accent Rail -->
+    <div class="flex items-center gap-1.5 mt-1 h-1.5">
+      <div class="w-24 h-full rounded-bl-full" style="background: var(--c-purple);"></div>
+      <div class="flex-1 h-full rounded-full" style="background: var(--c-blue); opacity: 0.45;"></div>
+      <div class="w-16 h-full rounded-full" style="background: var(--c-peach);"></div>
+      <div class="w-28 h-full rounded-r-full" style="background: var(--c-gold);"></div>
+    </div>
+  </header>
+
+  <!-- ===================== 2. MAIN NO-OVERLAP WORK STREAM STAGE ===================== -->
+  <main class="flex-1 flex min-h-0 px-2 py-1 gap-2 overflow-hidden">
+    <!-- Left Vertical LCARS Spine -->
+    <aside class="w-[74px] shrink-0 flex flex-col gap-1.5">
+      <button onclick="goHome()" id="spine-home" class="lcars-pill py-2 px-1 text-[11px] text-black leading-tight" style="background: var(--c-gold);">
+        HOME<br/><span class="text-[9px] opacity-75">BRIDGE</span>
+      </button>
+      <button onclick="openApp('Terminal')" class="lcars-pill py-2 px-1 text-[10px] text-black" style="background: var(--c-blue);">TERM</button>
+      <button onclick="openApp('Tracker')" class="lcars-pill py-2 px-1 text-[10px] text-black" style="background: var(--c-peach);">FILES</button>
+      <button onclick="openApp('StyledEdit')" class="lcars-pill py-2 px-1 text-[10px] text-black" style="background: var(--c-lavender);">EDIT</button>
+      <button onclick="openApp('MediaPlayer')" class="lcars-pill py-2 px-1 text-[10px] text-black" style="background: var(--c-purple);">MEDIA</button>
+      <button onclick="openApp('WebPositive')" class="lcars-pill py-2 px-1 text-[10px] text-black" style="background: var(--c-rose);">WEB</button>
+      <div class="flex-1 rounded-b-[20px] rounded-t-[6px] flex flex-col items-center justify-end pb-3 text-[10px] font-bold tracking-[0.2em]" style="background: color-mix(in srgb, var(--c-purple) 28%, transparent); color: var(--c-lavender);">
+        <span class="rotate-180" style="writing-mode: vertical-rl;">SINGLE STAGE</span>
+      </div>
+    </aside>
+
+    <!-- Single-Focus Active Viewport (NO OVERLAPPING WINDOWS) -->
+    <section class="flex-1 min-w-0 min-h-0 flex flex-col bg-[#08080e] border-2 rounded-2xl overflow-hidden relative" style="border-color: var(--active-glow);">
+      <!-- Active Stage Header -->
+      <div class="shrink-0 flex items-center justify-between px-4 py-1.5 text-black" id="stage-header" style="background: var(--c-lavender);">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="stage-step-badge" class="font-mono-ui text-[11px] font-bold px-2 py-0.5 rounded-full bg-black" style="color: var(--c-gold);">BRIDGE</span>
+          <h1 id="stage-title" class="text-[20px] font-bold tracking-[0.06em] truncate leading-none">HOME / BRIDGE</h1>
+          <span id="stage-cat" class="hidden sm:inline text-[11px] font-bold opacity-80 uppercase">WORK STREAM READY</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="stage-prev-btn" onclick="stepStream(-1)" class="lcars-pill px-2.5 py-0.5 text-[11px] bg-black text-[#ffcc66]">◀ PREV</button>
+          <button id="stage-next-btn" onclick="stepStream(1)" class="lcars-pill px-2.5 py-0.5 text-[11px] bg-black text-[#ffcc66]">NEXT ▶</button>
+          <button id="stage-close-btn" onclick="closeActiveApp()" class="lcars-pill px-2.5 py-0.5 text-[11px] bg-black text-[#ff9966] hidden">CLOSE ✕</button>
+        </div>
+      </div>
+
+      <!-- Stage Content Container -->
+      <div id="stage-body" class="flex-1 min-h-0 overflow-y-auto lcars-scroll p-4 stage-enter"></div>
+
+      <!-- Stage Bottom Accent Bar -->
+      <div class="h-2 shrink-0 flex gap-1.5 bg-black px-2 py-[2px]">
+        <div class="w-20 rounded-full" style="background: var(--c-amber);"></div>
+        <div class="flex-1 rounded-full" style="background: var(--c-purple); opacity: 0.45;"></div>
+        <div class="w-24 rounded-full" style="background: var(--c-gold);"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== 3. PERSISTENT WORK STREAM BAR + START BUTTON ===================== -->
+  <footer class="shrink-0 h-[54px] flex items-center gap-2 px-2 pb-2 pt-1 bg-black border-t border-white/10 z-40">
+    <!-- Prominent START • ALL APPS Button -->
+    <button id="start-btn" onclick="toggleLauncher()" class="lcars-pill h-full px-4 text-black text-[14px] flex items-center gap-2 shrink-0" style="background: linear-gradient(90deg, var(--c-amber), var(--c-gold)); box-shadow: 0 0 12px color-mix(in srgb, var(--c-amber) 55%, transparent);">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#000"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7L12 2z"/></svg>
+      <span>START • ALL <span id="app-count-badge">67</span> APPS</span>
+    </button>
+
+    <!-- Flow Prev -->
+    <button onclick="stepStream(-1)" title="Previous App in Stream" class="lcars-pill h-[36px] px-3 text-black text-xs shrink-0" style="background: var(--c-blue);">◀</button>
+
+    <!-- Connected Work Stream Pipeline -->
+    <div id="work-stream-bar" class="flex-1 min-w-0 h-full flex items-center gap-1 overflow-x-auto lcars-scroll px-1"></div>
+
+    <!-- Flow Next -->
+    <button onclick="stepStream(1)" title="Next App in Stream" class="lcars-pill h-[36px] px-3 text-black text-xs shrink-0" style="background: var(--c-blue);">▶</button>
+
+    <!-- Stream Actions -->
+    <button onclick="clearStream()" title="Clear Work Stream" class="hidden sm:inline-flex lcars-pill h-[36px] px-3 text-black text-[11px] shrink-0 items-center" style="background: var(--c-rose);">CLEAR</button>
+  </footer>
+
+  <!-- ===================== 4. FULL-SCREEN LCARS ALL-APPS LAUNCHER OVERLAY ===================== -->
+  <div id="launcher-overlay" class="fixed inset-0 z-50 bg-black/95 hidden flex-col p-3 sm:p-5">
+    <!-- Top Elbow Bar -->
+    <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2" style="border-color: var(--c-lavender);">
+      <div class="flex items-center gap-3">
+        <div class="rounded-l-full rounded-r-lg px-5 py-2 text-black font-bold text-xl leading-none" style="background: var(--c-lavender);">
+          HAIKU OS • ALL APPLICATIONS
+        </div>
+        <span id="launcher-shown-count" class="font-mono-ui text-xs px-3 py-1 rounded-full bg-[#14141f]" style="color: var(--c-gold);">67 / 67</span>
+      </div>
+
+      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+        <input id="launcher-search" type="text" oninput="renderLauncher()" placeholder="Search Haiku apps..." class="w-full sm:w-64 bg-[#12121d] border-2 rounded-full px-4 py-1.5 text-sm font-mono-ui text-white outline-none" style="border-color: var(--c-blue);" />
+        <button onclick="toggleLauncher(false)" class="lcars-pill px-5 py-2 text-black text-sm shrink-0" style="background: var(--c-amber);">CLOSE ✕</button>
+      </div>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div id="launcher-cats" class="shrink-0 flex items-center gap-1.5 py-3 overflow-x-auto lcars-scroll"></div>
+
+    <!-- Apps Grid -->
+    <div id="launcher-grid" class="flex-1 min-h-0 overflow-y-auto lcars-scroll grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 content-start pb-4" style="grid-auto-rows: max-content;"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="lcars-toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed right-5 z-[999] text-black font-bold uppercase text-xs px-4 py-1.5 rounded-full tracking-wider" style="bottom: 72px; background: var(--c-gold);">READY</div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE HAIKU OS APP CATALOG (67 native apps across 6 categories)
+    // =========================================================================
+    const CAT_COLORS = {
+      'System & Utilities': '--c-gold',
+      'Files & Productivity': '--c-peach',
+      'Internet & Network': '--c-blue',
+      'Media & Sound': '--c-lavender',
+      'Preferences': '--c-purple',
+      'Games & Fun': '--c-rose'
+    };
+
+    const APP_CATALOG = [
+      // System & Utilities (17)
+      { id: 'Terminal', cat: 'System & Utilities', desc: 'Native Haiku Bash command-line shell' },
+      { id: 'ActivityMonitor', cat: 'System & Utilities', desc: 'Live CPU, memory, and disk telemetry charts' },
+      { id: 'Pulse', cat: 'System & Utilities', desc: 'Per-core CPU load monitor & toggle' },
+      { id: 'ProcessController', cat: 'System & Utilities', desc: 'Inspect and control running Haiku teams' },
+      { id: 'DiskUsage', cat: 'System & Utilities', desc: 'Visual /boot BFS storage breakdown' },
+      { id: 'DriveSetup', cat: 'System & Utilities', desc: 'Partition manager and BFS volume utility' },
+      { id: 'Installer', cat: 'System & Utilities', desc: 'Install Haiku OS onto target BFS volume' },
+      { id: 'HaikuDepot', cat: 'System & Utilities', desc: 'Browse and install HPKG packages' },
+      { id: 'SoftwareUpdater', cat: 'System & Utilities', desc: 'Check and apply Haiku system updates' },
+      { id: 'BootManager', cat: 'System & Utilities', desc: 'Configure multi-OS boot menu entries' },
+      { id: 'DeskCalc', cat: 'System & Utilities', desc: 'Working scientific & standard calculator' },
+      { id: 'CharacterMap', cat: 'System & Utilities', desc: 'Browse Unicode glyphs and copy symbols' },
+      { id: 'Magnify', cat: 'System & Utilities', desc: 'Screen pixel zoom & color inspector' },
+      { id: 'ScreenSaver', cat: 'System & Utilities', desc: 'Configure LCARS starfield screen savers' },
+      { id: 'PowerStatus', cat: 'System & Utilities', desc: 'Laptop battery health & power profile' },
+      { id: 'Time', cat: 'System & Utilities', desc: 'System clock, NTP sync, and timezone' },
+      { id: 'Devices', cat: 'System & Utilities', desc: 'Hardware PCI/USB device tree explorer' },
+
+      // Files & Productivity (13)
+      { id: 'Tracker', cat: 'Files & Productivity', desc: 'Haiku file manager with BFS navigation' },
+      { id: 'StyledEdit', cat: 'Files & Productivity', desc: 'Working text editor with live scratchpad' },
+      { id: 'Pe', cat: 'Files & Productivity', desc: 'Programmer’s text editor with syntax view' },
+      { id: 'TextSearch', cat: 'Files & Productivity', desc: 'Fast grep search across BFS folders' },
+      { id: 'Expander', cat: 'Files & Productivity', desc: 'Extract ZIP, TAR, GZ, and HPKG archives' },
+      { id: 'People', cat: 'Files & Productivity', desc: 'Contact manager using BFS attributes' },
+      { id: 'Mail', cat: 'Files & Productivity', desc: 'Native Haiku e-mail client & inbox' },
+      { id: 'WonderBrush', cat: 'Files & Productivity', desc: 'Vector & raster graphics studio' },
+      { id: 'ShowImage', cat: 'Files & Productivity', desc: 'Fast image viewer and basic crop tool' },
+      { id: 'Screenshot', cat: 'Files & Productivity', desc: 'Capture full screen or active stage' },
+      { id: 'Icon-O-Matic', cat: 'Files & Productivity', desc: 'Haiku HVIF vector icon editor' },
+      { id: 'FontDemo', cat: 'Files & Productivity', desc: 'Preview installed font families & sizes' },
+      { id: 'BePDF', cat: 'Files & Productivity', desc: 'Lightweight PDF document viewer' },
+
+      // Internet & Network (8)
+      { id: 'WebPositive', cat: 'Internet & Network', desc: 'Native WebKit browser for Haiku OS' },
+      { id: 'NetworkStatus', cat: 'Internet & Network', desc: 'Live wlan0 signal, IP & RX/TX status' },
+      { id: 'RemoteDesktop', cat: 'Internet & Network', desc: 'VNC/RDP remote workstation session' },
+      { id: 'SerialConnect', cat: 'Internet & Network', desc: 'RS-232/USB serial console terminal' },
+      { id: 'PoorMan', cat: 'Internet & Network', desc: 'Minimal built-in HTTP web server' },
+      { id: 'Vision', cat: 'Internet & Network', desc: 'Classic Haiku IRC chat client' },
+      { id: 'Beam', cat: 'Internet & Network', desc: 'Multi-account mail & news reader' },
+      { id: 'Caya', cat: 'Internet & Network', desc: 'Multi-protocol instant messaging client' },
+
+      // Media & Sound (6)
+      { id: 'MediaPlayer', cat: 'Media & Sound', desc: 'Audio/video deck with live equalizer' },
+      { id: 'SoundRecorder', cat: 'Media & Sound', desc: 'Capture audio from mic or line-in' },
+      { id: 'CodyCam', cat: 'Media & Sound', desc: 'Webcam capture & FTP snapshot tool' },
+      { id: 'TV', cat: 'Media & Sound', desc: 'Tuner stream & video input monitor' },
+      { id: 'CDPlayer', cat: 'Media & Sound', desc: 'Optical audio disc playback controller' },
+      { id: 'Cortex', cat: 'Media & Sound', desc: 'Visual media node routing graph' },
+
+      // Preferences (19)
+      { id: 'Appearance', cat: 'Preferences', desc: 'Switch LCARS themes (TNG, Voyager, Haiku)' },
+      { id: 'Backgrounds', cat: 'Preferences', desc: 'Stage wallpaper & grid style settings' },
+      { id: 'DataTranslations', cat: 'Preferences', desc: 'Configure image/media translator codecs' },
+      { id: 'Deskbar', cat: 'Preferences', desc: 'Configure LCARS work stream & menu bar' },
+      { id: 'E-Mail', cat: 'Preferences', desc: 'Incoming/outgoing mail daemon accounts' },
+      { id: 'FileTypes', cat: 'Preferences', desc: 'MIME type associations & icons' },
+      { id: 'Fonts', cat: 'Preferences', desc: 'Default plain, bold & fixed fonts' },
+      { id: 'Input', cat: 'Preferences', desc: 'Mouse, touchpad & tablet sensitivity' },
+      { id: 'Keymap', cat: 'Preferences', desc: 'Interactive keyboard layout preview' },
+      { id: 'Locale', cat: 'Preferences', desc: 'Language, formatting & collation rules' },
+      { id: 'Media', cat: 'Preferences', desc: 'Audio/video default input/output nodes' },
+      { id: 'Network', cat: 'Preferences', desc: 'Interface IP, DHCP, DNS & Wi-Fi config' },
+      { id: 'Notifications', cat: 'Preferences', desc: 'LCARS toast alert timing & filtering' },
+      { id: 'Printers', cat: 'Preferences', desc: 'Spooler & PDF/network printer setup' },
+      { id: 'Repositories', cat: 'Preferences', desc: 'Manage HaikuDepot package repositories' },
+      { id: 'Screen', cat: 'Preferences', desc: 'Laptop resolution & refresh rate' },
+      { id: 'Shortcuts', cat: 'Preferences', desc: 'Global keyboard shortcuts for stream' },
+      { id: 'Sounds', cat: 'Preferences', desc: 'System event chimes & alert audio' },
+      { id: 'VirtualMemory', cat: 'Preferences', desc: 'Swap file size & paging behavior' },
+
+      // Games & Fun (4)
+      { id: 'Pairs', cat: 'Games & Fun', desc: 'Classic Haiku icon memory matching game' },
+      { id: 'Minesweeper', cat: 'Games & Fun', desc: 'Playable LCARS Minesweeper grid' },
+      { id: 'Chart', cat: 'Games & Fun', desc: 'Animated starfield warp simulator' },
+      { id: 'GLTeapot', cat: 'Games & Fun', desc: 'Classic OpenGL 3D teapot demo' }
+    ];
+
+    const appMap = Object.fromEntries(APP_CATALOG.map(a => [a.id, a]));
+    const CATEGORIES = ['ALL', ...Object.keys(CAT_COLORS)];
+    document.getElementById('app-count-badge').textContent = APP_CATALOG.length;
+
+    // =========================================================================
+    // 2. WORK STREAM STATE (Single-Stage, NO Overlapping Windows)
+    // =========================================================================
+    let workStream = [];       // array of app ids in chronological order
+    let activeApp = null;      // null => Home / Bridge Dashboard
+    let activeCatFilter = 'ALL';
+    let telemetryTimer = null;
+    let eqTimer = null;
+
+    // Persistent interactive app states
+    let termHistory = [
+      { txt: '~> uname -a', col: '--c-blue' },
+      { txt: 'Haiku lcars-laptop 1 R1/beta5 x86_64 Haiku', col: '--c-gold' },
+      { txt: 'Type "help" for available commands.', col: '--c-lavender' }
+    ];
+    let trackerPath = '/boot/home';
+    let notepadText = `// LCARS Mission Log — Haiku OS\nStardate: 80002.7\n\n- Zero overlapping windows active.\n- Work Stream bar keeps every app one click away.\n- Use ◀ and ▶ to glide through your workflow.\n`;
+    let calcExpr = '0';
+    let mediaState = { playing: true, track: 'HAIKU BOOT CHIME', tracks: ['HAIKU BOOT CHIME', 'WARP CORE HUM', 'TEN FORWARD JAZZ', 'DEEP SPACE SIGNAL'] };
+    let webPage = 'home';
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('lcars-toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => { t.style.opacity = '0'; }, 1500);
+    }
+
+    function openApp(appId) {
+      if (!appMap[appId]) return;
+      if (!workStream.includes(appId)) {
+        workStream.push(appId);
+      }
+      activeApp = appId;
+      toggleLauncher(false);
+      renderWorkStream();
+      renderStage();
+      showToast(`STREAM: ${appId.toUpperCase()}`);
+    }
+
+    function openPreset(ids) {
+      ids.forEach(id => {
+        if (appMap[id] && !workStream.includes(id)) workStream.push(id);
+      });
+      activeApp = ids[0];
+      renderWorkStream();
+      renderStage();
+      showToast(`LOADED PRESET (${ids.length} APPS)`);
+    }
+
+    function goHome() {
+      activeApp = null;
+      renderWorkStream();
+      renderStage();
+    }
+
+    function closeAppFromStream(appId, e) {
+      if (e) e.stopPropagation();
+      const idx = workStream.indexOf(appId);
+      if (idx === -1) return;
+      workStream.splice(idx, 1);
+      if (activeApp === appId) {
+        if (workStream.length === 0) activeApp = null;
+        else activeApp = workStream[Math.max(0, idx - 1)];
+      }
+      renderWorkStream();
+      renderStage();
+    }
+
+    function closeActiveApp() {
+      if (activeApp) closeAppFromStream(activeApp);
+    }
+
+    function stepStream(dir) {
+      if (workStream.length === 0) {
+        showToast('STREAM EMPTY — CLICK START');
+        return;
+      }
+      if (activeApp === null) {
+        activeApp = dir > 0 ? workStream[0] : workStream[workStream.length - 1];
+      } else {
+        const idx = workStream.indexOf(activeApp);
+        const next = (idx + dir + workStream.length) % workStream.length;
+        activeApp = workStream[next];
+      }
+      renderWorkStream();
+      renderStage();
+    }
+
+    function clearStream() {
+      workStream = [];
+      activeApp = null;
+      renderWorkStream();
+      renderStage();
+      showToast('WORK STREAM CLEARED');
+    }
+
+    function renderWorkStream() {
+      const bar = document.getElementById('work-stream-bar');
+      bar.innerHTML = '';
+
+      if (workStream.length === 0) {
+        bar.innerHTML = `<div class="text-xs font-mono-ui opacity-60 px-3 whitespace-nowrap">WORK STREAM EMPTY — CLICK <span style="color:var(--c-gold)">START • ALL ${APP_CATALOG.length} APPS</span> OR A BRIDGE PRESET</div>`;
+        return;
+      }
+
+      workStream.forEach((id, i) => {
+        const app = appMap[id];
+        const isActive = activeApp === id;
+        const col = CAT_COLORS[app.cat] || '--c-lavender';
+
+        if (i > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'text-[10px] font-bold opacity-55 px-0.5 shrink-0';
+          arrow.style.color = 'var(--c-gold)';
+          arrow.textContent = '▶';
+          bar.appendChild(arrow);
+        }
+
+        const pill = document.createElement('div');
+        pill.className = 'flex items-center rounded-full shrink-0 cursor-pointer transition overflow-hidden';
+        pill.style.background = isActive ? 'var(--c-gold)' : `var(${col})`;
+        pill.style.opacity = isActive ? '1' : '0.68';
+        pill.style.boxShadow = isActive ? '0 0 12px color-mix(in srgb, var(--c-gold) 65%, transparent)' : 'none';
+        pill.onclick = () => {
+          activeApp = id;
+          renderWorkStream();
+          renderStage();
+        };
+
+        pill.innerHTML = `
+          <span class="px-2 py-1.5 text-[10px] font-mono-ui font-bold bg-black/25 text-black">${String(i + 1).padStart(2, '0')}</span>
+          <span class="px-2.5 py-1.5 text-[12px] font-bold text-black uppercase whitespace-nowrap">${app.id}</span>
+          <button class="pr-2.5 pl-1 py-1.5 text-[11px] font-bold text-black hover:text-white" title="Remove from stream">✕</button>
+        `;
+        pill.querySelector('button').onclick = (e) => closeAppFromStream(id, e);
+        bar.appendChild(pill);
+      });
+    }
+
+    // =========================================================================
+    // 3. LAUNCHER OVERLAY (All 67 Haiku OS Apps)
+    // =========================================================================
+    function toggleLauncher(force) {
+      const ov = document.getElementById('launcher-overlay');
+      const open = ov.classList.contains('hidden');
+      const show = typeof force === 'boolean' ? force : open;
+      ov.classList.toggle('hidden', !show);
+      ov.classList.toggle('flex', show);
+      if (show) {
+        renderLauncherCats();
+        renderLauncher();
+        setTimeout(() => document.getElementById('launcher-search').focus(), 40);
+      }
+    }
+
+    function renderLauncherCats() {
+      const wrap = document.getElementById('launcher-cats');
+      wrap.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const active = activeCatFilter === cat;
+        const btn = document.createElement('button');
+        btn.className = 'lcars-pill px-4 py-1.5 text-xs shrink-0 text-black';
+        const col = cat === 'ALL' ? '--c-gold' : CAT_COLORS[cat];
+        btn.style.background = `var(${col})`;
+        btn.style.opacity = active ? '1' : '0.52';
+        btn.style.outline = active ? '2px solid #fff' : 'none';
+        btn.textContent = cat;
+        btn.onclick = () => {
+          activeCatFilter = cat;
+          renderLauncherCats();
+          renderLauncher();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderLauncher() {
+      const q = document.getElementById('launcher-search').value.trim().toLowerCase();
+      const filtered = APP_CATALOG.filter(a => {
+        const catOk = activeCatFilter === 'ALL' || a.cat === activeCatFilter;
+        const qOk = !q || a.id.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+      document.getElementById('launcher-shown-count').textContent = `${filtered.length} / ${APP_CATALOG.length}`;
+
+      const grid = document.getElementById('launcher-grid');
+      grid.innerHTML = '';
+      filtered.forEach(app => {
+        const col = CAT_COLORS[app.cat];
+        const inStream = workStream.includes(app.id);
+        const card = document.createElement('button');
+        card.className = 'text-left bg-[#10101a] hover:bg-[#1a1a29] border rounded-2xl overflow-hidden flex flex-col justify-between transition group';
+        card.style.borderColor = inStream ? 'var(--c-gold)' : 'rgba(255,255,255,0.12)';
+        card.onclick = () => openApp(app.id);
+        card.innerHTML = `
+          <div class="w-full px-3 py-1 text-black font-bold text-[10px] flex justify-between items-center" style="background: var(${col});">
+            <span class="truncate">${app.cat}</span>
+            ${inStream ? '<span class="bg-black text-[#ffcc66] px-1.5 rounded-full text-[9px]">OPEN</span>' : ''}
+          </div>
+          <div class="p-3">
+            <div class="text-[17px] font-bold leading-tight text-white group-hover:text-[#ffcc66]">${app.id}</div>
+            <div class="text-[11px] font-mono-ui text-[var(--muted)] mt-1 leading-snug">${app.desc}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 4. STAGE RENDERER (Home Bridge + Rich Apps + Tailored Utility Panels)
+    // =========================================================================
+    function renderStage() {
+      clearInterval(eqTimer);
+      const header = document.getElementById('stage-header');
+      const badge = document.getElementById('stage-step-badge');
+      const title = document.getElementById('stage-title');
+      const catEl = document.getElementById('stage-cat');
+      const closeBtn = document.getElementById('stage-close-btn');
+      const body = document.getElementById('stage-body');
+
+      // Retrigger enter animation
+      body.classList.remove('stage-enter');
+      void body.offsetWidth;
+      body.classList.add('stage-enter');
+
+      if (!activeApp) {
+        header.style.background = 'var(--c-lavender)';
+        badge.textContent = 'BRIDGE';
+        title.textContent = 'HOME / BRIDGE';
+        catEl.textContent = `${APP_CATALOG.length} HAIKU APPS READY`;
+        closeBtn.classList.add('hidden');
+        body.innerHTML = getHomeBridgeHTML();
+        return;
+      }
+
+      const app = appMap[activeApp];
+      const idx = workStream.indexOf(activeApp);
+      const col = CAT_COLORS[app.cat] || '--c-lavender';
+      header.style.background = `var(${col})`;
+      badge.textContent = `STEP ${String(idx + 1).padStart(2, '0')} / ${String(workStream.length).padStart(2, '0')}`;
+      title.textContent = app.id;
+      catEl.textContent = app.cat;
+      closeBtn.classList.remove('hidden');
+
+      switch (app.id) {
+        case 'Terminal': renderTerminal(body); break;
+        case 'Tracker': renderTracker(body); break;
+        case 'ActivityMonitor':
+        case 'Pulse': renderMonitor(body, app.id); break;
+        case 'MediaPlayer': renderMediaPlayer(body); break;
+        case 'WebPositive': renderWebPositive(body); break;
+        case 'DeskCalc': renderDeskCalc(body); break;
+        case 'StyledEdit':
+        case 'Pe': renderEditor(body, app.id); break;
+        case 'Keymap': renderKeymap(body); break;
+        case 'Minesweeper': renderMinesweeper(body); break;
+        case 'Appearance': renderAppearance(body); break;
+        default: renderGenericApp(body, app); break;
+      }
+    }
+
+    function getHomeBridgeHTML() {
+      return `
+        <div class="h-full flex flex-col justify-between gap-4 max-w-6xl mx-auto">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div class="text-xs font-mono-ui tracking-[0.2em]" style="color:var(--c-blue)">NO-OVERLAP WORK STREAM ARCHITECTURE</div>
+              <h2 class="text-3xl sm:text-4xl font-bold leading-tight mt-1" style="color:var(--c-gold)">HAIKU OS • STAR TREK BRIDGE</h2>
+              <p class="text-sm text-[var(--muted)] mt-1 max-w-2xl">Launch any of the ${APP_CATALOG.length} native Haiku applications into your sequential work stream bar below. Only one focused LCARS stage is active at a time.</p>
+            </div>
+            <button onclick="toggleLauncher(true)" class="lcars-pill px-6 py-2.5 text-black text-base" style="background:var(--c-amber)">OPEN ALL ${APP_CATALOG.length} APPS</button>
+          </div>
+
+          <!-- Quick Work-Stream Presets -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button onclick="openPreset(['Tracker','StyledEdit','Terminal'])" class="text-left bg-[#12121d] hover:bg-[#1a1a29] border-2 rounded-2xl p-4 transition" style="border-color:var(--c-gold)">
+              <div class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-black inline-block" style="background:var(--c-gold)">DEV STREAM</div>
+              <div class="text-xl font-bold mt-2">Tracker ▶ StyledEdit ▶ Terminal</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">Browse files, edit code, and run Haiku shell commands in sequence.</div>
+            </button>
+
+            <button onclick="openPreset(['ActivityMonitor','DiskUsage','NetworkStatus'])" class="text-left bg-[#12121d] hover:bg-[#1a1a29] border-2 rounded-2xl p-4 transition" style="border-color:var(--c-blue)">
+              <div class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-black inline-block" style="background:var(--c-blue)">SYSTEM CHECK</div>
+              <div class="text-xl font-bold mt-2">ActivityMonitor ▶ DiskUsage ▶ NetworkStatus</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">Full diagnostics of CPU, RAM, /boot BFS volume, and Wi-Fi link.</div>
+            </button>
+
+            <button onclick="openPreset(['MediaPlayer','ShowImage','WebPositive'])" class="text-left bg-[#12121d] hover:bg-[#1a1a29] border-2 rounded-2xl p-4 transition" style="border-color:var(--c-lavender)">
+              <div class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-black inline-block" style="background:var(--c-lavender)">MEDIA LOUNGE</div>
+              <div class="text-xl font-bold mt-2">MediaPlayer ▶ ShowImage ▶ WebPositive</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">Play audio with equalizer, inspect images, and browse Haiku intranet.</div>
+            </button>
+          </div>
+
+          <!-- Category Quick-Counts -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            ${Object.entries(CAT_COLORS).map(([cat, col]) => {
+              const count = APP_CATALOG.filter(a => a.cat === cat).length;
+              return `
+                <button onclick="activeCatFilter='${cat}'; toggleLauncher(true);" class="bg-[#101018] border rounded-xl p-2.5 text-left hover:brightness-110 transition" style="border-color:var(${col})">
+                  <div class="text-[10px] font-bold uppercase truncate" style="color:var(${col})">${cat}</div>
+                  <div class="text-2xl font-bold leading-none mt-1">${count} <span class="text-xs font-mono-ui opacity-70">APPS</span></div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- RICH APP 1: TERMINAL ----
+    function renderTerminal(body) {
+      body.innerHTML = `
+        <div class="h-full flex flex-col gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            ${['help','ls','uname -a','sysinfo','df','date','clear'].map((cmd, i) => {
+              const cols = ['--c-lavender','--c-gold','--c-blue','--c-peach','--c-amber','--c-rose','--c-purple'];
+              return `<button onclick="execTerm('${cmd}')" class="lcars-pill px-3 py-1 text-[11px] text-black" style="background:var(${cols[i]})">${cmd}</button>`;
+            }).join('')}
+          </div>
+          <div id="term-log" class="flex-1 min-h-0 bg-[#040407] border border-white/15 rounded-xl p-3 overflow-y-auto lcars-scroll font-mono-ui text-xs leading-relaxed select-text"></div>
+          <form onsubmit="submitTerm(event)" class="flex items-center gap-2 bg-[#12121d] border rounded-full px-4 py-2" style="border-color:var(--c-blue)">
+            <span class="font-mono-ui font-bold text-xs" style="color:var(--c-gold)">~&gt;</span>
+            <input id="term-input" type="text" autocomplete="off" placeholder="Type command (help, ls, uname -a, sysinfo, df, clear)..." class="flex-1 bg-transparent outline-none font-mono-ui text-xs text-white" />
+            <button type="submit" class="lcars-pill px-4 py-1 text-xs text-black" style="background:var(--c-gold)">RUN</button>
+          </form>
+        </div>
+      `;
+      flushTerm();
+    }
+    function flushTerm() {
+      const log = document.getElementById('term-log');
+      if (!log) return;
+      log.innerHTML = termHistory.map(l => `<div style="color:var(${l.col})">${escapeHtml(l.txt)}</div>`).join('');
+      log.scrollTop = log.scrollHeight;
+    }
+    function execTerm(raw) {
+      const cmd = raw.trim().toLowerCase();
+      if (!cmd) return;
+      termHistory.push({ txt: '~> ' + raw, col: '--c-blue' });
+      if (cmd === 'clear') termHistory = [];
+      else if (cmd === 'help') termHistory.push({ txt: 'Commands: help, ls, uname -a, sysinfo, df, date, clear', col: '--c-gold' });
+      else if (cmd === 'ls') termHistory.push({ txt: 'Desktop/  Documents/  Applications/  mail/  stardate_log.txt', col: '--c-peach' });
+      else if (cmd === 'uname -a') termHistory.push({ txt: 'Haiku lcars-laptop 1 R1/beta5 x86_64 Haiku', col: '--c-gold' });
+      else if (cmd === 'sysinfo') termHistory.push({ txt: 'CPU: 8-Core x86_64 @ 3.2GHz | RAM: 8.0 GiB | FS: BFS | UI: LCARS Stream', col: '--c-lavender' });
+      else if (cmd === 'df') termHistory.push({ txt: '/boot (BFS)  78.2G / 128G (61% used, 49.8G free)', col: '--c-amber' });
+      else if (cmd === 'date') termHistory.push({ txt: new Date().toString(), col: '--c-rose' });
+      else termHistory.push({ txt: `bash: ${cmd}: command not found`, col: '--c-rose' });
+      flushTerm();
+    }
+    function submitTerm(e) {
+      e.preventDefault();
+      const inp = document.getElementById('term-input');
+      execTerm(inp.value);
+      inp.value = '';
+    }
+
+    // ---- RICH APP 2: TRACKER ----
+    const BFS = {
+      '/boot/home': [
+        { name: 'Desktop', type: 'FOLDER', size: '4 items', col: '--c-gold', go: '/boot/home/Desktop' },
+        { name: 'Documents', type: 'FOLDER', size: '12 items', col: '--c-lavender', go: '/boot/home/Documents' },
+        { name: 'mail', type: 'FOLDER', size: '5 items', col: '--c-blue', go: '/boot/home/Documents' },
+        { name: 'stardate_log.txt', type: 'TEXT', size: '4.2 KB', col: '--c-peach', open: 'StyledEdit' }
+      ],
+      '/boot/home/Desktop': [
+        { name: '..', type: 'UP', size: 'Parent', col: '--c-purple', go: '/boot/home' },
+        { name: 'LCARS_Notes.txt', type: 'TEXT', size: '1.8 KB', col: '--c-peach', open: 'StyledEdit' },
+        { name: 'bridge_audio.mp3', type: 'AUDIO', size: '4.6 MB', col: '--c-lavender', open: 'MediaPlayer' }
+      ],
+      '/boot/home/Documents': [
+        { name: '..', type: 'UP', size: 'Parent', col: '--c-purple', go: '/boot/home' },
+        { name: 'Haiku_Guide.pdf', type: 'PDF', size: '1.2 MB', col: '--c-rose', open: 'BePDF' },
+        { name: 'build_script.sh', type: 'SH', size: '840 B', col: '--c-blue', open: 'Terminal' }
+      ],
+      '/boot/system': [
+        { name: 'kernel_x86_64', type: 'SYS', size: '2.1 MB', col: '--c-amber' },
+        { name: 'apps', type: 'FOLDER', size: '67 apps', col: '--c-gold', go: '/boot/home' },
+        { name: 'servers', type: 'FOLDER', size: '24 MB', col: '--c-blue', go: '/boot/home' }
+      ]
+    };
+    function renderTracker(body) {
+      const items = BFS[trackerPath] || BFS['/boot/home'];
+      body.innerHTML = `
+        <div class="h-full flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-2 bg-[#12121d] p-2 rounded-full">
+            <button onclick="trackerPath='/boot/home'; renderTracker(document.getElementById('stage-body'))" class="lcars-pill px-3 py-1 text-xs text-black" style="background:var(--c-gold)">HOME</button>
+            <button onclick="trackerPath='/boot/system'; renderTracker(document.getElementById('stage-body'))" class="lcars-pill px-3 py-1 text-xs text-black" style="background:var(--c-blue)">SYSTEM</button>
+            <span class="font-mono-ui text-xs px-2 truncate" style="color:var(--c-peach)">${trackerPath}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            ${items.map(it => `
+              <button onclick="${it.go ? `trackerPath='${it.go}'; renderTracker(document.getElementById('stage-body'))` : (it.open ? `openApp('${it.open}')` : `showToast('SELECTED ${it.name}')`)}" class="flex items-center gap-3 bg-[#12121d] hover:bg-[#1c1c2c] rounded-full pr-4 overflow-hidden text-left transition">
+                <span class="w-20 py-2.5 text-center text-[11px] font-bold text-black shrink-0" style="background:var(${it.col})">${it.type}</span>
+                <span class="flex-1 text-base font-bold truncate">${it.name}</span>
+                <span class="font-mono-ui text-xs text-[var(--muted)]">${it.size}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- RICH APP 3: ACTIVITY MONITOR / PULSE ----
+    function renderMonitor(body, title) {
+      body.innerHTML = `
+        <div class="h-full flex flex-col gap-4 max-w-5xl">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-[#12121d] border rounded-2xl p-4" style="border-color:var(--c-gold)">
+              <div class="text-xs font-bold" style="color:var(--c-gold)">CPU AVERAGE</div>
+              <div id="mon-cpu" class="text-4xl font-bold mt-1">31%</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">8 Threads • x86_64</div>
+            </div>
+            <div class="bg-[#12121d] border rounded-2xl p-4" style="border-color:var(--c-lavender)">
+              <div class="text-xs font-bold" style="color:var(--c-lavender)">MEMORY USED</div>
+              <div id="mon-ram" class="text-4xl font-bold mt-1">2.4 GiB</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">of 8.0 GiB Total RAM</div>
+            </div>
+            <div class="bg-[#12121d] border rounded-2xl p-4" style="border-color:var(--c-amber)">
+              <div class="text-xs font-bold" style="color:var(--c-amber)">/boot BFS DISK</div>
+              <div class="text-4xl font-bold mt-1">61%</div>
+              <div class="text-xs font-mono-ui text-[var(--muted)] mt-1">78.2 / 128 GB Used</div>
+            </div>
+          </div>
+          <div class="bg-[#12121d] rounded-2xl p-4">
+            <div class="text-xs font-bold mb-3" style="color:var(--c-blue)">${title.toUpperCase()} — PER-CORE LOAD</div>
+            <div id="mon-cores" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+        </div>
+      `;
+      updateTelemetry();
+    }
+
+    // ---- RICH APP 4: MEDIAPLAYER ----
+    function renderMediaPlayer(body) {
+      body.innerHTML = `
+        <div class="h-full flex flex-col justify-between gap-4 max-w-3xl">
+          <div class="bg-[#12121d] border-2 rounded-2xl p-5 flex items-center justify-between gap-4" style="border-color:var(--c-lavender)">
+            <div>
+              <div class="text-xs font-mono-ui text-[var(--muted)]">NOW PLAYING</div>
+              <div id="mp-track" class="text-3xl font-bold mt-1" style="color:var(--c-gold)">${mediaState.track}</div>
+              <div class="mt-3 flex gap-2">
+                <button id="mp-btn" onclick="mediaState.playing=!mediaState.playing; document.getElementById('mp-btn').textContent=mediaState.playing?'PAUSE':'PLAY';" class="lcars-pill px-6 py-2 text-black text-sm" style="background:var(--c-gold)">${mediaState.playing ? 'PAUSE' : 'PLAY'}</button>
+              </div>
+            </div>
+            <div id="mp-eq" class="flex items-end gap-1.5 h-24 shrink-0"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${mediaState.tracks.map((t, i) => `
+              <button onclick="mediaState.track='${t}'; mediaState.playing=true; renderMediaPlayer(document.getElementById('stage-body'))" class="lcars-pill py-2.5 px-4 text-left text-black text-sm" style="background:var(${['--c-lavender','--c-blue','--c-peach','--c-amber'][i]})">${i+1}. ${t}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      const eq = document.getElementById('mp-eq');
+      ['--c-gold','--c-amber','--c-lavender','--c-purple','--c-blue','--c-peach','--c-rose'].forEach(c => {
+        const b = document.createElement('div');
+        b.className = 'eq-bar';
+        b.style.background = `var(${c})`;
+        b.style.height = '24px';
+        eq.appendChild(b);
+      });
+      eqTimer = setInterval(() => {
+        if (!eq) return;
+        Array.from(eq.children).forEach(b => {
+          b.style.height = mediaState.playing ? (12 + Math.floor(Math.random() * 76)) + 'px' : '8px';
+        });
+      }, 180);
+    }
+
+    // ---- RICH APP 5: WEBPOSITIVE ----
+    function renderWebPositive(body) {
+      const pages = {
+        home: `<h3 class="text-2xl font-bold" style="color:var(--c-gold)">Haiku Intranet Portal</h3><p class="text-sm text-[var(--muted)] mt-2">Welcome to WebPositive running inside the LCARS Work Stream. Browse native documentation, HaikuDepot packages, and local services.</p>`,
+        depot: `<h3 class="text-2xl font-bold" style="color:var(--c-peach)">HaikuDepot Web Mirror</h3><p class="text-sm text-[var(--muted)] mt-2">Latest packages: Python 3.12, GCC 13, Pe Editor, WonderBrush, VLC MediaPlayer, and LCARS Theme Pack.</p>`,
+        docs: `<h3 class="text-2xl font-bold" style="color:var(--c-lavender)">BeAPI Developer Guide</h3><p class="text-sm text-[var(--muted)] mt-2">Reference for BApplication, BWindow, BView, BLooper, and BFS extended file attributes.</p>`
+      };
+      body.innerHTML = `
+        <div class="h-full flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-2 bg-[#12121d] p-2 rounded-full">
+            <button onclick="webPage='home'; renderWebPositive(document.getElementById('stage-body'))" class="lcars-pill px-3 py-1 text-xs text-black" style="background:var(--c-gold)">HOME</button>
+            <button onclick="webPage='depot'; renderWebPositive(document.getElementById('stage-body'))" class="lcars-pill px-3 py-1 text-xs text-black" style="background:var(--c-peach)">DEPOT</button>
+            <button onclick="webPage='docs'; renderWebPositive(document.getElementById('stage-body'))" class="lcars-pill px-3 py-1 text-xs text-black" style="background:var(--c-lavender)">DOCS</button>
+            <span class="font-mono-ui text-xs px-2 truncate" style="color:var(--c-blue)">lcars://haiku.local/${webPage}</span>
+          </div>
+          <div class="flex-1 bg-[#10101a] border border-white/10 rounded-2xl p-6">${pages[webPage]}</div>
+        </div>
+      `;
+    }
+
+    // ---- RICH APP 6: DESKCALC ----
+    function renderDeskCalc(body) {
+      const keys = ['7','8','9','/','4','5','6','*','1','2','3','-','C','0','.','+','='];
+      body.innerHTML = `
+        <div class="max-w-sm mx-auto bg-[#12121d] border-2 rounded-2xl p-4 flex flex-col gap-3" style="border-color:var(--c-gold)">
+          <div id="calc-disp" class="bg-black rounded-xl px-4 py-3 text-right font-mono-ui text-3xl font-bold truncate" style="color:var(--c-gold)">${calcExpr}</div>
+          <div class="grid grid-cols-4 gap-2">
+            ${keys.map(k => `<button onclick="calcKey('${k}')" class="lcars-pill py-3 text-lg text-black ${k==='='?'col-span-4':''}" style="background:var(${k==='='?'--c-amber':(k==='C'?'--c-rose':(['/','*','-','+'].includes(k)?'--c-lavender':'--c-blue'))})">${k}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function calcKey(k) {
+      if (k === 'C') calcExpr = '0';
+      else if (k === '=') {
+        try { calcExpr = String(Function('"use strict";return (' + calcExpr + ')')()); }
+        catch { calcExpr = 'ERR'; }
+      } else {
+        calcExpr = (calcExpr === '0' || calcExpr === 'ERR') ? k : calcExpr + k;
+      }
+      const d = document.getElementById('calc-disp');
+      if (d) d.textContent = calcExpr;
+    }
+
+    // ---- RICH APP 7: STYLEDEDIT / PE ----
+    function renderEditor(body, name) {
+      body.innerHTML = `
+        <div class="h-full flex flex-col gap-2">
+          <div class="flex items-center justify-between bg-[#12121d] px-3 py-1.5 rounded-full">
+            <span class="font-mono-ui text-xs" style="color:var(--c-peach)">${name} — scratchpad.txt</span>
+            <button onclick="showToast('SAVED TO /boot/home')" class="lcars-pill px-4 py-1 text-xs text-black" style="background:var(--c-gold)">SAVE</button>
+          </div>
+          <textarea oninput="notepadText=this.value" class="flex-1 w-full bg-[#06060b] border border-white/15 rounded-xl p-4 font-mono-ui text-sm text-[#ffe5cc] outline-none resize-none lcars-scroll select-text">${escapeHtml(notepadText)}</textarea>
+        </div>
+      `;
+    }
+
+    // ---- RICH APP 8: KEYMAP ----
+    function renderKeymap(body) {
+      const rows = [
+        ['Q','W','E','R','T','Y','U','I','O','P'],
+        ['A','S','D','F','G','H','J','K','L'],
+        ['Z','X','C','V','B','N','M']
+      ];
+      body.innerHTML = `
+        <div class="max-w-3xl mx-auto flex flex-col gap-3">
+          <div class="text-sm font-mono-ui text-[var(--muted)]">Active Layout: <span style="color:var(--c-gold)">US-International (Haiku Default)</span></div>
+          ${rows.map(r => `<div class="flex justify-center gap-1.5">${r.map(k => `<button onclick="showToast('KEY: ${k}')" class="lcars-pill w-11 h-11 text-black text-base" style="background:var(--c-lavender)">${k}</button>`).join('')}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    // ---- RICH APP 9: MINESWEEPER ----
+    let mines = [];
+    function initMines() {
+      mines = Array.from({ length: 25 }, () => ({ bomb: Math.random() < 0.2, open: false }));
+    }
+    initMines();
+    function renderMinesweeper(body) {
+      body.innerHTML = `
+        <div class="max-w-xs mx-auto flex flex-col items-center gap-3">
+          <button onclick="initMines(); renderMinesweeper(document.getElementById('stage-body'))" class="lcars-pill px-5 py-1.5 text-black text-xs" style="background:var(--c-amber)">NEW 5×5 GRID</button>
+          <div class="grid grid-cols-5 gap-2">
+            ${mines.map((m, i) => `
+              <button onclick="clickMine(${i})" class="w-12 h-12 rounded-xl font-bold text-lg text-black transition" style="background:${m.open ? (m.bomb ? 'var(--c-rose)' : 'var(--c-gold)') : 'var(--c-purple)'}">
+                ${m.open ? (m.bomb ? '✹' : '✓') : ''}
+              </button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function clickMine(i) {
+      mines[i].open = true;
+      if (mines[i].bomb) showToast('BOOM! HIT A MINE');
+      renderMinesweeper(document.getElementById('stage-body'));
+    }
+
+    // ---- RICH APP 10: APPEARANCE (LCARS Theme Presets) ----
+    function renderAppearance(body) {
+      body.innerHTML = `
+        <div class="max-w-xl flex flex-col gap-3">
+          <h3 class="text-xl font-bold" style="color:var(--c-gold)">LCARS COLOR THEME PRESETS</h3>
+          <button onclick="document.body.setAttribute('data-theme','tng'); showToast('THEME: TNG PURPLE/AMBER')" class="lcars-pill py-3 px-5 text-black text-left flex justify-between" style="background:linear-gradient(90deg,#cc99cc,#ff9900,#ffcc66)">
+            <span>TNG PURPLE / AMBER / GOLD</span><span>CLASSIC</span>
+          </button>
+          <button onclick="document.body.setAttribute('data-theme','voyager'); showToast('THEME: VOYAGER BLUE/PEACH')" class="lcars-pill py-3 px-5 text-black text-left flex justify-between" style="background:linear-gradient(90deg,#9999ff,#66cccc,#ff9966)">
+            <span>VOYAGER BLUE / TEAL / PEACH</span><span>COOL</span>
+          </button>
+          <button onclick="document.body.setAttribute('data-theme','haiku'); showToast('THEME: HAIKU CLASSIC')" class="lcars-pill py-3 px-5 text-black text-left flex justify-between" style="background:linear-gradient(90deg,#6699cc,#ff9900,#ffdd00)">
+            <span>HAIKU CLASSIC BLUE / YELLOW</span><span>NATIVE</span>
+          </button>
+        </div>
+      `;
+    }
+
+    // ---- TAILORED UTILITY PANEL FOR ALL OTHER HAIKU APPS ----
+    function renderGenericApp(body, app) {
+      const col = CAT_COLORS[app.cat] || '--c-lavender';
+      body.innerHTML = `
+        <div class="max-w-4xl flex flex-col gap-4">
+          <div class="bg-[#12121d] border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4" style="border-color:var(${col})">
+            <div>
+              <div class="text-xs font-mono-ui uppercase" style="color:var(${col})">${app.cat}</div>
+              <h2 class="text-3xl font-bold leading-tight mt-0.5">${app.id}</h2>
+              <p class="text-sm text-[var(--muted)] mt-1">${app.desc}</p>
+            </div>
+            <button onclick="showToast('${app.id.toUpperCase()} ACTION EXECUTED')" class="lcars-pill px-5 py-2 text-black text-sm" style="background:var(${col})">RUN DIAGNOSTIC</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-[#12121d] rounded-2xl p-4 flex flex-col gap-3">
+              <div class="text-xs font-bold" style="color:var(--c-gold)">MODULE CONTROLS</div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm">Enable ${app.id} Service</span>
+                <button onclick="this.classList.toggle('on')" class="toggle-btn on"><div class="toggle-dot"></div></button>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm">Sync with Work Stream</span>
+                <button onclick="this.classList.toggle('on')" class="toggle-btn on"><div class="toggle-dot"></div></button>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-mono-ui text-[var(--muted)] mb-1"><span>Priority Level</span><span>NORMAL</span></div>
+                <input type="range" min="1" max="100" value="62" class="w-full accent-[#ff9900]" />
+              </div>
+            </div>
+
+            <div class="bg-[#12121d] rounded-2xl p-4 flex flex-col justify-between gap-2 font-mono-ui text-xs">
+              <div class="font-bold" style="color:var(--c-blue)">RUNTIME STATUS</div>
+              <div class="flex justify-between"><span>Binary:</span><span class="text-white">/boot/system/apps/${app.id}</span></div>
+              <div class="flex justify-between"><span>FS Volume:</span><span class="text-white">/boot (BFS)</span></div>
+              <div class="flex justify-between"><span>Status:</span><span style="color:var(--c-gold)">ONLINE • READY</span></div>
+              <div class="flex gap-2 mt-2">
+                <button onclick="openApp('Terminal')" class="lcars-pill px-3 py-1 text-[10px] text-black" style="background:var(--c-blue)">OPEN TERMINAL</button>
+                <button onclick="openApp('Tracker')" class="lcars-pill px-3 py-1 text-[10px] text-black" style="background:var(--c-peach)">SHOW IN TRACKER</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. LIVE TELEMETRY & CLOCK
+    // =========================================================================
+    const netSpark = [35, 50, 40, 75, 60, 85, 55, 45];
+    function drawBars(id, pct, colVar) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const lit = Math.round((pct / 100) * 12);
+      el.innerHTML = '';
+      for (let i = 0; i < 12; i++) {
+        const d = document.createElement('div');
+        d.className = 'rounded-[2px]';
+        d.style.background = i < lit ? `var(${colVar})` : 'rgba(255,255,255,0.1)';
+        el.appendChild(d);
+      }
+    }
+
+    function updateTelemetry() {
+      const cpu = 20 + Math.floor(Math.random() * 34);
+      const ramUsed = (2.2 + Math.random() * 0.7).toFixed(1);
+      const ramPct = Math.round((parseFloat(ramUsed) / 8.0) * 100);
+      const rx = 240 + Math.floor(Math.random() * 480);
+      const tx = 80 + Math.floor(Math.random() * 190);
+
+      document.getElementById('stat-cpu-pct').textContent = cpu + '%';
+      drawBars('stat-cpu-bars', cpu, '--c-gold');
+      document.getElementById('stat-ram-pct').textContent = ramPct + '%';
+      document.getElementById('stat-ram-detail').textContent = `${ramUsed} / 8.0 GiB ACTIVE`;
+      drawBars('stat-ram-bars', ramPct, '--c-lavender');
+
+      netSpark.shift();
+      netSpark.push(Math.min(100, Math.round((rx / 720) * 100)));
+      const sparkEl = document.getElementById('stat-net-spark');
+      sparkEl.innerHTML = netSpark.map(v => `<div class="spark-bar" style="height:${Math.max(3, Math.round((v/100)*16))}px;background:var(--c-blue)"></div>`).join('');
+      document.getElementById('stat-net-rate').innerHTML = `RX ${rx} KB/s<br/>TX ${tx} KB/s`;
+
+      // Update active ActivityMonitor / Pulse if open
+      const monCpu = document.getElementById('mon-cpu');
+      const monRam = document.getElementById('mon-ram');
+      const monCores = document.getElementById('mon-cores');
+      if (monCpu) monCpu.textContent = cpu + '%';
+      if (monRam) monRam.textContent = ramUsed + ' GiB';
+      if (monCores) {
+        monCores.innerHTML = Array.from({ length: 8 }, (_, i) => {
+          const load = Math.max(8, Math.min(96, cpu + Math.floor(Math.random() * 24 - 12)));
+          return `<div class="bg-[#08080e] rounded-xl p-2.5 font-mono-ui text-xs">
+            <div class="flex justify-between"><span>CORE ${i}</span><span style="color:var(--c-gold)">${load}%</span></div>
+            <div class="w-full h-2 bg-white/10 rounded-full mt-1.5 overflow-hidden"><div class="h-full rounded-full" style="width:${load}%;background:linear-gradient(90deg,var(--c-gold),var(--c-amber))"></div></div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function updateClock() {
+      const n = new Date();
+      document.getElementById('stat-clock').textContent = n.toTimeString().slice(0, 8);
+      const day = Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000);
+      document.getElementById('stat-stardate').textContent = 'SD ' + (47000 + (n.getFullYear() - 1994) * 1000 + (day / 365) * 1000).toFixed(1);
+    }
+
+    // Initialize
+    updateClock();
+    setInterval(updateClock, 1000);
+    updateTelemetry();
+    telemetryTimer = setInterval(updateTelemetry, 1600);
+    renderWorkStream();
+    renderStage();
+  </script>
+</body>
+</html>

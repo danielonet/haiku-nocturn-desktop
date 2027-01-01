@@ -61,6 +61,7 @@ Nocturne is a flat look for Haiku, in a dark and a sepia palette, that keeps the
 - [`design/screens/desktop.html`](design/screens/desktop.html): desktop with top bar, dock, Tracker and Terminal
 - [`design/screens/apps.html`](design/screens/apps.html): stock apps (DeskCalc, StyledEdit, MediaPlayer, ActivityMonitor) in the Nocturne look
 - [`design/screens/launcher.html`](design/screens/launcher.html): launcher overlay with live query results
+- [`design/screens/lcars.html`](design/screens/lcars.html): Star Trek desktop, a concept that is not built: one app at a time on a full stage, with the open apps in a numbered work stream at the bottom
 - [`design/screens/dock.html`](design/screens/dock.html): top bar and bottom-center dock with a start button
 - [`design/screens/depot-home.html`](design/screens/depot-home.html): HaikuDepot redesign, home view
 - [`design/screens/depot-app.html`](design/screens/depot-app.html): HaikuDepot redesign, app page
