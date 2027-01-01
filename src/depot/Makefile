@@ -8,7 +8,9 @@ LOGIC = DepotFetch.cpp PackageCatalog.cpp PackageFilter.cpp IconArchive.cpp Inst
 	$(ROOT)/src/settings/InstallOutput.cpp \
 	$(ROOT)/src/common/NocturneWeatherParse.cpp
 CXXFLAGS += -I$(ROOT)/src/settings
-LIBS = -lbe -lpackage -lz -L/boot/system/develop/lib -lshared
+# the 32-bit build (build32.sh) uses the secondary architecture's libraries: DEVLIB=.../lib/x86
+DEVLIB ?= /boot/system/develop/lib
+LIBS = -lbe -lpackage -lz -L$(DEVLIB) -lshared
 
 NocturneDepot: $(SOURCES) $(ROOT)/src/settings/InstallOutput.cpp \
 		$(ROOT)/src/common/NocturneWeatherParse.cpp \

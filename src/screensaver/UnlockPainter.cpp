@@ -82,7 +82,7 @@ CopyPhoto(const BBitmap* photo, BRect frame, BBitmap* into)
 
 	int32 bytes = (static_cast<int32>(area.Width()) + 1) * 4;
 	int32 height = static_cast<int32>(area.Height()) + 1;
-	const uint8* from = static_cast<const uint8*>(photo->Bits())
+	const uint8* from = static_cast<uint8*>(photo->Bits())
 		+ static_cast<int32>(area.top) * photo->BytesPerRow() + static_cast<int32>(area.left) * 4;
 	uint8* to = static_cast<uint8*>(into->Bits())
 		+ static_cast<int32>(area.top - frame.top) * into->BytesPerRow()
@@ -111,7 +111,7 @@ MakeUnlockGlass(const BBitmap* photo, BRect frame, const UnlockLayout& layout)
 	for (int32 y = 0; y < height; y++) {
 		uint8* row = static_cast<uint8*>(glass->Bits()) + y * glass->BytesPerRow();
 		const uint8* blurredRow
-			= static_cast<const uint8*>(blurred.Bits()) + y * blurred.BytesPerRow();
+			= static_cast<uint8*>(blurred.Bits()) + y * blurred.BytesPerRow();
 		for (int32 x = 0; x < width; x++) {
 			float distance
 				= RoundedRectDistance(x + 0.5f, y + 0.5f, layout.panel, kPanelRadius);
@@ -146,7 +146,7 @@ EdgeColor(const BBitmap* bitmap, BRect area)
 	area = area & bitmap->Bounds();
 	int32 total[3] = {0, 0, 0};
 	int32 count = 0;
-	const uint8* bits = static_cast<const uint8*>(bitmap->Bits());
+	const uint8* bits = static_cast<uint8*>(bitmap->Bits());
 	int32 left = static_cast<int32>(area.left);
 	int32 right = static_cast<int32>(area.right);
 	int32 top = static_cast<int32>(area.top);
@@ -321,7 +321,7 @@ ClearBase(const BBitmap& drawing, rgb_color base)
 	int32 width = static_cast<int32>(drawing.Bounds().Width()) + 1;
 	int32 height = static_cast<int32>(drawing.Bounds().Height()) + 1;
 	for (int32 y = 0; y < height; y++) {
-		const uint8* from = static_cast<const uint8*>(drawing.Bits()) + y * drawing.BytesPerRow();
+		const uint8* from = static_cast<uint8*>(drawing.Bits()) + y * drawing.BytesPerRow();
 		uint8* to = static_cast<uint8*>(icon->Bits()) + y * icon->BytesPerRow();
 		for (int32 x = 0; x < width; x++, from += 4, to += 4) {
 			if (from[0] == base.blue && from[1] == base.green && from[2] == base.red) {
@@ -423,7 +423,7 @@ MakeUnlockButtonFace(const char* text, float scale, int32 width, int32 height, r
 	float inkSpan = std::max(1.0f, static_cast<float>(abs(color.red - ink.red)
 		+ abs(color.green - ink.green) + abs(color.blue - ink.blue)));
 	for (int32 y = 0; y < height; y++) {
-		const uint8* from = static_cast<const uint8*>(drawing.Bits()) + y * drawing.BytesPerRow();
+		const uint8* from = static_cast<uint8*>(drawing.Bits()) + y * drawing.BytesPerRow();
 		uint8* to = static_cast<uint8*>(face->Bits()) + y * face->BytesPerRow();
 
 		// a light top and a darker bottom, the other way round while the button is held

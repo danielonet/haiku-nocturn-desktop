@@ -317,7 +317,8 @@ DockView::LoadItems()
 	fMagnifyOn = fMagnify && static_cast<int32>(fTile) - 2 * kTileInset >= kMagnifyMinimum;
 	// how much of what is behind the bar shows through, in percent; app_server has no alpha
 	// between windows, so the bar is drawn over a copy of the desktop taken behind it
-	int32 transparency = std::max(0, std::min(80, fSettings.GetInt("transparency", 60)));
+	int32 transparency = std::max<int32>(0,
+		std::min<int32>(80, fSettings.GetInt("transparency", 60)));
 	if (transparency != fTransparency) {
 		fTransparency = transparency;
 		fCornersWanted = true;

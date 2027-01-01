@@ -26,7 +26,6 @@
 // `nocturne_logs` collects the logs, with the system information, into one file to send along
 // with a bug report.
 
-#include <cxxabi.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <exception>
@@ -40,7 +39,15 @@
 #include <sys/stat.h>
 #include <sys/utsname.h>
 #include <time.h>
+#include <typeinfo>
 #include <unistd.h>
+
+// The gcc 2.95 of the 32-bit Haiku has no <cxxabi.h>: there the stack traces keep the mangled
+// names and an uncaught exception is not described.
+#if __GNUC__ >= 3
+#	include <cxxabi.h>
+#	define NOCTURNE_HAVE_CXXABI 1
+#endif
 
 #include <FindDirectory.h>
 #include <Message.h>
@@ -191,6 +198,31 @@ Error(const char* format, ...)
 // the stack as "#0 symbol+offset" lines, found by following the frame pointers (the programs
 // are built with -fno-omit-frame-pointer); the first frame is the instruction pointer when it
 // is known
+// The readable form of a mangled name, to be freed with free(); NULL when it cannot be made.
+inline char*
+_Demangle(const char* mangled)
+{
+#ifdef NOCTURNE_HAVE_CXXABI
+	int status = 0;
+	return abi::__cxa_demangle(mangled, NULL, NULL, &status);
+#else
+	return NULL;
+#endif
+}
+
+
+// The type of the exception being handled, NULL when there is none or it cannot be told.
+inline const std::type_info*
+_CurrentExceptionType()
+{
+#ifdef NOCTURNE_HAVE_CXXABI
+	return abi::__cxa_current_exception_type();
+#else
+	return NULL;
+#endif
+}
+
+
 inline size_t
 _StackTrace(char* buffer, size_t size, void* instruction, void** frame)
 {
@@ -231,8 +263,7 @@ _StackTrace(char* buffer, size_t size, void* instruction, void** frame)
 		char* demangled = NULL;
 		if (dladdr(addresses[i], &symbol) != 0) {
 			if (symbol.dli_sname != NULL) {
-				int status = 0;
-				demangled = abi::__cxa_demangle(symbol.dli_sname, NULL, NULL, &status);
+				demangled = _Demangle(symbol.dli_sname);
 				name = demangled != NULL ? demangled : symbol.dli_sname;
 				offset = static_cast<char*>(addresses[i]) - static_cast<char*>(symbol.dli_saddr);
 			}
@@ -272,12 +303,10 @@ inline void
 _Describe(char* buffer, size_t size)
 {
 	buffer[0] = '\0';
-	std::type_info* type = abi::__cxa_current_exception_type();
+	const std::type_info* type = _CurrentExceptionType();
 	char* demangled = NULL;
-	if (type != NULL) {
-		int status = 0;
-		demangled = abi::__cxa_demangle(type->name(), NULL, NULL, &status);
-	}
+	if (type != NULL)
+		demangled = _Demangle(type->name());
 	const char* typeName = demangled != NULL ? demangled : (type != NULL ? type->name() : "?");
 	try {
 		throw;
@@ -370,7 +399,7 @@ _OnTerminate()
 {
 	State& state = _State();
 	char what[512] = "no active exception";
-	if (abi::__cxa_current_exception_type() != NULL)
+	if (_CurrentExceptionType() != NULL)
 		_Describe(what, sizeof(what));
 	char text[640];
 	snprintf(text, sizeof(text), "CRASH: uncaught exception (%s)", what);

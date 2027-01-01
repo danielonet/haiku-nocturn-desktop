@@ -17,6 +17,9 @@ for option in "$@"; do
 	esac
 done
 
+# without the dock (a build that has no programs) the stock Deskbar stays
+[ -x "$root/apps/Nocturne/NocturneDock" ] || keep_deskbar=1
+
 mkdir -p "$conf/settings/boot" "$conf/settings/Nocturne"
 ub="$conf/settings/boot/UserBootscript"
 touch "$ub"
