@@ -8,8 +8,14 @@ HOME="${HOME:-/boot/home}"
 export HOME
 home="$HOME"
 settings="$home/config/settings/Nocturne"
+# Settings alone do not make an upgrade: nocturne_uninstall --keep-settings keeps them, but takes
+# the start at login out of the boot script. Without that line this is a fresh install, with its
+# wallpaper.
 script=nocturne_activate
-[ -f "$settings/layout" ] && script=nocturne_upgrade
+if [ -f "$settings/layout" ] \
+	&& grep -q 'nocturne_start' "$home/config/settings/boot/UserBootscript" 2>/dev/null; then
+	script=nocturne_upgrade
+fi
 [ -x "/boot/system/bin/$script" ] || exit 0
 mkdir -p "$settings/logs"
 # in the background: the package manager waits for this script, and this takes a while.
