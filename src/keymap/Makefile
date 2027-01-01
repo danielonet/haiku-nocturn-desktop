@@ -5,7 +5,9 @@ SOURCES = Keymap.cpp KeymapApp.cpp KeymapWindow.cpp KeyboardView.cpp KeyboardLay
 	KeymapBytes.cpp KeymapFiles.cpp $(ROOT)/src/common/Keymaps.cpp \
 	$(ROOT)/src/common/NocturneDrawing.cpp $(ROOT)/src/common/NocturneSettings.cpp
 LOGIC = KeyboardLayout.cpp KeymapBytes.cpp
-LIBS = -lbe -ltracker -L/boot/system/develop/lib -lshared
+# the 32-bit build (build32.sh) uses the secondary architecture's libraries: DEVLIB=.../lib/x86
+DEVLIB ?= /boot/system/develop/lib
+LIBS = -lbe -ltracker -L$(DEVLIB) -lshared
 
 NocturneKeymap: $(SOURCES) Keymap.rdef
 	$(CXX) $(CXXFLAGS) -o $@ $(filter-out %.rdef %.h,$^) $(LIBS)

@@ -6,6 +6,8 @@
 
 #include "DockMenu.h"
 
+#include <stdlib.h>
+
 #include <Message.h>
 #include <Roster.h>
 

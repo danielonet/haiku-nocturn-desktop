@@ -146,12 +146,19 @@ ReadJsonString(const BString& json, int32& position)
 }
 
 
+// The order of the names: by their folded text. A function, not a lambda, so the file also
+// builds with the gcc 2.95 of the 32-bit Haiku.
+static bool
+FoldedLess(const BString& first, const BString& second)
+{
+	return FoldText(first.String()) < FoldText(second.String());
+}
+
+
 void
 SortAndUnique(std::vector<BString>& names)
 {
-	std::sort(names.begin(), names.end(), [](const BString& a, const BString& b) {
-		return FoldText(a.String()) < FoldText(b.String());
-	});
+	std::sort(names.begin(), names.end(), FoldedLess);
 	names.erase(std::unique(names.begin(), names.end()), names.end());
 }
 
@@ -238,6 +245,14 @@ PickCity(const BString& json, const char* city, const char* state, const char* c
 }
 
 
+// The order of the countries: by their folded name.
+static bool
+CountryLess(const WeatherCountry& first, const WeatherCountry& second)
+{
+	return FoldText(first.name.String()) < FoldText(second.name.String());
+}
+
+
 void
 ParseCountryList(const BString& json, std::vector<WeatherCountry>& countries)
 {
@@ -260,10 +275,7 @@ ParseCountryList(const BString& json, std::vector<WeatherCountry>& countries)
 		country.code = code;
 		countries.push_back(country);
 	}
-	std::sort(countries.begin(), countries.end(),
-		[](const WeatherCountry& a, const WeatherCountry& b) {
-			return FoldText(a.name.String()) < FoldText(b.name.String());
-		});
+	std::sort(countries.begin(), countries.end(), CountryLess);
 }
 
 

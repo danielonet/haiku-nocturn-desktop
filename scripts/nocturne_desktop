@@ -49,10 +49,11 @@ case "$1" in
 				mv "$link" "$backup/$name"
 			fi
 		done
-		ln -sf "$apps/NocturneFiles" "$desktop/Nocturne Files"
-		ln -sf "$apps/NocturneDepot" "$desktop/Nocturne Depot"
-		ln -sf "$apps/NocturnePlayer" "$desktop/Nocturne Player"
-		ln -sf "$apps/NocturneUninstall" "$desktop/Uninstall Nocturne"
+		# only for the programs that are installed: the 32-bit core package has none of them
+		for pair in "NocturneFiles|Nocturne Files" "NocturneDepot|Nocturne Depot" \
+				"NocturnePlayer|Nocturne Player" "NocturneUninstall|Uninstall Nocturne"; do
+			[ -e "$apps/${pair%%|*}" ] && ln -sf "$apps/${pair%%|*}" "$desktop/${pair#*|}"
+		done
 		copy_icons
 		;;
 	icons)

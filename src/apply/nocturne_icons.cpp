@@ -173,6 +173,26 @@ PlaceInCorner(const char* path)
 }
 
 
+// One place whose icon position is saved or restored. Declared here and filled by a function,
+// not inside Run() with braces, so the file also builds with the gcc 2.95 of the 32-bit Haiku.
+struct Item {
+	BString path;
+	const char* attribute;
+	const char* extendedAttribute;
+};
+
+
+static Item
+MakeItem(const char* path, const char* attribute, const char* extendedAttribute)
+{
+	Item item;
+	item.path = path;
+	item.attribute = attribute;
+	item.extendedAttribute = extendedAttribute;
+	return item;
+}
+
+
 static int
 Run(int argc, char** argv)
 {
@@ -199,16 +219,10 @@ Run(int argc, char** argv)
 	BDirectory desktop(desktopPath.Path());
 
 	// the boot volume and the Trash come first, then the items of the Desktop folder
-	struct Item {
-		BString path;
-		const char* attribute;
-		const char* extendedAttribute;
-	};
-
 	std::vector<Item> items;
 	BPath bootPath("/boot");
-	items.push_back({bootPath.Path(), "_trk/pinfo_le", "_trk/xtpinfo_le"});
-	items.push_back({desktopPath.Path(), "_trk/t_pinfo_le", NULL});
+	items.push_back(MakeItem(bootPath.Path(), "_trk/pinfo_le", "_trk/xtpinfo_le"));
+	items.push_back(MakeItem(desktopPath.Path(), "_trk/t_pinfo_le", NULL));
 
 	BEntry entry;
 	std::vector<BString> names;
@@ -224,7 +238,7 @@ Run(int argc, char** argv)
 				std::swap(names[i], names[j]);
 	for (size_t i = 0; i < names.size(); i++) {
 		BPath itemPath(desktopPath.Path(), names[i].String());
-		items.push_back({itemPath.Path(), "_trk/pinfo_le", "_trk/xtpinfo_le"});
+		items.push_back(MakeItem(itemPath.Path(), "_trk/pinfo_le", "_trk/xtpinfo_le"));
 	}
 
 	// the first arrangement keeps what was there

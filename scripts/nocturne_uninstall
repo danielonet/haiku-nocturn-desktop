@@ -5,6 +5,13 @@
 # the settings) and uninstalls the Nocturne package.
 #
 #   nocturne_uninstall [--keep-settings] [--keep-package] [--remove-extras | --keep-extras]
+#   nocturne_uninstall --old-install
+#
+# --old-install is what the installer of a newer Nocturne runs first (the package's post-install
+# script). It is the list of what an older install leaves that a new one must not find: the
+# programs that run, the add-ons they loaded, the copy under non-packaged and its start at login.
+# It keeps the package, the settings, the look and the desktop. Add to it what a new version
+# leaves behind, so that the next install cleans it.
 # Node.js, the Claude command line tool, Firefox and Inkwell are only removed when nocturne_extras
 # installed them and the answer is yes: the script asks in the Terminal, one question for each.
 # Without a Terminal to ask in, and without an option, they stay.
@@ -17,15 +24,65 @@ fi
 conf="$HOME/config"
 np="$conf/non-packaged"
 
-keep_settings=0; keep_package=0; extras_answer=ask
+keep_settings=0; keep_package=0; extras_answer=ask; old_install=0
 for option in "$@"; do
 	case "$option" in
+		--old-install) old_install=1 ;;
 		--keep-settings) keep_settings=1 ;;
 		--keep-package) keep_package=1 ;;
 		--remove-extras) extras_answer=yes ;;
 		--keep-extras) extras_answer=no ;;
 	esac
 done
+
+if [ "$old_install" = 1 ]; then
+	bin=/boot/system/bin
+	settings="$conf/settings/Nocturne"
+	found=0
+	[ -e "$np/bin/nocturne_apply" ] && found=1
+	[ -f "$settings/layout" ] && found=1
+	ps | grep -q '[/]\(Nocturne[A-Z]\|Vitals\)' && found=1
+	if [ "$found" = 1 ]; then
+		date
+		pids() { ps | grep "/$1" | grep -v grep | awk '{ print $(NF - 3) }'; }
+
+		# 1. stop what runs, the watchdog first: it would start the dock again. The dock goes
+		# before the Deskbar comes back, because they share a signature
+		for name in NocturneWatchdog NocturneDock NocturneLauncher NocturneSettings \
+				NocturneNetwork NocturneUpdates NocturneCalculator NocturnePlayer \
+				NocturneDiskUsage NocturneDepot NocturneKeymap NocturneFiles \
+				NocturneFolderGuard Vitals; do
+			for pid in $(pids $name); do
+				kill "$pid"
+			done
+		done
+
+		# 2. let app_server drop the add-ons it has loaded: deleting one that is loaded
+		# crashes it. Not "nocturne_look stock": that would save the choice of the stock look.
+		look="$(sed -n 's/^look=//p' "$settings/appearance" 2>/dev/null | head -1)"
+		if [ "$look" != "stock" ]; then
+			"$bin/nocturne_look" decorator Default
+			"$bin/nocturne_look" controllook ""
+			sleep 1
+		fi
+
+		# 3. the old copy in the home folder: its programs only, the settings and pictures stay
+		if [ -e "$np/bin/nocturne_apply" ]; then
+			echo "removing the old copy in $np"
+			rm -rf "$np/apps/Nocturne"
+			rm -f "$np"/bin/nocturne_* "$np/add-ons/decorators/Nocturne" \
+				"$np/add-ons/control_look/NocturneControlLook" \
+				"$np/add-ons/Screen Savers/Nocturne"
+		fi
+		ub="$conf/settings/boot/UserBootscript"
+		if [ -f "$ub" ] && grep -q 'non-packaged/bin/nocturne_start' "$ub"; then
+			sed "s|^.*non-packaged/bin/nocturne_start.*\$|\"$bin/nocturne_start\" \&|" "$ub" \
+				> "$ub.new" && mv "$ub.new" "$ub"
+		fi
+	fi
+	[ -n "$NOCTURNE_UNINSTALL_COPY" ] && rm -f "$0"
+	exit 0
+fi
 
 # the extras that nocturne_extras installed, asked about before anything is removed: the record
 # of them is in the settings, which are deleted further down
