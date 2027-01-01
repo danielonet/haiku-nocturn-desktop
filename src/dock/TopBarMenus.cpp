@@ -27,6 +27,7 @@
 #include "Keymaps.h"
 #include "NetworkPopover.h"
 #include "NocturnePaths.h"
+#include "PrinterPopover.h"
 #include "TopBarGlyphs.h"
 #include "VolumePopover.h"
 
@@ -43,8 +44,8 @@ TopBarView::_AddItemsMenu(BMenu* menu)
 	} kItems[] = {{"weather", "Weather"}, {"nowPlaying", "Now playing"},
 		{"meter", "CPU and memory"}, {"workspaces", "Workspaces"}, {"keyboard", "Keyboard layout"},
 		{"keyboardIcon", "Keyboard settings"}, {"network", "Network"}, {"bluetooth", "Bluetooth"},
-		{"volume", "Volume"}, {"battery", "Battery"}, {"updates", "Updates"},
-		{"capture", "Screenshot"}};
+		{"printers", "Printers"}, {"volume", "Volume"}, {"battery", "Battery"},
+		{"updates", "Updates"}, {"capture", "Screenshot"}};
 
 	for (size_t i = 0; i < sizeof(kItems) / sizeof(kItems[0]); i++) {
 		BMessage* message = new BMessage(kTopBarMsgToggle);
@@ -396,6 +397,14 @@ TopBarView::_OpenBluetooth()
 {
 	BPoint point = ConvertToScreen(BPoint(fBluetoothRect.left - 130, 35));
 	(new BluetoothPopover(point))->Show();
+}
+
+
+void
+TopBarView::_OpenPrinters()
+{
+	BPoint point = ConvertToScreen(BPoint(fPrinterRect.left - 130, 35));
+	(new PrinterPopover(point))->Show();
 }
 
 

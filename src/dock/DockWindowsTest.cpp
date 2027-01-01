@@ -8,6 +8,7 @@
 // (needs the window server).
 
 #include "DockWindow.h"
+#include "PrinterPopover.h"
 #include "TopBarWindow.h"
 
 #include "NocturneWindowTest.h"
@@ -19,5 +20,6 @@ main()
 	NocturneWindowTest::WindowTestApplication application;
 	NocturneWindowTest::ShowAndQuit(new DockWindow(), "DockWindow");
 	NocturneWindowTest::ShowAndQuit(new TopBarWindow(), "TopBarWindow");
+	NocturneWindowTest::ShowAndQuit(new PrinterPopover(BPoint(0, 35)), "PrinterPopover");
 	return NocturneWindowTest::Finish();
 }

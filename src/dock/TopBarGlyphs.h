@@ -14,6 +14,7 @@
 #include "BatterySampler.h"
 #include "LoadMeter.h"
 #include "NetworkStatus.h"
+#include "PrinterEntry.h"
 #include "NocturneWeather.h"
 
 
@@ -32,6 +33,12 @@ void DrawCameraGlyph(BView* view, BPoint at, rgb_color lit);
 
 // A keyboard: a rounded body with three rows of keys and a space bar.
 void DrawKeyboardGlyph(BView* view, BPoint at, rgb_color lit);
+
+// A printer, 18 by 16 pixels: a sheet going in, the body and a sheet coming out. It is lit once a
+// printer is set up, with an accent dot while it prints and a dot in the failure color when a
+// document has failed.
+void DrawPrinterGlyph(BView* view, BPoint at, const PrinterStatus& status, rgb_color lit,
+	rgb_color dim, rgb_color accent);
 
 // Two thin bars, CPU and memory, filled from the bottom.
 void DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb_color dim);

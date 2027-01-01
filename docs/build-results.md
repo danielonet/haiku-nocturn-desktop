@@ -640,3 +640,17 @@ Leftovers:
 - **Unlock dialog: smaller.** 560 by 300 instead of 704 by 384, the label above a field of the whole panel width, and the field scrolls to the end when the eye is clicked (`ScrollToSelection()`); a 41-character password stays in the box hidden and shown. `design/screens/screensaver-unlock.html` has the new sizes. Checked on the Haiku VM with a real lock and password.
 - **Small screens.** `FitWindowToScreen()` (`NocturneScreenFit.h`) is called by every app window: the frame is no larger than the part of the screen between the bars and the smallest size is lowered to what the screen has. A layout that needs more than the screen is cut, not scrolled. Checked: the arithmetic (`FitWindowFrame()`), not a window on a small screen.
 - **Not done.** Items 1 (title bars of new windows) needs the windows and what was seen; there were no items 2 and 5 in the list.
+
+## Top bar: printers
+
+A printer glyph in the top bar opens a panel like the Network and Bluetooth ones ("Printers" in "Show in the bar"). It lists the printers that are set up (a click makes one the default, "Remove" shows under the pointer) and the printers that were found (a click sets one up and makes it the default). The glyph gets an amber dot while something prints and a red one when a document has failed.
+
+- **Directly connected printers** come from the print_server's "USB Port" and "Parallel Port" transports. **Network printers** are found with multicast DNS (`PrinterAnswers` reads and writes the packets, `PrinterJob` sends them into each network), because Haiku has no such search: `_pdl-datastream._tcp` is used through "HP JetDirect", `_ipp._tcp` through "IPP". Printers a CUPS server announces the old way come from the "IPP" transport itself.
+- **Driver.** A network printer tells its formats, so PCL 6, PostScript and PCL 5 printers get their driver without a question. For USB printers, and for a printer with none of these formats, the panel lists the installed drivers. The driver can then open a window of its own.
+- **Default printer.** The print_server registers a new printer a moment after it has created it, and `SelectPrinter()` forgets the default when it is asked before that. `AddPrinter()` waits until the server knows the printer.
+- The print_server is only asked on a thread of its own (`PrinterJob`); the top bar reads the printer folders.
+
+Leftovers:
+- Written without a Haiku machine: type-checked against Haiku's headers, and the logic tests of `PrinterTest` run with Haiku's own `BString`. Not run: the panel itself, `TestReadPrinters`, the window test, the print_server and any real printer. `scripts/verify app dock` is still to do.
+- The address of a network printer is its IP address, because Haiku cannot look up `.local` names. When the router gives the printer another one, remove it and add it again.
+- Printers that only take AirPrint or IPP Everywhere formats, or only encrypted IPP (`_ipps`), have no driver or transport in Haiku. LPR-only printers and printers that do not announce themselves are added in "Printer settings".
