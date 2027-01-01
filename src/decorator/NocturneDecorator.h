@@ -108,7 +108,6 @@ private:
 
 			float				_ResizeTriangleLeg() const;
 			bool				_InResizeTriangle(BPoint where) const;
-			rgb_color			_ResizeWedgeColor(bool focus) const;
 			bool				_IsHeader(const Decorator::Tab* tab) const;
 			int32				_ButtonExtra(const Decorator::Tab* tab) const;
 			ButtonStyle			_GetButtonStyle(const Decorator::Tab* tab) const;
@@ -136,7 +135,7 @@ private:
 			void				_PlaceButtonsApart(Decorator::Tab* tab);
 			void				_DrawTabWithIcon(Decorator::Tab* tab);
 			void				_DrawWideFrame(const BRect& invalid);
-			void				_DrawKnobInFrame();
+			void				_DrawResizeGrip();
 			void				_DrawButtonsApart(const BRect& invalid);
 			void				_DrawUnusedButton(Decorator::Tab* tab, const BRect& rect,
 									Glyph glyph);

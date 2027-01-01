@@ -64,7 +64,7 @@
 #endif
 
 
-static const float kBorderResizeLength = 48.0;
+static const float kBorderResizeLength = 64.0;
 
 // Pixels to cut from a rounded corner, from its outer row inwards: a tab's corners have a radius
 // of 6, those of the window's frame and of the button boxes one of 3.
@@ -74,7 +74,7 @@ static const int32 kSmallCut[] = {2, 1};
 static const int32 kSmallCutRows = 2;
 
 
-// The square at the window's bottom right corner that holds the resize wedge.
+// The square at the window's bottom right corner that holds the resize handle.
 static BRect
 ResizeCorner(const BRect& bottomBorder)
 {
@@ -225,8 +225,8 @@ NocturneDecorator::~NocturneDecorator()
 }
 
 
-// The accent alone is loud as a tab and as the resize wedge, so the focused window takes a good
-// part of the palette's cream. The tab, its frame and the wedge all share this color.
+// The accent alone is loud as a tab, so the focused window takes a good part of the palette's
+// cream. The tab and its frame share this color.
 static rgb_color
 SoftTabColor(rgb_color tabColor)
 {
@@ -586,20 +586,19 @@ NocturneDecorator::_DrawWideFrame(const BRect& invalid)
 }
 
 
-// The knob of a document window: a triangle in the corner of the content, on the window's body. It
-// fills the square that Haiku takes out of the content for it.
+// The two lines of the resize handle, in the corner of the content. They look the same with and
+// without the focus.
 void
-NocturneDecorator::_DrawKnobInFrame()
+NocturneDecorator::_DrawResizeGrip()
 {
-	float leg = floorf(fResizeKnobSize - fBorderWidth);
-	fDrawingEngine->FillRect(BRect(fFrame.right - leg, fFrame.bottom - leg, fFrame.right,
-		fFrame.bottom), fBodyColor);
-
-	rgb_color color = _ResizeWedgeColor(IsFocus(fTopTab));
-	for (int32 reach = 0; reach < leg; reach++) {
-		float y = fFrame.bottom - reach;
-		fDrawingEngine->StrokeLine(BPoint(fFrame.right - (leg - 1 - reach), y),
-			BPoint(fFrame.right, y), color);
+	Nocturne::ResizeGrip grip = Nocturne::MakeResizeGrip(fFrame.RightBottom(),
+		Nocturne::HeaderScale(fDrawState.Font().Size()));
+	rgb_color color = MixColors(fBodyColor, fPrimaryTextColor, 0.4f);
+	for (int32 i = 0; i < grip.thickness; i++) {
+		fDrawingEngine->StrokeLine(grip.longStart + BPoint(i, 0), grip.longEnd + BPoint(0, i),
+			color);
+		fDrawingEngine->StrokeLine(grip.shortStart + BPoint(i, 0), grip.shortEnd + BPoint(0, i),
+			color);
 	}
 }
 
@@ -936,22 +935,6 @@ StripColor(rgb_color tabColor)
 }
 
 
-// The wedge in the bottom right corner is the accent while the window has the focus, and just a
-// little lighter than the frame when it has not, so it is there to be found but does not shout.
-rgb_color
-NocturneDecorator::_ResizeWedgeColor(bool focus) const
-{
-	if (_HasWideFrame()) {
-		ComponentColors colors;
-		_GetWideFrameColors(COMPONENT_BOTTOM_BORDER, HIGHLIGHT_NONE, colors, focus);
-		return colors[1];
-	}
-	if (focus)
-		return _IsHeader(fTopTab) ? fFocusTabColor : SoftTabColor(fFocusTabColor);
-	return MixColors(fNonFocusFrameColor, fNonFocusTextColor, 0.35f);
-}
-
-
 // The top corners of every tab are rounded: the pixels of the corner are taken out of the
 // window's footprint, so the desktop shows through them. The same goes for the corners of the wide
 // frame and of the boxes beside the tab.
@@ -1166,82 +1149,45 @@ NocturneDecorator::_DrawFrame(BRect rect)
 			break;
 	}
 
-	// Draw the resize knob if we're supposed to
-	if (!(fTopTab->flags & B_NOT_RESIZABLE)) {
-		r = fResizeRect;
-
-		ComponentColors colors;
-		_GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
-
-		switch ((int)fTopTab->look) {
+	// Draw the resize handle if we're supposed to. It is drawn on the window's body, and the
+	// frame goes on around it.
+	if ((fTopTab->flags & B_NOT_RESIZABLE) == 0) {
+		switch (static_cast<int>(fTopTab->look)) {
 			case B_DOCUMENT_WINDOW_LOOK:
 			{
-				if (!rect.Intersects(r))
+				if (!rect.Intersects(fResizeRect))
 					break;
 
-				if (wideFrame) {
-					_DrawKnobInFrame();
-					break;
-				}
-
-				float x = r.right - 3;
-				float y = r.bottom - 3;
-
-				BRect bg(x - 15, y - 15, x, y);
-
-				BGradientLinear gradient;
-				gradient.SetStart(bg.LeftTop());
-				gradient.SetEnd(bg.RightBottom());
-				gradient.AddColor(tint_color(colors[1], 1.05), 0);
-				gradient.AddColor(tint_color(colors[1], 1.0), 255);
-
-				fDrawingEngine->FillRect(bg, gradient);
-
-				fDrawingEngine->StrokeLine(BPoint(x - 15, y - 15),
-					BPoint(x - 15, y - 1), colors[4]);
-				fDrawingEngine->StrokeLine(BPoint(x - 15, y - 15),
-					BPoint(x - 1, y - 15), colors[4]);
-
-				// A solid triangle in the corner is an easy target to grab.
-				// It turns gold while the window has the focus.
-				rgb_color tip = _ResizeWedgeColor(IsFocus(fTopTab));
-				for (int32 i = 0; i <= 14; i++) {
-					fDrawingEngine->StrokeLine(BPoint(x - 14 + i, y - i), BPoint(x, y - i),
-						tip);
-				}
+				// the square that Haiku takes out of the content, between the scroll bars
+				float side = fResizeKnobSize - fBorderWidth;
+				fDrawingEngine->FillRect(BRect(fFrame.right - side, fFrame.bottom - side,
+					fFrame.right, fFrame.bottom), fBodyColor);
+				_DrawResizeGrip();
 				break;
 			}
 
 			case B_TITLED_WINDOW_LOOK:
 			case B_FLOATING_WINDOW_LOOK:
 			case B_MODAL_WINDOW_LOOK:
-			case kLeftTitledWindowLook:
 			{
 				if (!rect.Intersects(ResizeCorner(fBottomBorder)))
 					break;
 
-				// The wedge is the pointer's target as well: see _ResizeTriangleLeg().
-				rgb_color tip = _ResizeWedgeColor(IsFocus(fTopTab));
-				float leg = _ResizeTriangleLeg();
-				// a wide frame has an edge of its own, which goes on around the corner
-				int32 edge = wideFrame ? 1 : 0;
-				for (int32 reach = edge; reach <= leg - edge; reach++) {
-					float y = fBottomBorder.bottom - reach;
-					fDrawingEngine->StrokeLine(BPoint(fBottomBorder.right - (leg - reach), y),
-						BPoint(fBottomBorder.right - edge, y), tip);
+				// the part of the pointer's target that lies in the content: see
+				// _ResizeTriangleLeg()
+				float leg = _ResizeTriangleLeg() - 2 * fBorderWidth;
+				for (int32 reach = 0; reach <= leg; reach++) {
+					float y = fFrame.bottom - reach;
+					fDrawingEngine->StrokeLine(BPoint(fFrame.right - (leg - reach), y),
+						BPoint(fFrame.right, y), fBodyColor);
 				}
-				if (wideFrame) {
-					ComponentColors edgeColors;
-					_GetComponentColors(COMPONENT_BOTTOM_BORDER, edgeColors, fTopTab);
-					StrokeCorners(fDrawingEngine, fBorderRect, kSmallCut, kSmallCutRows,
-						edgeColors[0], false, false, true);
-				}
-
+				if (leg > 0)
+					_DrawResizeGrip();
 				break;
 			}
 
 			default:
-				// don't draw resize corner
+				// don't draw a resize handle
 				break;
 		}
 	}
@@ -1569,8 +1515,9 @@ NocturneDecorator::_DrawButtons(Decorator::Tab* tab, const BRect& invalid)
 
 // The corner of a resizable window grabs the pointer in a right triangle, with its right angle at
 // the window's corner. App_server only asks the decorator about the pixels in its footprint, so
-// the triangle is part of the footprint and is drawn as a wedge: it takes those pixels from the
-// window's content. The length of its legs is 0 for a window that cannot be resized this way.
+// the triangle is part of the footprint: it takes those pixels from the window's content, and is
+// drawn in the color of the window's body with the lines of the handle on it. The length of its
+// legs is 0 for a window that cannot be resized this way.
 float
 NocturneDecorator::_ResizeTriangleLeg() const
 {
@@ -1588,7 +1535,8 @@ NocturneDecorator::_ResizeTriangleLeg() const
 			return 0;
 	}
 
-	return Nocturne::ResizeTriangleLeg(Nocturne::HeaderScale(fDrawState.Font().Size()));
+	return Nocturne::ResizeTriangleLeg(Nocturne::HeaderScale(fDrawState.Font().Size()),
+		fBorderWidth);
 }
 
 
@@ -1716,9 +1664,8 @@ NocturneDecorator::_MoveBy(BPoint offset)
 }
 
 
-// The wedge in the bottom right corner lies inside the two borders, which Haiku redraws only where
-// they are new. Without the old wedge in the dirty region, a resize leaves a trail of wedge pixels
-// along the border.
+// Haiku does not know about the handle in the bottom right corner and redraws only the borders that
+// are new. Without the old corner in the dirty region, a resize leaves a trail of handles.
 void
 NocturneDecorator::_ResizeBy(BPoint offset, BRegion* dirty)
 {

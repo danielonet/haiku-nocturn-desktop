@@ -671,3 +671,9 @@ Leftovers:
 
 - The program is `NocturneVitals` and its window, its entry in the Applications menu and its log say Nocturne Vitals, like the other apps. The signature stays `application/x-vnd.Nocturne-Vitals`, so a dock pin keeps working, and the source files keep their names, as in Keymap.
 - An update over an older version: `nocturne_uninstall --old-install` stops a running `Vitals`, deletes its log and renames its line in the launcher folders the user sorted (`app-groups`). The launcher replaces its own shortcut when it finds the old program gone.
+
+## Resize handle: two lines instead of the wedge
+
+- The bottom right corner shows two gray diagonal lines on the window's body, after a picture of the wanted desktop, in place of the solid wedge in the frame's color. It is the same for document, titled, modal and floating windows, in the tab and the header bar look, with and without focus. The sizes are in `MakeResizeGrip()` (`src/common/NocturneHeader.h`).
+- The area that starts a resize is larger: a triangle with legs of 24 px from the window's corner instead of 16. Its part inside the content (legs of 14 px) is in the decorator's footprint, as the wedge was, so it covers what an app draws there. It has the panel color, so it shows as a small triangle where an app has another color in that corner.
+- Checked on a second Haiku VM (beta 6): the update from 0.5-578 with the old Vitals running (see the section above: its log went, its line in `app-groups` and the launcher shortcut have the new name), the handle on a document and a titled window with and without focus, and a resize of both by dragging the lines, larger and smaller, without traces. Not checked: the header bar look, modal and floating windows, larger fonts, the sepia palette, the 32-bit build and `scripts/verify`.

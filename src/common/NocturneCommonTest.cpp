@@ -785,8 +785,20 @@ TestWindowHeader()
 	NOCTURNE_CHECK(layout.titleLeft == 52);
 
 	// the resize triangle grows with the font like the rest
-	NOCTURNE_CHECK(ResizeTriangleLeg(1.0f) == 16);
-	NOCTURNE_CHECK(ResizeTriangleLeg(1.5f) == 24);
+	NOCTURNE_CHECK(ResizeTriangleLeg(1.0f, 5) == 24);
+	NOCTURNE_CHECK(ResizeTriangleLeg(1.5f, 5) == 31);
+
+	// the lines of the resize handle are diagonal and stay inside the triangle
+	for (float scale = 1; scale <= 3; scale += 0.25f) {
+		ResizeGrip grip = MakeResizeGrip(BPoint(100, 200), scale);
+		float leg = ResizeTriangleLeg(scale, 0);
+		NOCTURNE_CHECK(grip.longEnd.x - grip.longStart.x == grip.longStart.y - grip.longEnd.y);
+		NOCTURNE_CHECK(grip.shortEnd.x - grip.shortStart.x
+			== grip.shortStart.y - grip.shortEnd.y);
+		NOCTURNE_CHECK((100 - grip.longStart.x) + (200 - grip.longStart.y) <= leg);
+		NOCTURNE_CHECK(grip.longStart.x + grip.thickness < grip.shortStart.x);
+		NOCTURNE_CHECK(grip.shortEnd.x < 100 && grip.shortStart.y < 200);
+	}
 
 	// the title never gets a negative room at the least width
 	float least = HeaderMinimumWidth(1.0f);
