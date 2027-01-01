@@ -36,6 +36,14 @@ protected:
 
 class NocturneDecorator: public TabDecorator {
 public:
+			// Public for the gcc 2.95 of the 32-bit Haiku, which may not take a private type as
+			// what a method returns.
+			enum ButtonStyle {
+				BUTTON_IN_TAB,
+				BUTTON_IN_BAR,
+				BUTTON_APART
+			};
+
 								NocturneDecorator(DesktopSettings& settings,
 									BRect frame, Desktop* desktop);
 	virtual						~NocturneDecorator();
@@ -90,12 +98,6 @@ private:
 				GLYPH_CLOSE,
 				GLYPH_ZOOM,
 				GLYPH_MINIMIZE
-			};
-
-			enum ButtonStyle {
-				BUTTON_IN_TAB,
-				BUTTON_IN_BAR,
-				BUTTON_APART
 			};
 
 			rgb_color			fBodyColor;

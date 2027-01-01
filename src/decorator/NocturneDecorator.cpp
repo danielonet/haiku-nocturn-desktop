@@ -448,8 +448,12 @@ NocturneDecorator::_ButtonsApartRect() const
 	Nocturne::TabButtons buttons = _MakeTabButtons();
 	const BRect* rects[3] = {&buttons.close, &buttons.zoom, &buttons.minimize};
 	for (int32 i = 0; i < 3; i++) {
-		if (rects[i]->IsValid())
-			area = area.IsValid() ? area | *rects[i] : *rects[i];
+		if (!rects[i]->IsValid())
+			continue;
+		if (area.IsValid())
+			area = area | *rects[i];
+		else
+			area = *rects[i];
 	}
 	return area;
 }
