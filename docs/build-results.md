@@ -227,8 +227,8 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 
 ## 27. The Nocturne app icon
 
-- Nocturne Settings, the app people think of as Nocturne, has the lighthouse lantern icon (option 8 of `design/screens/app-icon-options.html`). It is redrawn as a vector icon from flat shapes by `design/tools/make_app_icons.py`, so it stays sharp at 16 to 128 px. The launcher and the dock keep their own icons.
-- The picture itself (`design/assets/app-icon/icon-3b.png`, `image-1.jpg` to `image-3.jpg`) is kept for the banner and the About box. The app image is not chosen yet. Not checked on the VM: the icon in the dock and in Tracker, after the next build.
+- Nocturne Settings, the app people think of as Nocturne, has the lighthouse lantern icon (option 8 of `design/screenshots/app-icon-options.png`). It is redrawn as a vector icon from flat shapes by `design/tools/make_app_icons.py`, so it stays sharp at 16 to 128 px. The launcher and the dock keep their own icons.
+- The pictures (`design/assets/app-icon/image-1.jpg` to `image-3.jpg`) are kept for the banner and the About box. The app image is not chosen yet. Not checked on the VM: the icon in the dock and in Tracker, after the next build.
 
 ## 28. The app image
 
