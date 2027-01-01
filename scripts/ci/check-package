@@ -18,7 +18,7 @@ listing=$(package list -p "$package") || exit 1
 failed=0
 
 for required in apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
-		apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles \
+		apps/Nocturne/NocturneLauncher apps/Nocturne/NocturneVitals apps/Nocturne/NocturneFiles \
 		add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLook \
 		"add-ons/Screen Savers/Nocturne" bin/nocturne_apply bin/nocturne_start \
 		boot/post-install/nocturne.sh; do

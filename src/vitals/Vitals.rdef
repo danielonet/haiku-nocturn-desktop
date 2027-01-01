@@ -8,8 +8,8 @@ resource app_version {
 	minor = 0,
 	variety = B_APPV_DEVELOPMENT,
 	internal = 0,
-	short_info = "Vitals",
-	long_info = "Vitals, a resource monitor for Haiku"
+	short_info = "Nocturne Vitals",
+	long_info = "Nocturne Vitals, a resource monitor for Haiku"
 };
 
 // begin icon (made by design/tools/make_app_icons.py)

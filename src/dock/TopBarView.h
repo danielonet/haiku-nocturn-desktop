@@ -28,6 +28,7 @@
 #include "NetworkStatus.h"
 #include "NocturneSettings.h"
 #include "NocturneWeather.h"
+#include "PrinterEntry.h"
 
 
 class TopBarView : public BView {
@@ -64,6 +65,8 @@ private:
 	// with an adapter.
 	bool _UpdateBluetooth();
 	bool _UpdateNetwork();
+	// How many printers are set up and what is in their queues.
+	bool _UpdatePrinters();
 	bool _Shown(const char* key) const;
 	// "Show in the bar": one marked entry per item, saved in the top bar settings.
 	void _AddItemsMenu(BMenu* menu);
@@ -76,7 +79,7 @@ private:
 	void _ShowWindowMenu();
 	void _ShowKeymapMenu();
 	void _ShowCaptureMenu();
-	// The load meter opens Vitals, Nocturne's resource monitor, in place of the stock
+	// The load meter opens Nocturne Vitals, Nocturne's resource monitor, in place of the stock
 	// ActivityMonitor (which stays installed).
 	void _OpenVitals();
 	// Load, key map and now playing change without notifications, so they are polled.
@@ -95,6 +98,7 @@ private:
 	bool _UpdateCountChanged();
 	void _OpenNetwork();
 	void _OpenBluetooth();
+	void _OpenPrinters();
 	void _ShowWorkspaceMenu(BPoint where);
 	// The weather files are read again when either changed, for example from Nocturne Settings.
 	bool _WeatherFilesChanged();
@@ -109,6 +113,7 @@ private:
 	BRect fClockRect;
 	BRect fNetworkRect;
 	BRect fBluetoothRect;
+	BRect fPrinterRect;
 	BRect fUpdatesRect;
 	int32 fUpdateCount;
 	bool fUpdateChecking;
@@ -133,6 +138,7 @@ private:
 	BString fClockText;
 	NetworkStatus fNetwork;
 	BluetoothStatus fBluetooth;
+	PrinterStatus fPrinters;
 	BatteryStatus fBattery;
 	BatterySampler fBatterySampler;
 	BString fKeymapName;

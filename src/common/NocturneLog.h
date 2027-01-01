@@ -7,7 +7,7 @@
 
 
 // One log folder for the whole suite: ~/config/settings/Nocturne/logs, one file per program
-// (NocturneDock.log, Vitals.log, ...). A program calls Log::Start() first in main() and
+// (NocturneDock.log, NocturneVitals.log, ...). A program calls Log::Start() first in main() and
 // Log::Stop() last. It logs what a bug report needs: the start and the end, every error and
 // every exception with a stack trace, and a crash (a signal) with the stack at the crash.
 // A program that has a "started" line but no "closed" line after it died: look at the lines

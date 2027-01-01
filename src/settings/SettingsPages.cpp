@@ -109,7 +109,7 @@ SettingsWindow::_AppearancePage()
 		fHeaderMenu->AddItem(item);
 	}
 	g->AddView(_SettingRow("Window header",
-		"A tab on top of the window, or a bar across it with the buttons on the right",
+		"A tab with the buttons beside it, or a bar across the window that holds them",
 		new BMenuField("header", NULL, fHeaderMenu)));
 
 	fFontMenu = new BPopUpMenu("fonts");
