@@ -28,6 +28,8 @@
 #include <View.h>
 #include <WindowPrivate.h>
 
+#include "NocturneRevision.h"
+
 
 namespace BPrivate {
 
@@ -2140,5 +2142,11 @@ NocturneControlLook::_MakeButtonGradient(BGradientLinear& gradient, BRect& rect,
 
 extern "C" BControlLook* (instantiate_control_look)(image_id id)
 {
+	// See the window look: on a revision that was not tested, the programs keep Haiku's own
+	// controls. Every program loads this, so it writes no log line.
+	char reason[128];
+	if (!Nocturne::LookAllowed(reason, sizeof(reason)))
+		return NULL;
+
 	return new (std::nothrow)BPrivate::NocturneControlLook();
 }

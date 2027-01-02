@@ -109,8 +109,8 @@ g++ -O2 -fPIC -shared -Wno-multichar -I"$root/src/common" -I. -I"$hs/src/servers
 
 log "Core: the control look"
 cd "$root/src/controllook"
-g++ -O2 -fPIC -shared -Wno-multichar -I$private/interface -I$private/shared \
-	-o "$built/NocturneControlLook" NocturneControlLook.cpp -lbe
+g++ -O2 -fPIC -shared -Wno-multichar -I"$root/src/common" -I$private/interface \
+	-I$private/shared -o "$built/NocturneControlLook" NocturneControlLook.cpp -lbe
 
 log "Core: the screen saver"
 cd "$root/src/screensaver"

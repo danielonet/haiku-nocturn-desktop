@@ -29,6 +29,18 @@ The package requires `haiku >= r1~beta6_hrev59866` and has no upper limit.
 
 After each Haiku update, open the window look and the dock on a 32-bit machine before a release.
 
+## A revision that was not tested
+
+The window look and the control look load only on a tested revision (Haiku hrev59866 to hrev60764
+at the time of release 0.5.71; `src/common/NocturneRevision.h` holds the range). On any other
+revision they refuse to load, so that an interface change cannot crash `app_server`: the windows
+and controls keep Haiku's own look, and the rest of Nocturne (dock, launcher, programs, colors,
+wallpapers) works as before. `~/config/settings/Nocturne/logs/look.log` says which revision was
+refused. To try the look on an untested revision anyway, create the file
+`~/config/settings/Nocturne/allow-untested` and restart the desktop. If it crashes `app_server`,
+delete the file (from a Terminal on another machine or in safe mode).
+Background: [haiku-compatibility-plan.md](haiku-compatibility-plan.md).
+
 ## Things to know
 
 - Packages of the secondary architecture carry the architecture `x86_gcc2`; `x86` makes `pkgman` say

@@ -48,6 +48,7 @@
 #include "DrawState.h"
 #include "FontManager.h"
 #include "NocturneHeader.h"
+#include "NocturneRevision.h"
 #include "PatternHandler.h"
 #include "ServerBitmap.h"
 #include "ServerWindow.h"
@@ -1501,5 +1502,13 @@ NocturneDecorator::_GetComponentColors(Component component,
 
 extern "C" DecorAddOn* (instantiate_decor_addon)(image_id id, const char* name)
 {
+	// A revision of Haiku that was not tested may have changed the classes this look builds on.
+	// Refusing makes app_server keep its own look, where loading could crash it.
+	char reason[128];
+	if (!Nocturne::LookAllowed(reason, sizeof(reason))) {
+		Nocturne::RecordRefusedLook("window look", reason);
+		return NULL;
+	}
+
 	return new (std::nothrow)NocturneDecorAddOn(id, name);
 }

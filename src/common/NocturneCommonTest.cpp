@@ -28,6 +28,7 @@
 #include "NocturneHeader.h"
 #include "NocturnePalette.h"
 #include "NocturneSettings.h"
+#include "NocturneRevision.h"
 #include "NocturneSystem.h"
 #include "NocturneScreenFit.h"
 #include "NocturneTest.h"
@@ -738,6 +739,90 @@ TestSystemFlavor()
 
 
 static void
+TestRevision()
+{
+	int32 revision;
+	int32 commits;
+
+	// what uname() gives on Haiku, on a release branch and on RenkuOS
+	NOCTURNE_CHECK(ParseRevision("hrev60764 Dec 21 2026 12:34:56", &revision, &commits));
+	NOCTURNE_CHECK(revision == 60764 && commits == 0);
+	NOCTURNE_CHECK(ParseRevision("hrev59866+79 Mar 3 2025", &revision, &commits));
+	NOCTURNE_CHECK(revision == 59866 && commits == 79);
+	NOCTURNE_CHECK(ParseRevision("hrev60072+1180 Dec 21 2026 12:3", &revision, &commits));
+	NOCTURNE_CHECK(revision == 60072 && commits == 1180);
+	NOCTURNE_CHECK(ParseRevision("hrev59866_79", &revision, &commits));
+	NOCTURNE_CHECK(revision == 59866 && commits == 79);
+
+	// no revision, or nonsense
+	NOCTURNE_CHECK(!ParseRevision(NULL, &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("", &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("Dec 21 2026", &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("hrev", &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("hrevXYZ", &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("hrev-5", &revision, &commits));
+	NOCTURNE_CHECK(!ParseRevision("hrev99999999999999", &revision, &commits));
+	NOCTURNE_CHECK(revision == 0);
+
+	// Haiku: the tested range, both ends included, and any number of commits
+	NOCTURNE_CHECK(IsTestedRevision(kFlavorHaiku, kHaikuFirstRevision, 0));
+	NOCTURNE_CHECK(IsTestedRevision(kFlavorHaiku, kHaikuFirstRevision, 79));
+	NOCTURNE_CHECK(IsTestedRevision(kFlavorHaiku, kHaikuLastRevision, 0));
+	NOCTURNE_CHECK(IsTestedRevision(kFlavorHaiku, 60100, 0));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorHaiku, kHaikuFirstRevision - 1, 0));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorHaiku, kHaikuLastRevision + 1, 0));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorHaiku, 0, 0));
+
+	// RenkuOS: one build, because a fork moves on its own
+	NOCTURNE_CHECK(IsTestedRevision(kFlavorRenkuOS, kRenkuOSRevision, kRenkuOSFirstCommits));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorRenkuOS, kRenkuOSRevision,
+		kRenkuOSLastCommits + 1));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorRenkuOS, kRenkuOSRevision,
+		kRenkuOSFirstCommits - 1));
+	NOCTURNE_CHECK(!IsTestedRevision(kFlavorRenkuOS, kHaikuLastRevision, 0));
+
+	// the decision: a settings folder without and with the file that allows an untested revision
+	BString settings = gFolder;
+	settings << "/revision-settings";
+	BString nocturne = settings;
+	nocturne << "/Nocturne";
+	create_directory(nocturne.String(), 0755);
+	char reason[128];
+
+	NOCTURNE_CHECK(LookAllowedFor("hrev60764 Dec 21 2026", kFlavorHaiku, settings.String(),
+		reason, sizeof(reason)));
+	NOCTURNE_CHECK_STRING(reason, "");
+	NOCTURNE_CHECK(!LookAllowedFor("hrev60765 Dec 22 2026", kFlavorHaiku, settings.String(),
+		reason, sizeof(reason)));
+	NOCTURNE_CHECK_STRING(reason, "Haiku hrev60765+0 is not a tested revision");
+	NOCTURNE_CHECK(!LookAllowedFor("hrev60072+1181 x", kFlavorRenkuOS, settings.String(),
+		reason, sizeof(reason)));
+	NOCTURNE_CHECK_STRING(reason, "RenkuOS hrev60072+1181 is not a tested revision");
+	NOCTURNE_CHECK(!LookAllowedFor("no revision here", kFlavorHaiku, settings.String(), reason,
+		sizeof(reason)));
+	NOCTURNE_CHECK_STRING(reason, "no revision in the system version");
+	NOCTURNE_CHECK(!LookAllowedFor(NULL, kFlavorHaiku, settings.String(), reason,
+		sizeof(reason)));
+
+	BString allow = nocturne;
+	allow << "/allow-untested";
+	WriteFile(allow, "");
+	NOCTURNE_CHECK(LookAllowedFor("hrev60765 Dec 22 2026", kFlavorHaiku, settings.String(),
+		reason, sizeof(reason)));
+	NOCTURNE_CHECK(LookAllowedFor("no revision here", kFlavorHaiku, settings.String(), reason,
+		sizeof(reason)));
+
+	// a settings folder that does not exist does not allow anything
+	NOCTURNE_CHECK(!LookAllowedFor("hrev60765 x", kFlavorHaiku, "/this/folder/does/not/exist",
+		reason, sizeof(reason)));
+
+	// a reason buffer of size 0 must not be written to
+	NOCTURNE_CHECK(!LookAllowedFor("hrev60765 x", kFlavorHaiku, "/this/folder/does/not/exist",
+		reason, 0));
+}
+
+
+static void
 TestWindowHeader()
 {
 	NOCTURNE_CHECK(IsHeaderBar("bar"));
@@ -854,6 +939,7 @@ main()
 	TestCatalogGroups();
 	TestAppFolders();
 	TestSystemFlavor();
+	TestRevision();
 	TestWindowHeader();
 	TestScreenFit();
 
