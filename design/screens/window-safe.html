@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en" data-palette="dark">
+<head>
+<meta charset="utf-8">
+<title>Nocturne window titles and windows without app_server code</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+/* The three palettes, as in the color table of design/index.html. */
+:root{--desk:#14161b;--input:#101216;--body:#1b1e24;--panel:#1d2027;--head:#20232a;--raised:#262a33;--itab:#2a2e37;--hover:#2f3440;--line:#2c313b;--accent:#e0a010;--ink:#e0a010;--ontab:#1a1606;--sel:#3c3018;--text:#f5f5e9;--t2:#aab2bf;--t3:#8b93a1;--ok:#59b48a;color-scheme:dark}
+[data-palette=sepia]{--desk:#e9dfc8;--input:#fbf7ee;--body:#f6f0e2;--panel:#f2ead8;--head:#ece2cc;--raised:#e5d9bf;--itab:#ddd0b2;--hover:#e6d6b2;--line:#d3c4a4;--accent:#c98a1e;--ink:#93600f;--ontab:#1e1406;--sel:#ecd8a4;--text:#33261a;--t2:#5f4a33;--t3:#7a6347;--ok:#3f7d55;color-scheme:light}
+[data-palette=dracula]{--desk:#21222c;--input:#21222c;--body:#282a36;--panel:#2c2e3c;--head:#303243;--raised:#343746;--itab:#3a3d4f;--hover:#44475a;--line:#3d4052;--accent:#f1fa8c;--ink:#f1fa8c;--ontab:#282a36;--sel:#44475a;--text:#f8f8f2;--t2:#c8cad6;--t3:#8f98c0;--ok:#50fa7b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--text);font:14px/1.55 Inter,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px;font-weight:600;text-wrap:balance}
+h2{font-size:20px;margin:64px 0 6px;font-weight:600}
+h3{font-size:15px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 10px;color:var(--t2);max-width:76ch}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Picker */
+.pick{display:flex;flex-wrap:wrap;gap:12px 28px;margin:22px 0 12px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0 0 6px;font-size:13px;color:var(--t2)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:6px 11px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font-size:13px;white-space:nowrap}
+.seg input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--ontab);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.stage{position:relative;height:540px;overflow:hidden;border:1px solid var(--line);background:var(--input)}
+.stage .win{position:absolute}
+.chips{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:999}
+.chips button{background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+.code{margin:12px 0 0;min-height:44px}
+.code b{color:var(--text)}
+
+/* Option rows */
+.opt{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1fr);gap:20px;padding:24px 0;border-top:1px solid var(--line);align-items:start}
+.opt p{font-size:13px}
+.opt .win{width:100%;height:200px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px 24px;margin-top:20px}
+.two .win{width:100%;height:280px;margin-bottom:12px}
+.two>div{min-width:0}
+.wrap{overflow-x:auto;margin-top:14px}
+table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td{color:var(--t2)}td:first-child{color:var(--text)}
+
+/* Windows. Square outside: a Haiku window is a rectangle. */
+.win{display:flex;flex-direction:column;container-type:inline-size;font-size:13px;line-height:1.3;color:var(--text);user-select:none}
+.frame{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--body);border:1px solid var(--line)}
+.on .frame{border-color:var(--accent)}
+.title{display:flex;align-items:center;flex:none;min-width:0;cursor:default}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.off .name{color:var(--t2)}
+.ico{width:16px;height:16px;flex:none}
+.off .ico{opacity:.6}
+.btn{border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;color:var(--text);width:36px;height:100%}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;pointer-events:none}
+.off .btn{color:var(--t3)}
+.btn:hover{background:var(--hover);color:var(--text)}
+.btn.close:hover{background:var(--accent);color:var(--ontab)}
+.btns{display:flex;align-self:stretch;flex:none;margin-left:auto}
+
+/* 1 Stock tab: drawn by Haiku's own decorator, only the colors are ours. */
+.t1 .title{align-self:flex-start;max-width:75%;height:26px;gap:10px;padding:0 7px;background:linear-gradient(color-mix(in srgb,var(--accent),#fff 45%),var(--accent));color:var(--ontab);border:1px solid color-mix(in srgb,var(--accent),#000 35%);border-bottom:0;font-size:12px;font-weight:600}
+.t1.off .title{background:linear-gradient(color-mix(in srgb,var(--itab),#fff 12%),var(--itab));border-color:color-mix(in srgb,var(--itab),#000 35%)}
+.t1 .btn{width:14px;height:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent),#fff 70%),var(--accent));border:1px solid color-mix(in srgb,var(--accent),#000 35%)}
+.t1.off .btn{background:var(--itab);border-color:var(--t3)}
+.t1 .btn.zoom{position:relative;background:none;border:0}
+.t1 .btn.zoom:before,.t1 .btn.zoom:after{content:"";position:absolute;border:1px solid color-mix(in srgb,var(--accent),#000 35%);background:color-mix(in srgb,var(--accent),#fff 40%)}
+.t1 .btn.zoom:before{right:0;bottom:0;width:10px;height:10px}.t1 .btn.zoom:after{left:0;top:0;width:7px;height:7px}
+.t1.off .btn.zoom:before,.t1.off .btn.zoom:after{background:var(--itab);border-color:var(--t3)}
+.t1 .frame,.d .frame{border:5px solid var(--itab);outline:1px solid color-mix(in srgb,var(--itab),#000 35%);outline-offset:-1px}
+.t1.on .frame,.d.on .frame{border-color:var(--accent);outline-color:color-mix(in srgb,var(--accent),#000 35%)}
+
+/* 2 Inset tab */
+.t2 .title{height:32px;background:var(--desk);border-bottom:2px solid var(--itab)}
+.t2.on .title{border-bottom-color:var(--accent)}
+.t2 .tab{display:flex;align-items:center;gap:8px;height:26px;align-self:flex-end;padding:0 16px 0 10px;min-width:0;max-width:65%;background:var(--itab);border-radius:6px 6px 0 0;font-size:12px}
+.t2.on .tab{background:var(--accent);color:var(--ontab);font-weight:600}
+
+/* 3 Title and toolbar in one row */
+.t3 .title{height:44px;background:var(--panel);border-bottom:1px solid var(--line);padding-left:12px;gap:10px;position:relative}
+.t3.on .title:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.t3 .two-line{min-width:0;flex:0 0 auto;max-width:50%}
+.t3 .name{font-weight:600}.t3.off .name{font-weight:400}
+.t3 .sub{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3 .find{flex:0 1 190px;margin-left:auto;min-width:0;height:28px;border:1px solid var(--line);border-radius:4px;background:var(--input);color:var(--t3);padding:5px 9px;font-size:12px;white-space:nowrap;overflow:hidden}
+.t3 .btns{margin-left:0}
+.t3 .path{display:none}
+
+/* 4 Centered title */
+.t4 .title{height:32px;display:grid;grid-template-columns:84px minmax(0,1fr) 84px;background:var(--body);border-bottom:1px solid var(--line)}
+.t4 .mid{display:flex;justify-content:center;align-items:center;gap:8px;min-width:0}
+.t4.on .name{font-weight:600}
+.t4 .btns{margin:0;gap:4px;align-items:center;padding-left:8px}
+.t4 .btn{width:22px;height:22px}
+.t4 .btn i{width:12px;height:12px;border:1.5px solid currentColor;border-radius:2px;display:block;pointer-events:none}
+.t4 .btn.zoom i{border-top-width:4px}
+.t4 .btn.min i{height:0;border-width:0 0 2px;border-radius:0;transform:translateY(4px)}
+.t4.on .btn.close i{background:var(--accent);border-color:var(--accent)}
+.t4 .btn.close:hover{background:var(--hover);color:var(--text)}
+
+/* 5 Spine */
+.t5 .frame{flex-direction:row}
+.t5 .title{width:34px;flex-direction:column;background:var(--itab);padding-bottom:10px;gap:8px}
+.t5.on .title{background:var(--accent);color:var(--ontab)}
+.t5 .btns{flex-direction:column;margin:0;align-self:stretch;order:-1}
+.t5 .btn{width:100%;height:28px}
+.t5.on .btn{color:var(--ontab)}
+.t5.on .btn:hover{background:color-mix(in srgb,var(--accent),#fff 30%);color:var(--ontab)}
+.t5 .name{writing-mode:vertical-rl;min-height:0;font-size:12px}
+.t5.on .name{font-weight:600}
+
+/* Contents */
+.main{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+.cols{flex:1;min-height:0;display:flex}
+.side{display:none;flex:none;width:136px;background:var(--panel);border-right:1px solid var(--line);padding:8px 0}
+.side div{padding:6px 12px;color:var(--t2);border-left:3px solid transparent}
+.side .cur{background:var(--hover);color:var(--text)}
+.on .side .cur{border-left-color:var(--accent)}
+.doc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.path{flex:none;padding:8px 12px;color:var(--t2);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.path b{color:var(--text);font-weight:500}
+.rows{flex:1;min-height:0;overflow:hidden;background:var(--input)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 70px 90px;gap:8px;padding:6px 12px;color:var(--t2);font-variant-numeric:tabular-nums}
+.r span:first-child{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r.h{background:var(--head);font-size:11px;padding:5px 12px}.r.h span:first-child{color:var(--t3)}.r.h{color:var(--t3)}
+.r.s{background:var(--hover)}.on .r.s{background:var(--sel)}
+.stat{flex:none;padding:5px 24px 5px 12px;font-size:11px;color:var(--t3);background:var(--head);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.b .cols{padding:8px 8px 0}
+.b .doc{border:1px solid var(--line);border-radius:8px;background:var(--input)}
+.b .stat{background:none;border:0;padding:7px 24px 8px 18px}
+.c .side{display:block}
+.grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none}
+.grip svg{width:18px;height:18px;stroke:var(--t3);stroke-width:1.3;fill:none;display:block}
+.on .grip svg{stroke:var(--ink)}
+.term{flex:1;background:var(--input);padding:10px 12px;font:12px/1.6 'JetBrains Mono',monospace;color:var(--text);white-space:pre;overflow:hidden;font-variant-ligatures:none}
+.term i{font-style:normal;color:var(--ok)}
+.stage .title{touch-action:none}
+@container (max-width:420px){.r{grid-template-columns:minmax(0,1fr) 60px}.r span:nth-child(3){display:none}.side{width:104px}.t3 .find{display:none}.t3 .btns{margin-left:auto}}
+@media(max-width:900px){.opt{grid-template-columns:1fr}.two{grid-template-columns:1fr}main{padding:28px 16px 60px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Window titles and windows without app_server code</h1>
+<p>Five titles and four windows that need no window decorator and no control look add-on. Title 1 is Haiku's own tab in Nocturne's colors, and works for every app. Titles 2 to 5 are drawn by the program itself inside a borderless window, so they work only for Nocturne's own apps, and a fault in one closes that app, not the desktop.</p>
+
+<div class="pick">
+<fieldset><legend>Title</legend><div class="seg" id="pick-title"></div></fieldset>
+<fieldset><legend>Window</legend><div class="seg" id="pick-body"></div></fieldset>
+<fieldset><legend>Palette</legend><div class="seg" id="pick-palette"></div></fieldset>
+</div>
+<div class="stage" id="stage"><div class="chips" id="chips"></div></div>
+<p class="code" id="code" aria-live="polite"></p>
+
+<h2>Titles</h2>
+<p>Left: the window has the focus. Right: it does not.</p>
+<div id="titles"></div>
+
+<h2>Windows</h2>
+<p>All four with the inset tab, so only the window differs.</p>
+<div class="two" id="bodies"></div>
+
+<h2>What each route can do</h2>
+<div class="wrap"><table>
+<tr><th style="width:20%"></th><th style="width:40%">Title 1: Haiku's tab, our colors</th><th>Titles 2 to 5: drawn by the app</th></tr>
+<tr><td>Which windows get it</td><td>All of them: Tracker, Terminal, Firefox, Nocturne's apps</td><td>Nocturne's apps only. Every other app shows title 1 beside them</td></tr>
+<tr><td>How it is done</td><td><code>set_ui_colors()</code>, which Nocturne already calls for the tab, its text and the border</td><td>A <code>BWindow</code> with <code>B_NO_BORDER_WINDOW_LOOK</code> and one shared title view in <code>src/common</code>. Public calls only: <code>MoveTo</code>, <code>ResizeTo</code>, <code>Minimize</code>, <code>Zoom</code>, <code>WindowActivated</code></td></tr>
+<tr><td>If it goes wrong</td><td>Nothing of ours runs in app_server</td><td>That one app closes</td></tr>
+<tr><td>After a Haiku update</td><td>Nothing to rebuild for the look</td><td>Nothing to rebuild for the look, as long as the public calls stay</td></tr>
+<tr><td>Gained over the add-on</td><td>Less to maintain</td><td>Buttons can light up under the pointer, and the title can hold a search box or app buttons</td></tr>
+<tr><td>Lost</td><td>App icon, minimize button, rounded tab, the larger resize corner</td><td>Stacking windows by their tabs. While an app hangs, its title does not respond, so it cannot be dragged or closed there</td></tr>
+<tr><td>To check on Haiku first</td><td>Contrast of the tab in all three palettes</td><td>Zoom beside the top bar and dock, smooth dragging, tiling, minimize and restore from the dock</td></tr>
+</table></div>
+<p style="margin-top:14px">Every window here is an opaque rectangle with square outer corners and no shadow, because Haiku has no transparency between windows. Rounded corners appear only inside a window.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var TITLES = [
+    ["1", "Stock tab", "Haiku's own tab and border, colored by the palette. Double-click it to minimize. The safest choice and the only one for every app.", "No new code."],
+    ["2", "Inset tab", "The BeOS tab, moved inside the window. The amber line under it ties it to the content. It sits well next to other apps, which keep the stock tab.", "One 32 px view."],
+    ["3", "Title and toolbar", "Title, folder and search share one 44 px row, which replaces the toolbar under it. Focus is a 3 px amber edge, as on the Settings page list.", "One 44 px view, and each app has to hand over its toolbar."],
+    ["4", "Centered title", "A quiet 32 px bar with the title in the middle, like the clock in the top bar. Small boxes at the left; close turns amber with the focus.", "One 32 px view."],
+    ["5", "Spine", "The title runs down the left side, so a wide screen loses no height. The boldest focus mark of the five. Long titles are harder to read.", "One 34 px wide view with rotated text."]
+  ];
+  var BODIES = [
+    ["a", "Flat", "A 1 px outline and the content edge to edge. Most room for content, least to draw. The edge is thin, so the app must accept a resize a few pixels inside it."],
+    ["b", "Inset card", "The content sits in a rounded card with 8 px around it. Calm, and good for Calculator, Updates and Settings. It costs 16 px of width."],
+    ["c", "Two panes", "A full-height list at the left, content at the right. Fits Files, Settings, Network and Vitals, which already have a list."],
+    ["d", "Amber frame", "A 5 px frame in the focus color, close to the frame Nocturne has today. Easy to grab for a resize, and it matches the border of stock windows."]
+  ];
+  var PALETTES = [["dark", "Dark"], ["sepia", "Sepia"], ["dracula", "Dracula"]];
+  var GLYPH = {
+    min: '<svg viewBox="0 0 14 14"><path d="M2 11H12"/></svg>',
+    zoom: '<svg viewBox="0 0 14 14"><rect x="2.5" y="2.5" width="9" height="9"/></svg>',
+    close: '<svg viewBox="0 0 14 14"><path d="M3 3L11 11M11 3L3 11"/></svg>'
+  };
+  var LABEL = { min: "Minimize", zoom: "Zoom", close: "Close" };
+  var ICON = '<svg class="ico" viewBox="0 0 16 16"><path d="M1 3h5l1.5 2H15v9H1z" fill="#edbd5b" stroke="#1a2a35"/><path d="M1 7h14v7H1z" fill="#f8f2e3" stroke="#1a2a35"/></svg>';
+  var ROWS = [["Wallpapers", "–", "Dec 28"], ["Work plan.md", "41 KB", "Dec 30"], ["Lighthouse.jpg", "2.1 MB", "Dec 19"], ["Notes", "3 KB", "Dec 12"], ["Tide table.pdf", "310 KB", "Nov 30"], ["Recordings", "–", "Nov 22"], ["Invoice 14.pdf", "88 KB", "Nov 9"]];
+
+  function button(kind, box) {
+    return '<button type="button" class="btn ' + kind + '" data-do="' + kind + '" aria-label="' + LABEL[kind] + '" title="' + LABEL[kind] + '">' + (box ? "<i></i>" : GLYPH[kind]) + "</button>";
+  }
+
+  function titleHtml(style, name) {
+    var label = '<span class="name">' + name + "</span>";
+    var right = '<span class="btns">' + button("min") + button("zoom") + button("close") + "</span>";
+    if (style === "1")
+      return '<div class="title"><button type="button" class="btn close" data-do="close" aria-label="Close" title="Close"></button>' + label + '<button type="button" class="btn zoom" data-do="zoom" aria-label="Zoom" title="Zoom"></button></div>';
+    if (style === "2")
+      return '<div class="title"><span class="tab">' + ICON + label + "</span>" + right + "</div>";
+    if (style === "3")
+      return '<div class="title">' + ICON + '<div class="two-line"><div class="name">' + name + '</div><div class="sub">home / Documents</div></div><div class="find">Search this folder</div>' + right + "</div>";
+    if (style === "4")
+      return '<div class="title"><span class="btns">' + button("close", true) + button("min", true) + button("zoom", true) + '</span><span class="mid">' + ICON + label + "</span></div>";
+    return '<div class="title"><span class="btns">' + button("close") + button("zoom") + button("min") + "</span>" + ICON + label + "</div>";
+  }
+
+  function filesHtml() {
+    return '<div class="main"><div class="cols"><div class="side"><div>Home</div><div>Desktop</div><div class="cur">Documents</div><div>Pictures</div><div>Music</div><div>Trash</div></div>'
+      + '<div class="doc"><div class="path">home / <b>Documents</b></div><div class="rows"><div class="r h"><span>Name</span><span>Size</span><span>Changed</span></div>'
+      + ROWS.map(function (row, i) { return '<div class="r' + (i === 1 ? " s" : "") + '"><span>' + row.join("</span><span>") + "</span></div>"; }).join("")
+      + '</div></div></div><div class="stat">7 items, 1 selected</div></div>';
+  }
+
+  function windowHtml(style, body, name, content) {
+    var title = titleHtml(style, name);
+    var grip = '<div class="grip"><svg viewBox="0 0 18 18"><path d="M5 15L15 5M10 15L15 10"/></svg></div>';
+    return style === "1" ? title + '<div class="frame">' + content + "</div>" : '<div class="frame">' + title + content + grip + "</div>";
+  }
+
+  function make(style, body, focused) {
+    return '<div class="win t' + style + " " + body + (focused ? " on" : " off") + '" inert>' + windowHtml(style, body, "Documents", filesHtml()) + "</div>";
+  }
+
+  // The two lists of options
+  document.getElementById("titles").innerHTML = TITLES.map(function (t) {
+    return '<section class="opt"><div><h3>' + t[0] + ". " + t[1] + "</h3><p>" + t[2] + "</p><p>Work: " + t[3] + "</p></div>" + make(t[0], "a", true) + make(t[0], "a", false) + "</section>";
+  }).join("");
+  document.getElementById("bodies").innerHTML = BODIES.map(function (b) {
+    return "<div>" + make("2", b[0], true) + "<h3>" + b[0].toUpperCase() + ". " + b[1] + "</h3><p>" + b[2] + "</p></div>";
+  }).join("");
+
+  // The live desktop
+  var params = new URLSearchParams(location.search);
+  function valid(list, value, fallback) {
+    return list.some(function (x) { return x[0] === value; }) ? value : fallback;
+  }
+  var choice = {
+    title: valid(TITLES, params.get("title"), "2"),
+    body: valid(BODIES, params.get("window"), "c"),
+    palette: valid(PALETTES, params.get("palette"), "dark")
+  };
+  var stage = document.getElementById("stage"), chips = document.getElementById("chips");
+  var front = 2;
+  var files = document.createElement("div"), term = document.createElement("div");
+  stage.insertBefore(term, chips);
+  stage.insertBefore(files, chips);
+
+  function place(win, x, y, w, h) {
+    w = Math.min(w, stage.clientWidth - 24);
+    win.style.cssText = "left:" + Math.max(12, Math.min(x, stage.clientWidth - w - 12)) + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;z-index:" + (win.style.zIndex || 1);
+  }
+
+  function focus(win) {
+    [files, term].forEach(function (w) {
+      w.classList.toggle("on", w === win);
+      w.classList.toggle("off", w !== win);
+    });
+    if (win) win.style.zIndex = ++front;
+  }
+
+  function draw() {
+    document.documentElement.setAttribute("data-palette", choice.palette);
+    files.className = "win t" + choice.title + " " + choice.body;
+    files.innerHTML = windowHtml(choice.title, choice.body, "Documents", filesHtml());
+    term.className = "win t1 a";
+    term.innerHTML = windowHtml("1", "a", "Terminal", '<div class="term"><i>~&gt;</i> uname -s\nHaiku\n<i>~&gt;</i> ls Documents\nInvoice 14.pdf  Notes  Recordings\nLighthouse.jpg  Tide table.pdf\nWallpapers      Work plan.md\n<i>~&gt;</i> </div>');
+    focus(files);
+    var t = TITLES.find(function (x) { return x[0] === choice.title; });
+    var b = BODIES.find(function (x) { return x[0] === choice.body; });
+    document.getElementById("code").innerHTML = "Showing <b>" + t[0] + b[0].toUpperCase() + ": " + t[1] + ", " + b[1].toLowerCase() + "</b>. Terminal is not a Nocturne app, so it always has the stock tab. Drag, resize, zoom or minimize the windows and click one to focus it."
+      + (choice.title === "1" && (choice.body === "a" || choice.body === "d") ? " With title 1 Haiku draws the border, so windows A and D look the same." : "");
+  }
+
+  function picker(id, list, key) {
+    var box = document.getElementById(id);
+    box.innerHTML = list.map(function (x) {
+      var text = key === "palette" ? x[1] : x[0].toUpperCase() + ". " + x[1];
+      return '<label><input type="radio" name="' + key + '" value="' + x[0] + '"' + (choice[key] === x[0] ? " checked" : "") + "><span>" + text + "</span></label>";
+    }).join("");
+    box.addEventListener("change", function (e) { choice[key] = e.target.value; show(files); draw(); });
+  }
+
+  function show(win) {
+    win.style.display = "";
+    chips.querySelectorAll("button").forEach(function (b) { if (b.win === win) b.remove(); });
+  }
+
+  function hide(win, name) {
+    if (win.style.display === "none") return;
+    win.style.display = "none";
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.textContent = "Open " + name;
+    chip.win = win;
+    chip.addEventListener("click", function () { show(win); focus(win); });
+    chips.appendChild(chip);
+    focus(win === files ? term : files);
+  }
+
+  function zoom(win) {
+    if (win.savedFrame) {
+      win.style.left = win.savedFrame[0]; win.style.top = win.savedFrame[1];
+      win.style.width = win.savedFrame[2]; win.style.height = win.savedFrame[3];
+      win.savedFrame = null;
+    } else {
+      win.savedFrame = [win.style.left, win.style.top, win.style.width, win.style.height];
+      win.style.left = win.style.top = "0";
+      win.style.width = win.style.height = "100%";
+    }
+  }
+
+  [[files, "Documents"], [term, "Terminal"]].forEach(function (pair) {
+    var win = pair[0];
+    win.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-do]");
+      if (!b) return;
+      if (b.dataset.do === "zoom") zoom(win); else hide(win, pair[1]);
+    });
+    win.addEventListener("dblclick", function (e) {
+      if (e.target.closest(".title") && !e.target.closest("button")) hide(win, pair[1]);
+    });
+    win.addEventListener("pointerdown", function (e) {
+      if (!win.classList.contains("on")) focus(win);
+      if (e.target.closest("button")) return;
+      var size = e.target.closest(".grip"), move = e.target.closest(".title");
+      if (!size && !move) return;
+      var x = e.clientX, y = e.clientY, r = [win.offsetLeft, win.offsetTop, win.offsetWidth, win.offsetHeight];
+      win.setPointerCapture(e.pointerId);
+      function onMove(ev) {
+        var dx = ev.clientX - x, dy = ev.clientY - y;
+        if (size) {
+          win.style.width = Math.max(280, r[2] + dx) + "px";
+          win.style.height = Math.max(180, r[3] + dy) + "px";
+        } else {
+          win.style.left = Math.max(60 - r[2], Math.min(stage.clientWidth - 60, r[0] + dx)) + "px";
+          win.style.top = Math.max(0, Math.min(stage.clientHeight - 40, r[1] + dy)) + "px";
+        }
+      }
+      function done() {
+        win.removeEventListener("pointermove", onMove);
+        win.removeEventListener("pointerup", done);
+        win.removeEventListener("pointercancel", done);
+      }
+      win.addEventListener("pointermove", onMove);
+      win.addEventListener("pointerup", done);
+      win.addEventListener("pointercancel", done);
+    });
+  });
+
+  picker("pick-title", TITLES, "title");
+  picker("pick-body", BODIES, "body");
+  picker("pick-palette", PALETTES, "palette");
+  place(term, 640, 40, 480, 260);
+  place(files, 60, 110, 660, 360);
+  draw();
+})();
+</script>
+</body>
+</html>
