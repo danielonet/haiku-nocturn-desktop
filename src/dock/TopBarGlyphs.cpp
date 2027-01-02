@@ -123,6 +123,28 @@ DrawKeyboardGlyph(BView* view, BPoint at, rgb_color lit)
 }
 
 
+// A printer, 18 by 16 pixels: a sheet going in, the body and a sheet coming out. It is lit once a
+// printer is set up, with an accent dot while it prints and a dot in the failure color when a
+// document has failed.
+void
+DrawPrinterGlyph(BView* view, BPoint at, const PrinterStatus& status, rgb_color lit,
+	rgb_color dim, rgb_color accent)
+{
+	view->SetHighColor(status.count > 0 ? lit : dim);
+	view->SetPenSize(1.4);
+	view->StrokeLine(BPoint(at.x + 4, at.y + 5), BPoint(at.x + 4, at.y + 1));
+	view->StrokeLine(BPoint(at.x + 4, at.y + 1), BPoint(at.x + 13, at.y + 1));
+	view->StrokeLine(BPoint(at.x + 13, at.y + 1), BPoint(at.x + 13, at.y + 5));
+	view->StrokeRoundRect(BRect(at.x + 1, at.y + 5, at.x + 16, at.y + 12), 2, 2);
+	view->StrokeRect(BRect(at.x + 4, at.y + 9, at.x + 13, at.y + 15));
+	view->SetPenSize(1);
+	if (status.failed > 0 || status.waiting > 0) {
+		view->SetHighColor(status.failed > 0 ? ui_color(B_FAILURE_COLOR) : accent);
+		view->FillEllipse(BPoint(at.x + 17, at.y + 1), 2.5f, 2.5f);
+	}
+}
+
+
 // Two thin bars, CPU and memory, filled from the bottom.
 void
 DrawLoadMeter(BView* view, BPoint at, const LoadMeter& meter, rgb_color lit, rgb_color dim)

@@ -42,6 +42,7 @@
 #include "NocturneDrawing.h"
 #include "NocturneUpdates.h"
 #include "PopupMenuBuilder.h"
+#include "PrinterServer.h"
 #include "TopBarGlyphs.h"
 #include "VolumePopover.h"
 #include "WeatherJob.h"
@@ -58,6 +59,7 @@ TopBarView::TopBarView(BRect frame)
 	fClockRect(0, 0, -1, -1),
 	fNetworkRect(0, 0, -1, -1),
 	fBluetoothRect(0, 0, -1, -1),
+	fPrinterRect(0, 0, -1, -1),
 	fBatteryRect(0, 0, -1, -1),
 	fVolumeRect(0, 0, -1, -1),
 	fCaptureRect(0, 0, -1, -1),
@@ -122,6 +124,7 @@ TopBarView::AttachedToWindow()
 	_WantCapture();
 	fNetwork = ReadNetworkStatus();
 	fBluetooth = ReadBluetoothStatus();
+	_UpdatePrinters();
 	fBattery = fBatterySampler.Status();
 	_UpdateExtras();
 	fClockText = _ClockText();
@@ -187,6 +190,7 @@ TopBarView::Pulse()
 	if (fPulses % kNetworkPulseInterval == 0) {
 		changed = _UpdateNetwork() || changed;
 		changed = _UpdateBluetooth() || changed;
+		changed = _UpdatePrinters() || changed;
 	}
 	if (fPulses % kPowerPulseInterval == 0)
 		changed = _UpdatePower() || changed;
@@ -345,13 +349,13 @@ TopBarView::Draw(BRect)
 	float cursor = bounds.right - 14;
 	BRect none(0, 0, -1, -1);
 	fBatteryRect = fVolumeRect = fNetworkRect = fKeyboardRect = fBluetoothRect = none;
-	fKeyboardIconRect = none;
+	fKeyboardIconRect = fPrinterRect = none;
 	fUpdatesRect = none;
 	fMeterRect = fNowPlayingRect = fWeatherRect = fCaptureRect = none;
 	fWorkspacesLeft = -1000;
 
-	// from the right: updates, sound, keyboard, language, network, Bluetooth, battery,
-	// screenshot, workspaces, then the meter and the weather
+	// from the right: updates, sound, keyboard, language, network, Bluetooth, printers,
+	// battery, screenshot, workspaces, then the meter and the weather
 	if (fUpdateCount > 0 && _Shown("updates")) {
 		float updatesLeft = cursor - 18;
 		DrawUpdatesMark(this, BPoint(updatesLeft, 6), accent);
@@ -402,6 +406,13 @@ TopBarView::Draw(BRect)
 		DrawBluetoothGlyph(this, BPoint(bluetoothLeft, 7), fBluetooth, text, dim, accent);
 		fBluetoothRect = BRect(bluetoothLeft - 8, 0, bluetoothLeft + 20, bounds.bottom - 1);
 		cursor = bluetoothLeft - 14;
+	}
+	if (_Shown("printers")) {
+		// shown without a printer too: the panel is where the first one is set up
+		float printerLeft = cursor - 18;
+		DrawPrinterGlyph(this, BPoint(printerLeft, 7), fPrinters, text, dim, accent);
+		fPrinterRect = BRect(printerLeft - 6, 0, printerLeft + 24, bounds.bottom - 1);
+		cursor = printerLeft - 14;
 	}
 
 	if (fBattery.present && _Shown("battery")) {
@@ -545,6 +556,10 @@ TopBarView::MouseDown(BPoint where)
 	}
 	if (fBluetoothRect.Contains(where)) {
 		_OpenBluetooth();
+		return;
+	}
+	if (fPrinterRect.Contains(where)) {
+		_OpenPrinters();
 		return;
 	}
 	if (fUpdatesRect.Contains(where)) {
@@ -759,6 +774,19 @@ TopBarView::_UpdateNetwork()
 		|| status.wireless != fNetwork.wireless || status.signal != fNetwork.signal
 		|| status.name != fNetwork.name || status.address != fNetwork.address;
 	fNetwork = status;
+	return changed;
+}
+
+
+bool
+TopBarView::_UpdatePrinters()
+{
+	std::vector<PrinterEntry> printers;
+	ReadPrinters(printers);
+	PrinterStatus status = PrinterStatusFor(printers);
+	bool changed = status.count != fPrinters.count || status.waiting != fPrinters.waiting
+		|| status.failed != fPrinters.failed;
+	fPrinters = status;
 	return changed;
 }
 

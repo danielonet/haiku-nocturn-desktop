@@ -131,7 +131,7 @@ for app in $apps; do
 done
 cd "$root"
 app_files="src/settings/NocturneSettings src/launcher/NocturneLauncher src/dock/NocturneDock \
-src/vitals/Vitals src/network/NocturneNetwork src/updates/NocturneUpdates \
+src/vitals/NocturneVitals src/network/NocturneNetwork src/updates/NocturneUpdates \
 src/calculator/NocturneCalculator src/player/NocturnePlayer src/uninstall/NocturneUninstall \
 src/diskusage/NocturneDiskUsage src/depot/NocturneDepot src/keymap/NocturneKeymap \
 src/files/NocturneFiles src/folderguard/NocturneFolderGuard src/watchdog/NocturneWatchdog"
@@ -207,7 +207,7 @@ menu="$staging/data/deskbar/menu/Applications"
 ln -s ../../../../apps/Nocturne/NocturneSettings "$menu/Nocturne Settings"
 ln -s ../../../../apps/Nocturne/NocturneNetwork "$menu/Nocturne Network"
 ln -s ../../../../apps/Nocturne/NocturneUpdates "$menu/Nocturne Updates"
-ln -s ../../../../apps/Nocturne/Vitals "$menu/Vitals"
+ln -s ../../../../apps/Nocturne/NocturneVitals "$menu/Nocturne Vitals"
 ln -s ../../../../apps/Nocturne/NocturneCalculator "$menu/Nocturne Calculator"
 ln -s ../../../../apps/Nocturne/NocturnePlayer "$menu/Nocturne Player"
 ln -s ../../../../apps/Nocturne/NocturneDiskUsage "$menu/Nocturne Disk Usage"
@@ -243,6 +243,6 @@ check() {
 check "$package_file" add-ons/decorators/Nocturne add-ons/control_look/NocturneControlLook \
 	"add-ons/Screen Savers/Nocturne" bin/nocturne_apply bin/nocturne_look bin/nocturne_start \
 	boot/post-install/nocturne.sh apps/Nocturne/NocturneSettings apps/Nocturne/NocturneDock \
-	apps/Nocturne/NocturneLauncher apps/Nocturne/Vitals apps/Nocturne/NocturneFiles
+	apps/Nocturne/NocturneLauncher apps/Nocturne/NocturneVitals apps/Nocturne/NocturneFiles
 
 echo "Built $package_file"

@@ -240,7 +240,7 @@ Six requests from December 12. Nothing here is started. The inspiration pictures
 
 **Done when** the page lists the pictures, a click sets one or all workspaces, a switch of workspace shows the right picture, and a fresh install starts with four different lighthouses.
 
-**Needs first:** the lighthouse drawing script (extends `make_lighthouse_icons.py`).
+**Needs first:** the lighthouse drawing script.
 
 **2. System monitor: a nicer app for the CPU bar**
 

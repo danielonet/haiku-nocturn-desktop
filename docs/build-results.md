@@ -227,8 +227,8 @@ System inside: Haiku R1/beta6 hrev59866+79, x86_64, gcc 13.3, 2 CPUs, 2 GB RAM, 
 
 ## 27. The Nocturne app icon
 
-- Nocturne Settings, the app people think of as Nocturne, has the lighthouse lantern icon (option 8 of `design/screens/app-icon-options.html`). It is redrawn as a vector icon from flat shapes by `design/tools/make_app_icons.py`, so it stays sharp at 16 to 128 px. The launcher and the dock keep their own icons.
-- The picture itself (`design/assets/app-icon/icon-3b.png`, `image-1.jpg` to `image-3.jpg`) is kept for the banner and the About box. The app image is not chosen yet. Not checked on the VM: the icon in the dock and in Tracker, after the next build.
+- Nocturne Settings, the app people think of as Nocturne, has the lighthouse lantern icon (option 8 of `design/screenshots/app-icon-options.png`). It is redrawn as a vector icon from flat shapes by `design/tools/make_app_icons.py`, so it stays sharp at 16 to 128 px. The launcher and the dock keep their own icons.
+- The pictures (`design/assets/app-icon/image-1.jpg` to `image-3.jpg`) are kept for the banner and the About box. The app image is not chosen yet. Not checked on the VM: the icon in the dock and in Tracker, after the next build.
 
 ## 28. The app image
 
@@ -326,7 +326,7 @@ From `design/inserpation/alternative-app-icon-set.jpg` and `totlebar-design.jpg`
 
 - `src/common/NocturneLog.h` (header only) is the one log for the suite: every program writes
   `~/config/settings/Nocturne/logs/NAME.log` (NocturneDock, NocturneLauncher, NocturneSettings,
-  Vitals, NocturneNetwork, NocturneUpdates, NocturneCalculator, NocturnePlayer, and the tools
+  NocturneVitals, NocturneNetwork, NocturneUpdates, NocturneCalculator, NocturnePlayer, and the tools
   nocturne_apply, _look, _wallpaper, _icons and _groups).
 - It logs: started (with the Haiku revision), ready, closed, `Log::Error` calls, exceptions with
   a stack trace, and crashes (a signal, or an uncaught exception) with the stack at the fault. A
@@ -640,3 +640,40 @@ Leftovers:
 - **Unlock dialog: smaller.** 560 by 300 instead of 704 by 384, the label above a field of the whole panel width, and the field scrolls to the end when the eye is clicked (`ScrollToSelection()`); a 41-character password stays in the box hidden and shown. `design/screens/screensaver-unlock.html` has the new sizes. Checked on the Haiku VM with a real lock and password.
 - **Small screens.** `FitWindowToScreen()` (`NocturneScreenFit.h`) is called by every app window: the frame is no larger than the part of the screen between the bars and the smallest size is lowered to what the screen has. A layout that needs more than the screen is cut, not scrolled. Checked: the arithmetic (`FitWindowFrame()`), not a window on a small screen.
 - **Not done.** Items 1 (title bars of new windows) needs the windows and what was seen; there were no items 2 and 5 in the list.
+
+## Top bar: printers
+
+A printer glyph in the top bar opens a panel like the Network and Bluetooth ones ("Printers" in "Show in the bar"). It lists the printers that are set up (a click makes one the default, "Remove" shows under the pointer) and the printers that were found (a click sets one up and makes it the default). The glyph gets an amber dot while something prints and a red one when a document has failed.
+
+- **Directly connected printers** come from the print_server's "USB Port" and "Parallel Port" transports. **Network printers** are found with multicast DNS (`PrinterAnswers` reads and writes the packets, `PrinterJob` sends them into each network), because Haiku has no such search: `_pdl-datastream._tcp` is used through "HP JetDirect", `_ipp._tcp` through "IPP". Printers a CUPS server announces the old way come from the "IPP" transport itself.
+- **Driver.** A network printer tells its formats, so PCL 6, PostScript and PCL 5 printers get their driver without a question. For USB printers, and for a printer with none of these formats, the panel lists the installed drivers. The driver can then open a window of its own.
+- **Default printer.** The print_server registers a new printer a moment after it has created it, and `SelectPrinter()` forgets the default when it is asked before that. `AddPrinter()` waits until the server knows the printer.
+- The print_server is only asked on a thread of its own (`PrinterJob`); the top bar reads the printer folders.
+
+Leftovers:
+- Written without a Haiku machine: type-checked against Haiku's headers, and the logic tests of `PrinterTest` run with Haiku's own `BString`. Not run: the panel itself, `TestReadPrinters`, the window test, the print_server and any real printer. `scripts/verify app dock` is still to do.
+- The address of a network printer is its IP address, because Haiku cannot look up `.local` names. When the router gives the printer another one, remove it and add it again.
+- Printers that only take AirPrint or IPP Everywhere formats, or only encrypted IPP (`_ipps`), have no driver or transport in Haiku. LPR-only printers and printers that do not announce themselves are added in "Printer settings".
+
+## Window tab: icon and title left, buttons apart at the right
+
+- The tab look is new, after a picture of the wanted desktop: a gold tab with the app's icon and the title at the top left, a gold frame of 5 px around the whole window, and minimize, zoom and close at the top right above the frame. It replaces the tab of sections 2 and 22 (the darker strip with the buttons at the left). The header bar (section 55) is still the other choice in Settings and looks as before.
+- The buttons are solid boxes, not see-through marks. A decorator gives app_server a region of pixels, and only those can be drawn and clicked. Blending with the wallpaper is not possible, and a mark without a box could only be clicked on its own few pixels. The desktop shows between and around the boxes because that area is not in the region, so a click there goes to what is behind the window.
+- Minimize is a button again. A double click on the tab still minimizes.
+- The numbers and the layout (box places, tab width, sharing the room between stacked tabs) are in `src/common/NocturneTab.h`, checked by `TestWindowTab()` in `NocturneCommonTest`. Haiku lays tabs out in methods that cannot be overridden, so `_FitTabs()` and `_PlaceButtonsApart()` do it again after each of its steps. A tab slid along the window stops before the boxes.
+- Stacked windows share one set of boxes for the front window. It holds every button that any window of the stack has, with a faint mark where the front one lacks it, because app_server does not ask for the region again when another window comes to the front. To close a window behind, bring it to the front first.
+- Floating windows keep their buttons inside the tab. Windows without the focus are gray, in the picture they are gold too: with every frame in gold the active window could not be told.
+- Checked without Haiku: the decorator and Haiku's own `Decorator.cpp` and `TabDecorator.cpp` were compiled on Linux against a stand-in for the drawing engine. After thousands of random resizes, title changes, tab slides, focus changes, stackings and flag changes, what was drawn piece by piece was compared with a full redraw. The new look matches, except for a stray row of pixels when a window is narrower than the icons of its stacked tabs. All boxes answer in their middle, also for stacks. That run found three faults, now fixed: old corner pixels after a tab moved, a knob that left part of its square empty at larger fonts, and old button pictures after a window with a header bar joined a stack.
+- Found and left alone: with a font of 15 px or more the header bar and floating windows leave one row of their wider border undrawn. The old tab look had this too.
+- Not done: nothing of this has run on Haiku. `scripts/verify full` is needed, with a look at clicks on the boxes, a drag of a tab onto another window, a resize at the right edge and the icons of stacked tabs.
+
+## Vitals is now Nocturne Vitals
+
+- The program is `NocturneVitals` and its window, its entry in the Applications menu and its log say Nocturne Vitals, like the other apps. The signature stays `application/x-vnd.Nocturne-Vitals`, so a dock pin keeps working, and the source files keep their names, as in Keymap.
+- An update over an older version: `nocturne_uninstall --old-install` stops a running `Vitals`, deletes its log and renames its line in the launcher folders the user sorted (`app-groups`). The launcher replaces its own shortcut when it finds the old program gone.
+
+## Resize handle: two lines instead of the wedge
+
+- The bottom right corner shows two gray diagonal lines on the window's body, after a picture of the wanted desktop, in place of the solid wedge in the frame's color. It is the same for document, titled, modal and floating windows, in the tab and the header bar look, with and without focus. The sizes are in `MakeResizeGrip()` (`src/common/NocturneHeader.h`).
+- The area that starts a resize is larger: a triangle with legs of 24 px from the window's corner instead of 16. Its part inside the content (legs of 14 px) is in the decorator's footprint, as the wedge was, so it covers what an app draws there. It has the panel color, so it shows as a small triangle where an app has another color in that corner.
+- Checked on a second Haiku VM (beta 6): the update from 0.5-578 with the old Vitals running (see the section above: its log went, its line in `app-groups` and the launcher shortcut have the new name), the handle on a document and a titled window with and without focus, and a resize of both by dragging the lines, larger and smaller, without traces. Not checked: the header bar look, modal and floating windows, larger fonts, the sepia palette, the 32-bit build and `scripts/verify`.

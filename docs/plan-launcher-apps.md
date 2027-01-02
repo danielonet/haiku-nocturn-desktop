@@ -38,7 +38,7 @@ Wanted:
 | `/boot/system/demos` | Demos (Chart, Clock, Sudoku, ...) | 13 |
 | `/boot/system/data/deskbar/menu/` | The Deskbar's own menu, as folders **Applications**, **Demos**, **Desktop applets**, **Preferences** that hold symbolic links to the files above | about 90 |
 | `~/config/apps`, `~/config/non-packaged/apps` | Apps the user installed by hand (the VM has Inkwell) | varies |
-| `/boot/system/apps/Nocturne` | NocturneSettings, NocturneNetwork, NocturneDock, NocturneLauncher, Vitals | 5 |
+| `/boot/system/apps/Nocturne` | NocturneSettings, NocturneNetwork, NocturneDock, NocturneLauncher, NocturneVitals | 5 |
 
 Everything under `/boot/system` comes from packages (packagefs) and is **read-only**. Nothing
 may be written there at runtime.
@@ -100,7 +100,7 @@ Eleven groups (ten, and Other), named for what people want to do, not for where 
 | Software | HaikuDepot, SoftwareUpdater, LegacyPackageInstaller |
 | Settings | everything from `/boot/system/preferences` |
 | Games and Demos | everything from `/boot/system/demos` |
-| Nocturne | NocturneSettings, NocturneNetwork, Vitals (NocturneDock and NocturneLauncher are hidden: they are the shell) |
+| Nocturne | NocturneSettings, NocturneNetwork, NocturneVitals (NocturneDock and NocturneLauncher are hidden: they are the shell) |
 | Other | any app the table does not know: user-installed apps, HaikuPorts apps |
 
 Rules for sorting an app, in this order:

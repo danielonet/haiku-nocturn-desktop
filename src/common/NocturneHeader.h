@@ -13,6 +13,8 @@
 #include <math.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include <Rect.h>
 
 namespace Nocturne {
@@ -24,7 +26,10 @@ const float kHeaderIconInset = 10;
 const float kHeaderIconSize = 16;
 const float kHeaderIconGap = 8;
 const float kHeaderTitleGap = 8;
-const float kResizeTriangleLeg = 16;
+const float kResizeGripLeg = 14;
+const float kResizeGripInset = 2;
+const float kResizeGripLong = 9;
+const float kResizeGripShort = 5;
 
 
 // True when the "header" value of the appearance settings asks for the bar. Anything else,
@@ -90,11 +95,40 @@ MakeHeaderLayout(BRect bar, float scale, bool closable, bool zoomable, bool mini
 
 
 // The legs of the right triangle in a window's bottom right corner that starts a resize, with the
-// right angle at the corner. It reaches into the window, past the thin border.
+// right angle at the corner of the border. In the window's content it leaves a triangle with legs
+// of kResizeGripLeg, which has room for the lines of the handle.
 inline float
-ResizeTriangleLeg(float scale)
+ResizeTriangleLeg(float scale, float borderWidth)
 {
-	return floorf(kResizeTriangleLeg * scale);
+	return floorf(kResizeGripLeg * scale) + 2 * borderWidth;
+}
+
+
+// The two diagonal lines of the resize handle, from their lower left to their upper right end.
+struct ResizeGrip {
+	BPoint	longStart;
+	BPoint	longEnd;
+	BPoint	shortStart;
+	BPoint	shortEnd;
+	int32	thickness;
+};
+
+
+// Lays the lines out in the corner of the content, whose last pixel is given.
+inline ResizeGrip
+MakeResizeGrip(BPoint corner, float scale)
+{
+	float inset = floorf(kResizeGripInset * scale);
+	float longReach = inset + floorf(kResizeGripLong * scale);
+	float shortReach = inset + floorf(kResizeGripShort * scale);
+
+	ResizeGrip grip;
+	grip.longStart.Set(corner.x - longReach, corner.y - inset);
+	grip.longEnd.Set(corner.x - inset, corner.y - longReach);
+	grip.shortStart.Set(corner.x - shortReach, corner.y - inset);
+	grip.shortEnd.Set(corner.x - inset, corner.y - shortReach);
+	grip.thickness = std::max(static_cast<int32>(1), static_cast<int32>(scale));
+	return grip;
 }
 
 
